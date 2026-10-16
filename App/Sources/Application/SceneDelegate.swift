@@ -163,6 +163,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
+        ShareReceiptPreparation.refresh()
         // The Face ID sheet itself resigns the scene; swapping in the snapshot then would flash over the locked cover.
         guard !LedgerAccess.shared.authenticating, let window, showsProtectedLedger(in: window) else { return }
         window.endEditing(true)

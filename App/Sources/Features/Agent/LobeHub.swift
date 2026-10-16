@@ -29,9 +29,24 @@ enum LobeHub {
         }
         #endif
         return LobeHubClient(clientId: clientId, accessToken: injected,
-                             loadRefreshToken: { Keychain.read(account: refreshAccount).flatMap { $0.isEmpty ? nil : $0 } },
-                             saveRefreshToken: { Keychain.write($0 ?? "", account: refreshAccount) })
+                             loadRefreshToken: { refreshToken() },
+                             saveRefreshToken: { token in
+                                 do {
+                                     try ShareCredentials.setSecret(token, account: ShareCredentials.refreshAccount)
+                                     Keychain.write("", account: refreshAccount)
+                                 } catch { Keychain.write(token ?? "", account: refreshAccount) }
+                             })
     }()
+
+    private static func refreshToken() -> String? {
+        if let shared = ShareCredentials.secret(ShareCredentials.refreshAccount) { return shared }
+        guard let legacy = Keychain.read(account: refreshAccount), !legacy.isEmpty else { return nil }
+        do {
+            try ShareCredentials.setSecret(legacy, account: ShareCredentials.refreshAccount)
+            Keychain.write("", account: refreshAccount)
+        } catch { return legacy }
+        return legacy
+    }
 
     static var storedModel: LobeHubModel? {
         UserDefaults.standard.data(forKey: modelKey).flatMap { try? JSONDecoder().decode(LobeHubModel.self, from: $0) }

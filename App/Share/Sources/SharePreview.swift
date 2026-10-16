@@ -42,7 +42,7 @@ struct SharePlacePreview: View {
         let place = link.place
         let apple = link.mapProvider == .apple
         HStack(alignment: .top, spacing: 12) {
-            ShareTile(icon: "musubi-pin", color: Color(.accent))
+            ShareTile(icon: "musubi-pin")
             VStack(alignment: .leading, spacing: 4) {
                 Text(link.placeName).font(.title3.weight(.semibold))
                 if let address = place.address {
@@ -63,7 +63,7 @@ struct ShareLinkPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                ShareTile(icon: "musubi-link", color: Color(.accent), size: 24)
+                ShareTile(icon: "musubi-link", size: 24)
                 Text(link.url.host() ?? link.url.absoluteString).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
             Text(link.title ?? link.url.absoluteString).font(.headline).lineLimit(3)
@@ -115,7 +115,7 @@ struct ShareTextPreview: View {
 
 struct ShareTile: View {
     var icon: String
-    var color: Color
+    var background = Color(uiColor: .iconInk).opacity(0.06)
     var size: CGFloat = 32
 
     var body: some View {
@@ -124,7 +124,7 @@ struct ShareTile: View {
             .scaledToFit()
             .frame(width: size * 0.75, height: size * 0.75)
             .frame(width: size, height: size)
-            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: size / 4, style: .continuous))
+            .background(background, in: RoundedRectangle(cornerRadius: size / 4, style: .continuous))
             .accessibilityHidden(true)
     }
 }

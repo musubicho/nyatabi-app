@@ -73,7 +73,7 @@ final class AIPreference {
     static let shared = AIPreference()
     private static let key = "ai.enabled"
 
-    var isEnabled: Bool { didSet { UserDefaults.standard.set(isEnabled, forKey: Self.key) } }
+    var isEnabled: Bool { didSet { UserDefaults.standard.set(isEnabled, forKey: Self.key); if !isEnabled { ShareCredentials.clear() } } }
 
     private init() { isEnabled = UserDefaults.standard.object(forKey: Self.key) as? Bool ?? true }
 }

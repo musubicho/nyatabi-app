@@ -28,6 +28,15 @@ final class ShareViewController: UIViewController {
     }
 
     private func submit() {
+        if case .pages(let pages) = model.content {
+            do {
+                guard let id = model.ledgerId else { throw ShareReceiptError.setup }
+                let controller = try ShareReceiptController(pages: pages.map(\.data), note: model.note, context: ShareReceiptContext.read(id),
+                                                            credentials: ShareCredentials.load()) { [weak self] in self?.finish() }
+                present(UINavigationController(rootViewController: controller), animated: true)
+            } catch { model.failed = error.localizedDescription }
+            return
+        }
         guard !submitted else { return }
         submitted = true
         do {

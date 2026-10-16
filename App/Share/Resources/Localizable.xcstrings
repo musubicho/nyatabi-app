@@ -195,6 +195,22 @@
         }
       }
     },
+    "Add the %@ exchange rate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の為替レートを追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补上 %@ 汇率"
+          }
+        }
+      }
+    },
     "Add to Ideas": {
       "localizations": {
         "ja": {
@@ -223,6 +239,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已加到想法"
+          }
+        }
+      }
+    },
+    "Allow AI data sharing in Nyatabi Settings → Privacy, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi の設定 → プライバシーで AI データ共有を許可してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Nyatabi 的设置 → 隐私中允许 AI 数据共享，然后重试。"
           }
         }
       }
@@ -259,6 +291,22 @@
         }
       }
     },
+    "Category": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カテゴリ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分类"
+          }
+        }
+      }
+    },
     "Choose in Nyatabi": {
       "localizations": {
         "ja": {
@@ -275,6 +323,86 @@
         }
       }
     },
+    "Continue": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続ける"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续记账"
+          }
+        }
+      }
+    },
+    "Couldn't get the exchange rate. Try again later or enter it manually.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為替レートを取得できませんでした。後でもう一度試すか、手動で入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汇率没取到，稍后再试或手动填写"
+          }
+        }
+      }
+    },
+    "Couldn't read this receipt. Try again with a clearer image.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このレシートを読み取れませんでした。より鮮明な画像でお試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法识别这张小票，请换一张更清晰的图片重试。"
+          }
+        }
+      }
+    },
+    "Couldn't save the receipt. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを保存できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存小票，请重试。"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "ja": {
@@ -287,6 +415,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "完成"
+          }
+        }
+      }
+    },
+    "Enter how much %@ equals 1 %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Enter how much %1$@ equals 1 %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 %2$@ が何 %1$@ に相当するか入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 1 %2$@ 等于多少 %1$@。"
           }
         }
       }
@@ -355,6 +505,22 @@
         }
       }
     },
+    "Merchant": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "店舗"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商家"
+          }
+        }
+      }
+    },
     "No need to open Nyatabi. Keep picking places on the map.": {
       "localizations": {
         "ja": {
@@ -367,6 +533,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不用打开 Nyatabi，接着在地图里挑"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注"
           }
         }
       }
@@ -419,6 +601,22 @@
         }
       }
     },
+    "Open Nyatabi once to set up receipt sharing, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度 Nyatabi を開いてレシート共有を設定してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先打开一次 Nyatabi，完成小票分享设置后重试。"
+          }
+        }
+      }
+    },
     "Open Nyatabi to Read": {
       "localizations": {
         "ja": {
@@ -463,6 +661,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %lld 页"
+          }
+        }
+      }
+    },
+    "Paid by": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払い"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付款"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程"
+          }
+        }
+      }
+    },
+    "Read Receipt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを読み取る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别小票"
+          }
+        }
+      }
+    },
+    "Reading your receipt…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを読み取り中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在识别小票…"
+          }
+        }
+      }
+    },
+    "Receipt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小票"
+          }
+        }
+      }
+    },
+    "Record Expense": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出として記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记为消费"
+          }
+        }
+      }
+    },
+    "Record this as an expense?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このレシートを支出として記録しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将这张小票记为一笔消费？"
+          }
+        }
+      }
+    },
+    "Review and record your receipt here without opening Nyatabi.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi を開かずに、ここでレシートを確認して記録できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需打开 Nyatabi，在这里确认并记录小票。"
           }
         }
       }
@@ -515,6 +841,54 @@
         }
       }
     },
+    "Saved. Your expense will be added automatically next time you open Nyatabi.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存しました。次回 Nyatabi を開くと自動的に支出に追加されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存。下次打开 Nyatabi 时会自动入账。"
+          }
+        }
+      }
+    },
+    "Tax (added)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消費税（外税）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消费税（外加）"
+          }
+        }
+      }
+    },
+    "The European Central Bank has no rate for %@. Please enter it manually.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欧州中央銀行には %@ のレートがありません。手動で入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欧洲央行没有 %@ 的汇率，请手动填写"
+          }
+        }
+      }
+    },
     "The place is attached to this expense.": {
       "localizations": {
         "ja": {
@@ -547,6 +921,22 @@
         }
       }
     },
+    "Total": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合計"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合计"
+          }
+        }
+      }
+    },
     "Trips": {
       "localizations": {
         "ja": {
@@ -563,6 +953,22 @@
         }
       }
     },
+    "Try Again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試行"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "ja": {
@@ -575,6 +981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销"
+          }
+        }
+      }
+    },
+    "Your account or AI settings changed. Please share the receipt again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントまたは AI の設定が変更されました。レシートをもう一度共有してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号或 AI 设置已更改，请重新分享小票。"
           }
         }
       }

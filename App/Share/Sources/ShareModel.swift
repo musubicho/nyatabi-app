@@ -151,10 +151,15 @@ final class ShareModel {
     }
 
     private static func imageData(_ provider: NSItemProvider) async -> Data? {
-        if let data = await data(provider, type: .image) { return data }
-        guard provider.canLoadObject(ofClass: UIImage.self) else { return nil }
+        // Some hosts vend an archived UIImage as public.image, which ImageIO accepts as a source with no frames.
+        if let data = await data(provider, type: .image), let source = CGImageSourceCreateWithData(data as CFData, nil),
+           CGImageSourceGetCount(source) > 0 { return data }
         return await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
-            provider.loadObject(ofClass: UIImage.self) { image, _ in continuation.resume(returning: (image as? UIImage)?.pngData()) }
+            provider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { item, _ in
+                if let image = item as? UIImage { continuation.resume(returning: image.pngData()) }
+                else if let url = item as? URL { continuation.resume(returning: try? Data(contentsOf: url)) }
+                else { continuation.resume(returning: nil) }
+            }
         }
     }
 

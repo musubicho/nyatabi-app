@@ -96,6 +96,11 @@ final class AIPrivacy {
         return try localDisclosure()
     }
 
+    var canPrepareReceiptSharing: Bool {
+        if AISource.isCloud { return accountId.map { !blockedCloudAccounts.contains($0) } ?? false }
+        return isAuthorized
+    }
+
     var isAuthorized: Bool { knownDisclosure?.granted == true }
 
     var knownDisclosure: Disclosure? {
@@ -208,6 +213,7 @@ final class AIPrivacy {
     }
     func unregister(_ id: UUID) { cancellations[id] = nil }
     func stopAll() {
+        ShareCredentials.clear()
         prompt?.dismiss(animated: true)
         finishDecision(false)
         pending?.cancel()

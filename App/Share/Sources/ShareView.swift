@@ -29,7 +29,7 @@ struct ShareView: View {
                         LedgerPicker(model: model)
                     } label: {
                         HStack(spacing: 12) {
-                            ShareTile(icon: model.ledger?.isTrip == false ? "musubi-home" : "musubi-plane", color: model.ledger?.isTrip == false ? .kin : Color(.accent))
+                            ShareTile(icon: model.ledger?.isTrip == false ? "musubi-home" : "musubi-plane")
                             Text("Save to").font(.body.weight(.medium))
                             Spacer(minLength: 8)
                             Text(model.ledger?.name ?? String(localized: "Choose in Nyatabi")).foregroundStyle(.secondary).lineLimit(1)
@@ -37,7 +37,7 @@ struct ShareView: View {
                     }
                     .disabled(model.ledgers.isEmpty)
                     HStack(spacing: 12) {
-                        ShareTile(icon: "musubi-edit", color: Color(.accent))
+                        ShareTile(icon: "musubi-edit")
                         TextField(notePrompt, text: $model.note)
                     }
                 }
@@ -118,7 +118,8 @@ struct ShareView: View {
 
     private var action: String {
         switch model.content {
-        case .pages, .pdf, nil: String(localized: "Open Nyatabi to Read")
+        case .pages: String(localized: "Read Receipt")
+        case .pdf, nil: String(localized: "Open Nyatabi to Read")
         case .link(let link) where link.mapProvider != nil:
             model.addsIdeaQuietly ? String(localized: "Add to Ideas") : String(localized: "Open Nyatabi to Record")
         case .link, .text: String(localized: "Open Nyatabi")
@@ -129,6 +130,7 @@ struct ShareView: View {
         switch model.content {
         case .link(let link) where link.mapProvider != nil:
             model.addsIdeaQuietly ? String(localized: "No need to open Nyatabi. Keep picking places on the map.") : String(localized: "The place is attached to this expense.")
+        case .pages: String(localized: "Review and record your receipt here without opening Nyatabi.")
         case nil: nil
         default: String(localized: "Saved in Nyatabi first, so nothing is lost offline.")
         }
@@ -145,7 +147,7 @@ private struct ShareSavedView: View {
         ZStack(alignment: .bottom) {
             Color.black.opacity(0.25).ignoresSafeArea()
             VStack(spacing: 12) {
-                ShareTile(icon: "musubi-done", color: .matcha, size: 56)
+                ShareTile(icon: "musubi-done", background: Color.matcha.opacity(0.16), size: 56)
                 Text("Added to Ideas").font(.title2.weight(.bold))
                 Text("\(place.placeName) · \(ledger)\nShows up in your ideas next time you open Nyatabi")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -193,7 +195,7 @@ private struct LedgerPicker: View {
                         dismiss()
                     } label: {
                         HStack(spacing: 12) {
-                            ShareTile(icon: ledger.isTrip ? "musubi-plane" : "musubi-home", color: ledger.isTrip ? Color(.accent) : .kin)
+                            ShareTile(icon: ledger.isTrip ? "musubi-plane" : "musubi-home")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ledger.name).font(.body.weight(.medium)).foregroundStyle(.primary)
                                 if let detail = ledger.detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }

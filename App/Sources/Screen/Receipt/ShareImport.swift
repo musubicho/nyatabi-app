@@ -37,10 +37,19 @@ enum ShareImport {
 
     @MainActor
     static func run(in navigation: UINavigationController?) {
-        guard !running, let navigation, let home = navigation.viewControllers.first as? HomeViewController, !pending().isEmpty else { return }
+        guard !running, let navigation, let home = navigation.viewControllers.first as? HomeViewController, (!pending().isEmpty || !SharedReceiptInbox.pending().isEmpty) else { return }
         running = true
         Task { @MainActor in
             defer { running = false }
+            for directory in SharedReceiptInbox.pending() {
+                do {
+                    let (receipt, _) = try SharedReceiptInbox.read(directory)
+                    guard await LedgerAccess.shared.require([receipt.ledgerId]) else { continue }
+                    try importConfirmed(at: directory, store: AppServices.store)
+                } catch {
+                    Toast.show(String(localized: "A shared receipt couldn't be added. It is kept safely for the next attempt.") + " " + error.localizedDescription)
+                }
+            }
             var screen: LedgerViewController?
             var reading: Task<Void, any Error>?
             let imported = await importNext(in: ShareInbox.inbox, store: AppServices.store, fallback: home.target?.ledger, resolver: LiveShareResolver(),
@@ -60,6 +69,17 @@ enum ShareImport {
             guard let imported, let screen, navigation.topViewController === screen, navigation.presentedViewController == nil else { return }
             if home.openShared(imported, from: screen) { finish(imported) } else { unsent.insert(imported.directory.lastPathComponent) }
         }
+    }
+
+    @MainActor
+    static func importConfirmed(at directory: URL, store: LedgerStore) throws {
+        let (confirmed, originals) = try SharedReceiptInbox.read(directory)
+        let pages = try originals.map { data -> (image: UIImage, original: Data?) in
+            guard let image = UIImage(data: data) else { throw ImportError.unreadablePage(directory.lastPathComponent) }
+            return (image, data)
+        }
+        try store.importConfirmedReceipt(confirmed, pages: LedgerViewController.receiptPages(pages, capturedAt: confirmed.readAt))
+        try FileManager.default.removeItem(at: directory)
     }
 
     static func finish(_ imported: Imported) {

@@ -2959,6 +2959,22 @@
         }
       }
     },
+    "A shared receipt couldn't be added. It is kept safely for the next attempt.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有されたレシートを記録できませんでした。安全に保存し、次回もう一度試します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一张分享的小票暂时无法入账，已保留，将在下次打开时重试。"
+          }
+        }
+      }
+    },
     "A zip with one file per month.": {
       "localizations": {
         "ja": {
@@ -4400,6 +4416,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "过敏"
+          }
+        }
+      }
+    },
+    "Allow AI data sharing in Nyatabi Settings → Privacy, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi の設定 → プライバシーで AI データ共有を許可してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 Nyatabi 的设置 → 隐私中允许 AI 数据共享，然后重试。"
           }
         }
       }
@@ -9042,6 +9074,22 @@
         }
       }
     },
+    "Couldn't read this receipt. Try again with a clearer image.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このレシートを読み取れませんでした。より鮮明な画像でお試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法识别这张小票，请换一张更清晰的图片重试。"
+          }
+        }
+      }
+    },
     "Couldn't read what you shared": {
       "localizations": {
         "ja": {
@@ -9198,6 +9246,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能保存小票"
+          }
+        }
+      }
+    },
+    "Couldn't save the receipt. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを保存できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存小票，请重试。"
           }
         }
       }
@@ -21301,6 +21365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "请打开 Watch 上的喵旅，准备后台记录。"
+          }
+        }
+      }
+    },
+    "Open Nyatabi once to set up receipt sharing, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度 Nyatabi を開いてレシート共有を設定してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先打开一次 Nyatabi，完成小票分享设置后重试。"
           }
         }
       }
@@ -35350,6 +35430,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账号已变更，操作已停止。如需使用此 iCloud 账号，请重新开启自动备份。"
+          }
+        }
+      }
+    },
+    "Your account or AI settings changed. Please share the receipt again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントまたは AI の設定が変更されました。レシートをもう一度共有してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号或 AI 设置已更改，请重新分享小票。"
           }
         }
       }

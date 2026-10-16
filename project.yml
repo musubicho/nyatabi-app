@@ -206,12 +206,23 @@ targets:
         Release:
           CODE_SIGN_ENTITLEMENTS: App/Clip/NyatabiClip.entitlements
   NyatabiShare:
+    dependencies:
+      - package: LedgerKit
+        product: LedgerAgent
+      - package: LedgerKit
+        product: LedgerPersistence
+      - package: LedgerKit
+        product: LedgerSync
+      - package: AgentSDK
+        product: AgentClient
     type: app-extension
     platform: iOS
     sources:
       - App/Share/Sources
       - App/Share/Shared
       - App/Share/Resources
+      - App/NotificationService/Shared/LedgerLockPreferences.swift
+      - App/Sources/Features/Expense/Currency/ExchangeRateFetcher.swift
       - App/Shared/AppTypography.swift
       - App/Resources/MusubiIcons.xcassets
     info:
