@@ -126,6 +126,11 @@ enum AppServices {
             runtime.withLock { $0 = Runtime(store: replacement) }
             recovery.withLock { $0 = false }
             try? BillingModel.shared.reapplyAccess()
+            if accountId == nil {
+                do { _ = try replacement.adoptBackupAuthorship() } catch {
+                    await NetworkDiagnostics.shared.record(.init("restore.identity"), phase: "failed", error: error)
+                }
+            }
         } catch {
             do { try dataset.rollback() } catch { await NetworkDiagnostics.shared.record(.init("restore.rollback"), phase: "failed", error: error) }
             let replacement = old.store.isClosed ? openStore() : old.store

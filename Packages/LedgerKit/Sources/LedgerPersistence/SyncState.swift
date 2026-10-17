@@ -264,7 +264,7 @@ extension LedgerStore {
         }
     }
 
-    private static func insertMember(_ db: Database, ledgerId: EntityID, participantId: EntityID, actorId: EntityID) throws {
+    static func insertMember(_ db: Database, ledgerId: EntityID, participantId: EntityID, actorId: EntityID) throws {
         let now = Date()
         let member = Member(id: EntityID(), ledgerId: ledgerId, participantId: participantId, actorId: actorId, role: .editor,
                             createdAt: now, updatedAt: now, version: 1, createdBy: actorId, updatedBy: actorId)

@@ -31,8 +31,9 @@ final class LedgerSyncChrome {
         }
     }
 
+    // A local ledger only lacks "me" after a restore whose owner couldn't be worked out, so it asks the same way.
     func claimIfNeeded() {
-        guard state == .active,
+        guard state == .active || state == nil,
               (try? AppServices.store.writer.read { try LedgerStore.isLedgerReadOnly($0, ledgerId: ledger.id) }) == false,
               let controller, controller.presentedViewController == nil,
               (try? AppServices.store.hasClaimed(ledgerId: ledger.id)) == false else { return }
@@ -64,7 +65,7 @@ final class LedgerSyncChrome {
             banner?.removeFromSuperview()
             banner = nil
         }
-        if state == .active { claimIfNeeded() }
+        if state == .active || state == nil { claimIfNeeded() }
     }
 
     private func discard() {
