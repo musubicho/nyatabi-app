@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "appId": "6816475346",
+  "bundleId": "dev.innei.musubicho",
+  "entries": [
+    {
+      "version": "1.0.2",
+      "build": "3",
+      "sourceCommit": "6105728d39995881fd1697eeef59440b11fc7fee",
+      "buildId": "37637854-c0f3-4f7a-8d25-5feac9c9b5f9",
+      "stage": "released",
+      "submissionId": "4a2f0b18-8041-46f8-8062-652db2a59bd9",
+      "submittedAt": "2026-10-16T10:12:15.845Z",
+      "submissionState": "COMPLETE",
+      "appStoreVersionId": "6505deae-92c8-47c8-90be-75539f6560c4",
+      "evidencePath": "metadata/review/2026-10-16-1.0.2/README.md",
+      "verifiedAt": "2026-10-17T15:30:40.640526+00:00"
+    },
+    {
+      "version": "1.1.0",
+      "build": "1",
+      "sourceCommit": "23ccf5ff8e8b93075e3ce4a6c4533cf3984fd98d",
+      "buildId": "e11d416c-f3f3-47c5-9a8a-94898a8c1a56",
+      "stage": "testflight",
+      "submissionId": null,
+      "submittedAt": null,
+      "evidencePath": "metadata/releases/1.1.0/2026-10-17/README.md",
+      "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/39044707561",
+      "verifiedAt": "2026-10-17T15:33:44.362751+00:00"
+    }
+  ]
+}
