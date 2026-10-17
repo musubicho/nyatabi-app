@@ -21,15 +21,17 @@
       "build": "1",
       "sourceCommit": "23ccf5ff8e8b93075e3ce4a6c4533cf3984fd98d",
       "buildId": "e11d416c-f3f3-47c5-9a8a-94898a8c1a56",
-      "stage": "testflight",
-      "submissionId": null,
-      "submittedAt": null,
-      "evidencePath": "metadata/releases/1.1.0/2026-10-17/README.md",
+      "stage": "submitted",
+      "submissionId": "b52be4c8-e99a-45bf-bca8-60f9984978d8",
+      "submittedAt": "2026-10-17T16:04:33.334Z",
+      "evidencePath": "metadata/review/2026-10-18-1.1.0/README.md",
       "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/39044707561",
-      "verifiedAt": "2026-10-17T15:55:26.772711+00:00",
+      "verifiedAt": "2026-10-17T16:08:22.373219+00:00",
       "appStoreVersionId": "f09a7095-297e-420f-b2cc-8bbd966385c4",
-      "appStoreVersionState": "PREPARE_FOR_SUBMISSION",
-      "metadataEvidencePath": "metadata/releases/1.1.0/2026-10-17/asc-staging/README.md"
+      "appStoreVersionState": "WAITING_FOR_REVIEW",
+      "metadataEvidencePath": "metadata/review/2026-10-18-1.1.0/metadata",
+      "submissionState": "WAITING_FOR_REVIEW",
+      "preparationEvidencePath": "metadata/releases/1.1.0/2026-10-17/README.md"
     }
   ]
 }
