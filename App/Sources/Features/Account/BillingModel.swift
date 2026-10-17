@@ -42,6 +42,9 @@ final class BillingModel {
     isolated deinit { updates?.cancel() }
 
     var isPro: Bool {
+        #if QA
+        return true
+        #else
         if DeveloperMode.isSandbox { return true }
         guard ownsApp || hasSubscription else { return false }
         do { return try AppServices.store.hasProAccess() } catch {
@@ -51,6 +54,7 @@ final class BillingModel {
             }
             return false
         }
+        #endif
     }
 
     var hasSubscription: Bool { session != nil && status?.hasSubscription == true }

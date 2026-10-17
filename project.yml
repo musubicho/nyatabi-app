@@ -19,8 +19,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: 1.0.2
     CURRENT_PROJECT_VERSION: 1
-targets:
-  Nyatabi:
+targetTemplates:
+  NyatabiApp:
     type: application
     attributes:
       SystemCapabilities:
@@ -60,27 +60,15 @@ targets:
         product: AgentClient
       - package: AgentSDK
         product: AppDiagnostics
-      - target: NyatabiClip
-      - target: NyatabiShare
-      - target: NyatabiLocationPush
-      - target: NyatabiNotifications
-      - target: NyatabiWatch
-      - target: NyatabiWidget
     info:
-      path: App/Info.plist
+      path: ${infoPath}
       properties:
         APNsEnvironment: $(APNS_ENVIRONMENT)
         CADisableMinimumFrameDurationOnPhone: true
-        CFBundleDisplayName: Nyatabi
         CFBundleName: Nyatabi
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSSupportsOpeningDocumentsInPlace: false
-        NSUbiquitousContainers:
-          iCloud.dev.innei.musubicho:
-            NSUbiquitousContainerIsDocumentScopePublic: true
-            NSUbiquitousContainerName: Nyatabi
-            NSUbiquitousContainerSupportedFolderLevels: Any
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: dev.innei.musubicho.backup
             UTTypeDescription: Nyatabi Backup
@@ -124,7 +112,6 @@ targets:
         NSFaceIDUsageDescription: Unlock protected ledgers on this device. You can also use your device passcode.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho
         TARGETED_DEVICE_FAMILY: 1
         ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCat
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -133,6 +120,30 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+targets:
+  Nyatabi:
+    templates: [NyatabiApp]
+    templateAttributes:
+      infoPath: App/Info.plist
+    dependencies:
+      - target: NyatabiClip
+      - target: NyatabiShare
+      - target: NyatabiLocationPush
+      - target: NyatabiNotifications
+      - target: NyatabiWatch
+      - target: NyatabiWidget
+    info:
+      properties:
+        CFBundleDisplayName: Nyatabi
+        NyatabiICloudContainer: iCloud.dev.innei.musubicho
+        NSUbiquitousContainers:
+          iCloud.dev.innei.musubicho:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Nyatabi
+            NSUbiquitousContainerSupportedFolderLevels: Any
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho
       configs:
         Debug:
           APNS_ENVIRONMENT: sandbox
@@ -140,6 +151,31 @@ targets:
         Release:
           APNS_ENVIRONMENT: production
           CODE_SIGN_ENTITLEMENTS: App/Nyatabi.entitlements
+  NyatabiQA:
+    templates: [NyatabiApp]
+    templateAttributes:
+      infoPath: App/QA/Info.plist
+    info:
+      properties:
+        CFBundleDisplayName: Nyatabi QA
+        NyatabiICloudContainer: iCloud.dev.innei.musubicho.qa
+        NSUbiquitousContainers:
+          iCloud.dev.innei.musubicho.qa:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Nyatabi QA
+            NSUbiquitousContainerSupportedFolderLevels: Any
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.qa
+        PRODUCT_MODULE_NAME: Nyatabi
+        CODE_SIGN_ENTITLEMENTS: App/NyatabiQA.entitlements
+      configs:
+        Debug:
+          APNS_ENVIRONMENT: sandbox
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG QA
+        Release:
+          APNS_ENVIRONMENT: production
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: QA
   NyatabiClip:
     type: application.on-demand-install-capable
     platform: iOS
@@ -445,6 +481,12 @@ targets:
         TEST_TARGET_NAME: Nyatabi
         GENERATE_INFOPLIST_FILE: true
 schemes:
+  NyatabiQA:
+    build:
+      targets:
+        NyatabiQA: all
+    run:
+      config: Debug
   NyatabiWatch:
     build:
       targets:

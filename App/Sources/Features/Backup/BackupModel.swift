@@ -10,7 +10,7 @@ import UIKit
 @MainActor @Observable
 final class BackupModel: NSObject {
     static let shared = BackupModel()
-    nonisolated static let containerIdentifier = "iCloud.dev.innei.musubicho"
+    nonisolated static let containerIdentifier = Bundle.main.object(forInfoDictionaryKey: "NyatabiICloudContainer") as? String ?? "iCloud.dev.innei.musubicho"
     nonisolated static let snapshotNamePattern = "*Z-*.json"
     struct Item: Identifiable {
         enum Kind { case snapshot, legacy }
