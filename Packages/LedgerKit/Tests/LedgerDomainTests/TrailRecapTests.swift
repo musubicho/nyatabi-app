@@ -104,3 +104,15 @@ private var walkThenDinner: [TrackPoint] {
     try TrackExport.write(.kml, input, to: url)
     #expect(try String(contentsOf: url, encoding: .utf8) == TrackExport.string(.kml, input))
 }
+
+@Test func movedDistanceSkipsTheJumpAcrossABreak() {
+    let walk = [point(at(3, 9), station.0, station.1), point(at(3, 9, 30), gion.0, gion.1)]
+    let afterFlight = [point(at(3, 15), 26.2124, 127.6809), point(at(3, 15, 20), 26.2150, 127.6790)]
+    let walked = TrackPoint.distance(walk)
+    let landed = TrackPoint.distance(afterFlight)
+
+    let moved = TrailRecap.movedMeters(walk + afterFlight)
+
+    #expect(abs(moved - (walked + landed)) < 1)
+    #expect(moved < TrackPoint.distance(walk + afterFlight))
+}

@@ -13,6 +13,7 @@ struct GroupPeople {
     var me: String?
 
     static var agentName: String { String(localized: "Musubi") }
+    static var everyoneName: String { String(localized: "Everyone") }
 
     static func load(ledgerId: EntityID) -> GroupPeople {
         let store = AppServices.store
@@ -28,10 +29,17 @@ struct GroupPeople {
     }
 
     func name(ofParticipant id: String) -> String? {
-        id == GroupMessage.agentParticipantId ? Self.agentName : participants[id]?.name
+        switch id {
+        case GroupMessage.agentParticipantId: Self.agentName
+        case GroupMessage.everyoneMention: Self.everyoneName
+        default: participants[id]?.name
+        }
     }
 
-    func mentionsMe(_ message: GroupMessage) -> Bool { me.map(message.mentions.contains) ?? false }
+    func mentionsMe(_ message: GroupMessage) -> Bool {
+        guard let me, message.senderParticipantId != me else { return false }
+        return message.mentions.contains(me) || message.mentions.contains(GroupMessage.everyoneMention)
+    }
 
     func mentionCandidates(matching query: String, includeAgent: Bool, limit: Int = 5) -> [Mention] {
         let matches: (String) -> Bool = { query.isEmpty || $0.localizedCaseInsensitiveContains(query) }

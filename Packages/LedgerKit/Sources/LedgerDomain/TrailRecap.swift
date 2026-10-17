@@ -66,6 +66,10 @@ public enum TrailRecap {
         return segments
     }
 
+    public static func movedMeters(_ points: [TrackPoint]) -> Double {
+        segments(points).reduce(0) { $0 + TrackPoint.distance(Array(points[$1])) }
+    }
+
     public static func days(_ points: [TrackPoint], in zone: TimeZone) -> [TrailDay] {
         var days: [TrailDay] = []
         for index in points.indices {

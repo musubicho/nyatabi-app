@@ -31,7 +31,12 @@ enum ReceiptReader {
         try await run(.expense, form: form, pages: pages, note: "", ledgerId: ledgerId)
     }
 
-    private static func run(_ kind: Kind, form: Data?, pages: [Data], note: String, ledgerId: EntityID) async throws -> ReceiptReadingResult {
+    static func speak(_ text: String, ledgerId: EntityID) async throws -> ReceiptReadingResult {
+        try await run(.expense, form: nil, pages: [], note: text, ledgerId: ledgerId, interactive: false)
+    }
+
+    private static func run(_ kind: Kind, form: Data?, pages: [Data], note: String, ledgerId: EntityID,
+                            interactive: Bool = true) async throws -> ReceiptReadingResult {
         if let reason = AISource.unavailableReason { throw ReceiptReadFailure(code: reason) }
         let store = AppServices.store
         let cloud = AISource.isCloud ? CloudAgent(store: store) : nil
@@ -49,7 +54,11 @@ enum ReceiptReader {
             case .ledgerDraft, .planDraft, .compaction, .memoryUsed, .retrying: break
             }
         }
-        guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
+        if interactive {
+            guard try await AIPrivacy.shared.authorizeFromTop() else { throw CancellationError() }
+        } else {
+            guard try await AIPrivacy.shared.disclosure().granted else { throw AIPrivacyError.required }
+        }
         let session: HarnessSession
         if let cloud {
             session = try await cloud.session(runId: runId, conversationId: conversationId, turnId: turnId, ports: ports, onEvent: onEvent)

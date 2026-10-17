@@ -52,6 +52,10 @@ import UIKit
                   let plan = try? AppServices.store.writer.read({ try Plan.fetchOne($0, key: planId.description) }),
                   plan.ledgerId == ledger.id, plan.deletedAt == nil else { return }
             Task { @MainActor in PlanForm.present(from: controller, ledger: ledger, plan: plan, date: nil) }
+        case .edit:
+            let controller = show(ledger, home: home, in: navigation)
+            guard let expenseId = link.expenseId else { return }
+            controller.editExpense(id: expenseId)
         case .open, .home, .pro:
             show(ledger, home: home, in: navigation)
         }

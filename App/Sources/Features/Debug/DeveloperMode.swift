@@ -98,6 +98,7 @@ enum DeveloperMode {
     static func resetSyncIfPending(_ store: LedgerStore) {
         guard syncResetPending else { return }
         try? store.detachAccount(soloLedgerIds: (try? store.syncLedgers().map(\.ledgerId)) ?? [])
+        try? AppServices.groupStore.wipe()
         UserDefaults.standard.removeObject(forKey: RelayClient.tokenKey)
         UserDefaults.standard.removeObject(forKey: syncResetKey)
     }

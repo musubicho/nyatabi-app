@@ -99,6 +99,12 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
             Task { @MainActor in GroupRoute.open(ledgerId, message: messageId) }
             return completionHandler()
         }
+        if info["kind"] as? String == SpokenExpenses.notificationKind,
+           let link = (info["link"] as? String).flatMap(URL.init(string:)).flatMap(WidgetLink.init(url:)) {
+            WidgetStore.post(link)
+            Task { @MainActor in NotificationCenter.default.post(name: WidgetStore.pendingPosted, object: nil) }
+            return completionHandler()
+        }
         let ledgerId = (info[CompanionShare.notificationLedgerKey] as? String).flatMap(EntityID.init)
         if let ledgerId { Task { @MainActor in CompanionRoute.open(ledgerId) } }
         completionHandler()

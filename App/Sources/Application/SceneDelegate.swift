@@ -140,6 +140,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             await connection?.value
             guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
             ShareImport.run(in: window?.rootViewController as? UINavigationController)
+            SpokenExpenses.shared.resume()
+            NyatabiShortcuts.updateAppShortcutParameters()
             WidgetRoute.runPending(in: window?.rootViewController as? UINavigationController)
             CompanionRoute.run(in: window?.rootViewController as? UINavigationController)
             GroupRoute.run(in: window?.rootViewController as? UINavigationController)

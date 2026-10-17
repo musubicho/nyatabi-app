@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        }
+      }
+    },
     "%@ %@": {
       "localizations": {
         "en": {
@@ -412,6 +428,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已添加。"
+          }
+        }
+      }
+    },
+    "%@ is locked. Open Nyatabi to see it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ はロックされています。にゃ旅を開いて確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已上锁，打开喵旅查看。"
           }
         }
       }
@@ -899,6 +931,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待 %@"
+          }
+        }
+      }
+    },
+    "%@ was last seen %@. Asking for a fresh location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ was last seen %2$@. Asking for a fresh location."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ の最終位置は %2$@ です。最新の位置を確認しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 最后一次更新位置是 %2$@。正在获取最新位置。"
+          }
+        }
+      }
+    },
+    "%@ was near %@ %@. Asking for a fresh location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ was near %2$@ %3$@. Asking for a fresh location."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ は %3$@ %2$@ の近くにいました。最新の位置を確認しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %3$@在%2$@附近。正在获取最新位置。"
           }
         }
       }
@@ -1909,6 +1985,22 @@
         }
       }
     },
+    "%lld expenses today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日 %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %lld 笔"
+          }
+        }
+      }
+    },
     "%lld items": {
       "localizations": {
         "en": {
@@ -2197,6 +2289,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld 张"
+          }
+        }
+      }
+    },
+    "%lld of %lld companions are sharing a location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld of %2$lld companions are sharing a location."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 人中 %1$lld 人が位置を共有しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 位同伴里有 %1$lld 位在共享位置。"
           }
         }
       }
@@ -4830,6 +4944,22 @@
         }
       }
     },
+    "All day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全天"
+          }
+        }
+      }
+    },
     "All days · %lld": {
       "localizations": {
         "ja": {
@@ -5665,6 +5795,22 @@
         }
       }
     },
+    "Ask Where to Meet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集合場所を聞く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问集合地点"
+          }
+        }
+      }
+    },
     "Ask about expenses and balances…": {
       "localizations": {
         "ja": {
@@ -5677,6 +5823,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "聊聊费用和余额…"
+          }
+        }
+      }
+    },
+    "Ask everyone in your trip's group chat where to meet up.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅のグループチャットでみんなに集合場所を聞きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在旅行群里问大家在哪集合。"
           }
         }
       }
@@ -8542,6 +8704,22 @@
         }
       }
     },
+    "Companion Card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仲間カード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同伴卡片"
+          }
+        }
+      }
+    },
     "Companion Memories": {
       "localizations": {
         "ja": {
@@ -9730,6 +9908,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法加载此地点，请重试或在地图上选择。"
+          }
+        }
+      }
+    },
+    "Couldn't log it": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没记上"
           }
         }
       }
@@ -11702,6 +11896,22 @@
         }
       }
     },
+    "Didn't catch the amount.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額が聞き取れませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没听清金额。"
+          }
+        }
+      }
+    },
     "Diet & Restrictions": {
       "localizations": {
         "ja": {
@@ -12839,6 +13049,22 @@
         }
       }
     },
+    "Everyone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全員"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有人"
+          }
+        }
+      }
+    },
     "Everyone on the trip will see that you recalled a message.": {
       "localizations": {
         "ja": {
@@ -13107,6 +13333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "记账"
+          }
+        }
+      }
+    },
+    "Expense Card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出カード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记账卡片"
           }
         }
       }
@@ -13683,6 +13925,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "按评分、评价数或营业时间筛选需要 Nyatabi Pro。"
+          }
+        }
+      }
+    },
+    "Find Companion": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仲間を探す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找同伴"
           }
         }
       }
@@ -14961,6 +15219,22 @@
         }
       }
     },
+    "Group Message Card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループメッセージカード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群消息卡片"
+          }
+        }
+      }
+    },
     "Group Settings": {
       "localizations": {
         "ja": {
@@ -15149,6 +15423,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "身体状况"
+          }
+        }
+      }
+    },
+    "Hear how far you've moved today, from your footprint.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足跡から、今日どれだけ移動したかを聞きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根据足迹，听听今天移动了多远。"
+          }
+        }
+      }
+    },
+    "Hear how much your current trip spent today.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの旅で今日いくら使ったかを聞きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听听当前旅行今天花了多少。"
+          }
+        }
+      }
+    },
+    "Hear today's plans for your current trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの旅の今日の予定を聞きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听听当前旅行今天的安排。"
+          }
+        }
+      }
+    },
+    "Hear where a companion on your current trip is.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの旅の仲間がどこにいるか聞きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听听当前旅行里某位同伴在哪。"
+          }
+        }
+      }
+    },
+    "Hear where your current trip goes next.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの旅の次の行き先を聞きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听听当前旅行的下一站。"
           }
         }
       }
@@ -18577,6 +18931,76 @@
         }
       }
     },
+    "Log Expense": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记一笔"
+          }
+        }
+      }
+    },
+    "Logged: %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Logged: %1$@ %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録しました：%1$@ %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已记：%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Logging it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在记。"
+          }
+        }
+      }
+    },
+    "Logging…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在记…"
+          }
+        }
+      }
+    },
     "Long hop %@": {
       "localizations": {
         "ja": {
@@ -19821,6 +20245,22 @@
         }
       }
     },
+    "Moved today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の移動距離"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天移动了"
+          }
+        }
+      }
+    },
     "Movement between classified activities": {
       "localizations": {
         "en": {
@@ -20226,6 +20666,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只查名称和距离"
+          }
+        }
+      }
+    },
+    "Navigate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ナビ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导航"
           }
         }
       }
@@ -20669,6 +21125,82 @@
         }
       }
     },
+    "Next Up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一站"
+          }
+        }
+      }
+    },
+    "Next is %@: %@, at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Next is %1$@: %2$@, at %3$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次は %1$@：%2$@、場所は %3$@。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一项是 %1$@：%2$@，在 %3$@。"
+          }
+        }
+      }
+    },
+    "Next is %@: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Next is %1$@: %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次は %1$@：%2$@。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一项是 %1$@：%2$@。"
+          }
+        }
+      }
+    },
+    "Next on the plan": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定の次の項目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程里的下一项"
+          }
+        }
+      }
+    },
     "Next stop": {
       "localizations": {
         "ja": {
@@ -20867,6 +21399,22 @@
         }
       }
     },
+    "No companions on this trip yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅にはまだ仲間がいません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟旅行还没有同伴。"
+          }
+        }
+      }
+    },
     "No continuous track for this day.": {
       "localizations": {
         "ja": {
@@ -20979,6 +21527,22 @@
         }
       }
     },
+    "No footprint recorded today.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日はまだ足跡の記録がありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天还没有足迹记录。"
+          }
+        }
+      }
+    },
     "No forms. Who's treating, who had the drinks — just tell Musubi.": {
       "localizations": {
         "ja": {
@@ -21039,6 +21603,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有账本数据"
+          }
+        }
+      }
+    },
+    "No location from %@ yet. Asking their phone now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の位置はまだありません。相手の端末に問い合わせています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有 %@ 的位置。正在向对方手机请求。"
           }
         }
       }
@@ -21231,6 +21811,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不关联行程"
+          }
+        }
+      }
+    },
+    "No plans coming up.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この先の予定はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下来没有安排。"
           }
         }
       }
@@ -22233,6 +22829,44 @@
         }
       }
     },
+    "Nothing more today. Next is %@: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nothing more today. Next is %1$@: %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定はもうありません。次は %1$@：%2$@。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天没有别的安排了。下一项是 %1$@：%2$@。"
+          }
+        }
+      }
+    },
+    "Nothing planned today.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天没有安排。"
+          }
+        }
+      }
+    },
     "Nothing remembered yet": {
       "localizations": {
         "ja": {
@@ -22245,6 +22879,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有记住什么"
+          }
+        }
+      }
+    },
+    "Nothing spent today.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日はまだ支出がありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天还没有花钱。"
           }
         }
       }
@@ -23174,6 +23824,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开检查器"
+          }
+        }
+      }
+    },
+    "Open Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅を開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开喵旅"
           }
         }
       }
@@ -25769,6 +26435,38 @@
         }
       }
     },
+    "Queued for %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に送信待ち"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待发到 %@"
+          }
+        }
+      }
+    },
+    "Queued. It goes out when you're back online.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信待ちです。オンラインに戻ると送信されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已排队，联网后会发出。"
+          }
+        }
+      }
+    },
     "Quoting home chat%@ ›": {
       "localizations": {
         "ja": {
@@ -26659,6 +27357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "有经过此区域的移动记录"
+          }
+        }
+      }
+    },
+    "Recorded since %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ から記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 %@ 开始记录"
           }
         }
       }
@@ -28657,6 +29371,22 @@
         }
       }
     },
+    "Say one expense and Nyatabi logs it in your current trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出をひとこと話すと、にゃ旅がいまの旅に記録します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说一笔消费，喵旅会记到当前的旅行里。"
+          }
+        }
+      }
+    },
     "Scan Receipt": {
       "localizations": {
         "ja": {
@@ -28962,6 +29692,22 @@
         }
       }
     },
+    "See where everyone on your current trip was last seen.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの旅の仲間が最後にいた場所を見ます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看当前旅行里每位同伴最后的位置。"
+          }
+        }
+      }
+    },
     "See your footprint over contours, dots or regions.": {
       "localizations": {
         "ja": {
@@ -29122,6 +29868,22 @@
         }
       }
     },
+    "Send a message to everyone in your trip's group chat.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅のグループチャットで全員にメッセージを送ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在旅行群里给所有人发一条消息。"
+          }
+        }
+      }
+    },
     "Send again": {
       "localizations": {
         "ja": {
@@ -29266,6 +30028,22 @@
         }
       }
     },
+    "Sent to %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に送信しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发到 %@"
+          }
+        }
+      }
+    },
     "Sent to %@ to reply": {
       "localizations": {
         "ja": {
@@ -29278,6 +30056,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发给 %@ 生成回复"
+          }
+        }
+      }
+    },
+    "Sent to the group.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループに送信しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经发到群里了。"
           }
         }
       }
@@ -31289,6 +32083,28 @@
         }
       }
     },
+    "Spent %@ today across %lld expenses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Spent %1$@ today across %2$lld expenses."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日は %2$lld 件で合計 %1$@ 使いました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天一共花了 %1$@，共 %2$lld 笔。"
+          }
+        }
+      }
+    },
     "Spent in total": {
       "localizations": {
         "ja": {
@@ -32806,6 +33622,22 @@
         }
       }
     },
+    "Tell Everyone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "みんなに伝える"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟大家说"
+          }
+        }
+      }
+    },
     "Tell Me Where": {
       "localizations": {
         "ja": {
@@ -33786,6 +34618,22 @@
         }
       }
     },
+    "This expense is gone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この支出はもうありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔账已经不在了。"
+          }
+        }
+      }
+    },
     "This expense was deleted": {
       "localizations": {
         "ja": {
@@ -34088,6 +34936,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行已结束"
+          }
+        }
+      }
+    },
+    "This trip has no group chat yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅にはまだグループチャットがありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟旅行还没有群聊。"
+          }
+        }
+      }
+    },
+    "This trip is locked.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅はロックされています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟旅行已上锁。"
           }
         }
       }
@@ -34396,6 +35276,44 @@
         }
       }
     },
+    "Today has %lld plans, all done.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定 %lld 件はすべて終わりました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的 %lld 项安排都结束了。"
+          }
+        }
+      }
+    },
+    "Today has %lld plans. Next is %@: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Today has %1$lld plans. Next is %2$@: %3$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定は %1$lld 件。次は %2$@：%3$@。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天有 %1$lld 项安排。下一项是 %2$@：%3$@。"
+          }
+        }
+      }
+    },
     "Today · %lld expenses": {
       "localizations": {
         "en": {
@@ -34426,6 +35344,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天 · %lld 笔"
+          }
+        }
+      }
+    },
+    "Today's Distance": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の移動距離"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天走了多远"
+          }
+        }
+      }
+    },
+    "Today's Plans": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的行程"
+          }
+        }
+      }
+    },
+    "Today's Spending": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天花了多少"
           }
         }
       }
@@ -35006,6 +35972,22 @@
         }
       }
     },
+    "Trip Card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅のカード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程卡片"
+          }
+        }
+      }
+    },
     "Trip Footprints": {
       "localizations": {
         "ja": {
@@ -35562,6 +36544,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销"
+          }
+        }
+      }
+    },
+    "Undo Expense": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を取り消す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销这笔账"
+          }
+        }
+      }
+    },
+    "Undone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销"
           }
         }
       }
@@ -37333,6 +38347,22 @@
         }
       }
     },
+    "What did you spend?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何に使いましたか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要记什么？"
+          }
+        }
+      }
+    },
     "What else is worth visiting on %@?": {
       "localizations": {
         "ja": {
@@ -37345,6 +38375,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@还有哪些值得去？"
+          }
+        }
+      }
+    },
+    "What should I say?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何と伝えますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要说什么？"
           }
         }
       }
@@ -37509,6 +38555,38 @@
         }
       }
     },
+    "Where Is Everyone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "みんなはどこ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大家在哪"
+          }
+        }
+      }
+    },
+    "Where Is a Companion": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仲間はどこ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同伴在哪"
+          }
+        }
+      }
+    },
     "Where Your Time Went": {
       "localizations": {
         "ja": {
@@ -37521,6 +38599,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间都去哪儿了"
+          }
+        }
+      }
+    },
+    "Where should we meet up?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どこで集合する？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一会儿在哪集合？"
           }
         }
       }
@@ -37713,6 +38807,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "数据会交给谁？"
+          }
+        }
+      }
+    },
+    "Who?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "誰ですか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找谁？"
           }
         }
       }
@@ -38277,6 +39387,22 @@
         }
       }
     },
+    "You don't have a trip going on.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進行中の旅はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在没有进行中的旅行。"
+          }
+        }
+      }
+    },
     "You joined “%@” as “%@”": {
       "localizations": {
         "en": {
@@ -38551,6 +39677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你正在共享位置"
+          }
+        }
+      }
+    },
+    "You've moved %@ today.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日は %@ 移動しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天移动了 %@。"
           }
         }
       }
@@ -39922,6 +41064,22 @@
         }
       }
     },
+    "near %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@付近"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@附近"
+          }
+        }
+      }
+    },
     "not selected": {
       "localizations": {
         "ja": {
@@ -40205,6 +41363,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个地点"
+          }
+        }
+      }
+    },
+    "today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
           }
         }
       }

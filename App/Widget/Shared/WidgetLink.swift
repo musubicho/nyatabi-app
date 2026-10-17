@@ -4,17 +4,19 @@ import LedgerDomain
 
 struct WidgetLink: Hashable, Sendable {
     enum Action: String, CaseIterable, Sendable {
-        case home, open, expense, scan, chat, plan, settle, pro
+        case home, open, expense, scan, chat, plan, settle, pro, edit
     }
 
     var action: Action
     var ledgerId: EntityID?
     var planId: EntityID?
+    var expenseId: EntityID?
 
-    init(_ action: Action, ledgerId: EntityID? = nil, planId: EntityID? = nil) {
+    init(_ action: Action, ledgerId: EntityID? = nil, planId: EntityID? = nil, expenseId: EntityID? = nil) {
         self.action = action
         self.ledgerId = ledgerId
         self.planId = planId
+        self.expenseId = expenseId
     }
 
     init?(url: URL) {
@@ -29,8 +31,8 @@ struct WidgetLink: Hashable, Sendable {
             guard values.count == 1, let id = EntityID(value) else { return nil }
             return .some(id)
         }
-        guard let ledgerId = id("ledger"), let planId = id("plan") else { return nil }
-        self.init(action, ledgerId: ledgerId, planId: planId)
+        guard let ledgerId = id("ledger"), let planId = id("plan"), let expenseId = id("expense") else { return nil }
+        self.init(action, ledgerId: ledgerId, planId: planId, expenseId: expenseId)
     }
 
     var url: URL {
@@ -39,7 +41,8 @@ struct WidgetLink: Hashable, Sendable {
         components.host = "widget"
         components.path = "/" + action.rawValue
         let items = [ledgerId.map { URLQueryItem(name: "ledger", value: $0.description) },
-                     planId.map { URLQueryItem(name: "plan", value: $0.description) }].compactMap(\.self)
+                     planId.map { URLQueryItem(name: "plan", value: $0.description) },
+                     expenseId.map { URLQueryItem(name: "expense", value: $0.description) }].compactMap(\.self)
         components.queryItems = items.isEmpty ? nil : items
         guard let url = components.url else { preconditionFailure("invalid widget link \(action)") }
         return url

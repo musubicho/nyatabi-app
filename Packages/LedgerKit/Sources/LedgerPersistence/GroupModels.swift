@@ -120,6 +120,7 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
     }
 
     public static let agentParticipantId = "agent"
+    public static let everyoneMention = "all"
 
     public var id: EntityID
     public var ledgerId: EntityID

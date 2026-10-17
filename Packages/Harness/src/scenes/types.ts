@@ -43,6 +43,7 @@ export interface FormRequest {
   text: string;
   trip?: PlanTrip;
   ledgerId?: string;
+  images?: { mimeType: string; data: string }[];
 }
 
 export interface FormContext {

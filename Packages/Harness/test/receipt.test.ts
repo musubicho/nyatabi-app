@@ -125,3 +125,27 @@ test('each receipt kind publishes exactly its own tool for the relay to pin', ()
   assert.equal('plan' in (formToolDefinitions('expense', true)[0].parameters.properties as object), true);
   assert.equal('receipt_id' in (formToolDefinitions('expense')[0].parameters.properties as object), false);
 });
+
+const systemText = (request: any) => JSON.stringify(request.messages.filter((m: any) => m.role === 'system' || m.role === 'developer'));
+
+test('a spoken expense with no images gets the spoken prompt and the raw sentence', async () => {
+  const requests: any[] = [], events: any[] = [];
+  const spoken = { merchant: '拉面', amount: '3000', currency: 'JPY', payer: 'Mia', consumers: ['Mia', 'Zhou'] };
+  const running = assistLedgerForm(host([toolCall('fill_expense_form', spoken), say('已记下。')], requests, events),
+    { ...base, kind: 'expense', form: null, text: '和周吃拉面3000日元我付的评分', images: [] });
+  assert.deepEqual((await running.result).result, { status: 'complete' });
+  assert.deepEqual(events.find(e => e.type === 'expense_draft').draft, spoken);
+  const prompt = systemText(requests[0]);
+  assert.match(prompt, /speech recognition/);
+  assert.doesNotMatch(prompt, /photos of its receipt/);
+  assert.match(userText(requests[0]), /和周吃拉面3000日元我付的评分/);
+});
+
+test('a spoken expense that declares a guest goes back to the model', async () => {
+  const requests: any[] = [], events: any[] = [];
+  const withGuest = { merchant: '拉面', amount: '3000', currency: 'JPY', payer: 'Mia', guests: ['Lee'], consumers: ['Mia', 'Lee'] };
+  await assistLedgerForm(host([toolCall('fill_expense_form', withGuest), say('Lee 不在账本里。')], requests, events),
+    { ...base, kind: 'expense', form: null, text: 'Mia 和 Lee 吃拉面 3000', images: [] }).result;
+  assert.equal(events.some(e => e.type === 'expense_draft'), false);
+  assert.match(JSON.stringify(requests[1].messages.at(-1)), /guest/i);
+});

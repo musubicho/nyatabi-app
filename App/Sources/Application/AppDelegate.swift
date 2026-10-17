@@ -16,6 +16,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             Keychain.write(provider ?? AccountModel.Provider.apple.rawValue, account: AccountModel.providerKey)
             Keychain.write("", account: LobeHub.refreshAccount)
         }
+        if let index = arguments.firstIndex(of: "-developer-server"), arguments.indices.contains(index + 1) {
+            DeveloperMode.setServer(arguments[index + 1])
+        }
         if arguments.contains("-account-signed-out") {
             Keychain.write("", account: AccountModel.sessionKey)
             Keychain.write("", account: AccountModel.providerKey)
@@ -27,6 +30,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Task {
             await DeveloperMode.prepare()
             CompanionLocations.shared.start()
+            SpokenExpenses.shared.resume()
             FootprintRecorder.shared.start()
             FootprintSorting.shared.start()
             BillingModel.shared.start()
