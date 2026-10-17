@@ -8,6 +8,10 @@ extension AgentSettingsViewController {
         footers = [:]
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         addProfile(to: &snapshot)
+        if AppServices.relay.compatibility.requiresUpgrade {
+            append(.serverUpgrade, rows: [(.serverUpgrade, Row(title: String(localized: "Update Nyatabi"),
+                subtitle: String(localized: "Online features are paused until you update. Your local data is kept."), identifier: "settings-server-update", isError: true))], to: &snapshot)
+        }
         addAssistant(to: &snapshot)
         if !DeveloperMode.isSandbox {
             let footer = GroupSuggestionsSetting.footer(enabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: account.isSignedIn)
@@ -81,6 +85,8 @@ extension AgentSettingsViewController {
     }
 
     func open(_ item: Item) {
+        let needsServer = [.login, .memory, .retry].contains(item) || (item == .usage && showsCloudUsage) || (item == .heroCloud && AISource.isCloud)
+        if needsServer, !ServerUpgradeNotice.requireServerFeatures() { return }
         let controller: UIViewController?
         switch item {
         case .profile: controller = ProfileViewController()
@@ -100,6 +106,7 @@ extension AgentSettingsViewController {
         }
         if let controller { push(controller, for: item); return }
         switch item {
+        case .serverUpgrade: ServerUpgradeNotice.openStore()
         case .login: presentSignIn(style: .full)
         case .heroCloud: openHeroCloud()
         case .reconnect: account.signInWithLobeHub()

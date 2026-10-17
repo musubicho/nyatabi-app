@@ -23,7 +23,7 @@ enum CloudCapsules {
     }
 
     static func resume() {
-        guard polling == nil, (try? AppServices.store.handedOffRuns().isEmpty) == false else { return }
+        guard !AppServices.relay.compatibility.requiresUpgrade, polling == nil, (try? AppServices.store.handedOffRuns().isEmpty) == false else { return }
         polling = Task {
             defer { polling = nil }
             while !Task.isCancelled {
@@ -34,6 +34,10 @@ enum CloudCapsules {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+    }
+
+    static func suspend() {
+        polling?.cancel()
     }
 
     static func cancel(_ run: AgentRunRecord) async {

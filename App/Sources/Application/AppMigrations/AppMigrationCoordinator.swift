@@ -1,5 +1,6 @@
 import AppDiagnostics
 import Foundation
+import LedgerSync
 import Observation
 
 @MainActor @Observable
@@ -111,6 +112,11 @@ final class AppMigrationCoordinator {
                     _ = save(state)
                     return
                 }
+            } catch RelayError.upgradeRequired {
+                state = step.state
+                state.phase = .pending
+                _ = save(state)
+                return
             } catch is CancellationError {
                 state = step.state
                 state.phase = .pending

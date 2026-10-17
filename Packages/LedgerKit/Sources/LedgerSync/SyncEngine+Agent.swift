@@ -2,6 +2,8 @@ import Foundation
 
 extension SyncEngine {
     package func agentConnection() async throws -> Int {
+        if client.compatibility.requiresUpgrade { throw RelayError.upgradeRequired }
+        if connection == .upgradeRequired { throw RelayError.upgradeRequired }
         if connection == .identityLost { throw RelayError.identityLost }
         if connection == .handshaking || connection == .online { return epoch }
         guard running || !started else { throw RelayError.offline }
@@ -11,6 +13,7 @@ extension SyncEngine {
             switch connection {
             case .handshaking, .online: return epoch
             case .identityLost: throw RelayError.identityLost
+            case .upgradeRequired: throw RelayError.upgradeRequired
             case .disconnected where epoch >= attempt: throw RelayError.offline
             default: return nil
             }
@@ -25,6 +28,7 @@ extension SyncEngine {
 
     // Agent frames skip the sync cooldown: the server does not rate-limit them, and a reply must not stall behind sync traffic.
     package func sendAgent(_ message: SyncOutbound) async throws {
+        if client.compatibility.requiresUpgrade { throw RelayError.upgradeRequired }
         guard let transport else { throw RelayError.offline }
         try await transport.send(message)
     }

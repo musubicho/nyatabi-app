@@ -82,6 +82,10 @@ extension GroupSync {
             try await transmit(.groupSend(msgId: Self.sendMsgId(draft.id), draft: draft, context: .current))
             retryBackoff = nil
             return true
+        } catch RelayError.upgradeRequired {
+            sent.remove(draft.id)
+            try? store.setDraft(draft.id, state: .queued)
+            return false
         } catch let error as RelayError where error.isTransient {
             sent.remove(draft.id)
             try? store.setDraft(draft.id, state: .queued)

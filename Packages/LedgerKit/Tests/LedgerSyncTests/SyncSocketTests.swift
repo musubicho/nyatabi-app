@@ -126,7 +126,7 @@ private struct Rig {
     let request = try await client.socketRequest()
     #expect(request.url?.absoluteString == "ws://\(relay.host)/api/sync/socket")
     #expect(request.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Bearer ") == true)
-    let secure = RelayClient(baseURL: URL(string: "https://example.test")!, actorId: EntityID(), defaults: UserDefaults(suiteName: EntityID().description)!, session: relay.session)
+    let secure = RelayClient(baseURL: URL(string: "https://\(relay.host)")!, actorId: EntityID(), defaults: UserDefaults(suiteName: EntityID().description)!, session: relay.session)
     secure.defaults.set("t", forKey: RelayClient.tokenKey)
     #expect(try await secure.socketRequest().url?.scheme == "wss")
 }

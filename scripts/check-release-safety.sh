@@ -32,7 +32,10 @@ struct AppTransaction {
 }
 enum SyncInspection { @MainActor static func refresh() {} }
 enum SocketOverlay { static let key = "proof.socketOverlay" }
-enum JoinLink { static let host = "release.example.invalid" }
+enum JoinLink {
+    static let host = "release.example.invalid"
+    static let apiHost = "api.release.example.invalid"
+}
 enum RelayClient { static let tokenKey = "proof.relayToken" }
 struct LedgerLink { var ledgerId: String }
 final class LedgerStore {
@@ -136,7 +139,7 @@ probe = '''
         DeveloperMode.setServer("http://localhost:9")
         precondition(!DeveloperMode.isEnabled && !DeveloperMode.isSandbox && !DeveloperMode.sandboxRequested)
         precondition(DeveloperMode.serverOverride == nil && !DeveloperMode.syncResetPending && !DeveloperMode.restartPending)
-        precondition(AppServices.relayBaseURL.scheme == "https" && AppServices.relayBaseURL.host == AppServices.inviteHost)
+        precondition(AppServices.relayBaseURL.scheme == "https" && AppServices.relayBaseURL.host == JoinLink.apiHost)
         precondition(AISource.current == .cloud && !AISource.selectable.contains(.local))
         defaults.set("lobehub", forKey: AISource.choiceKey)
         precondition(AISource.current == .lobehub)

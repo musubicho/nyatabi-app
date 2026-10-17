@@ -26,6 +26,7 @@ final class AccountModel {
     var isSignedIn: Bool { provider != nil }
 
     func signInWithApple() {
+        guard ServerUpgradeNotice.requireServerFeatures() else { return }
         run {
             let request = ASAuthorizationAppleIDProvider().createRequest()
             let nonce = Self.prepare(request)
@@ -35,6 +36,7 @@ final class AccountModel {
     }
 
     func signInWithLobeHub() {
+        guard ServerUpgradeNotice.requireServerFeatures() else { return }
         message = nil
         LobeHubAccount.shared.signIn { [self] in
             run {

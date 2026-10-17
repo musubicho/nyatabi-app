@@ -119,6 +119,29 @@ func run(_ peer: Peer) -> Task<Void, Never> {
     Task { await peer.engine.run() }
 }
 
+@Test func upgradeRefusalPausesSyncAndPreservesOfflineEdits() async throws {
+    let pair = try await Pair()
+    try pair.a.store.createExpense(draft(pair.ledgerId, payer: pair.me.id, merchant: "Offline edit"))
+    let pending = try pair.a.store.pendingUploads(limit: 100).map(\.id)
+    #expect(!pending.isEmpty)
+    pair.relay.withState { $0.upgradeRequired = true }
+    let task = run(pair.a)
+    defer { task.cancel() }
+    #expect(await eventually { await pair.a.engine.status == .upgradeRequired })
+    let epoch = await pair.a.engine.epoch
+    pair.a.time.advance(.seconds(120))
+    #expect(await pair.a.engine.epoch == epoch)
+    #expect(try pair.a.store.pendingUploads(limit: 100).map(\.id) == pending)
+    await #expect(throws: RelayError.upgradeRequired) { try await pair.a.engine.waitOnline() }
+    await #expect(throws: RelayError.upgradeRequired) { try await pair.a.engine.agentConnection() }
+    pair.relay.withState { $0.upgradeRequired = false }
+    try await pair.a.client.checkCompatibility()
+    await pair.a.engine.refresh()
+    #expect(await eventually { await pair.a.online() })
+    pair.a.time.advance(.seconds(1))
+    #expect(try await eventually { try pair.a.store.pendingUploads(limit: 100).isEmpty })
+}
+
 @Test func reconnectingWithNothingNewSendsOnlyOneHello() async throws {
     let pair = try await Pair()
     let task = run(pair.b)

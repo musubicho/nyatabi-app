@@ -8,6 +8,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private var typography: AppTypographyScene?
     private let privacyCover = LedgerPrivacyCover()
 
+    var canShowServerUpgradeNotice: Bool {
+        !privacyCover.isVisible && !LedgerAccess.shared.authenticating && !AppServices.isRestoring && !AppServices.needsDataRecovery
+    }
+
     static func showRestoreProgress() {
         for scene in UIApplication.shared.connectedScenes {
             guard let delegate = scene.delegate as? SceneDelegate, let window = delegate.window else { continue }
@@ -49,9 +53,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             guard let delegate = scene.delegate as? SceneDelegate else { continue }
             delegate.window?.rootViewController = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
         }
-        AppServices.startSyncIfNeeded()
         Task { await BackupModel.shared.start() }
-        Task { await AccountModel.resume() }
+        Task {
+            await ServerUpgradeNotice.check()
+            guard !AppServices.relay.compatibility.requiresUpgrade else { return }
+            AppServices.startSyncIfNeeded()
+            await AccountModel.resume()
+        }
     }
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
@@ -82,9 +90,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         _ = AppServices.store
         let navigation = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
         window.rootViewController = navigation
+        ServerUpgradeNotice.start()
         SyncInspection.refresh()
-        AppServices.startSyncIfNeeded()
-        GroupAgentSync.shared.start()
         Task { await BackupModel.shared.start() }
         guard !AppServices.needsDataRecovery else { return }
         WidgetSnapshotWriter.shared.start()
@@ -136,20 +143,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             WidgetRoute.runPending(in: window?.rootViewController as? UINavigationController)
             CompanionRoute.run(in: window?.rootViewController as? UINavigationController)
             GroupRoute.run(in: window?.rootViewController as? UINavigationController)
-            await AppServices.group.setForeground(true)
-            CloudCapsules.resume()
-            await BackupModel.shared.start()
+            Task { await BackupModel.shared.start() }
             AppMigrationCoordinator.shared.resume()
-            await PushNotifications.shared.refresh()
-        }
-    }
-
-    func sceneWillEnterForeground(_ scene: UIScene) {
-        Task {
-            await connection?.value
-            guard !AppServices.isRestoring, !AppServices.needsDataRecovery else { return }
+            await ServerUpgradeNotice.check()
+            guard !AppServices.relay.compatibility.requiresUpgrade else { return }
+            AppServices.startSyncIfNeeded()
+            GroupAgentSync.shared.start()
             await AppServices.sync.refreshOnForeground()
             await AccountModel.resume()
+            await AppServices.group.setForeground(true)
+            CloudCapsules.resume()
+            await PushNotifications.shared.refresh()
         }
     }
 
@@ -193,6 +197,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     @objc private func accessChanged() {
         guard let window, window.windowScene?.activationState == .foregroundActive else { return }
         privacyCover.resume(in: window)
+        ServerUpgradeNotice.showIfNeeded()
     }
 
     @objc private func widgetLinkPosted() {

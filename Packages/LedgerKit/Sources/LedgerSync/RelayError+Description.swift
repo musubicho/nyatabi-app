@@ -8,6 +8,7 @@ extension RelayError {
         case .offline: NetworkFailure(code: URLError.notConnectedToInternet.rawValue).errorDescription
         case .unauthorized, .notSignedIn, .recoveryPending, .missingCredential: String(localized: "Sign-in expired. Please sign in again.", bundle: .module)
         case .identityLost: String(localized: "This device's sync identity is no longer valid. Please sign in again.", bundle: .module)
+        case .upgradeRequired: String(localized: "Update Nyatabi to keep using online features.", bundle: .module)
         case .forbidden: String(localized: "You don't have permission to complete this action.", bundle: .module)
         case .membershipRemoved: String(localized: "You're no longer a member of this ledger.", bundle: .module)
         case .cloudSyncOff: String(localized: "Turn on Cloud Sync in Settings to continue.", bundle: .module)

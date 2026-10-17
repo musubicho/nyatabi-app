@@ -292,19 +292,24 @@ struct ExpenseFormView: View {
 
     private var metaChips: some View {
         HStack(spacing: Spacing.s) {
-            Menu {
-                Picker("Category", selection: pickedCategory) {
-                    Text("Uncategorized").tag("")
-                    ForEach(Self.categories, id: \.self) { Text(CategoryPresets.displayName(for: $0) ?? $0).tag($0) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.s) {
+                    Menu {
+                        Picker("Category", selection: pickedCategory) {
+                            Text("Uncategorized").tag("")
+                            ForEach(Self.categories, id: \.self) { Text(CategoryPresets.displayName(for: $0) ?? $0).tag($0) }
+                        }
+                    } label: {
+                        MetaChip(title: category.isEmpty ? String(localized: "Uncategorized") : CategoryPresets.displayName(for: category) ?? category, image: CategoryStyle.illustration(for: category))
+                    }
+                    .accessibilityIdentifier("expense-category")
+                    Button { withAnimation { expanded = true } } label: { MetaChip(title: timeText) }
                 }
-            } label: {
-                MetaChip(title: category.isEmpty ? String(localized: "Uncategorized") : CategoryPresets.displayName(for: category) ?? category, image: CategoryStyle.illustration(for: category))
             }
-            Button { withAnimation { expanded = true } } label: { MetaChip(title: timeText) }
-            Spacer(minLength: 0)
             Button { withAnimation { expanded.toggle() } } label: {
                 MetaChip(title: expanded ? String(localized: "Collapse") : String(localized: "More"), tint: .accentColor)
             }
+            .accessibilityIdentifier("expense-details")
         }
         .buttonStyle(.plain)
     }

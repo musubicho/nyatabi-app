@@ -9,6 +9,7 @@ extension SyncInspector.Status {
         case .online: String(localized: "Online")
         case .connecting, .handshaking: String(localized: "Connecting")
         case .offline, .identityLost: String(localized: "Offline")
+        case .upgradeRequired: String(localized: "Update Required")
         }
     }
 
@@ -19,6 +20,7 @@ extension SyncInspector.Status {
         case .online: .matcha
         case .connecting, .handshaking: .kin
         case .offline, .identityLost: Color(uiColor: .tertiaryLabel)
+        case .upgradeRequired: .orange
         }
     }
 }

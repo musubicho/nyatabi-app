@@ -1,4 +1,5 @@
 import Foundation
+import LedgerSync
 import Synchronization
 import XCTest
 @testable import Nyatabi
@@ -68,6 +69,25 @@ final class AppMigrationTests: XCTestCase {
         await coordinator([Steps(id: "a", steps: 3, counter: counter)]).resume().value
         XCTAssertEqual(counter.count("a/device"), 3)
         XCTAssertEqual(try AppMigrationStore(root: root).state(id: "a", scope: "device")?.completed, 3)
+    }
+
+    func testServerUpgradePreservesProgressAndLetsLocalMigrationsContinue() async throws {
+        let counter = Counter()
+        let blocked = Mutex(true)
+        let server = Steps(id: "server", counter: counter) { done in
+            if done == 1, blocked.withLock({ $0 }) { throw RelayError.upgradeRequired }
+        }
+        let subject = coordinator([server, Steps(id: "local", counter: counter)])
+        await subject.resume().value
+        let state = try XCTUnwrap(try AppMigrationStore(root: root).state(id: "server", scope: "device"))
+        XCTAssertEqual(state.phase, .pending)
+        XCTAssertEqual(state.completed, 1)
+        XCTAssertEqual(counter.count("local/device"), 2)
+        XCTAssertTrue(announced.isEmpty)
+        blocked.withLock { $0 = false }
+        await subject.resume().value
+        XCTAssertEqual(counter.count("server/device"), 2)
+        XCTAssertEqual(try AppMigrationStore(root: root).state(id: "server", scope: "device")?.phase, .completed)
     }
 
     func testWaitingMigrationLetsOthersRunAndBacksOff() async throws {

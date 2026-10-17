@@ -37,6 +37,8 @@ extension SyncEngine {
     }
 
     func waitOnline() async throws {
+        if client.compatibility.requiresUpgrade { throw RelayError.upgradeRequired }
+        if connection == .upgradeRequired { throw RelayError.upgradeRequired }
         if connection == .identityLost { throw RelayError.identityLost }
         if connection == .online { return }
         guard running || !started else { throw RelayError.offline }
@@ -46,6 +48,7 @@ extension SyncEngine {
             switch connection {
             case .online: return true
             case .identityLost: throw RelayError.identityLost
+            case .upgradeRequired: throw RelayError.upgradeRequired
             case .disconnected where epoch >= attempt: throw RelayError.offline
             default: return nil
             }

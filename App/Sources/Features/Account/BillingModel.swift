@@ -142,6 +142,7 @@ final class BillingModel {
     func refresh() async {
         guard !DeveloperMode.isSandbox else { return }
         await refreshAppOwnership()
+        guard !AppServices.relay.compatibility.requiresUpgrade else { return }
         guard let session else { return status = nil }
         if let pending = refreshTask, pending.session == session { await pending.task.value; return }
         let task = Task { await refreshStatus(session: session) }
@@ -177,7 +178,7 @@ final class BillingModel {
             localOnly = transaction.productID == Self.localProductId
             if localOnly { await transaction.finish() }
         }
-        guard !DeveloperMode.isSandbox, let session else { return nil }
+        guard !DeveloperMode.isSandbox, !AppServices.relay.compatibility.requiresUpgrade, let session else { return nil }
         do {
             let current = try await AppServices.relay.recordTransaction(sessionToken: session, signedTransaction: result.jwsRepresentation)
             guard self.session == session else { return nil }
@@ -231,6 +232,9 @@ final class BillingModel {
     }
 
     private func perform(_ product: Product, token: UUID?) async -> PurchaseOutcome {
+        if !Self.appProductIds.contains(product.id), AppServices.relay.compatibility.requiresUpgrade {
+            return .failed(String(localized: "Update Nyatabi to use this online feature."))
+        }
         let trace = NetworkDiagnostics.Request("storekit.purchase")
         await NetworkDiagnostics.shared.record(trace, phase: "started")
         do {

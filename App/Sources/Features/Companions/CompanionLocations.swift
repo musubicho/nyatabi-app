@@ -222,6 +222,7 @@ final class CompanionLocations {
     }
 
     func report(_ location: CLLocation) {
+        guard !AppServices.relay.compatibility.requiresUpgrade else { return }
         for ledgerId in reportable {
             let live = live.contains(ledgerId)
             guard Self.shouldReport(location, last: reported[ledgerId], now: Date(), live: live) else { continue }
@@ -277,6 +278,7 @@ final class CompanionLocations {
     }
 
     private func registerLocationPushIfNeeded() {
+        guard !AppServices.relay.compatibility.requiresUpgrade else { return }
         guard pushState == .idle, pushManager.authorizationStatus == .authorizedAlways,
               let configured = Bundle.main.object(forInfoDictionaryKey: "APNsEnvironment") as? String,
               let environment = PushEnvironment(rawValue: configured) else { return }

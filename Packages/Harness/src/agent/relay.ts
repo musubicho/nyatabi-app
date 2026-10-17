@@ -10,6 +10,7 @@ export interface RelayTransport {
   conversationId: string;
   turnId: string;
   timeZone: string;
+  headers?: Record<string, string>;
 }
 
 type WireEvent = Record<string, any>;
@@ -70,9 +71,12 @@ export function createRelayStream(transport: RelayTransport, fetch: typeof globa
     };
     void (async () => {
       try {
+        const headers = new Headers(transport.headers);
+        headers.set('content-type', 'application/json');
+        headers.set('authorization', `Bearer ${transport.token}`);
         const response = await fetch(transport.url, {
           method: 'POST', signal: options?.signal,
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${transport.token}` },
+          headers,
           body: JSON.stringify({ runId: transport.runId, conversationId: transport.conversationId, turnId: transport.turnId, timeZone: transport.timeZone, expectedModel: { id: model.id, api: model.api, provider: model.provider, baseUrl: model.baseUrl }, kind, context,
             maxTokens: options?.maxTokens ?? model.maxTokens, temperature: options?.temperature, reasoning: options?.reasoning }),
         });

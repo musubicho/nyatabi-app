@@ -137,6 +137,9 @@ public final class SyncSocket: SyncTransport, @unchecked Sendable {
     }
 
     private func map(_ error: Error, task: URLSessionWebSocketTask) -> Error? {
+        if let response = task.response as? HTTPURLResponse, response.statusCode == 426 {
+            return client.requireUpgrade(minimumVersion: response.value(forHTTPHeaderField: "X-Nyatabi-Min-Version"))
+        }
         if (task.response as? HTTPURLResponse)?.statusCode == 401 {
             client.resetToken(ifStill: lock.withLock { token })
             return RelayError.unauthorized

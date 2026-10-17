@@ -8942,6 +8942,22 @@
         }
       }
     },
+    "Continue with Local Features": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカル機能で続ける"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续使用本地功能"
+          }
+        }
+      }
+    },
     "Continuing": {
       "localizations": {
         "ja": {
@@ -22842,6 +22858,22 @@
         }
       }
     },
+    "Online features are paused until you update. Your local data is kept.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンライン機能はアップデートするまで一時停止します。この端末のデータは保持されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在线功能已暂停，请更新后继续使用。本机数据会保留。"
+          }
+        }
+      }
+    },
     "Only %@'s; not split. Clear it and save to remove.": {
       "localizations": {
         "ja": {
@@ -34060,6 +34092,22 @@
         }
       }
     },
+    "This version can no longer use Nyatabi's online features. Update to resume syncing and sharing. Your local ledgers and unsynced changes are kept.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンでは、にゃ旅のオンライン機能を利用できません。アップデートすると同期と共有を再開できます。この端末の帳簿と未同期の変更は保持されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本已无法使用喵旅的在线功能。更新后即可恢复同步和共享。本地账本及未同步的修改都会保留。"
+          }
+        }
+      }
+    },
     "This year": {
       "localizations": {
         "ja": {
@@ -35840,6 +35888,70 @@
         }
       }
     },
+    "Update": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
+    "Update Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅をアップデート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新喵旅"
+          }
+        }
+      }
+    },
+    "Update Nyatabi to resume sharing": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅をアップデートして共有を再開"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新喵旅以恢复共享"
+          }
+        }
+      }
+    },
+    "Update Nyatabi to use this online feature.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このオンライン機能を使うには、にゃ旅をアップデートしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新喵旅后使用此在线功能。"
+          }
+        }
+      }
+    },
     "Update Rates": {
       "localizations": {
         "ja": {
@@ -35852,6 +35964,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新汇率"
+          }
+        }
+      }
+    },
+    "Update Required": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートが必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要更新"
           }
         }
       }

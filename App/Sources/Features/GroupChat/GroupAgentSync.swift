@@ -13,7 +13,7 @@ final class GroupAgentSync {
 
     static let shared = GroupAgentSync(
         send: { try await AppServices.relay.setGroupAgent(suggestions: $0, cloudAI: $1) },
-        state: { State(signedIn: AccountModel.shared.isSignedIn, cloudAI: AISource.groupAgentReady) }
+        state: { State(signedIn: AccountModel.shared.isSignedIn && !AppServices.relay.compatibility.requiresUpgrade, cloudAI: AISource.groupAgentReady) }
     )
 
     private(set) var suggestions: Bool?

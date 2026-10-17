@@ -5,11 +5,11 @@ import LedgerPersistence
 
 public actor SyncEngine {
     public enum Status: Equatable, Sendable {
-        case idle, syncing, offline, identityLost
+        case idle, syncing, offline, identityLost, upgradeRequired
     }
 
     enum Connection: Equatable {
-        case disconnected, connecting, handshaking, online, identityLost
+        case disconnected, connecting, handshaking, online, identityLost, upgradeRequired
     }
 
     struct Feed {

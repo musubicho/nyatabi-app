@@ -4,10 +4,10 @@ import SafariServices
 import UIKit
 
 final class AgentSettingsViewController: UIViewController, UICollectionViewDelegate, @preconcurrency SFSafariViewControllerDelegate {
-    enum Section: Hashable { case profile, ai, group, general, privacy, help, about, developer }
+    enum Section: Hashable { case profile, serverUpgrade, ai, group, general, privacy, help, about, developer }
     enum Item: Hashable {
         case profile, login, ai, source, model, reconnect, pro, usage, heroCloud, retry, memory, groupSuggestions
-        case footprint, tripView, widgets, language, experiments, privacy, storage, backup, dataUpdates, diagnostics, version, licenses, developer
+        case footprint, tripView, widgets, language, experiments, privacy, storage, backup, dataUpdates, diagnostics, version, licenses, developer, serverUpgrade
     }
 
     struct Row {
@@ -128,7 +128,7 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
         super.updateProperties()
         aiSwitch.setOn(AIPreference.shared.isEnabled, animated: false)
         groupSwitch.setOn(GroupSuggestionsSetting.isOn(stored: GroupAgentSync.shared.suggestions, isPro: billing.isPro), animated: false)
-        groupSwitch.isEnabled = GroupSuggestionsSetting.isEnabled(aiEnabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: account.isSignedIn)
+        groupSwitch.isEnabled = !AppServices.relay.compatibility.requiresUpgrade && GroupSuggestionsSetting.isEnabled(aiEnabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: account.isSignedIn)
         let previousHeaders = headers
         let previousFooters = footers
         let snapshot = makeSnapshot()

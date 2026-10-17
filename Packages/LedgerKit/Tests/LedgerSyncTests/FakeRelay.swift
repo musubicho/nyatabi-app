@@ -30,6 +30,9 @@ final class FakeRelay: @unchecked Sendable {
     var subscriptions: [String: String] = [:]
     var sandboxPurchaseSkipped = false
     var offline = false
+    var upgradeRequired = false
+    var minimumAppVersion: String?
+    var appVersions: [String?] = []
     var transportError: URLError.Code?
     var rejectedIds: Set<String> = []
     var ledgerOwners: [String: String] = [:]
@@ -117,11 +120,17 @@ final class FakeRelay: @unchecked Sendable {
     func handle(_ request: URLRequest) throws -> (Int, Data, [String: String]) {
         try lock.withLock {
             requests.append("\(request.httpMethod ?? "GET") \(request.url!.path)")
+            appVersions.append(request.value(forHTTPHeaderField: "X-Nyatabi-Version"))
             if offline { throw URLError(.notConnectedToInternet) }
+            if upgradeRequired {
+                let response = error(426, "CLIENT_UPGRADE_REQUIRED")
+                return (response.0, response.1, ["X-Nyatabi-Min-Version": minimumAppVersion ?? "999.0.0"])
+            }
             if let transportError { throw URLError(transportError) }
             let parts = request.url!.path.split(separator: "/").map(String.init)
             let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
             let method = request.httpMethod ?? "GET"
+            if method == "GET", parts == ["api", "client"] { return ok(200, minimumAppVersion.map { ["minimumVersion": $0] } ?? [:]) }
             if method == "POST", parts == ["api", "devices"] {
                 let actor = (body["actorId"] as! String).lowercased()
                 if devices.values.contains(actor) { return error(409, "DEVICE_EXISTS") }

@@ -209,6 +209,22 @@
         }
       }
     },
+    "Update Nyatabi to keep using online features.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンライン機能を引き続き使うには、にゃ旅をアップデートしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新喵旅以继续使用在线功能。"
+          }
+        }
+      }
+    },
     "You don't have permission to complete this action.": {
       "localizations": {
         "ja": {

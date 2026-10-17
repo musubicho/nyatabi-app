@@ -9,6 +9,44 @@ final class FirstLaunchUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testServerUpgradeKeepsLocalFeaturesAvailable() throws {
+        let relay = try TestRelay(port: 3997, mode: .upgradeRequired)
+        defer { relay.stop() }
+        let app = XCUIApplication()
+        let address = "http://127.0.0.1:3997/\(UUID().uuidString)"
+        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-relayBaseURL", address]
+        app.launch()
+        let alert = app.alerts["Update Nyatabi"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 20))
+        XCTAssertTrue(alert.buttons["Update"].exists)
+        keep(app, "server-update-required")
+        alert.buttons["Continue with Local Features"].tap()
+        XCTAssertTrue(app.buttons["home-add"].waitForExistence(timeout: 10))
+        app.buttons["home-add"].tap()
+        XCTAssertTrue(app.buttons["home-new-ledger"].waitForExistence(timeout: 5))
+        app.buttons["home-new-ledger"].tap()
+        XCTAssertTrue(app.textFields["create-name"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 10))
+        XCTAssertFalse(alert.waitForExistence(timeout: 3), "the same requirement was shown again on foreground")
+        app.buttons["home-profile"].tap()
+        XCTAssertTrue(app.buttons["settings-server-update"].waitForExistence(timeout: 10))
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-debug-fresh" }
+        app.launch()
+        XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 10))
+        XCTAssertFalse(alert.waitForExistence(timeout: 3), "the ignored requirement did not survive relaunch")
+        relay.minimumVersion = "999.1.0"
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(alert.waitForExistence(timeout: 15), "a new requirement was not announced")
+        XCTAssertFalse(relay.paths.isEmpty)
+        XCTAssertTrue(relay.paths.allSatisfy { $0.hasSuffix("/api/client") }, "business requests escaped the compatibility gate: \(relay.paths)")
+    }
+
     func testDailyAsksForANameThenLandsOnHomeWithTheDailyLedger() {
         let app = launch(["-account-signed-out"])
         skipStory(app)
@@ -417,9 +455,11 @@ final class FirstLaunchUITests: XCTestCase {
 }
 
 private final class TestRelay: @unchecked Sendable {
-    enum Mode { case silent, down, up }
+    enum Mode { case silent, down, up, upgradeRequired }
 
     var mode: Mode
+    var minimumVersion = "999.0.0"
+    private(set) var paths: [String] = []
     private let target: NWEndpoint.Port?
     private let listener: NWListener
     private var held: [NWConnection] = []
@@ -444,6 +484,17 @@ private final class TestRelay: @unchecked Sendable {
         case .silent:
             inbound.start(queue: .main)
             held.append(inbound)
+        case .upgradeRequired:
+            inbound.start(queue: .main)
+            held.append(inbound)
+            inbound.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, _, _ in
+                guard let self else { return }
+                let request = data.map { String(decoding: $0, as: UTF8.self) } ?? ""
+                if let path = request.split(separator: " ").dropFirst().first { paths.append(String(path)) }
+                let body = "{\"error\":{\"code\":\"CLIENT_UPGRADE_REQUIRED\",\"message\":\"Update Nyatabi\",\"details\":{\"minimumVersion\":\"\(minimumVersion)\"}}}"
+                let response = "HTTP/1.1 426 Upgrade Required\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+                inbound.send(content: Data(response.utf8), completion: .contentProcessed { _ in inbound.cancel() })
+            }
         case .up:
             guard let target else { return inbound.cancel() }
             let outbound = NWConnection(host: "127.0.0.1", port: target, using: .tcp)

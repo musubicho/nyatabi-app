@@ -7,6 +7,7 @@ import UIKit
 @MainActor final class LedgerPrivacyCover {
     private var host: UIHostingController<LedgerPrivacyView>?
     var promptOnResume = false
+    var isVisible: Bool { host != nil }
 
     func hide() {
         host?.view.removeFromSuperview()

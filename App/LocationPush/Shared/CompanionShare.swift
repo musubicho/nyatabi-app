@@ -54,6 +54,15 @@ enum CompanionShare {
         set { defaults?.set(newValue?.absoluteString, forKey: urlKey) }
     }
 
+    private static var serverVersion: String {
+        "\(relayBaseURL?.absoluteString ?? ""):\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")"
+    }
+
+    static var serverRequiresUpgrade: Bool {
+        get { defaults?.string(forKey: "companions.serverUpgrade") == serverVersion }
+        set { defaults?.set(newValue ? serverVersion : nil, forKey: "companions.serverUpgrade") }
+    }
+
     private static var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccessGroup as String: group]
     }
@@ -78,15 +87,17 @@ enum CompanionShare {
     }
 
     static func share(ledgerId: String, latitude: Double, longitude: Double, accuracy: Double, at: Date) async -> Bool {
-        guard let base = relayBaseURL, let token = token() else { return false }
+        guard !serverRequiresUpgrade, let base = relayBaseURL, let token = token() else { return false }
         var request = URLRequest(url: base.appending(path: "api/ledgers/\(ledgerId)/location"))
         request.httpMethod = "POST"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0", forHTTPHeaderField: "X-Nyatabi-Version")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let body: [String: Any] = ["latitude": latitude, "longitude": longitude, "accuracy": accuracy,
                                    "at": at.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         let status = (try? await NetworkDiagnostics.data(for: request, session: .shared, operation: "locationPush.upload"))?.1 as? HTTPURLResponse
+        if status?.statusCode == 426 { serverRequiresUpgrade = true }
         return status?.statusCode == 204
     }
 }

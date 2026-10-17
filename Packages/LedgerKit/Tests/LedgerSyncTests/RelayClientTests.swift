@@ -3,6 +3,7 @@ import LedgerDomain
 import LedgerPersistence
 @testable import LedgerSync
 import Testing
+import Synchronization
 
 func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClient {
     RelayClient(baseURL: relay.baseURL, actorId: actorId, defaults: UserDefaults(suiteName: EntityID().description)!, session: relay.session)
@@ -55,6 +56,31 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     await #expect(throws: RelayError.gone) { try await stranger.redeem(token: "nope") }
     relay.withState { $0.offline = true }
     await #expect(throws: RelayError.offline) { try await owner.pull(ledgerId: ledger, after: 0, limit: 10) }
+}
+
+@Test func sendsAppVersionWithHTTPAndSocketRequests() async throws {
+    let relay = FakeRelay()
+    let client = makeClient(relay)
+    try await client.checkCompatibility()
+    let request = try await client.socketRequest()
+    #expect(request.value(forHTTPHeaderField: RelayClient.appVersionHeader) == RelayClient.appVersion)
+    #expect(relay.withState { $0.appVersions.allSatisfy { $0 == RelayClient.appVersion } })
+}
+
+@Test func upgradeRefusalKeepsTheDeviceTokenAndCanBeLifted() async throws {
+    let relay = FakeRelay()
+    let client = makeClient(relay)
+    let token = try await client.token()
+    let notices = Mutex(0)
+    client.onCompatibilityChanged { notices.withLock { $0 += 1 } }
+    relay.withState { $0.upgradeRequired = true }
+    await #expect(throws: RelayError.upgradeRequired) { try await client.checkCompatibility() }
+    await #expect(throws: RelayError.upgradeRequired) { try await client.members(ledgerId: EntityID()) }
+    #expect(notices.withLock { $0 } == 1)
+    #expect(try await client.token() == token)
+    #expect(relay.withState { $0.requests.filter { $0 == "POST /api/devices" }.count } == 1)
+    relay.withState { $0.upgradeRequired = false }
+    try await client.checkCompatibility()
 }
 
 @Test func invitesRedeemAndMembers() async throws {

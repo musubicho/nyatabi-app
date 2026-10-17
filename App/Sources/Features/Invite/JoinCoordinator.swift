@@ -19,6 +19,7 @@ enum JoinCoordinator {
     }
 
     static func join(token: String, in navigation: UINavigationController) {
+        guard ServerUpgradeNotice.requireServerFeatures() else { return }
         let wasDone = FirstLaunch.done
         FirstLaunch.finish { start(token: token, in: navigation, firstLaunch: !wasDone) }
     }

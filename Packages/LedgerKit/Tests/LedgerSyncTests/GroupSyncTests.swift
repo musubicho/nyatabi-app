@@ -353,6 +353,23 @@ private extension SyncOutbound {
     #expect(try store.drafts().first?.state == .sending)
 }
 
+@Test func upgradeRefusalKeepsAQueuedPhotoUntilTheNextConnection() async throws {
+    let (sync, wire, store) = try makeSync(retryDelay: .milliseconds(40))
+    await online(sync, wire)
+    wire.uploadError.withLock { $0 = RelayError.upgradeRequired }
+    try await sync.send(ledgerId: ledger, body: "photo", mentions: [], replyTo: nil,
+                        images: [GroupDraftImage(sha256: "s", thumb: "t", thumbhash: "h", width: 1, height: 1, file: "s.jpg", thumbFile: "t.jpg")],
+                        participantId: "p", senderName: "Me")
+    #expect(try await eventually { try store.drafts().first?.state == .queued && wire.uploads.withLock { $0.count } == 1 })
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(wire.uploads.withLock { $0.count } == 1)
+    #expect(!wire.types().contains("group.send"))
+    await sync.disconnected()
+    wire.uploadError.withLock { $0 = nil }
+    await online(sync, wire)
+    #expect(await eventually { wire.types().contains("group.send") })
+}
+
 private func decodeGroup(_ messages: String) throws -> [GroupMessage] {
     guard case let .group(_, _, rows, _)? = try SyncInbound.decode(#"{"type":"group","ledgerId":"77","prevSeq":0,"messages":[\#(messages)]}"#) else {
         Issue.record("no group frame")

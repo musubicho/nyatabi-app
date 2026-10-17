@@ -12,7 +12,7 @@ enum ShareReceiptReader {
         guard credentials.actorId == context.actorId else { throw ShareReceiptError.changed }
         let collected = Mutex((payload: Optional<String>.none, reply: ""))
         let runId = EntityID(), turnId = EntityID(), conversationId = EntityID()
-        let relay = RelayClient(baseURL: credentials.relayURL, actorId: credentials.actorId)
+        let relay = RelayClient(baseURL: credentials.relayURL, actorId: credentials.actorId, compatibilityDefaults: UserDefaults(suiteName: ShareInbox.group))
         let session = try await session(credentials, relay: relay, runId: runId, turnId: turnId, conversationId: conversationId,
                                         context: context) { event in
             switch event {
@@ -63,7 +63,8 @@ enum ShareReceiptReader {
             model = try await relay.agentConfig(sessionToken: credentials.token).model
             token = "cloud"
             transport = HarnessRelay(url: credentials.relayURL.appending(path: "api/agent/model"), token: credentials.token, runId: runId.description,
-                                     conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier)
+                                     conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier,
+                                     headers: [RelayClient.appVersionHeader: RelayClient.appVersion])
         } else {
             guard let chosen = credentials.model else { throw ShareReceiptError.setup }
             model = chosen
@@ -76,7 +77,10 @@ enum ShareReceiptReader {
         }
         try requireCurrent(credentials, ledgerId: context.ledger.id.description)
         return try HarnessSession(model: model, apiKey: token, relay: transport,
-                                  authorizeHTTPRequest: { try requireCurrent(credentials, ledgerId: context.ledger.id.description) },
+                                  authorizeHTTPRequest: {
+                                      try requireCurrent(credentials, ledgerId: context.ledger.id.description)
+                                      if credentials.source == "cloud" { try await relay.requireServerAccess() }
+                                  },
                                   ports: { target, method, arguments in
             let ids = try JSONDecoder().decode([String].self, from: arguments)
             guard target == "reader", method == "ledgerFacts", ids == [context.ledger.id.description] else { throw ShareReceiptError.changed }

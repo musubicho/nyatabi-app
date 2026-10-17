@@ -46,6 +46,11 @@ extension GroupChatViewController {
 
     func updateStatus() {
         offlineGrace?.cancel()
+        if AppServices.relay.compatibility.requiresUpgrade {
+            navigationItem.attributedSubtitle = nil
+            navigationItem.subtitle = String(localized: "Update Nyatabi to resume sharing")
+            return
+        }
         if isOnline {
             return showSubtitle(offline: false)
         }

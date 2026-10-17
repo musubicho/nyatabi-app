@@ -56,7 +56,7 @@ enum AISource: String, CaseIterable, Identifiable {
         #endif
         guard isEnabled else { return String(localized: "AI is turned off. Turn it on in Settings.") }
         return switch current {
-        case .cloud: AccountModel.shared.isSignedIn ? nil : signInNotice
+        case .cloud: AppServices.relay.compatibility.requiresUpgrade ? String(localized: "Update Nyatabi to use this online feature.") : AccountModel.shared.isSignedIn ? nil : signInNotice
         case .local: AgentSettings.load().isConfigured ? nil : String(localized: "Local AI isn't set up. Tap to set it up.")
         case .lobehub: LobeHubAccount.shared.isSignedIn ? nil : String(localized: "Sign in to LobeHub to use the AI assistant")
         }

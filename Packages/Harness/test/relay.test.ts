@@ -23,12 +23,15 @@ test('relayed toolcall deltas carry partially parsed arguments', async () => {
 
 test('relay requests name the run, conversation and turn instead of an execution lease', async () => {
   let sent: Record<string, unknown> = {};
-  const relay = createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'r', conversationId: 'c', turnId: 'u', timeZone: 'Asia/Tokyo' },
-    async (_, init) => { sent = JSON.parse(String(init?.body)); return new Response('data: {"type":"done","reason":"stop","message":{"role":"assistant","content":[]}}\n'); }, 'turn');
+  let headers: Headers | undefined;
+  const relay = createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'r', conversationId: 'c', turnId: 'u', timeZone: 'Asia/Tokyo', headers: { 'X-Nyatabi-Version': '1.2.3', Authorization: 'wrong' } },
+    async (_, init) => { headers = new Headers(init?.headers); sent = JSON.parse(String(init?.body)); return new Response('data: {"type":"done","reason":"stop","message":{"role":"assistant","content":[]}}\n'); }, 'turn');
   const model = { api: 'openai-completions', provider: 'openai', id: 'fixture', maxTokens: 256 } as Model<'openai-completions'>;
   for await (const _ of await relay(model, normalizeContext({ messages: [] }))) {}
   assert.deepEqual([sent.runId, sent.conversationId, sent.turnId, sent.timeZone, sent.kind], ['r', 'c', 'u', 'Asia/Tokyo', 'turn']);
   assert.equal('actorId' in sent || 'epoch' in sent, false);
+  assert.equal(headers?.get('X-Nyatabi-Version'), '1.2.3');
+  assert.equal(headers?.get('authorization'), 'Bearer t');
 });
 
 test('a finished reply lets the body end instead of cancelling it', async () => {

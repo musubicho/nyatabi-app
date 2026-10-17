@@ -162,7 +162,7 @@ struct MetaChip: View {
     var body: some View {
         HStack(spacing: 5) {
             if let image { Image(decorative: image).resizable().scaledToFit().frame(width: 22, height: 22) }
-            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(tint)
+            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(tint).lineLimit(1)
         }
         .padding(.leading, image == nil ? 12 : 6).padding(.trailing, 12).padding(.vertical, 6)
         .background(Color.cardBackground, in: Capsule())

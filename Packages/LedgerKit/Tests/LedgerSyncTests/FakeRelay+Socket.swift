@@ -23,6 +23,7 @@ final class FakeSocket: SyncTransport, @unchecked Sendable {
         let used = try await client.token()
         try relay.withState { relay in
             if relay.offline { throw RelayError.offline }
+            if relay.upgradeRequired { throw client.requireUpgrade() }
             if let code = relay.transportError { throw RelayError.network(code.rawValue) }
             guard let device = relay.devices[used] else {
                 client.resetToken(ifStill: used)

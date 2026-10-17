@@ -49,7 +49,7 @@ extension SyncEngine {
     }
 
     public func refresh() async {
-        if connection == .identityLost {
+        if connection == .identityLost || connection == .upgradeRequired {
             connection = .disconnected
             wake()
             return
@@ -101,6 +101,7 @@ extension SyncEngine {
     }
 
     func send(_ message: SyncOutbound) async throws {
+        if client.compatibility.requiresUpgrade { throw RelayError.upgradeRequired }
         guard let transport else { throw RelayError.offline }
         await coolingOff()
         try await transport.send(message)
@@ -131,12 +132,13 @@ extension SyncEngine {
             }
             do {
                 try await connect()
-            } catch RelayError.identityLost {
+            } catch let error as RelayError where error == .identityLost || error == .upgradeRequired {
                 disconnect()
                 await group?.disconnected()
-                connection = .identityLost
-                status = .identityLost
-                while connection == .identityLost, !stopped, !Task.isCancelled { await pause(.seconds(3600)) }
+                connection = error == .upgradeRequired ? .upgradeRequired : .identityLost
+                status = error == .upgradeRequired ? .upgradeRequired : .identityLost
+                signal()
+                while (connection == .identityLost || connection == .upgradeRequired), !stopped, !Task.isCancelled { await pause(.seconds(3600)) }
                 continue
             } catch {
                 // The socket already records transport failures; local store and frame errors would otherwise loop silently.
@@ -153,6 +155,7 @@ extension SyncEngine {
     }
 
     private func connect() async throws {
+        try await client.requireServerAccess()
         let transport = makeTransport()
         self.transport = transport
         epoch += 1

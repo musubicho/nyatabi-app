@@ -18,6 +18,7 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
     func start() { center.delegate = self }
 
     func refresh(requestPermission: Bool = false) async {
+        guard !AppServices.relay.compatibility.requiresUpgrade else { return }
         guard Keychain.read(account: AccountModel.sessionKey) != nil else { return }
         var settings = await center.notificationSettings()
         if requestPermission && settings.authorizationStatus == .notDetermined && !requesting {
@@ -67,6 +68,7 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
 
     private func upload(enabled: Bool) async {
         await DeveloperMode.prepare()
+        guard !AppServices.relay.compatibility.requiresUpgrade else { return }
         guard Keychain.read(account: AccountModel.sessionKey) != nil,
               let token = UserDefaults.standard.string(forKey: "push.apnsToken"),
               let configured = Bundle.main.object(forInfoDictionaryKey: "APNsEnvironment") as? String,

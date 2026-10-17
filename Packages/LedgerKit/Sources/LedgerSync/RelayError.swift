@@ -20,6 +20,7 @@ public enum RelayError: Error, Equatable, Sendable, LocalizedError, CustomNSErro
     case missingEnvelope
     case invalidResponse
     case missingCredential
+    case upgradeRequired
 
     public static var errorDomain: String { "LedgerSync.RelayError" }
 
@@ -43,6 +44,7 @@ public enum RelayError: Error, Equatable, Sendable, LocalizedError, CustomNSErro
         case .missingEnvelope: 14
         case .invalidResponse: 15
         case .missingCredential: 16
+        case .upgradeRequired: 17
         case .rejected(let status, _): 4000 + status
         case .server(let status): 5000 + status
         }

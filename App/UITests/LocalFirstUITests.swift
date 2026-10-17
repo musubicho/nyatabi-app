@@ -76,6 +76,24 @@ final class LocalFirstUITests: XCTestCase {
         keep(app, "local-offline")
     }
 
+    func testExpenseMetadataChipsStayOnOneLine() {
+        let app = launch(fresh: true, offline: true)
+        create(app, name: "Tag Layout", merchant: "Layout Seed", amount: "1.00")
+        app.buttons["Add Expense"].firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        app.swipeUp()
+        let category = app.buttons["expense-category"]
+        let more = app.buttons["expense-details"]
+        XCTAssertTrue(category.waitForExistence(timeout: 10) && category.isHittable)
+        XCTAssertTrue(more.exists && more.isHittable)
+        XCTAssertLessThanOrEqual(category.frame.height, max(44, more.frame.height) + 2, "the category text wrapped")
+        XCTAssertGreaterThanOrEqual(category.frame.minX, 0)
+        XCTAssertLessThanOrEqual(more.frame.maxX, app.frame.width)
+        keep(app, "expense-tags-single-line")
+        more.tap()
+        XCTAssertTrue(app.staticTexts["Payment Method"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testMerge() {
         let app = launch()
         XCTAssertTrue(app.staticTexts["Server Ledger"].firstMatch.waitForExistence(timeout: 40))

@@ -100,6 +100,7 @@ extension GroupChatViewController {
     }
 
     private func send(_ text: String) {
+        guard ServerUpgradeNotice.requireServerFeatures() else { return }
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard body.utf16.count <= GroupSync.bodyLimit else {
             return Toast.show(String(localized: "Message is too long"), detail: String(localized: "Keep it under \(GroupSync.bodyLimit) characters."), style: .failure)

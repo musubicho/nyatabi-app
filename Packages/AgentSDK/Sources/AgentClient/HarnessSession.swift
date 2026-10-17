@@ -38,10 +38,12 @@ public struct HarnessRelay: Codable, Sendable {
     public var conversationId: String
     public var turnId: String
     public var timeZone: String
+    public var headers: [String: String]?
 
-    public init(url: URL, token: String, runId: String, conversationId: String, turnId: String, timeZone: String) {
+    public init(url: URL, token: String, runId: String, conversationId: String, turnId: String, timeZone: String, headers: [String: String]? = nil) {
         self.url = url.absoluteString; self.token = token; self.runId = runId; self.conversationId = conversationId; self.turnId = turnId
         self.timeZone = timeZone
+        self.headers = headers
     }
 }
 

@@ -10,6 +10,7 @@ public struct RelayErrorEnvelope: Decodable, Sendable {
             public let plan: String?
             public let resetsAt: Double?
             public let sha256: String?
+            public let minimumVersion: String?
         }
         public let code: String
         public let message: String
@@ -215,26 +216,71 @@ public struct UsageSummary: Sendable, Equatable, Decodable {
 
 public final class RelayClient: Sendable {
     public static let tokenKey = "relayToken"
+    public static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    public static let appVersionHeader = "X-Nyatabi-Version"
 
     public let baseURL: URL
     public let actorId: EntityID
     public let isSandbox: Bool
+    public let compatibility: RelayCompatibility
     // UserDefaults is documented thread-safe but not annotated Sendable.
     nonisolated(unsafe) let defaults: UserDefaults
     let session: URLSession
     private let registration = Registration()
+    private let compatibilityCheck = CompatibilityCheck()
     private let rateLimited = Mutex<(@Sendable (Duration) -> Void)?>(nil)
 
-    public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared, isSandbox: Bool = false) {
+    public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared, isSandbox: Bool = false,
+                compatibilityDefaults: UserDefaults? = nil) {
         self.isSandbox = isSandbox
         self.baseURL = baseURL
         self.actorId = actorId
         self.defaults = defaults
         self.session = session
+        compatibility = RelayCompatibility(baseURL: baseURL, appVersion: Self.appVersion, defaults: compatibilityDefaults ?? defaults)
     }
 
     public func onRateLimited(_ handler: @escaping @Sendable (Duration) -> Void) {
         rateLimited.withLock { $0 = handler }
+    }
+
+    public func onCompatibilityChanged(_ handler: @escaping @Sendable () -> Void) {
+        compatibility.onChange(handler)
+    }
+
+    public func checkCompatibility() async throws {
+        try await compatibilityCheck.run { [self] in try await fetchCompatibility() }
+    }
+
+    private func fetchCompatibility() async throws {
+        struct Policy: Decodable { var minimumVersion: String? }
+        let revision = compatibility.revision
+        do {
+            let policy = try await request("GET", "client", body: nil, token: nil, as: Policy.self).value
+            if let minimum = policy.minimumVersion, RelayCompatibility.components(minimum) == nil { throw RelayError.invalidResponse }
+            compatibility.record(minimumVersion: policy.minimumVersion, ifUnchanged: revision)
+        } catch RelayError.rejected(404, _) {
+            // Servers released before the version policy still support their existing protocol.
+            compatibility.record(minimumVersion: nil, ifUnchanged: revision)
+        }
+        if compatibility.requiresUpgrade { throw RelayError.upgradeRequired }
+    }
+
+    public func requireServerAccess() async throws {
+        if isSandbox { throw RelayError.sandbox }
+        if compatibility.requiresUpgrade { throw RelayError.upgradeRequired }
+        if !compatibility.checked {
+            try await compatibilityCheck.run { [self] in
+                if !compatibility.checked { try await fetchCompatibility() }
+            }
+        }
+        if compatibility.requiresUpgrade { throw RelayError.upgradeRequired }
+    }
+
+    func requireUpgrade(minimumVersion: String? = nil) -> RelayError {
+        let minimum = minimumVersion.flatMap { RelayCompatibility.components($0) == nil ? nil : $0 } ?? compatibility.minimumVersion
+        compatibility.record(minimumVersion: minimum, refused: true)
+        return .upgradeRequired
     }
 
     public var hasToken: Bool { defaults.string(forKey: Self.tokenKey) != nil }
@@ -333,12 +379,13 @@ public final class RelayClient: Sendable {
     }
 
     public func socketRequest() async throws -> URLRequest {
-        if isSandbox { throw RelayError.sandbox }
+        try await requireServerAccess()
         guard var components = URLComponents(url: baseURL.appending(path: "api/sync/socket"), resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
         components.scheme = components.scheme == "https" ? "wss" : "ws"
         guard let url = components.url else { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
+        request.setValue(Self.appVersion, forHTTPHeaderField: Self.appVersionHeader)
         return request
     }
 
@@ -414,11 +461,17 @@ public final class RelayClient: Sendable {
 
     package func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
         if isSandbox { throw RelayError.sandbox }
+        if path != "client" { try await requireServerAccess() }
         guard var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         guard let url = components.url else { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.httpMethod = method
+        if path == "client" {
+            request.timeoutInterval = 5
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+        }
+        request.setValue(Self.appVersion, forHTTPHeaderField: Self.appVersionHeader)
         request.httpBody = body
         // Better Auth rejects cookie-bearing POSTs without an Origin header, and every call here authenticates with a bearer token.
         request.httpShouldHandleCookies = false
@@ -434,12 +487,14 @@ public final class RelayClient: Sendable {
         }
         guard let http = response as? HTTPURLResponse else { throw RelayError.invalidResponse }
         if (200..<300).contains(http.statusCode) { return (data, http) }
-        let code = (try? JSONDecoder().decode(RelayErrorEnvelope.self, from: data))?.error.code
+        let refusal = try? JSONDecoder().decode(RelayErrorEnvelope.self, from: data).error
+        let code = refusal?.code
         // Business 429s (LOCATE_THROTTLED, LOCATE_LIMIT_REACHED) concern one feature; only a real rate limit, or a proxy's bare 429, pauses sync.
         if http.statusCode == 429, ["RATE_LIMITED", nil].contains(code) {
             rateLimited.withLock { $0 }?(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10))
         }
         switch http.statusCode {
+        case 426: throw requireUpgrade(minimumVersion: refusal?.details?.minimumVersion ?? http.value(forHTTPHeaderField: "X-Nyatabi-Min-Version"))
         case 401: throw RelayError.unauthorized
         case 403:
             switch code {

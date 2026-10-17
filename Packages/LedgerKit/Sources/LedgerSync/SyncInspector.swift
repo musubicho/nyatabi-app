@@ -22,7 +22,7 @@ public final class SyncInspector: Sendable {
         public internal(set) var milliseconds: Int?
     }
 
-    public enum Phase: Sendable { case offline, connecting, handshaking, online, identityLost }
+    public enum Phase: Sendable { case offline, connecting, handshaking, online, identityLost, upgradeRequired }
 
     public struct Status: Equatable, Sendable {
         public var phase = Phase.offline
@@ -170,6 +170,7 @@ public final class SyncInspector: Sendable {
         case .handshaking: .handshaking
         case .online: .online
         case .identityLost: .identityLost
+        case .upgradeRequired: .upgradeRequired
         }
         update { status in
             if phase == .online, status.phase != .online { status.since = Date() }
@@ -180,6 +181,7 @@ public final class SyncInspector: Sendable {
         switch connection {
         case .connecting: event("connecting", "epoch \(epoch)")
         case .identityLost: event("identity lost", "device token rejected", isError: true)
+        case .upgradeRequired: event("update required", "app version no longer supported", isError: true)
         default: break
         }
     }

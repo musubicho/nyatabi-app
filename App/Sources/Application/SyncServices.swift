@@ -16,7 +16,8 @@ extension AppServices {
         #endif
     }()
 
-    static let relay = RelayClient(baseURL: relayBaseURL, actorId: actorId, isSandbox: DeveloperMode.isSandbox)
+    static let relay = RelayClient(baseURL: relayBaseURL, actorId: actorId, isSandbox: DeveloperMode.isSandbox,
+                                   compatibilityDefaults: UserDefaults(suiteName: CompanionShare.group))
     @MainActor private static var syncTask: Task<Void, Never>?
 
     @MainActor static func stopSync() async {
@@ -32,7 +33,7 @@ extension AppServices {
     }
 
     @MainActor static func startSync() {
-        guard !DeveloperMode.isSandbox, !isRestoring, !needsDataRecovery, syncTask == nil,
+        guard !DeveloperMode.isSandbox, !isRestoring, !needsDataRecovery, !relay.compatibility.requiresUpgrade, syncTask == nil,
               !ProcessInfo.processInfo.arguments.contains("-debug-hold-sync") else { return }
         let engine = sync
         syncTask = Task.detached {

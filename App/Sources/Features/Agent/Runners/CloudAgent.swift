@@ -43,7 +43,8 @@ final class CloudAgent {
         usedMemories = nil
         quota = nil
         let transport = HarnessRelay(url: relay.baseURL.appending(path: "api/agent/model"), token: token, runId: runId.description,
-                                     conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier)
+                                     conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier,
+                                     headers: [RelayClient.appVersionHeader: RelayClient.appVersion])
         return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, channel: AppServices.agentChannel, memoryEnabled: config.memoryEnabled, ports: ports,
                                   onUsage: onUsage, onEvent: onEvent)
     }
