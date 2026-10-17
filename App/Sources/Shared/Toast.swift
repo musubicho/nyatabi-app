@@ -22,6 +22,10 @@ enum Toast {
         center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action, merge: merge, labels: merge.map { [$0.label] } ?? []))
     }
 
+    static func show(_ message: String, detail: String? = nil, style: Style = .plain, action title: String, perform: @escaping () -> Void) {
+        center.present(ToastModel.Item(message: message, detail: detail, style: style, action: ToastModel.Action(title: title, run: perform), merge: nil))
+    }
+
     static func clear() { center.clear() }
 
     static let center = ToastCenter()

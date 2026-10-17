@@ -182,26 +182,16 @@ private func archive(_ store: LedgerStore, at url: URL) throws -> BackupManifest
     #expect(failures.withLock { $0.isEmpty })
 }
 
-@Test func automaticBackupWaitsForChangedDataAndRetentionKeepsOtherDevices() throws {
+@Test func automaticBackupWaitsADayForChangedData() throws {
     let (store, root) = try backupFixture()
     defer { try? FileManager.default.removeItem(at: root) }
     let first = try archive(store, at: root.appendingPathComponent("policy.nyatabi-backup"))
-    #expect(BackupArchive.automaticBackupIsDue(last: nil, revision: first.revision))
-    #expect(!BackupArchive.automaticBackupIsDue(last: first, revision: first.revision, now: first.createdAt.addingTimeInterval(172_800)))
-    #expect(!BackupArchive.automaticBackupIsDue(last: first, revision: first.revision + 1, now: first.createdAt.addingTimeInterval(86_399)))
-    #expect(BackupArchive.automaticBackupIsDue(last: first, revision: first.revision + 1, now: first.createdAt.addingTimeInterval(86_400)))
-    #expect(BackupArchive.automaticBackupIsDue(last: first, revision: nil, now: first.createdAt.addingTimeInterval(86_400)))
-    let successful = (0..<9).map { index in
-        var value = first
-        value.id = UUID()
-        value.createdAt = first.createdAt.addingTimeInterval(Double(index))
-        return value
-    }
-    var other = first
-    other.id = UUID()
-    other.deviceId = UUID()
-    #expect(BackupArchive.excessBackups(Array(successful.prefix(7)) + [other], deviceId: first.deviceId).isEmpty)
-    #expect(Set(BackupArchive.excessBackups(successful + [other], deviceId: first.deviceId)) == Set(successful.prefix(2).map(\.id)))
+    let created = first.createdAt, revision = first.revision
+    #expect(BackupArchive.automaticBackupIsDue(lastCreatedAt: nil, lastRevision: nil, revision: revision))
+    #expect(!BackupArchive.automaticBackupIsDue(lastCreatedAt: created, lastRevision: revision, revision: revision, now: created.addingTimeInterval(172_800)))
+    #expect(!BackupArchive.automaticBackupIsDue(lastCreatedAt: created, lastRevision: revision, revision: revision + 1, now: created.addingTimeInterval(86_399)))
+    #expect(BackupArchive.automaticBackupIsDue(lastCreatedAt: created, lastRevision: revision, revision: revision + 1, now: created.addingTimeInterval(86_400)))
+    #expect(BackupArchive.automaticBackupIsDue(lastCreatedAt: created, lastRevision: revision, revision: nil, now: created.addingTimeInterval(86_400)))
     #expect(throws: BackupError.self) { try BackupArchive.requireSpace(at: root, bytes: .max) }
 }
 

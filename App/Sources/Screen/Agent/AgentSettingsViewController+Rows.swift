@@ -19,7 +19,7 @@ extension AgentSettingsViewController {
             (.privacy, Row(title: String(localized: "Privacy"), symbol: "hand.raised", identifier: "settings-privacy")),
             (.storage, Row(title: String(localized: "Storage"), symbol: "internaldrive", value: storageBytes?.byteText)),
             (.backup, Row(title: String(localized: "iCloud Backup"), symbol: "icloud.and.arrow.up", identifier: "settings-backup")),
-        ], header: String(localized: "Data & Privacy"), to: &snapshot)
+        ] + dataUpdatesRow, header: String(localized: "Data & Privacy"), to: &snapshot)
         append(.help, rows: [(.diagnostics, Row(title: String(localized: "Diagnostics"), symbol: "info.circle", identifier: "settings-diagnostics"))],
                header: String(localized: "Help & Support"), to: &snapshot)
         let info = Bundle.main.infoDictionary
@@ -33,6 +33,11 @@ extension AgentSettingsViewController {
                    header: String(localized: "Developer"), to: &snapshot)
         }
         return snapshot
+    }
+
+    private var dataUpdatesRow: [(Item, Row)] {
+        guard let value = DataUpdateText.summary(AppMigrationCoordinator.shared.states) else { return [] }
+        return [(.dataUpdates, Row(title: String(localized: "Data Updates"), symbol: "arrow.triangle.2.circlepath", value: value, identifier: "settings-data-updates"))]
     }
 
     func append(_ section: Section, rows additions: [(Item, Row)], header: String? = nil, footer: String? = nil,
@@ -87,6 +92,7 @@ extension AgentSettingsViewController {
         case .privacy: controller = AIPrivacyViewController()
         case .storage: controller = StorageViewController()
         case .backup: controller = BackupViewController()
+        case .dataUpdates: controller = DataUpdatesViewController()
         case .diagnostics: controller = DiagnosticsViewController()
         case .licenses: controller = LicensesViewController()
         case .developer: controller = DeveloperViewController()

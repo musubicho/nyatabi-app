@@ -131,6 +131,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             await AppServices.group.setForeground(true)
             CloudCapsules.resume()
             await BackupModel.shared.start()
+            AppMigrationCoordinator.shared.resume()
             await PushNotifications.shared.refresh()
         }
     }
@@ -159,6 +160,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             await AppServices.group.setForeground(false)
             await BackupModel.shared.start()
             background.end()
+        }
+        let migration = BackgroundTask(name: "migration") { AppMigrationCoordinator.shared.suspend() }
+        Task {
+            await connection?.value
+            await AppMigrationCoordinator.shared.resume().value
+            migration.end()
         }
     }
 

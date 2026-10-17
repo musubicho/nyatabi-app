@@ -8,6 +8,8 @@ struct BackupView: View {
     @State private var deleting: BackupModel.Item?
     @State private var showsPro = false
 
+    private var snapshots: [BackupModel.Item] { model.items.filter { $0.kind == .snapshot } }
+
     var body: some View {
         Form {
             if AppServices.needsDataRecovery {
@@ -21,6 +23,9 @@ struct BackupView: View {
                 if let backup = model.lastSuccess {
                     LabeledContent("Last Successful Backup", value: backup.createdAt.formatted(date: .abbreviated, time: .shortened))
                     Text("\(backup.deviceName) · \(backup.byteCount.byteText)").foregroundStyle(.secondary)
+                    if let added = backup.addedBytes { Text("This backup added \(added.byteText) to iCloud.").font(.footnote).foregroundStyle(.secondary) }
+                    if let total = model.saved.libraryBytes { Text("Backups from this iPhone use \(total.byteText) together.").font(.footnote).foregroundStyle(.secondary) }
+                    if model.saved.browseStale == true { Text("Some spreadsheets in the Browse folder couldn't be updated. They update again with the next backup.").font(.footnote).foregroundStyle(.secondary) }
                 } else {
                     Text("No backup has finished uploading yet.").foregroundStyle(.secondary)
                 }
@@ -53,15 +58,22 @@ struct BackupView: View {
                     Button("Try Again") { Task { await model.start() } }
                 }.listRowBackground(Color.cardBackground)
             }
+            if let update = AppMigrationCoordinator.shared.states.first(where: { $0.id == LegacyBackupMigration.live.id && $0.phase != .completed }) {
+                Section {
+                    Button { DataUpdatesViewController.open() } label: {
+                        LabeledContent(DataUpdateText.title(update), value: DataUpdateText.status(update))
+                    }
+                }.listRowBackground(Color.cardBackground)
+            }
             Section {
-                if model.items.isEmpty { Text("No iCloud backups found.").foregroundStyle(.secondary) }
-                ForEach(model.items) { item in
+                if snapshots.isEmpty { Text("No iCloud backups found.").foregroundStyle(.secondary) }
+                ForEach(snapshots) { item in
                     Button { selected = item } label: {
                         VStack(alignment: .leading, spacing: 5) {
-                            if let manifest = item.manifest {
-                                Text(manifest.createdAt, format: .dateTime.year().month().day().hour().minute()).font(.headline)
-                                Text("\(manifest.deviceName) · \(manifest.byteCount.byteText)").font(.subheadline).foregroundStyle(.secondary)
-                                Text("\(manifest.ledgerCount) ledgers").font(.caption).foregroundStyle(.secondary)
+                            if let summary = item.summary {
+                                Text(summary.createdAt, format: .dateTime.year().month().day().hour().minute()).font(.headline)
+                                Text("\(summary.deviceName) · \(summary.byteCount.byteText)").font(.subheadline).foregroundStyle(.secondary)
+                                Text("\(summary.ledgerCount) ledgers").font(.caption).foregroundStyle(.secondary)
                             } else {
                                 Text("Backup in iCloud").font(.headline)
                                 Text("Download to view details").font(.subheadline).foregroundStyle(.secondary)
@@ -71,20 +83,23 @@ struct BackupView: View {
                     }.disabled(model.busy)
                 }
             } header: { Text("Backups") } footer: {
-                Text("Backups contain your ledgers, chats and photos available on this device. iCloud provides their storage and security. They do not keep devices continuously in sync.")
+                Text("Backups contain your ledgers, chats and photos available on this device. iCloud provides their storage and security. They do not keep devices continuously in sync. Backups share files in the same folder: to move them by hand, copy the whole device folder.")
             }
             .listRowBackground(Color.cardBackground)
+            LegacyBackupsSection(model: model, selected: $selected)
         }
         .settingsStyle()
         .task { await model.start() }
         .sheet(item: $selected) { item in
             NavigationStack {
                 Form {
-                    if let manifest = item.manifest { details(manifest) }
+                    if let summary = item.summary { details(summary) }
                     Section {
                         Button("Download and Check Backup") { selected = nil; model.prepare(item) }
                             .disabled(!BillingModel.shared.isPro)
-                        Button("Delete Backup", role: .destructive) { selected = nil; deleting = item }
+                        if item.kind == .snapshot {
+                            Button("Delete Backup", role: .destructive) { selected = nil; deleting = item }
+                        }
                     }
                 }
                 .navigationTitle("iCloud Backup")
@@ -94,7 +109,7 @@ struct BackupView: View {
         .sheet(item: Binding(get: { model.prepared }, set: { if $0 == nil && !model.installing { model.discardPrepared() } })) { prepared in
             NavigationStack {
                 Form {
-                    details(prepared.manifest)
+                    details(prepared.summary)
                     Section {
                         Text("Restoring replaces all data on this iPhone. A local protection copy is kept before the switch. Newer cloud changes, including deletions, will merge again when you reconnect.")
                         Button("Replace Local Data and Restore", role: .destructive) { model.restore() }
@@ -113,7 +128,7 @@ struct BackupView: View {
         .sheet(isPresented: $showsPro) { PaywallSheet(context: .backup) }
     }
 
-    private func details(_ manifest: BackupManifest) -> some View {
+    private func details(_ manifest: BackupSummary) -> some View {
         Section {
             LabeledContent("Created", value: manifest.createdAt.formatted())
             LabeledContent("Device", value: manifest.deviceName)
@@ -121,7 +136,7 @@ struct BackupView: View {
             Text("\(manifest.ledgerCount) ledgers")
             Text("\(manifest.expenseCount) expenses")
             Text("\(manifest.missingCloudImages) cloud photos are not included in this backup.")
-            Text("\(manifest.omittedFiles.count) unavailable or previously removed image files are not included.")
+            Text("\(manifest.omittedFiles) unavailable or previously removed image files are not included.")
         }
     }
 }

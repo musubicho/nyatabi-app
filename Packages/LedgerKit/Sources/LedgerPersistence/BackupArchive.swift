@@ -389,13 +389,9 @@ extension LedgerStore {
 }
 
 extension BackupArchive {
-    public static func automaticBackupIsDue(last: BackupManifest?, revision: Int64?, now: Date = Date()) -> Bool {
-        guard let last else { return true }
-        return revision != last.revision && now.timeIntervalSince(last.createdAt) >= 86_400
-    }
-
-    public static func excessBackups(_ manifests: [BackupManifest], deviceId: UUID) -> [UUID] {
-        manifests.filter { $0.deviceId == deviceId }.sorted { $0.createdAt > $1.createdAt }.dropFirst(7).map(\.id)
+    public static func automaticBackupIsDue(lastCreatedAt: Date?, lastRevision: Int64?, revision: Int64?, now: Date = Date()) -> Bool {
+        guard let lastCreatedAt else { return true }
+        return revision != lastRevision && now.timeIntervalSince(lastCreatedAt) >= 86_400
     }
 }
 

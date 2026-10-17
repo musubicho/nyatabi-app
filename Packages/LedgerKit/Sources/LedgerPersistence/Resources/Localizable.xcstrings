@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@\n\nLedger.xlsx shows this ledger as it was in the backup made on %@ (backup %@). It is a copy for reading and is replaced after a later backup when the ledger changes. Editing it doesn't change Nyatabi or your backups.\n\nThe Records and Media folders hold the data Nyatabi restores from. They aren't meant to be read directly.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@\n\nLedger.xlsx shows this ledger as it was in the backup made on %2$@ (backup %3$@). It is a copy for reading and is replaced after a later backup when the ledger changes. Editing it doesn't change Nyatabi or your backups.\n\nThe Records and Media folders hold the data Nyatabi restores from. They aren't meant to be read directly."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nLedger.xlsx は、%2$@ に作成したバックアップ（バックアップ %3$@）時点のこの帳簿の内容です。閲覧用のコピーで、帳簿が変わると後のバックアップで置き換えられます。編集しても Nyatabi やバックアップには影響しません。\n\nRecords と Media フォルダには Nyatabi が復元に使うデータが入っています。直接読むためのものではありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nLedger.xlsx 是这个账本在 %2$@ 那次备份（备份 %3$@）时的内容。它是供阅读的副本，账本有变化时会在之后的备份中替换。修改它不会影响 Nyatabi 或你的备份。\n\nRecords 和 Media 文件夹里是 Nyatabi 恢复时使用的数据，不适合直接阅读。"
+          }
+        }
+      }
+    },
     "%@ owes": {
       "localizations": {
         "ja": {
