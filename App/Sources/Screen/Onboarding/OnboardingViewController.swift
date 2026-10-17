@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
 
-final class OnboardingViewController: UIHostingController<OnboardingView> {
-    init(name: String, avatar: String?, onChoose: @escaping (WelcomeView.Choice, String, String?) throws -> Void,
+final class OnboardingViewController: FoldHostingController<OnboardingView> {
+    init(name: String, avatar: String?, startPage: Int = 0, focusesName: Bool = false, onChoose: @escaping (WelcomeView.Choice, String, String?) throws -> Void,
          onFinished: @escaping () -> Void) {
-        super.init(rootView: OnboardingView(name: name, avatar: avatar, onChoose: onChoose, onFinished: onFinished))
+        let fold = DisplayFold()
+        super.init(fold: fold, rootView: OnboardingView(name: name, avatar: avatar, fold: fold, startPage: startPage, focusesName: focusesName, onChoose: onChoose, onFinished: onFinished))
         rootView.onPickAvatar = { [weak self] name, selection, onPick in
             guard let self else { return }
             AvatarPickerViewController.present(from: self, name: name, selection: selection, onPick: onPick)

@@ -9,7 +9,8 @@ extension HomeViewController {
             return
         }
         restoring = RestoringModel()
-        let controller = UIHostingController(rootView: RestoringScreen(model: restoring))
+        let fold = DisplayFold()
+        let controller = FoldHostingController(fold: fold, rootView: RestoringScreen(model: restoring, fold: fold))
         controller.modalPresentationStyle = .fullScreen
         controller.modalTransitionStyle = .crossDissolve
         restoringScreen = controller

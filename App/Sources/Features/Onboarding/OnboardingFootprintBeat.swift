@@ -3,6 +3,7 @@ import SwiftUI
 struct FootprintBeat: View {
     var animated: Bool
     var size: CGSize
+    var unit: CGFloat
     var horizon: CGFloat
 
     @State private var card = false
@@ -17,7 +18,6 @@ struct FootprintBeat: View {
     private let pins: [(vertex: Int, symbol: String, amount: Int)] = [(2, "fork.knife", 2800), (5, "ticket", 1600), (7, "cup.and.saucer.fill", 1900)]
 
     var body: some View {
-        let unit = size.width / 390
         let mapSize = CGSize(width: 290 * unit, height: 150 * unit)
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {

@@ -6,6 +6,8 @@ struct WelcomeView: View {
 
     var top: CGFloat
     var height: CGFloat
+    var centered: Bool
+    var focusesName: Bool
     var onChoose: (Choice, String, String?) throws -> Void
     var onPickAvatar: (String, String?, @escaping (String?) -> Void) -> Void
     @State private var name: String
@@ -15,10 +17,12 @@ struct WelcomeView: View {
     @State private var error: String?
     @FocusState private var nameFocused: Bool
 
-    init(name: String, avatar: String?, top: CGFloat, height: CGFloat, onChoose: @escaping (Choice, String, String?) throws -> Void,
+    init(name: String, avatar: String?, top: CGFloat, height: CGFloat, centered: Bool = false, focusesName: Bool = false, onChoose: @escaping (Choice, String, String?) throws -> Void,
          onPickAvatar: @escaping (String, String?, @escaping (String?) -> Void) -> Void) {
         self.top = top
         self.height = height
+        self.centered = centered
+        self.focusesName = focusesName
         self.onChoose = onChoose
         self.onPickAvatar = onPickAvatar
         _name = State(initialValue: name)
@@ -29,7 +33,8 @@ struct WelcomeView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 panel
-                    .frame(minHeight: max(height - top, 0), alignment: .top)
+                    .frame(maxWidth: 480)
+                    .frame(maxWidth: .infinity, minHeight: max(height - top, 0), alignment: centered ? .center : .top)
                     .background {
                         UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
                             .fill(Color.pageBackground)
@@ -46,6 +51,11 @@ struct WelcomeView: View {
             }
         }
         .onChange(of: name) { if nameMissing, !trimmed.isEmpty { nameMissing = false } }
+        .task {
+            guard focusesName else { return }
+            try? await Task.sleep(for: .seconds(1))
+            nameFocused = true
+        }
     }
 
     private var panel: some View {

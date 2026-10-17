@@ -8,14 +8,16 @@ struct OnboardingScene: View {
     var entered: Bool
     var beat: Int?
     var animatedBeat: Bool
+    var spread = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
-            let unit = width / 390
-            let horizon = geo.size.height * 0.56
+            let metrics = StoryMetrics(size: geo.size, spread: spread)
+            let unit = metrics.unit
+            let horizon = metrics.horizon
             let travel = reduceMotion ? 0 : min(max(progress, 0), CGFloat(last))
             let tilt = min(max(progress - CGFloat(last), 0), 1)
             let dusk = 1 - 0.2 * min(max(travel - 3, 0), 1)
@@ -80,7 +82,7 @@ struct OnboardingScene: View {
                 .rise(entered, by: reduceMotion ? 0 : 30, delay: 0.45)
                 ZStack {
                     if let beat {
-                        OnboardingBeat(page: beat, animated: animatedBeat && !reduceMotion, size: geo.size, horizon: horizon)
+                        OnboardingBeat(page: beat, animated: animatedBeat && !reduceMotion, size: geo.size, unit: unit, horizon: horizon)
                             .id(beat)
                             .transition(.opacity)
                     }
@@ -88,7 +90,7 @@ struct OnboardingScene: View {
                 .animation(.easeOut(duration: 0.2), value: beat)
             }
             .frame(width: width, height: geo.size.height, alignment: .topLeading)
-            .offset(y: -200 * unit * tilt)
+            .offset(y: spread ? 0 : -200 * unit * tilt)
         }
         .accessibilityHidden(true)
     }

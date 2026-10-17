@@ -2,6 +2,8 @@ import SwiftUI
 
 struct OnboardingSplash: View {
     var name: String
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
 
     var body: some View {
         VStack(spacing: Spacing.l) {
@@ -14,6 +16,8 @@ struct OnboardingSplash: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.leading, leading)
+        .padding(.trailing, trailing)
         .background(Color.pageBackground)
         .ignoresSafeArea()
         .accessibilityElement(children: .combine)

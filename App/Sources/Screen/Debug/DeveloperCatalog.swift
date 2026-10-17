@@ -90,8 +90,10 @@ enum DeveloperCatalog {
             controller.presentSignIn(style: .full)
             return true
         }
-        if id == "open-onboarding" {
-            let onboarding = OnboardingViewController(name: "", avatar: nil, onChoose: { _, _, _ in }, onFinished: {
+        if id == "open-onboarding" || id.hasPrefix("open-onboarding:") {
+            let options = id.split(separator: ":").dropFirst()
+            let startPage = options.first.flatMap { Int($0) } ?? 0
+            let onboarding = OnboardingViewController(name: "", avatar: nil, startPage: startPage, focusesName: options.contains("keyboard"), onChoose: { _, _, _ in }, onFinished: {
                 controller.presentedViewController?.dismiss(animated: false)
             })
             onboarding.modalPresentationStyle = .fullScreen
@@ -103,7 +105,10 @@ enum DeveloperCatalog {
             return true
         }
         if id == "open-restoring" {
-            controller.present(UIHostingController(rootView: DebugRestoringPreview()), animated: true)
+            let fold = DisplayFold()
+            let restoring = FoldHostingController(fold: fold, rootView: DebugRestoringPreview(fold: fold))
+            restoring.modalPresentationStyle = .fullScreen
+            controller.present(restoring, animated: true)
             return true
         }
         guard let pushed = pushed(id) else { return false }
@@ -216,7 +221,7 @@ struct DeveloperCatalogView: View {
                 }
                 .tint(.primary)
                 row("open-onboarding", "Onboarding", "figure.walk", subtitle: "Choosing an option just closes it")
-                row("open-restoring", "Restoring", "icloud.and.arrow.down", subtitle: "Loops restoring and restored")
+                row("open-restoring", "Restoring", "icloud.and.arrow.down", subtitle: "Loops restoring and restored; tap to close")
                 Menu {
                     ForEach(PaywallCatalog.entries, id: \.id) { entry in
                         Button(entry.title) { onOpen(entry.id) }
@@ -296,10 +301,13 @@ struct DeveloperCatalogView: View {
 }
 
 private struct DebugRestoringPreview: View {
+    var fold: DisplayFold
     @State private var model = RestoringModel()
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        RestoringScreen(model: model)
+        RestoringScreen(model: model, fold: fold)
+            .onTapGesture { dismiss() }
             .task {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(3))

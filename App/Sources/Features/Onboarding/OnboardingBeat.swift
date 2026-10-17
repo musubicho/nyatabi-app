@@ -4,15 +4,16 @@ struct OnboardingBeat: View {
     var page: Int
     var animated: Bool
     var size: CGSize
+    var unit: CGFloat
     var horizon: CGFloat
 
     var body: some View {
         switch page {
         case 1: PlanBeat(animated: animated, size: size, horizon: horizon)
-        case 2: ReceiptBeat(animated: animated, size: size, horizon: horizon)
+        case 2: ReceiptBeat(animated: animated, size: size, unit: unit, horizon: horizon)
         case 3: TalkBeat(animated: animated, size: size, horizon: horizon)
-        case 4: FootprintBeat(animated: animated, size: size, horizon: horizon)
-        case 5: SettleBeat(animated: animated, size: size, horizon: horizon)
+        case 4: FootprintBeat(animated: animated, size: size, unit: unit, horizon: horizon)
+        case 5: SettleBeat(animated: animated, size: size, unit: unit, horizon: horizon)
         default: EmptyView()
         }
     }
@@ -25,6 +26,7 @@ func yen(_ amount: Int) -> String {
 private struct ReceiptBeat: View {
     var animated: Bool
     var size: CGSize
+    var unit: CGFloat
     var horizon: CGFloat
 
     @State private var chip = false
@@ -34,7 +36,6 @@ private struct ReceiptBeat: View {
     @State private var recorded = false
 
     var body: some View {
-        let unit = size.width / 390
         let chipCenter = CGPoint(x: 100 * unit, y: 104 * unit)
         let paw = CGPoint(x: size.width / 2 + 17 * unit, y: horizon + 6 * unit)
         ZStack(alignment: .topLeading) {
@@ -111,6 +112,7 @@ private struct Flight: ViewModifier, Animatable {
 private struct SettleBeat: View {
     var animated: Bool
     var size: CGSize
+    var unit: CGFloat
     var horizon: CGFloat
 
     @State private var shown = 0
@@ -119,7 +121,6 @@ private struct SettleBeat: View {
     private let avatars = ["avatar-neko", "avatar-usagi", "avatar-tanuki", "avatar-shiba"]
 
     var body: some View {
-        let unit = size.width / 390
         let center = CGPoint(x: size.width / 2, y: horizon * 0.5)
         let spots = [CGPoint(x: -125, y: -78), CGPoint(x: 125, y: -78), CGPoint(x: -125, y: 78), CGPoint(x: 125, y: 78)]
             .map { CGPoint(x: center.x + $0.x * unit, y: center.y + $0.y * unit) }

@@ -7,14 +7,28 @@ final class RestoringModel {
 
 struct RestoringScreen: View {
     var model: RestoringModel
+    var fold: DisplayFold
 
     var body: some View {
         GeometryReader { geo in
+            let spread = StorySpread(size: geo.size, fold: fold.region)
             ZStack(alignment: .topLeading) {
-                RestoringScene(done: model.done)
-                caption
-                    .padding(.horizontal, Spacing.xl + Spacing.s)
-                    .padding(.top, geo.size.height * 0.56 + 96 * geo.size.width / 390)
+                RestoringScene(done: model.done, spread: spread != nil)
+                    .frame(width: spread?.sceneWidth ?? geo.size.width)
+                    .clipped()
+                if let spread {
+                    caption
+                        .padding(.horizontal, Spacing.xl + Spacing.s)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .padding(.leading, spread.pageX)
+                        .padding(.trailing, geo.safeAreaInsets.trailing)
+                } else {
+                    caption
+                        .frame(maxWidth: 440, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .top)
+                        .padding(.horizontal, Spacing.xl + Spacing.s)
+                        .padding(.top, geo.size.height * 0.56 + 96 * StoryMetrics(size: geo.size, spread: false).unit)
+                }
             }
         }
         .ignoresSafeArea()
@@ -48,6 +62,7 @@ struct RestoringScreen: View {
 
 private struct RestoringScene: View {
     var done: Bool
+    var spread = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var doneAt: Date?
@@ -59,8 +74,9 @@ private struct RestoringScene: View {
             let travel = distance(at: context.date)
             GeometryReader { geo in
                 let width = geo.size.width
-                let unit = width / 390
-                let horizon = geo.size.height * 0.56
+                let metrics = StoryMetrics(size: geo.size, spread: spread)
+                let unit = metrics.unit
+                let horizon = metrics.horizon
                 let speed = 60 * unit
                 ZStack(alignment: .topLeading) {
                     Image("login-sky")
