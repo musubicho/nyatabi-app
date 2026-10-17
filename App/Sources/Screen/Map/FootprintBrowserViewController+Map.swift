@@ -89,11 +89,8 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
             let coordinates = segment.points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
             mapView.addOverlay(MKPolyline(coordinates: coordinates, count: coordinates.count), level: .aboveLabels)
         }
-        let points = dayRuns.enumerated().flatMap { index, run -> [FootprintCityAnnotation] in
-            guard let first = run.first, let last = run.last else { return [] }
-            var annotations = [FootprintCityAnnotation(id: "\(date)|start-\(index)", point: first.point, title: String(localized: "Recording started"))]
-            if last.at != first.at { annotations.append(FootprintCityAnnotation(id: "\(date)|end-\(index)", point: last.point, title: String(localized: "Recording ended"))) }
-            return annotations
+        let points = dayTimeline.enumerated().filter { $0.element.kind == .stay }.map { index, stay in
+            FootprintCityAnnotation(id: "\(date)|stay-\(index)", point: stay.center, title: stay.presetTitle)
         }
         updatePlaceAnnotations(points)
     }

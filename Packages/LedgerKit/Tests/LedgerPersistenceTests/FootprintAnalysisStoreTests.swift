@@ -17,22 +17,33 @@ private func sample(_ hour: Double, latitude: Double = 31) -> TrackPoint {
     let results = try FootprintClassifier.analyze(snapshot.input)
     for _ in 0..<2 {
         let current = try store.analysisSnapshot(trips: [])
-        try store.applyAnalysis(results, revision: current.revision, corrections: [])
+        try store.applyAnalysis(results, snapshot: current)
     }
     #expect(try store.stats().points == 2)
     #expect(try store.cities().map(\.city) == ["Shanghai"])
     #expect(try store.assessments(in: DateInterval(start: .distantPast, end: .distantFuture)).count == 2)
 }
 
-@Test func newPointsInvalidateAPreviewWithoutReplacingPreviousResults() throws {
+@Test func pointsRecordedAfterAPreviewDoNotInvalidateIt() throws {
     let store = try FootprintStore.inMemory()
     try store.append([sample(0), sample(0.5)])
     let snapshot = try store.analysisSnapshot(trips: [])
     let results = try FootprintClassifier.analyze(snapshot.input)
-    try store.applyAnalysis(results, revision: snapshot.revision, corrections: [])
     try store.append([sample(2)])
+    try store.appendStay(Stay(arrivedAt: sample(1.5).at, departedAt: sample(2.5).at, center: sample(2).point, accuracy: 10))
+    try store.applyAnalysis(results, snapshot: snapshot)
+    #expect(try store.analysisSnapshot(trips: []).previous == results)
+}
+
+@Test func pointsChangedInsideAPreviewInvalidateItWithoutReplacingPreviousResults() throws {
+    let store = try FootprintStore.inMemory()
+    try store.append([sample(0), sample(1)])
+    let snapshot = try store.analysisSnapshot(trips: [])
+    let results = try FootprintClassifier.analyze(snapshot.input)
+    try store.applyAnalysis(results, snapshot: snapshot)
+    try store.append([sample(0.5)])
     #expect(throws: FootprintStore.AnalysisError.self) {
-        try store.applyAnalysis(results, revision: snapshot.revision, corrections: [])
+        try store.applyAnalysis(results, snapshot: snapshot)
     }
     #expect(try store.analysisSnapshot(trips: []).previous == results)
 }
@@ -44,12 +55,12 @@ private func sample(_ hour: Double, latitude: Double = 31) -> TrackPoint {
     #expect(snapshot.batchKeys.isEmpty)
     let results = try FootprintClassifier.analyze(snapshot.input)
     let range = DateInterval(start: .distantPast, end: .distantFuture)
+    try store.applyAnalysis(results, snapshot: snapshot)
     let correction = FootprintCorrection(range: range, scene: .trip)
-    try store.applyAnalysis(results, revision: snapshot.revision, corrections: [correction])
+    try store.saveCorrection(correction)
     #expect(try store.assessments(in: range).allSatisfy { $0.scene == .trip })
-    let next = try store.analysisSnapshot(trips: [])
-    #expect(next.input.corrections == [correction])
-    try store.applyAnalysis(results, revision: next.revision, corrections: [])
+    #expect(try store.analysisSnapshot(trips: []).input.corrections == [correction])
+    try store.deleteCorrection(id: correction.id)
     #expect(try store.assessments(in: range).allSatisfy { $0.scene == .uncertain })
 }
 
@@ -60,7 +71,7 @@ private func sample(_ hour: Double, latitude: Double = 31) -> TrackPoint {
     let batch = UUID()
     try store.registerImport([left], newKeys: [FootprintFix(left).key], id: batch)
     let snapshot = try store.analysisSnapshot(trips: [], batch: batch)
-    try store.applyAnalysis([], revision: snapshot.revision, corrections: [], batch: batch, context: .trip)
+    try store.applyAnalysis([], snapshot: snapshot, batch: batch, context: .trip)
     let next = try store.analysisSnapshot(trips: [])
     #expect(next.input.contexts[FootprintFix(left)] == .trip)
     #expect(next.input.contexts[FootprintFix(right)] == nil)
@@ -78,7 +89,7 @@ private func sample(_ hour: Double, latitude: Double = 31) -> TrackPoint {
     let results = try FootprintClassifier.analyze(snapshot.input)
     try store.clearAll()
     #expect(throws: FootprintStore.AnalysisError.self) {
-        try store.applyAnalysis(results, revision: snapshot.revision, corrections: [])
+        try store.applyAnalysis(results, snapshot: snapshot)
     }
     let cleared = try store.analysisSnapshot(trips: [])
     #expect(cleared.previous.isEmpty)
@@ -86,17 +97,21 @@ private func sample(_ hour: Double, latitude: Double = 31) -> TrackPoint {
     #expect(cleared.input.corrections.isEmpty)
 }
 
-@Test func conflictingCorrectionsCannotPartiallyApply() throws {
+@Test func aCorrectionThatConflictsWithASavedOneIsRejected() throws {
     let store = try FootprintStore.inMemory()
-    try store.append([sample(0), sample(0.5)])
-    let snapshot = try store.analysisSnapshot(trips: [])
-    let results = try FootprintClassifier.analyze(snapshot.input)
     let range = DateInterval(start: .distantPast, end: .distantFuture)
-    #expect(throws: FootprintStore.AnalysisError.self) {
-        try store.applyAnalysis(results, revision: snapshot.revision,
-                                corrections: [FootprintCorrection(range: range, scene: .trip), FootprintCorrection(range: range, scene: .everyday)])
-    }
-    #expect(try store.analysisSnapshot(trips: []).previous.isEmpty)
+    try store.saveCorrection(FootprintCorrection(range: range, scene: .trip))
+    #expect(throws: FootprintStore.AnalysisError.self) { try store.saveCorrection(FootprintCorrection(range: range, scene: .everyday)) }
+    #expect(try store.analysisSnapshot(trips: []).input.corrections.count == 1)
+}
+
+@Test func savingACorrectionAgainReplacesIt() throws {
+    let store = try FootprintStore.inMemory()
+    var correction = FootprintCorrection(range: DateInterval(start: .distantPast, end: .distantFuture), scene: .trip)
+    try store.saveCorrection(correction)
+    correction.scene = .everyday
+    try store.saveCorrection(correction)
+    #expect(try store.analysisSnapshot(trips: []).input.corrections == [correction])
 }
 
 @Test func upgradingAPreClassificationDatabaseKeepsImportedPointsAndManualPlaces() throws {
@@ -122,18 +137,19 @@ private func sample(_ hour: Double, latitude: Double = 31) -> TrackPoint {
     #expect(try upgraded.stats().points == 2)
     #expect(try upgraded.places().first?.name == "Home")
     let snapshot = try upgraded.analysisSnapshot(trips: [])
-    try upgraded.applyAnalysis(FootprintClassifier.analyze(snapshot.input), revision: snapshot.revision, corrections: [])
+    try upgraded.applyAnalysis(FootprintClassifier.analyze(snapshot.input), snapshot: snapshot)
     #expect(try upgraded.analysisSnapshot(trips: []).previous.count == 2)
 }
 
 @Test func disjointCorrectionsCanCoexistAndInvalidCorrectionsAreRejected() throws {
     let store = try FootprintStore.inMemory()
-    let snapshot = try store.analysisSnapshot(trips: [])
     let first = FootprintCorrection(range: DateInterval(start: Date(timeIntervalSince1970: 0), duration: 100), scene: .trip)
     let second = FootprintCorrection(range: DateInterval(start: Date(timeIntervalSince1970: 100), duration: 100), scene: .everyday)
-    #expect(!FootprintCorrection.hasConflicts([first, second]))
-    let bad = FootprintCorrection(range: first.range, center: GeoPoint(latitude: 300, longitude: 1), role: .residence)
-    #expect(throws: FootprintStore.AnalysisError.self) { try store.applyAnalysis([], revision: snapshot.revision, corrections: [bad]) }
+    try store.saveCorrection(first)
+    try store.saveCorrection(second)
+    let bad = FootprintCorrection(range: first.range, center: GeoPoint(latitude: 300, longitude: 1), scene: .trip)
+    #expect(throws: FootprintStore.AnalysisError.self) { try store.saveCorrection(bad) }
+    #expect(try store.analysisSnapshot(trips: []).input.corrections.count == 2)
 }
 
 @Test func changingHistoricalRecordTypePreviewsAndPersistsTheSameExactMembership() throws {
@@ -143,12 +159,12 @@ private func sample(_ hour: Double, latitude: Double = 31) -> TrackPoint {
     let range = DateInterval(start: points[0].at, end: points[2].at)
     let keys = Set(points.prefix(2).map { FootprintFix($0).key })
     let first = try store.analysisSnapshot(trips: [])
-    try store.applyAnalysis([], revision: first.revision, corrections: [], context: .trip, historyKeys: keys)
+    try store.applyAnalysis([], snapshot: first, context: .trip, historyKeys: keys)
     let trip = try store.analysisSnapshot(trips: [])
     #expect(trip.input.contexts.count == 2)
     #expect(trip.input.contexts[FootprintFix(points[2])] == nil)
     let preview = trip.input(in: range, batch: nil, context: .uncertain)
     #expect(preview.contexts.isEmpty)
-    try store.applyAnalysis([], revision: trip.revision, corrections: [], context: .uncertain, historyKeys: keys)
+    try store.applyAnalysis([], snapshot: trip, context: .uncertain, historyKeys: keys)
     #expect(try store.analysisSnapshot(trips: []).input.contexts == preview.contexts)
 }

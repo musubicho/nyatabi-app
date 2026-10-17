@@ -28,6 +28,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             await DeveloperMode.prepare()
             CompanionLocations.shared.start()
             FootprintRecorder.shared.start()
+            FootprintSorting.shared.start()
             BillingModel.shared.start()
             StorageSettings.autoClean()
         }

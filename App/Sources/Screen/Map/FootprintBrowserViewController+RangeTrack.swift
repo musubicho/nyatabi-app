@@ -59,8 +59,9 @@ extension FootprintBrowserViewController {
         if showsRangeTrack, let rangeMeters {
             parts.append((rangeMeters / 1_000).formatted(.number.precision(.fractionLength(rangeMeters < 10_000 ? 1 : 0))) + " " + String(localized: "km"))
         }
-        parts.append(String(localized: "Stays: \(stays)"))
-        parts.append(String(localized: "Cities: \(cities) · Countries & regions: \(countries)"))
+        parts.append(String(AttributedString(localized: "^[\(stays) stay](inflect: true)").characters))
+        parts.append(String(AttributedString(localized: "^[\(cities) city](inflect: true)").characters))
+        if countries > 1 { parts.append(String(AttributedString(localized: "^[\(countries) country or region](inflect: true)").characters)) }
         return parts.joined(separator: " · ")
     }
 

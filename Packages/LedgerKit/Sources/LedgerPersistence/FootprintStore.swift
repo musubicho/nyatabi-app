@@ -65,6 +65,7 @@ public final class FootprintStore: Sendable {
             try db.execute(sql: "UPDATE footprintVisit SET decision = 'transit' WHERE decision = 'review'")
         }
         migrator.registerMigration("footprint-classification-v1", migrate: Self.migrateAnalysis)
+        migrator.registerMigration("footprint-home-periods", migrate: Self.migrateHomes)
         try migrator.migrate(writer)
     }
 
@@ -146,7 +147,7 @@ public final class FootprintStore: Sendable {
     public func clearAll(at date: Date = Date()) throws {
         try writer.write { db in
             try db.execute(sql: "DELETE FROM footprintAssessment; DELETE FROM footprintCorrection; DELETE FROM footprintImportMember; DELETE FROM footprintImportContext;")
-            try db.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession; DELETE FROM place; DELETE FROM stay; DELETE FROM footprintVisit; DELETE FROM footprintCityName; DELETE FROM watchRecording; DELETE FROM watchCheckIn;")
+            try db.execute(sql: "DELETE FROM trackPoint; DELETE FROM manualSession; DELETE FROM place; DELETE FROM homePeriod; DELETE FROM stay; DELETE FROM footprintVisit; DELETE FROM footprintCityName; DELETE FROM watchRecording; DELETE FROM watchCheckIn;")
             try db.execute(sql: "UPDATE footprintRecognitionState SET token = ?, indexedPoints = -1 WHERE id = 1", arguments: [UUID().uuidString])
             try db.execute(sql: "INSERT OR REPLACE INTO watchImportState (id, clearedAt) VALUES (1, ?)", arguments: [date.timeIntervalSince1970])
         }

@@ -36,11 +36,10 @@ extension FootprintBrowserViewController {
             Set($0.flatMap { $0.dates(in: range) }).count
         }
         var rows: [Row] = timelineRows(data.visits(in: range))
-        if let caption = recognitionCaption {
-            rows.append(Row(id: .status, section: "", title: caption, selectable: !recognition.isRunning))
-        } else if unresolved > 0 {
-            rows.append(Row(id: .status, section: "", title: String(localized: "Locations not identified: \(unresolved)"),
-                            subtitle: String(localized: "Tap to retry place recognition."), selectable: true))
+        if recognition.phase == .failed || (!recognition.isRunning && unresolved > 0) {
+            let title = unresolved > 0 ? String(AttributedString(localized: "^[\(unresolved) place](inflect: true) not identified").characters)
+                : String(localized: "Place recognition could not finish.")
+            rows.append(Row(id: .status, section: "", title: title, button: String(localized: "Retry"), buttonKind: .tint))
         }
         let groups = Dictionary(grouping: cities, by: \.countryCode).values.sorted {
             ($0.map(\.lastAt).max() ?? .distantPast) > ($1.map(\.lastAt).max() ?? .distantPast)
@@ -51,23 +50,22 @@ extension FootprintBrowserViewController {
                 let days = daysByCity[id] ?? 0
                 let country = Locale.current.localizedString(forRegionCode: city.countryCode) ?? city.countryCode
                 rows.append(Row(id: .city(id), section: country, title: displayName(city),
-                                subtitle: String(localized: "Visit records: \(stays.count) · Recorded days: \(days)"),
+                                subtitle: String(AttributedString(localized: "^[\(days) day](inflect: true) · ^[\(stays.count) visit](inflect: true)").characters),
                                 detail: city.lastAt.formatted(date: .abbreviated, time: .omitted), selectable: true, symbol: "mappin"))
             }
         }
         for city in data.transitCities(in: range) {
             let id = FootprintBrowserData.id(city)
             rows.append(Row(id: .city(id), section: String(localized: "Passing Through"), title: displayName(city),
-                            subtitle: String(localized: "Recorded days: \(data.days(cityID: id, range: range).count)"),
+                            subtitle: String(AttributedString(localized: "^[\(data.days(cityID: id, range: range).count) day](inflect: true)").characters),
                             detail: city.lastAt.formatted(date: .abbreviated, time: .omitted), selectable: true, symbol: "tram.fill"))
         }
         if rows.isEmpty {
             rows.append(Row(id: .status, section: "", title: String(localized: "No places recorded in this time range."),
                             subtitle: String(localized: "Open Footprint Settings to import a track file or configure recording."), selectable: true))
         }
-        let heading = cities.isEmpty && recognition.isRunning ? String(localized: "Identifying places…") : self.range.title
         let stays = data.visits(in: range).filter(\.hasStay).count
-        panel.apply(title: heading, subtitle: rangeSummary(cities: cities.count, countries: countries, stays: stays), rows: rows)
+        panel.apply(title: rangeSummary(cities: cities.count, countries: countries, stays: stays), subtitle: recognitionCaption, rows: rows)
         renderPlacesMap(cities)
     }
 
@@ -130,9 +128,8 @@ extension FootprintBrowserViewController {
                 recognition.start(store: recorder.store)
                 setNeedsUpdateProperties()
             }
-        case .boundary(let index): focusBoundary(index)
-        case .reviewAnalysis: reviewDayAnalysis()
-        case .gap, .empty, .classification: break
+        case .segment(let index): focusSegment(index)
+        case .dayKind, .empty: break
         }
     }
 

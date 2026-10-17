@@ -20,11 +20,15 @@ enum FootprintFormat {
     static func importing(_ phase: FootprintImporter.Phase?) -> String {
         switch phase {
         case nil: String(localized: "Google Maps Timeline, GPX or GeoJSON")
-        case .reading: String(localized: "Reading the file…")
-        case .analyzing: String(localized: "Analyzing footprints…")
-        case .saving(let fraction): String(localized: "Importing… \(fraction.formatted(.percent.precision(.fractionLength(0))))")
+        case .reading(let fraction): fraction.map { String(localized: "Reading the file… \(percent($0))") } ?? String(localized: "Reading the file…")
+        case .saving(let fraction): String(localized: "Saving points… \(percent(fraction))")
+        case .sorting(let fraction): String(localized: "Sorting days… \(percent(fraction))")
         }
     }
+
+    static func percent(_ fraction: Double) -> String { fraction.formatted(.percent.precision(.fractionLength(0))) }
+
+    static func importedDays(_ days: Int) -> String { String(AttributedString(localized: "^[\(days) day](inflect: true) added").characters) }
 
     static func imported(points: Int, days: Int, skippedPoints: Int, updatedPoints: Int) -> String {
         var lines = [String(localized: "New points: \(points) · Recorded days: \(days)")]
@@ -99,5 +103,47 @@ struct LifetimeReloadGate {
         loaded = (revision, range)
         loadedAt = now
         return .load(refit: refit)
+    }
+}
+
+extension FootprintFormat {
+    static func day(_ date: String) -> String {
+        LocalClock.instant(date, "12:00", TimeZone.current.identifier)?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? date
+    }
+
+    static func days(_ dates: [String]) -> String {
+        guard let first = dates.first.flatMap({ LocalClock.instant($0, "12:00", TimeZone.current.identifier) }),
+              let last = dates.last.flatMap({ LocalClock.instant($0, "12:00", TimeZone.current.identifier) }), dates.count > 1 else {
+            return dates.first.map(day) ?? ""
+        }
+        return (first..<last).formatted(.interval.month(.abbreviated).day())
+    }
+
+    static func dayDetail(_ day: FootprintDay) -> String {
+        guard day.undeterminedStays > 0 else { return day.kind.dayTitle }
+        let stays = String(AttributedString(localized: "^[\(day.undeterminedStays) stay](inflect: true) not determined").characters)
+        return stays + " · " + Duration.seconds(day.undeterminedSeconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+
+    static func periods(_ periods: [DateInterval]) -> String? {
+        guard let last = periods.last else { return nil }
+        let text = period(last)
+        return periods.count > 1 ? String(localized: "\(text) · \(periods.count - 1) earlier") : text
+    }
+
+    static func period(_ period: DateInterval) -> String {
+        let month = Date.FormatStyle.dateTime.year().month(.abbreviated)
+        if period.end >= .distantFuture { return String(localized: "Since \(period.start.formatted(month))") }
+        return period.start.formatted(month) + " – " + period.end.addingTimeInterval(-1).formatted(month)
+    }
+
+    static func span(_ range: DateInterval) -> String {
+        let style = Date.FormatStyle.dateTime.year().month(.abbreviated).day()
+        switch (range.start <= .distantPast, range.end >= .distantFuture) {
+        case (true, true): return String(localized: "All time")
+        case (true, false): return String(localized: "Until \(range.end.formatted(style))")
+        case (false, true): return String(localized: "Since \(range.start.formatted(style))")
+        case (false, false): return (range.start..<max(range.start, range.end.addingTimeInterval(-1))).formatted(.interval.year().month(.abbreviated).day())
+        }
     }
 }

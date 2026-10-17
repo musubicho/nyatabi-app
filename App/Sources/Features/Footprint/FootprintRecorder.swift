@@ -209,16 +209,6 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         reloadSessions()
     }
 
-    func savePlace(_ place: FrequentPlace) {
-        attempt("footprint.place") { try store.savePlace(place) }
-        reloadPlaces()
-    }
-
-    func deletePlace(id: EntityID) {
-        attempt("footprint.place") { try store.deletePlace(id: id) }
-        reloadPlaces()
-    }
-
     func lifetime(within range: DateInterval? = nil, budget: Int) async -> LifetimeSummary {
         let store = self.store, trips = tripSpans()
         let range = range ?? DateInterval(start: .distantPast, end: .distantFuture)
@@ -229,10 +219,10 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         }.value
     }
 
-    func tripSpans() -> [TripSpan] {
+    func tripSpans(now: Date = Date()) -> [TripSpan] {
         let ledgers = (try? AppServices.store.writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }) ?? []
         return ledgers.filter(\.isTrip).flatMap { ledger in
-            FootprintPlan.intervals(for: ledger, sessions: sessions, now: Date()).map { TripSpan(interval: $0, name: ledger.name, ledgerId: ledger.id) }
+            FootprintPlan.intervals(for: ledger, sessions: sessions, now: now).map { TripSpan(interval: $0, name: ledger.name, ledgerId: ledger.id) }
         }
     }
 
@@ -270,7 +260,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         manager.requestLocation()
     }
 
-    private func reloadPlaces() {
+    func reloadPlaces() {
         places = (try? store.places()) ?? []
         refresh()
     }
@@ -456,7 +446,7 @@ extension FootprintRecorder {
     }
 
     // Location callbacks retry constantly; one record per operation per launch keeps diagnostics readable.
-    fileprivate func attempt(_ operation: StaticString, _ body: () throws -> Void) {
+    func attempt(_ operation: StaticString, _ body: () throws -> Void) {
         do { try body() } catch {
             guard reportedFailures.insert(operation.description).inserted else { return }
             Task { await NetworkDiagnostics.shared.record(.init(operation), phase: "failed", error: error) }

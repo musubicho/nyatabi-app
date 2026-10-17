@@ -119,3 +119,12 @@ private func city(_ name: String, _ country: String, first: Double, last: Double
     #expect(insights.days.keys.sorted() == ["1970-01-01"])
     #expect(insights.northernmost?.point.latitude == 31.01)
 }
+
+@Test func timeAtAFormerHomeAfterMovingOutIsNotHomeTime() {
+    var former = place(.home, 31)
+    former.periods = [hours(0, 2)]
+    let points = (0...8).map { point(Double($0), 31) }
+    let insights = FootprintInsights.make(points: points, trips: [], places: [former], cities: [], range: everything, timeZone: zone)
+    #expect(insights.time[.home] == 2 * 3_600.0)
+    #expect(insights.time[.elsewhere] == 6 * 3_600.0)
+}

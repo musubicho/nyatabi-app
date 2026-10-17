@@ -7,17 +7,12 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         panel.onSelect = { [weak self] in self?.select($0) }
         panel.menu = { [weak self] in self?.menu(for: $0) }
         panel.onLayout = { [weak self] in self?.updateCoveredHeight() }
-        let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.close() })
-        close.accessibilityLabel = String(localized: "Close")
-        close.accessibilityIdentifier = "footprint-browser-close"
-        panel.rangeItem.image = MusubiIcon.menuImage(for: "calendar")
-        panel.rangeItem.accessibilityIdentifier = "footprint-sheet-range"
-        panel.navigationItem.rightBarButtonItems = [close, panel.rangeItem]
+
     }
 
     func presentPanel(animated: Bool) {
         if let sheet = panelNavigationController.sheetPresentationController {
-            let compact = UISheetPresentationController.Detent.custom(identifier: Self.compactDetent) { min(170, $0.maximumDetentValue * 0.35) }
+            let compact = UISheetPresentationController.Detent.custom(identifier: Self.compactDetent) { min(220, $0.maximumDetentValue * 0.35) }
             let medium = UISheetPresentationController.Detent.medium()
             sheet.detents = [compact, medium, .large()]
             sheet.selectedDetentIdentifier = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .large : .medium
@@ -52,7 +47,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         guard abs(height - coveredHeight) > 0.5 else { return }
         coveredHeight = height
         mapView.layoutMargins = UIEdgeInsets(top: 0, left: 0, bottom: height + 12, right: 0)
-        fitButtonBottom.constant = -height - 16
+        fitButtonBottom.constant = -height - 44
         view.setNeedsLayout()
     }
 
@@ -91,7 +86,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
 
     private func updatePanelBackground() {
         let full = panelNavigationController.sheetPresentationController?.selectedDetentIdentifier == .large
-        let color: UIColor = full ? .systemBackground : .clear
+        let color: UIColor = full ? .pageBackground : .clear
         sheetGlass.isHidden = full
         panelNavigationController.viewIfLoaded?.backgroundColor = color
         for controller in panelNavigationController.viewControllers { controller.viewIfLoaded?.backgroundColor = color }

@@ -4,7 +4,7 @@ public enum FootprintScene: String, Codable, CaseIterable, Sendable { case every
 public enum FootprintRole: String, Codable, CaseIterable, Sendable { case residence, routine, temporary, visit, transit, uncertain }
 public enum FootprintContext: String, Codable, CaseIterable, Sendable { case trip, complete, uncertain }
 public enum FootprintEvidence: String, Codable, Sendable {
-    case repeated, overnight, nearby, away, extended, stopped, moving, insufficient, declared, ledger, manual, conflict, presence, excursion, connection
+    case repeated, overnight, nearby, away, extended, stopped, moving, insufficient, declared, ledger, manual, conflict, presence, excursion, connection, home
 }
 
 public struct FootprintFix: Hashable, Codable, Sendable {
@@ -63,9 +63,22 @@ public struct FootprintCorrection: Hashable, Codable, Sendable, Identifiable {
         range.start <= fix.at && fix.at < range.end && (center.map { $0.meters(to: fix.point) <= radius } ?? true)
     }
 
+    // The most specific correction decides: one place before everywhere, then the shorter range. Equally specific ones that disagree conflict.
+    var specificity: (Int, TimeInterval) { (center == nil ? 1 : 0, range.duration) }
+
+    func sameSpecificity(as other: Self) -> Bool { specificity == other.specificity }
+
+    public static func covered(by range: DateInterval, at center: GeoPoint?, in corrections: [Self]) -> [Self] {
+        corrections.filter { correction in
+            guard range.start <= correction.range.start, correction.range.end <= range.end else { return false }
+            guard let center else { return correction.center == nil }
+            return correction.center.map { $0.meters(to: center) <= correction.radius } ?? false
+        }
+    }
+
     public static func hasConflicts(_ corrections: [Self]) -> Bool {
         for (index, left) in corrections.enumerated() {
-            for right in corrections.dropFirst(index + 1) {
+            for right in corrections.dropFirst(index + 1) where left.sameSpecificity(as: right) {
                 guard left.range.start < right.range.end, right.range.start < left.range.end else { continue }
                 if let first = left.center, let second = right.center, first.meters(to: second) > left.radius + right.radius { continue }
                 if let first = left.scene, let second = right.scene, first != second { return true }
@@ -76,16 +89,22 @@ public struct FootprintCorrection: Hashable, Codable, Sendable, Identifiable {
     }
 
     public static func apply(_ corrections: [Self], to assessment: FootprintAssessment) -> FootprintAssessment {
-        let matches = corrections.filter { $0.contains(assessment.fix) }
-        let scenes = Set(matches.compactMap(\.scene)), roles = Set(matches.compactMap(\.role))
+        let matches = corrections.filter { $0.contains(assessment.fix) }.sorted { $0.specificity < $1.specificity }
+        guard !matches.isEmpty else { return assessment }
+        func decide<Value: Hashable>(_ value: KeyPath<Self, Value?>) -> (Value?, Bool) {
+            guard let top = matches.first(where: { $0[keyPath: value] != nil }) else { return (nil, false) }
+            let tier = Set(matches.filter { $0.sameSpecificity(as: top) }.compactMap { $0[keyPath: value] })
+            return (top[keyPath: value], tier.count > 1)
+        }
+        let (scene, sceneConflict) = decide(\.scene), (role, roleConflict) = decide(\.role)
         var result = assessment
-        if scenes.count > 1 || roles.count > 1 {
+        if sceneConflict || roleConflict {
             result.scene = .uncertain
             result.role = .uncertain
             result.evidence = .conflict
-        } else if !matches.isEmpty {
-            result.scene = scenes.first ?? result.scene
-            result.role = roles.first ?? result.role
+        } else {
+            result.scene = scene ?? result.scene
+            result.role = role ?? result.role
             result.evidence = .manual
         }
         return result
@@ -109,6 +128,22 @@ public struct FootprintCorrection: Hashable, Codable, Sendable, Identifiable {
     }
 }
 
+public struct FootprintHome: Hashable, Codable, Sendable {
+    public var center: GeoPoint
+    public var radius: Double
+    public var period: DateInterval
+
+    public init(center: GeoPoint, radius: Double, period: DateInterval) {
+        self.center = center
+        self.radius = radius
+        self.period = period
+    }
+
+    public func contains(_ fix: FootprintFix) -> Bool {
+        period.start <= fix.at && fix.at < period.end && center.meters(to: fix.point) <= radius
+    }
+}
+
 public struct FootprintAnalysisInput: Sendable {
     public var points: [TrackPoint]
     public var trips: [DateInterval]
@@ -116,15 +151,17 @@ public struct FootprintAnalysisInput: Sendable {
     public var timeZones: [String: String]
     public var corrections: [FootprintCorrection]
     public var stays: [Stay]
+    public var homes: [FootprintHome]
 
     public init(points: [TrackPoint], trips: [DateInterval] = [], contexts: [FootprintFix: FootprintContext] = [:],
-                timeZones: [String: String] = [:], corrections: [FootprintCorrection] = [], stays: [Stay] = []) {
+                timeZones: [String: String] = [:], corrections: [FootprintCorrection] = [], stays: [Stay] = [], homes: [FootprintHome] = []) {
         self.points = points
         self.trips = trips
         self.contexts = contexts
         self.timeZones = timeZones
         self.corrections = corrections
         self.stays = stays
+        self.homes = homes
     }
 
     public static func geocodeKey(_ point: GeoPoint) -> String { String(format: "%.2f,%.2f", point.latitude, point.longitude) }

@@ -84,3 +84,10 @@ private func place(_ center: GeoPoint, _ kind: FrequentPlace.Kind = .other, stat
     let stays = [night(1), night(3), night(5), night(7), night(2, at: friend), night(4, at: friend), night(6, at: friend)]
     #expect(learn(stays).map(\.kind) == [.home, .other])
 }
+
+@Test func aHomeYouMovedOutOfDoesNotBlockTheNewOne() {
+    var previous = place(friend, .home, state: .confirmed)
+    previous.periods = [DateInterval(start: at(1, 0) - 400 * 86_400, end: at(1, 0))]
+    let stays = (5...9).map { night($0) }
+    #expect(learn(stays, places: [previous]).first?.kind == .home)
+}

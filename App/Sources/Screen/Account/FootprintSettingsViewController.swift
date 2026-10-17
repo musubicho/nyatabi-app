@@ -21,6 +21,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
 
     private let recorder = FootprintRecorder.shared
     private let importer = FootprintImporter.shared
+    var showsImport = false
     private var content = Content()
     private var summary: LifetimeSummary?
     private var gate = LifetimeReloadGate()
@@ -79,9 +80,9 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         super.updateProperties()
         content = Content(isPro: BillingModel.shared.isPro, settings: recorder.settings, places: recorder.places, authorization: recorder.authorization,
                           importing: importer.phase)
-        if let outcome = importer.outcome, viewIfLoaded?.window != nil, presentedViewController == nil {
-            importer.outcome = nil
-            showImport(outcome)
+        if showsImport || importer.failed, viewIfLoaded?.window != nil, presentedViewController == nil {
+            showsImport = false
+            FootprintImportPresenter.present(from: self)
         }
         reload()
         updateLifetime()
@@ -287,19 +288,22 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
                 TileRow(String(localized: "Export Footprints"), subtitle: String(localized: "GPX, CSV, GeoJSON or KML"), symbol: "square.and.arrow.up", color: .accentColor, chevron: true)
             }
         case .importFile:
-            let phase = content.importing
+            let phase = content.importing, fraction = importer.fraction
             cell.contentConfiguration = UIHostingConfiguration {
-                TileRow(String(localized: "Import"), subtitle: FootprintFormat.importing(phase), symbol: "square.and.arrow.down", color: .kin) {
-                    if phase != nil { ProgressView() }
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    TileRow(String(localized: "Import"), subtitle: FootprintFormat.importing(phase), symbol: "square.and.arrow.down", color: .kin, chevron: phase != nil)
+                    if phase != nil { ProgressView(value: fraction).tint(Color.accentColor).padding(.leading, 32 + Spacing.m) }
                 }
             }
             cell.accessibilityIdentifier = "footprint-import"
         case .analyze:
             cell.contentConfiguration = UIHostingConfiguration {
-                TileRow(String(localized: "Reanalyze Footprints"), subtitle: String(localized: "Review daily activity, trips and past residences"),
-                        symbol: "chart.pie", color: .accentColor, chevron: true)
+                TileRow(String(localized: "Daily & Trip Days"), subtitle: FootprintSorting.shared.outdatedRules
+                            ? String(localized: "Updated rules are ready to review")
+                            : String(localized: "Trips, everyday days and your homes"),
+                        symbol: "calendar.day.timeline.left", color: .accentColor, chevron: true)
             }
-            cell.accessibilityIdentifier = "footprint-reanalyze"
+            cell.accessibilityIdentifier = "footprint-days"
         case .storage:
             cell.contentConfiguration = UIHostingConfiguration {
                 TileRow(String(localized: "Storage & Privacy"), subtitle: String(localized: "Space used, old tracks and privacy zones"), symbol: "internaldrive",
@@ -329,7 +333,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
         case .pro, .map, .insights, .places, .export, .analyze, .storage, .location, .motion, .clear: true
-        case .importFile: content.importing == nil
+        case .importFile: true
         default: false
         }
     }
@@ -346,8 +350,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         case .places: navigationController?.pushViewController(FrequentPlacesViewController(), animated: true)
         case .insights: navigationController?.pushViewController(FootprintInsightsViewController(), animated: true)
         case .export: present(UIHostingController(rootView: FootprintExportSheet()), animated: true)
-        case .importFile: pickImport()
-        case .analyze: navigationController?.pushViewController(FootprintAnalysisViewController(), animated: true)
+        case .importFile: importer.isRunning ? FootprintImportPresenter.present(from: self) : pickImport()
+        case .analyze: navigationController?.pushViewController(FootprintReviewViewController(), animated: true)
         case .storage: navigationController?.pushViewController(FootprintDataViewController(), animated: true)
         case .location: recorder.requestPermission()
         case .motion: requestMotion()
@@ -376,35 +380,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard let url = urls.first else { return }
         importer.start(url)
-    }
-
-    private func showImport(_ outcome: FootprintImporter.Outcome) {
-        let alert: UIAlertController
-        switch outcome {
-        case let .imported(points, days, skippedPoints, updatedPoints):
-            let summary = FootprintFormat.imported(points: points, days: days, skippedPoints: skippedPoints, updatedPoints: updatedPoints)
-            let question = importer.analysisNeedsContext
-            let message = question ? summary + "\n\n" + String(localized: "What does this record contain?") : summary
-            alert = UIAlertController(title: String(localized: "Import finished"), message: message, preferredStyle: .alert)
-            if let error = importer.analysisError { alert.message = summary + "\n" + String(localized: "Analysis could not finish. Your imported tracks are saved.") + "\n" + error }
-            if let batch = importer.analysisBatch {
-                if question {
-                    for context in FootprintContext.allCases {
-                        alert.addAction(UIAlertAction(title: context.title, style: .default) { [weak self] _ in
-                            self?.navigationController?.pushViewController(FootprintAnalysisViewController(batch: batch, context: context), animated: true)
-                        })
-                    }
-                } else {
-                    alert.addAction(UIAlertAction(title: String(localized: "Review Analysis"), style: .default) { [weak self] _ in
-                        self?.navigationController?.pushViewController(FootprintAnalysisViewController(batch: batch), animated: true)
-                    })
-                }
-            }
-        case .failed(let message):
-            alert = UIAlertController(title: String(localized: "Couldn't import"), message: message, preferredStyle: .alert)
-        }
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
+        showsImport = true
+        setNeedsUpdateProperties()
     }
 
     private func confirmClear() {

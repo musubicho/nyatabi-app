@@ -1,5 +1,6 @@
 import Foundation
 import LedgerDomain
+import SwiftUI
 
 extension FootprintScene {
     var title: String {
@@ -52,6 +53,52 @@ extension FootprintEvidence {
         case .presence: String(localized: "Repeated activity in this area across several weeks")
         case .connection: String(localized: "Movement between classified activities")
         case .excursion: String(localized: "Activity away from a regular area, followed by a return")
+        case .home: String(localized: "Your home during these dates")
         }
+    }
+}
+
+extension FootprintScene {
+    var dayTitle: String {
+        switch self {
+        case .everyday: String(localized: "Everyday")
+        case .trip: String(localized: "Trip")
+        case .uncertain: String(localized: "Not determined")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .everyday: "figure.walk"
+        case .trip: "airplane"
+        case .uncertain: "info.circle"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .everyday: .kin
+        case .trip: .accentColor
+        case .uncertain: .secondary
+        }
+    }
+}
+
+extension FootprintPreset {
+    var title: String {
+        switch self {
+        case .home: String(localized: "place.kind.home", defaultValue: "Home")
+        case .regularPlace: String(localized: "Regular Place")
+        case .trip: String(localized: "Trip")
+        case .passingThrough: String(localized: "Passing Through")
+        }
+    }
+
+    static var automaticTitle: String { String(localized: "Let \(Brand.name) Decide") }
+}
+
+extension FootprintCorrection {
+    var presetTitle: String {
+        FootprintPreset(self)?.title ?? [scene?.title, role?.title].compactMap(\.self).joined(separator: " · ")
     }
 }

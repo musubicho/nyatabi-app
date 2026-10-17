@@ -27,6 +27,7 @@ final class FootprintBrowserViewController: UIViewController {
     let fitButton = UIButton(configuration: .glass())
     let rangeBar = UIScrollView()
     let rangeStack = UIStackView()
+    private var hasAppeared = false
     var trips: [FootprintTrip] = []
     var rangeTrack: [TrackSegment] = []
     var rangeMeters: Double?
@@ -110,6 +111,8 @@ final class FootprintBrowserViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if presentedViewController == nil, !closing { presentPanel(animated: animated) }
+        if !hasAppeared { scrollToSelectedRange(animated: false) }
+        hasAppeared = true
         setNeedsUpdateProperties()
     }
 
@@ -153,6 +156,7 @@ final class FootprintBrowserViewController: UIViewController {
 
     private func setUpControls() {
         setUpRangeBar()
+        rangeButton.configuration = .rangeChip(selected: false)
         rangeButton.showsMenuAsPrimaryAction = true
         rangeButton.accessibilityIdentifier = "footprint-browser-range"
         fitButton.configuration?.image = MusubiIcon.glyph(for: "arrow.up.left.and.arrow.down.right", side: 20)
@@ -167,7 +171,7 @@ final class FootprintBrowserViewController: UIViewController {
         fitButtonBottom = fitButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16)
         NSLayoutConstraint.activate([
             rangeButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-            rangeButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20), rangeButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 40),
+            rangeButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
             fitButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20), fitButtonBottom,
             fitButton.widthAnchor.constraint(equalToConstant: 44), fitButton.heightAnchor.constraint(equalToConstant: 44),
         ])
@@ -190,7 +194,7 @@ final class FootprintBrowserViewController: UIViewController {
             rangeBar.isHidden = true
             rangeButton.isHidden = false
             panel.title = dateTitle(date, zone: TimeZone(identifier: zone) ?? .gmt)
-            rangeButton.configuration?.title = String(localized: "Recorded days")
+            rangeButton.configuration?.title = dateTitle(date, zone: TimeZone(identifier: zone) ?? .gmt)
             let dates = data.days(cityID: id, range: rangeInterval), index = dates.firstIndex(of: date) ?? 0
             rangeButton.menu = UIMenu(children: dates[max(0, index - 3)..<min(dates.count, index + 4)].map { day in
                 UIAction(title: dateTitle(day, zone: TimeZone(identifier: zone) ?? .gmt), state: day == date ? .on : .off) { [weak self] _ in
@@ -202,10 +206,8 @@ final class FootprintBrowserViewController: UIViewController {
                     self?.render()
                 }
             })
-            rangeButton.configuration?.image = MusubiIcon.menuImage(for: "calendar")
+            rangeButton.configuration?.image = MusubiIcon.uiImage(for: "calendar", side: 18)
             rangeButton.configuration?.imagePadding = 8
-            panel.rangeItem.menu = rangeButton.menu
-            panel.rangeItem.accessibilityLabel = rangeButton.configuration?.title
         } else {
             rangeBar.isHidden = false
             rangeButton.isHidden = true

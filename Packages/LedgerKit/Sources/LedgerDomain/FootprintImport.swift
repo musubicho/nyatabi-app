@@ -41,15 +41,16 @@ public enum FootprintImport {
 
     static let defaultAccuracy: Double = -1
 
-    public static func parse(_ data: Data, fileName: String) throws -> [TrackPoint] {
+    public static func parse(_ data: Data, fileName: String, progress: @Sendable (Double) -> Void = { _ in }) throws -> [TrackPoint] {
         let samples: [Sample]
         if fileName.lowercased().hasSuffix(".gpx") || data.prefix(64).contains(UInt8(ascii: "<")) {
-            samples = GPXReader.read(data)
+            samples = withoutActuallyEscaping(progress) { GPXReader.read(data, progress: $0) }
         } else if let json = try? JSONSerialization.jsonObject(with: data) {
             samples = try read(json)
         } else {
             throw Failure.unrecognized(.unreadable)
         }
+        progress(1)
         var seen: Set<Fix> = []
         let points = samples.sorted { $0.at < $1.at }.filter { seen.insert(Fix(at: $0.at, point: $0.point)).inserted }.map {
             TrackPoint(at: $0.at, latitude: $0.point.latitude, longitude: $0.point.longitude, accuracy: $0.accuracy ?? defaultAccuracy, source: .imported, segmentID: $0.segmentID)

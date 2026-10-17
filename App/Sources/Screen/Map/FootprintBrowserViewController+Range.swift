@@ -66,8 +66,6 @@ extension FootprintBrowserViewController {
             rangeStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
             for chip in chips { rangeStack.addArrangedSubview(chipButton(chip)) }
         }
-        panel.rangeItem.menu = rangeMenu
-        panel.rangeItem.accessibilityLabel = range.title
     }
 
     func setRange(_ next: FootprintRange) {
@@ -80,21 +78,14 @@ extension FootprintBrowserViewController {
         render()
         drawRangeTrack()
         fitMap(animated: true)
-        rangeBar.layoutIfNeeded()
-        if let selected = rangeStack.arrangedSubviews.first(where: { $0.accessibilityTraits.contains(.selected) }) {
-            rangeBar.scrollRectToVisible(rangeStack.convert(selected.frame, to: rangeBar).insetBy(dx: -20, dy: 0), animated: true)
-        }
+        scrollToSelectedRange(animated: true)
     }
 
-    var rangeMenu: UIMenu {
-        let presets = FootprintRange.presets.map { preset in
-            UIAction(title: preset.title, state: preset == range ? .on : .off) { [weak self] _ in self?.setRange(preset) }
+    func scrollToSelectedRange(animated: Bool) {
+        rangeBar.layoutIfNeeded()
+        if let selected = rangeStack.arrangedSubviews.first(where: { $0.accessibilityTraits.contains(.selected) }) {
+            rangeBar.scrollRectToVisible(rangeStack.convert(selected.frame, to: rangeBar).insetBy(dx: -20, dy: 0), animated: animated)
         }
-        let custom = UIAction(title: String(localized: "Custom…"), musubi: "calendar") { [weak self] _ in self?.presentCustomRange() }
-        var children: [UIMenuElement] = [UIMenu(options: .displayInline, children: presets)]
-        if !trips.isEmpty { children.append(UIMenu(title: String(localized: "Trips"), image: MusubiIcon.menuImage(for: "airplane"), children: tripMenuElements)) }
-        children.append(UIMenu(options: .displayInline, children: [custom]))
-        return UIMenu(children: children)
     }
 
     private var tripMenuElements: [UIMenuElement] {
@@ -132,23 +123,15 @@ extension FootprintBrowserViewController {
             if case .custom = range { selected = true; title = range.title } else { selected = false; title = String(localized: "Custom…") }
             identifier = "footprint-range-custom"
         }
-        var configuration: UIButton.Configuration = selected ? .prominentGlass() : .glass()
-        configuration.cornerStyle = .capsule
+        var configuration: UIButton.Configuration = .rangeChip(selected: selected)
         configuration.title = title
         configuration.titleLineBreakMode = .byTruncatingTail
         if let icon { configuration.image = MusubiIcon.glyph(for: icon, side: 15) }
         configuration.imagePadding = Spacing.xs
-        if !selected { configuration.baseForegroundColor = .label }
-        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-            var attributes = attributes
-            attributes.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
-            return attributes
-        }
         let button = UIButton(configuration: configuration)
         if selected { button.tintColor = .accent }
         button.accessibilityIdentifier = identifier
         if selected { button.accessibilityTraits.insert(.selected) }
-        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 40).isActive = true
         switch chip {
         case .range(let value): button.addAction(UIAction { [weak self] _ in self?.setRange(value) }, for: .primaryActionTriggered)
         case .trips:
@@ -170,5 +153,21 @@ extension FootprintBrowserViewController {
         var top: UIViewController = self
         while let presented = top.presentedViewController { top = presented }
         top.present(navigation, animated: true)
+    }
+}
+
+extension UIButton.Configuration {
+    // Same metrics as the Insights range chips, so every glass chip row on a map sits at one height.
+    static func rangeChip(selected: Bool) -> UIButton.Configuration {
+        var configuration: UIButton.Configuration = selected ? .prominentGlass() : .glass()
+        configuration.cornerStyle = .capsule
+        configuration.baseForegroundColor = selected ? .white : .label
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: Spacing.s, leading: 14, bottom: Spacing.s, trailing: 14)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFontMetrics(forTextStyle: .subheadline).appScaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 22)
+            return attributes
+        }
+        return configuration
     }
 }

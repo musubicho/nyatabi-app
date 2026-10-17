@@ -33,7 +33,7 @@ public enum PlaceLearner {
             stay.departedAt > now.addingTimeInterval(-lookback) && stay.duration > 0
                 && !tripIntervals.contains { $0.intersects(DateInterval(start: stay.arrivedAt, end: stay.departedAt)) }
         }
-        var homeTaken = places.contains { $0.kind == .home && $0.state != .dismissed }
+        var homeTaken = places.contains { $0.state != .dismissed && $0.isHome(at: now) }
         var found: [FrequentPlace] = []
         for cluster in clusters(recent.sorted { $0.arrivedAt < $1.arrivedAt }).sorted(by: { $0.dwell > $1.dwell }) {
             guard found.count < room else { break }

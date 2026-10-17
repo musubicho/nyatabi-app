@@ -2,7 +2,7 @@ import UIKit
 
 final class FootprintBrowserPanelController: UIViewController, UICollectionViewDelegate {
     struct Row {
-        enum ID: Hashable { case city(String), stay(String), day(String), visit(String), status, countAsVisited, boundary(Int), gap(Int), classification(String), reviewAnalysis, empty }
+        enum ID: Hashable { case city(String), stay(String), day(String), visit(String), status, countAsVisited, segment(Int), dayKind, empty }
         var id: ID
         var section: String
         var title: String
@@ -11,11 +11,12 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         var selectable = false
         var symbol: String?
         var button: String?
+        var buttonKind = CapsuleKind.tint
+        var menu: UIMenu?
     }
 
     var scope: FootprintBrowserViewController.Scope
     var expandedStay: String?
-    let rangeItem = UIBarButtonItem()
     var onSelect: (Row.ID) -> Void = { _ in }
     var menu: (Row.ID) -> UIMenu? = { _ in nil }
     var onLayout: () -> Void = {}
@@ -121,9 +122,18 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         cell.backgroundConfiguration = .clear()
         cell.accessories = row.selectable ? [.disclosureIndicator()] : []
         if let title = row.button {
-            let button = UIButton.capsule(.tint)
+            let button = UIButton.capsule(row.buttonKind)
             button.configuration?.title = title
-            button.addAction(UIAction { [weak self] _ in self?.onSelect(id) }, for: .primaryActionTriggered)
+            if let menu = row.menu {
+                button.menu = menu
+                button.showsMenuAsPrimaryAction = true
+                button.configuration?.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
+                button.configuration?.imagePlacement = .trailing
+                button.configuration?.imagePadding = Spacing.xs
+            } else {
+                button.addAction(UIAction { [weak self] _ in self?.onSelect(id) }, for: .primaryActionTriggered)
+            }
+            button.accessibilityIdentifier = "\(identifier(id))-type"
             cell.accessories = [.customView(configuration: .init(customView: button, placement: .trailing()))]
         }
         if let detail = row.detail {
@@ -142,6 +152,8 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         case .day(let date): "footprint-day-\(date)"
         case .stay(let key): "footprint-stay-\(key)"
         case .countAsVisited: "footprint-count-as-visited"
+        case .segment(let index): "footprint-segment-\(index)"
+        case .dayKind: "footprint-day-kind"
         default: "footprint-row-\(id)"
         }
     }

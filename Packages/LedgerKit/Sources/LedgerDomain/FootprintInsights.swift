@@ -38,7 +38,7 @@ public struct FootprintInsights: Hashable, Sendable {
         var insights = FootprintInsights()
         let points = points.filter { range.start <= $0.at && $0.at < range.end }
         let confirmed = places.filter { $0.state == .confirmed }
-        let home = confirmed.first { $0.kind == .home }
+        let home = confirmed.last { $0.isHome(at: min(range.end, .now)) } ?? confirmed.last { $0.kind == .home }
         let inTrip = points.map { point in trips.contains { $0.start <= point.at && point.at < $0.end } }
         let classified = Dictionary(assessments.map { ($0.fix, $0) }, uniquingKeysWith: { first, _ in first })
         for assessment in assessments where assessment.fix.at < range.end
@@ -100,7 +100,7 @@ public struct FootprintInsights: Hashable, Sendable {
 
     private static func bucket(_ point: TrackPoint, trip: Bool, places: [FrequentPlace]) -> Bucket {
         if trip { return .trips }
-        switch places.first(where: { $0.contains(point.point) })?.kind {
+        switch places.first(where: { $0.contains(point.point) && ($0.kind != .home || $0.isHome(at: point.at)) })?.kind {
         case .home: return .home
         case .work: return .work
         default: return .elsewhere

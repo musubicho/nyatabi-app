@@ -2,6 +2,8 @@ import Foundation
 
 public enum FootprintClassifier {
     public static let version = 4
+    // Presence merges activity up to 180 days apart, so a window needs that much history on each side to match a full run.
+    public static let contextMargin: TimeInterval = 180 * 86_400
     public enum Failure: Error { case invalidParameters, invalidCoordinates }
 
     public struct Parameters: Sendable {
@@ -77,8 +79,33 @@ public enum FootprintClassifier {
         }
         try presence.apply(to: &result, points: points, input: input, travelMeters: parameters.travelMeters)
         FootprintActivityDetector.connectTransit(&result, points: points)
+        for index in result.indices where input.homes.contains(where: { $0.contains(result[index].fix) }) {
+            result[index].scene = .everyday
+            result[index].role = .residence
+            result[index].evidence = .home
+        }
         progress(1)
         return result
+    }
+
+    // Points just before new ones may belong to the same run, whose stay time only becomes known once the run grows.
+    public static func passRange(for unclassified: DateInterval) -> DateInterval {
+        DateInterval(start: unclassified.start.addingTimeInterval(-86_400), end: unclassified.end)
+    }
+
+    public static func changedRange(from old: [DateInterval], to new: [DateInterval]) -> DateInterval? {
+        let changed = Set(old).symmetricDifference(Set(new))
+        guard let start = changed.map(\.start).min(), let end = changed.map(\.end).max() else { return nil }
+        return DateInterval(start: start, end: end)
+    }
+
+    public static func analyze(_ input: FootprintAnalysisInput, within range: DateInterval, parameters: Parameters = Parameters(),
+                               progress: @Sendable (Double) -> Void = { _ in }) throws -> [FootprintAssessment] {
+        let context = DateInterval(start: range.start.addingTimeInterval(-contextMargin), end: range.end.addingTimeInterval(contextMargin))
+        var windowed = input
+        windowed.points = input.points.filter { context.start <= $0.at && $0.at < context.end }
+        windowed.stays = input.stays.filter { $0.departedAt >= context.start && $0.arrivedAt < context.end }
+        return try analyze(windowed, parameters: parameters, progress: progress).filter { range.start <= $0.fix.at && $0.fix.at < range.end }
     }
 
     static func habitsAt(_ end: Date, groups: [Int: [FootprintActivityDetector.Run]], input: FootprintAnalysisInput,
@@ -132,7 +159,7 @@ public enum FootprintClassifier {
         } else {
             let manual = input.corrections.filter {
                 ($0.role == .residence || $0.role == .routine) && $0.range.start <= run.start && run.start < $0.range.end
-            }.compactMap(\.center)
+            }.compactMap(\.center) + input.homes.filter { $0.period.start <= run.start && run.start < $0.period.end }.map(\.center)
             let centers = habits.values.filter { $0.role != .uncertain }.map(\.center) + manual
             if let distance = centers.map({ $0.meters(to: run.center) }).min() {
                 if distance <= 5_000 {

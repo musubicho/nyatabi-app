@@ -1002,6 +1002,28 @@
         }
       }
     },
+    "%@ · %lld earlier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$lld earlier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · ほか %2$lld 期間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 另有 %2$lld 段"
+          }
+        }
+      }
+    },
     "%@ · %lld h ahead": {
       "localizations": {
         "en": {
@@ -1190,6 +1212,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · 始于 %2$@"
+          }
+        }
+      }
+    },
+    "%@ · sorted automatically": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 自動で整理"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 自动整理"
           }
         }
       }
@@ -1533,22 +1571,6 @@
         }
       }
     },
-    "%lld activity groups are not yet determined. Review a row to correct its dates, location or type. Existing history changes only when you apply.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 件の活動グループが未判定です。項目を開くと日付・場所・種類を修正できます。履歴は適用後に変更されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 组活动暂未确定。点按条目可修正日期、地点或类型。应用后才会更改已有历史。"
-          }
-        }
-      }
-    },
     "%lld attached": {
       "localizations": {
         "ja": {
@@ -1799,6 +1821,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$@ 年有 %1$lld 天留下足迹"
+          }
+        }
+      }
+    },
+    "%lld duplicates skipped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複した %lld 件をスキップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过 %lld 个重复点"
           }
         }
       }
@@ -2980,6 +3018,22 @@
         }
       }
     },
+    "A Date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付を指定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定日期"
+          }
+        }
+      }
+    },
     "A Month in Kyoto": {
       "localizations": {
         "ja": {
@@ -3671,38 +3725,6 @@
         }
       }
     },
-    "Activity": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活動"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活动"
-          }
-        }
-      }
-    },
-    "Activity Type": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活動の種類"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活动类型"
-          }
-        }
-      }
-    },
     "Activity away from a regular area, followed by a return": {
       "localizations": {
         "ja": {
@@ -3977,18 +3999,18 @@
         }
       }
     },
-    "Add a Past Residence": {
+    "Add a Home": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "過去の居住地を追加"
+            "value": "自宅を追加"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加历史居住地"
+            "value": "添加住处"
           }
         }
       }
@@ -4506,22 +4528,6 @@
         }
       }
     },
-    "All Locations": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべての場所"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所有地点"
-          }
-        }
-      }
-    },
     "All Time": {
       "localizations": {
         "ja": {
@@ -4570,6 +4576,22 @@
         }
       }
     },
+    "All days · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての日 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部日子 · %lld"
+          }
+        }
+      }
+    },
     "All existing itinerary and day-route links for this trip will stop working. Companion invitations are unaffected.": {
       "localizations": {
         "ja": {
@@ -4582,6 +4604,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "此旅程所有已发出的行程和单日路线链接都会失效，同行邀请不受影响。"
+          }
+        }
+      }
+    },
+    "All history": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての履歴"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部历史"
           }
         }
       }
@@ -4630,6 +4668,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他日子"
+          }
+        }
+      }
+    },
+    "All time": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全期間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部时间"
           }
         }
       }
@@ -5018,102 +5072,6 @@
         }
       }
     },
-    "Analysis applied": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分析結果を適用しました"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已应用分析结果"
-          }
-        }
-      }
-    },
-    "Analysis could not finish. Your imported tracks are saved.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分析を完了できませんでした。読み込んだ軌跡は保存されています。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分析未能完成，导入的轨迹已保存。"
-          }
-        }
-      }
-    },
-    "Analyze Again": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再分析"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新分析"
-          }
-        }
-      }
-    },
-    "Analyze again to preview this range.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再分析するとこの期間の結果を確認できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新分析以预览此范围。"
-          }
-        }
-      }
-    },
-    "Analyzing footprints…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "足跡を分析中…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在分析足迹…"
-          }
-        }
-      }
-    },
-    "Analyzing… %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分析中… %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在分析… %@"
-          }
-        }
-      }
-    },
     "Animals": {
       "localizations": {
         "ja": {
@@ -5309,38 +5267,6 @@
         }
       }
     },
-    "Applies only to this location and these dates. Choose All Locations to correct a whole period. Changes take effect when you apply the analysis.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この場所と期間にのみ適用されます。期間全体を修正するには「すべての場所」を選んでください。変更は分析結果の適用後に反映されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅适用于此地点和日期范围。选择“所有地点”可修正整个时段。应用分析结果后更改才会生效。"
-          }
-        }
-      }
-    },
-    "Apply": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "適用"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用"
-          }
-        }
-      }
-    },
     "Apply %lld": {
       "localizations": {
         "ja": {
@@ -5353,6 +5279,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用 %lld 处"
+          }
+        }
+      }
+    },
+    "Apply %lld Changes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の変更を適用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用 %lld 处变化"
           }
         }
       }
@@ -6777,22 +6719,6 @@
         }
       }
     },
-    "Cancel Analysis": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分析をキャンセル"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消分析"
-          }
-        }
-      }
-    },
     "Cancel This Plan": {
       "localizations": {
         "ja": {
@@ -7061,22 +6987,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "分类 · %lld"
-          }
-        }
-      }
-    },
-    "Center the Map on This Place": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所を地図の中央に合わせる"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将此地点移到地图中央"
           }
         }
       }
@@ -7386,22 +7296,6 @@
         }
       }
     },
-    "Check Your Correction": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "修正内容を確認"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检查修正内容"
-          }
-        }
-      }
-    },
     "Check in at %@": {
       "localizations": {
         "ja": {
@@ -7526,6 +7420,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在校验备份…"
+          }
+        }
+      }
+    },
+    "Checking what the updated rules change…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいルールで変わる日を確認中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查新规则会改变什么…"
           }
         }
       }
@@ -7690,22 +7600,6 @@
         }
       }
     },
-    "Choose a type and an end after the start. A residence also needs a location.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "種類を選び、終了日時を開始日時より後にしてください。居住地には場所の指定も必要です。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择类型，并将结束时间设在开始时间之后。居住地还需要指定地点。"
-          }
-        }
-      }
-    },
     "Choose at least one person": {
       "localizations": {
         "ja": {
@@ -7818,28 +7712,6 @@
         }
       }
     },
-    "Cities: %lld · Countries & regions: %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Cities: %1$lld · Countries & regions: %2$lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 都市 · %lld の国と地域"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 座城市 · %lld 个国家和地区"
-          }
-        }
-      }
-    },
     "City": {
       "localizations": {
         "ja": {
@@ -7852,22 +7724,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "城市"
-          }
-        }
-      }
-    },
-    "Classification changes on %lld days": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 日分の分類が変更されます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 天的分类将更改"
           }
         }
       }
@@ -8966,22 +8822,6 @@
         }
       }
     },
-    "Correct Activity": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活動を修正"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "修正活动"
-          }
-        }
-      }
-    },
     "Corrections conflict; adjust their dates or location": {
       "localizations": {
         "ja": {
@@ -9106,6 +8946,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能改行程"
+          }
+        }
+      }
+    },
+    "Couldn't change this": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法修改"
           }
         }
       }
@@ -10008,6 +9864,22 @@
         }
       }
     },
+    "Couldn't update your days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日の分類を更新できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更新日子分类"
+          }
+        }
+      }
+    },
     "Couldn’t continue this reply": {
       "localizations": {
         "ja": {
@@ -10340,6 +10212,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "日常"
+          }
+        }
+      }
+    },
+    "Daily & Trip Days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常と旅の日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常与旅行日"
           }
         }
       }
@@ -10732,6 +10620,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "另有 %lld 天只是途经"
+          }
+        }
+      }
+    },
+    "Days you spent here are sorted again without it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで過ごした日は、この自宅なしで整理し直されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这里度过的日子会在没有它的情况下重新整理。"
           }
         }
       }
@@ -12185,22 +12089,6 @@
         }
       }
     },
-    "End must be after start.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "終了日時は開始日時より後にしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "结束时间必须晚于开始时间。"
-          }
-        }
-      }
-    },
     "Ended": {
       "localizations": {
         "ja": {
@@ -12389,6 +12277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "均分"
+          }
+        }
+      }
+    },
+    "Every day is sorted.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての日が整理済みです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有日子都已整理好。"
           }
         }
       }
@@ -13657,6 +13561,22 @@
         }
       }
     },
+    "Footprint file": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとファイル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹文件"
+          }
+        }
+      }
+    },
     "Footprint is off": {
       "localizations": {
         "ja": {
@@ -13733,6 +13653,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "足迹 %@"
+          }
+        }
+      }
+    },
+    "Footprints near a home count as everyday life for the dates you lived there.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "住んでいた期間は、自宅付近の足あとを日常として扱います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "住在那里的日期内，住处附近的足迹都算作日常。"
+          }
+        }
+      }
+    },
+    "Footprints near a home count as everyday life.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自宅付近の足あとは日常として扱います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "住处附近的足迹算作日常。"
           }
         }
       }
@@ -14085,6 +14037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "根据你常过夜或常待的地方"
+          }
+        }
+      }
+    },
+    "From your footprints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとから"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自你的足迹"
           }
         }
       }
@@ -14867,6 +14835,22 @@
         }
       }
     },
+    "Homes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自宅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "住处"
+          }
+        }
+      }
+    },
     "Hot Pot": {
       "localizations": {
         "ja": {
@@ -14975,22 +14959,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已识别的停留时长"
-          }
-        }
-      }
-    },
-    "Identifying places…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所を識別中…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在识别地点…"
           }
         }
       }
@@ -15161,18 +15129,34 @@
         }
       }
     },
-    "Importing… %@": {
+    "Importing footprints": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "読み込み中… %@"
+            "value": "足あとを読み込み中"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在导入… %@"
+            "value": "正在导入足迹"
+          }
+        }
+      }
+    },
+    "Importing in the background": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックグラウンドで読み込み中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在后台导入"
           }
         }
       }
@@ -17088,6 +17072,22 @@
         }
       }
     },
+    "Let %@ Decide": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@におまかせ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交给%@判断"
+          }
+        }
+      }
+    },
     "Let Musubi fill it in": {
       "localizations": {
         "ja": {
@@ -17468,6 +17468,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "实时 · 正在看地图"
+          }
+        }
+      }
+    },
+    "Lived here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここに住んでいた期間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "住在这里"
           }
         }
       }
@@ -17919,22 +17935,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂时无法定位"
-          }
-        }
-      }
-    },
-    "Locations not identified: %lld": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未識別の位置：%lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 个位置尚未识别"
           }
         }
       }
@@ -18467,6 +18467,22 @@
         }
       }
     },
+    "Marked as %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@にしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已标记为%@"
+          }
+        }
+      }
+    },
     "Me": {
       "localizations": {
         "ja": {
@@ -18969,6 +18985,28 @@
         }
       }
     },
+    "Most nights, %@ – %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Most nights, %1$@ – %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほとんどの夜、%1$@ – %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多数夜晚，%1$@ – %2$@"
+          }
+        }
+      }
+    },
     "Motion": {
       "localizations": {
         "ja": {
@@ -19129,6 +19167,22 @@
         }
       }
     },
+    "Moved Out": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退去日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搬离日期"
+          }
+        }
+      }
+    },
     "Moved to “%@”": {
       "localizations": {
         "ja": {
@@ -19163,6 +19217,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "连接已识别活动的移动路段"
+          }
+        }
+      }
+    },
+    "Moving · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动 · %@"
           }
         }
       }
@@ -19650,6 +19720,22 @@
         }
       }
     },
+    "Needs a look · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認が必要 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要看看 · %lld"
+          }
+        }
+      }
+    },
     "Needs an internet connection": {
       "localizations": {
         "ja": {
@@ -19759,6 +19845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新行程"
+          }
+        }
+      }
+    },
+    "New Points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい地点"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增点"
           }
         }
       }
@@ -19995,6 +20097,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "忍者"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いいえ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是"
           }
         }
       }
@@ -20607,18 +20725,18 @@
         }
       }
     },
-    "No recorded activity in this range.": {
+    "No record · %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この期間に活動の記録はありません。"
+            "value": "記録なし · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此范围内没有活动记录。"
+            "value": "无记录 · %@"
           }
         }
       }
@@ -20699,22 +20817,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "无路线"
-          }
-        }
-      }
-    },
-    "No route is inferred across this gap.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録のない区間の経路は推定しません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不会推测这段空缺期间的路线。"
           }
         }
       }
@@ -21019,6 +21121,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未连接，AI 先用喵旅 Cloud"
+          }
+        }
+      }
+    },
+    "Not determined": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未判定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未确定"
           }
         }
       }
@@ -21397,6 +21515,22 @@
         }
       }
     },
+    "Nothing changes until you apply.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用するまで何も変わりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用前不会有任何改变。"
+          }
+        }
+      }
+    },
     "Nothing is recorded at home or other places you add. Tracks stay on this iPhone.": {
       "localizations": {
         "ja": {
@@ -21489,6 +21623,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "通知头像"
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在まで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至今"
           }
         }
       }
@@ -22486,6 +22636,22 @@
         }
       }
     },
+    "Open on Map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マップで見る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在地图上查看"
+          }
+        }
+      }
+    },
     "Open the app to continue": {
       "comment": "APNs waiting-for-sync alert localization key. Used by the server payload.",
       "extractionState": "manual",
@@ -22575,6 +22741,22 @@
       }
     },
     "Other Place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他の場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他地点"
+          }
+        }
+      }
+    },
+    "Other Places": {
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -23555,6 +23737,22 @@
         }
       }
     },
+    "Pick a Date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付を選ぶ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择日期"
+          }
+        }
+      }
+    },
     "Pick a range that covers when it happened. When you share the file, say what you were doing.": {
       "localizations": {
         "ja": {
@@ -23651,22 +23849,6 @@
         }
       }
     },
-    "Place Role": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所の役割"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地点角色"
-          }
-        }
-      }
-    },
     "Place Roles": {
       "localizations": {
         "ja": {
@@ -23711,6 +23893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地点名称"
+          }
+        }
+      }
+    },
+    "Place recognition could not finish.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所の特定を完了できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点识别未能完成。"
           }
         }
       }
@@ -24901,6 +25099,22 @@
         }
       }
     },
+    "Read File": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを読む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取文件"
+          }
+        }
+      }
+    },
     "Read-only": {
       "localizations": {
         "ja": {
@@ -24981,6 +25195,22 @@
         }
       }
     },
+    "Reading the file… %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを読み込み中… %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取文件… %@"
+          }
+        }
+      }
+    },
     "Reading the receipt…": {
       "localizations": {
         "ja": {
@@ -25041,22 +25271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "真实时间"
-          }
-        }
-      }
-    },
-    "Reanalyze Footprints": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "足跡の履歴を再分析"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新分析历史足迹"
           }
         }
       }
@@ -25425,22 +25639,6 @@
         }
       }
     },
-    "Record Type": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録の種類"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录类型"
-          }
-        }
-      }
-    },
     "Record in %@ · settle in %@": {
       "localizations": {
         "en": {
@@ -25581,38 +25779,6 @@
         }
       }
     },
-    "Recorded day": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この日の記録"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当天记录"
-          }
-        }
-      }
-    },
-    "Recorded days": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録のある日"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有记录的日期"
-          }
-        }
-      }
-    },
     "Recorded days: %lld": {
       "localizations": {
         "ja": {
@@ -25699,28 +25865,6 @@
         }
       }
     },
-    "Recorded points: %lld · Segments: %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Recorded points: %1$lld · Segments: %2$lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 個の位置情報 · %lld 区間の軌跡"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 个定位点 · %lld 段轨迹"
-          }
-        }
-      }
-    },
     "Recording": {
       "localizations": {
         "ja": {
@@ -25749,22 +25893,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "不用 AI 也能手动记账。同意后可以和助手聊天、识别小票。"
-          }
-        }
-      }
-    },
-    "Recording ended": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録終了"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录结束"
           }
         }
       }
@@ -25813,22 +25941,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这里会恢复记录，之后可能再次被建议。"
-          }
-        }
-      }
-    },
-    "Recording started": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録開始"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录开始"
           }
         }
       }
@@ -25961,6 +26073,22 @@
         }
       }
     },
+    "Regular Place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "よく行く場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常去地点"
+          }
+        }
+      }
+    },
     "Rejected actions": {
       "localizations": {
         "ja": {
@@ -26057,6 +26185,22 @@
         }
       }
     },
+    "Remove Home": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自宅を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除住处"
+          }
+        }
+      }
+    },
     "Remove Photo": {
       "localizations": {
         "ja": {
@@ -26149,6 +26293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除地点 %@"
+          }
+        }
+      }
+    },
+    "Remove this home?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この自宅を削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除这个住处？"
           }
         }
       }
@@ -26906,22 +27066,6 @@
         }
       }
     },
-    "Review Analysis": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分析結果を確認"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看分析结果"
-          }
-        }
-      }
-    },
     "Review and Allow": {
       "localizations": {
         "ja": {
@@ -26934,22 +27078,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看并同意"
-          }
-        }
-      }
-    },
-    "Review daily activity, trips and past residences": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日常の活動・旅行・過去の居住地を確認"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看日常活动、旅行和历史居住地"
           }
         }
       }
@@ -27259,6 +27387,22 @@
         }
       }
     },
+    "Save Points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点を保存"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存足迹点"
+          }
+        }
+      }
+    },
     "Save this trip's route as GPX or CSV for maps and fitness apps.": {
       "localizations": {
         "ja": {
@@ -27439,6 +27583,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "省电"
+          }
+        }
+      }
+    },
+    "Saving points… %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点を保存中… %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在保存足迹点… %@"
           }
         }
       }
@@ -27664,6 +27824,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索商户、地点、成员"
+          }
+        }
+      }
+    },
+    "Search or Pick on the Map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索、またはマップで選ぶ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索或在地图上选点"
           }
         }
       }
@@ -27904,22 +28080,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "选中「%@」"
-          }
-        }
-      }
-    },
-    "Selected location at the center of the map": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地図の中央にある選択中の場所"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选中的地点位于地图中央"
           }
         }
       }
@@ -28832,6 +28992,22 @@
         }
       }
     },
+    "Show %lld More": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "さらに %lld 件を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再显示 %lld 项"
+          }
+        }
+      }
+    },
     "Show All Day Places": {
       "localizations": {
         "ja": {
@@ -28844,6 +29020,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示当天全部地点"
+          }
+        }
+      }
+    },
+    "Show All Days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての日を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示全部日子"
           }
         }
       }
@@ -28908,28 +29100,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看实时位置横条"
-          }
-        }
-      }
-    },
-    "Show More Activities": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show More Activities"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "さらに活動を表示"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示更多活动"
           }
         }
       }
@@ -29560,6 +29730,22 @@
         }
       }
     },
+    "Since %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ から"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 至今"
+          }
+        }
+      }
+    },
     "Single expense": {
       "localizations": {
         "ja": {
@@ -29777,18 +29963,18 @@
         }
       }
     },
-    "Some history still uses the previous classification. Reanalyze footprints to review it.": {
+    "Some days were sorted with older rules. Review them in Daily & Trip Days.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一部の履歴は以前の分類を使用しています。足跡を再分析して確認できます。"
+            "value": "一部の日は以前のルールで整理されています。「日常と旅の日」で確認できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "部分历史仍使用旧分类，可重新分析足迹后查看。"
+            "value": "部分日子仍按旧规则整理，可在「日常与旅行日」中查看。"
           }
         }
       }
@@ -29825,6 +30011,22 @@
         }
       }
     },
+    "Some stays couldn't be sorted. If you're not sure, answer later from the map.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "判定できない滞在があります。わからなければ、あとでマップから答えられます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有些停留无法判断。不确定的话，之后可以在地图上回答。"
+          }
+        }
+      }
+    },
     "Something off?": {
       "localizations": {
         "ja": {
@@ -29841,6 +30043,54 @@
         }
       }
     },
+    "Somewhere you stayed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "泊まっていた場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你住过的地方"
+          }
+        }
+      }
+    },
+    "Sort All History Again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての履歴を整理し直す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理全部历史"
+          }
+        }
+      }
+    },
+    "Sort Into Daily & Trips": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常と旅に整理"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理为日常与旅行"
+          }
+        }
+      }
+    },
     "Sorted by rating": {
       "localizations": {
         "ja": {
@@ -29853,6 +30103,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "按评分排序"
+          }
+        }
+      }
+    },
+    "Sorting days… %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日を整理中… %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在整理日子… %@"
+          }
+        }
+      }
+    },
+    "Sorting new footprints…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい足あとを整理中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在整理新足迹…"
           }
         }
       }
@@ -30473,6 +30755,22 @@
         }
       }
     },
+    "Stay · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滞在 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停留 · %@"
+          }
+        }
+      }
+    },
     "Stayed %@": {
       "localizations": {
         "ja": {
@@ -30537,6 +30835,22 @@
         }
       }
     },
+    "Stays and moves": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滞在と移動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停留与移动"
+          }
+        }
+      }
+    },
     "Stays in %@": {
       "localizations": {
         "ja": {
@@ -30549,22 +30863,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保留 %@"
-          }
-        }
-      }
-    },
-    "Stays: %lld": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "滞在 %lld 回"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停留 %lld 次"
           }
         }
       }
@@ -31386,22 +31684,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "点选不想导出的日期。"
-          }
-        }
-      }
-    },
-    "Tap to retry place recognition.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "タップして場所の識別を再試行します。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "轻点重试地点识别。"
           }
         }
       }
@@ -32306,6 +32588,22 @@
         }
       }
     },
+    "This Day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一天"
+          }
+        }
+      }
+    },
     "This Maps link doesn't point to a single place.": {
       "localizations": {
         "ja": {
@@ -32386,22 +32684,6 @@
         }
       }
     },
-    "This day still uses the previous classification.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この日は以前の分類を使用しています。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这一天仍使用旧分类。"
-          }
-        }
-      }
-    },
     "This deletes only the backup file. Your current ledgers and chats stay on this device.": {
       "localizations": {
         "ja": {
@@ -32478,22 +32760,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个文件里没有 %@ 能读取的轨迹点。试试 GPX、GeoJSON 或 Google 地图时间轴导出的文件。"
-          }
-        }
-      }
-    },
-    "This helps distinguish daily activity from temporary travel. You can continue without choosing.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日常の活動と一時的な旅行を区別するための質問です。選ばずに続けることもできます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这有助于区分日常活动和临时出行，也可以跳过选择继续。"
           }
         }
       }
@@ -32752,6 +33018,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行已结束"
+          }
+        }
+      }
+    },
+    "This year": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今年"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今年"
           }
         }
       }
@@ -33814,6 +34096,22 @@
         }
       }
     },
+    "Trips, everyday days and your homes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅、日常、自宅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行、日常与住处"
+          }
+        }
+      }
+    },
     "Try Again": {
       "localizations": {
         "ja": {
@@ -34392,18 +34690,18 @@
         }
       }
     },
-    "Unrecorded interval": {
+    "Until": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "記録のない区間"
+            "value": "終了"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未记录的时段"
+            "value": "截止"
           }
         }
       }
@@ -34584,6 +34882,38 @@
         }
       }
     },
+    "Updated rules are ready to review": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいルールを確認できます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新规则可供查看"
+          }
+        }
+      }
+    },
+    "Updated rules change %lld days": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいルールで %lld 日が変わります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新规则会改变 %lld 天"
+          }
+        }
+      }
+    },
     "Updating companions…": {
       "localizations": {
         "ja": {
@@ -34756,22 +35086,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用面容 ID 或设备密码重试。"
-          }
-        }
-      }
-    },
-    "Use This Location": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この場所を使用"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用此地点"
           }
         }
       }
@@ -35302,6 +35616,22 @@
         }
       }
     },
+    "Waiting": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待機中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待中"
+          }
+        }
+      }
+    },
     "Waiting for %@ to confirm": {
       "localizations": {
         "ja": {
@@ -35558,6 +35888,22 @@
         }
       }
     },
+    "Was this file one trip?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルはひとつの旅ですか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件是一次旅行吗？"
+          }
+        }
+      }
+    },
     "Watch Background Footprints": {
       "localizations": {
         "ja": {
@@ -35735,22 +36081,6 @@
         }
       }
     },
-    "What does this record contain?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この記録には何が含まれていますか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这份记录主要包含什么？"
-          }
-        }
-      }
-    },
     "What else is worth visiting on %@?": {
       "localizations": {
         "ja": {
@@ -35779,6 +36109,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "怎么称呼你？"
+          }
+        }
+      }
+    },
+    "What was this day?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この日は？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一天是？"
+          }
+        }
+      }
+    },
+    "What was this?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これは？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是？"
           }
         }
       }
@@ -36455,6 +36817,22 @@
         }
       }
     },
+    "Yes, a Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はい、旅です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是，一次旅行"
+          }
+        }
+      }
+    },
     "Yesterday": {
       "localizations": {
         "ja": {
@@ -36531,6 +36909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最多可添加 %lld 个附件。"
+          }
+        }
+      }
+    },
+    "You can close this page or leave the app. The import keeps going.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページを閉じてもアプリを離れても、読み込みは続きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以关闭此页面或离开 App，导入会继续进行。"
           }
         }
       }
@@ -36925,22 +37319,6 @@
         }
       }
     },
-    "Your Places": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あなたの場所"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我的地点"
-          }
-        }
-      }
-    },
     "Your account changed. The operation stopped. Enable automatic backups again if you want to use this iCloud account.": {
       "localizations": {
         "ja": {
@@ -37005,6 +37383,22 @@
         }
       }
     },
+    "Your corrections · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの修正 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的修正 · %lld"
+          }
+        }
+      }
+    },
     "Your current location and nearby restaurants and cafés are sent to the current AI service, only for this answer.": {
       "localizations": {
         "ja": {
@@ -37021,6 +37415,22 @@
         }
       }
     },
+    "Your first nights here were recorded on %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで最初に泊まった記録は %@ です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在这里的第一晚记录于 %@。"
+          }
+        }
+      }
+    },
     "Your first trip starts with a sentence": {
       "localizations": {
         "ja": {
@@ -37033,6 +37443,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "第一趟旅行，从一句话开始"
+          }
+        }
+      }
+    },
+    "Your home during these dates": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この期間の自宅"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这段时间你的住处"
           }
         }
       }
@@ -37424,6 +37850,22 @@
         }
       }
     },
+    "^[%lld city](inflect: true)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 都市"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 座城市"
+          }
+        }
+      }
+    },
     "^[%lld city](inflect: true) · ^[%lld country](inflect: true) · %@ km": {
       "localizations": {
         "en": {
@@ -37446,6 +37888,70 @@
         }
       }
     },
+    "^[%lld country or region](inflect: true)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld の国・地域"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个国家或地区"
+          }
+        }
+      }
+    },
+    "^[%lld day](inflect: true)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天"
+          }
+        }
+      }
+    },
+    "^[%lld day](inflect: true) added": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 日分を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增 %lld 天"
+          }
+        }
+      }
+    },
+    "^[%lld day](inflect: true) become everyday": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 日が日常になります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天将变为日常"
+          }
+        }
+      }
+    },
     "^[%lld day](inflect: true) with footprints": {
       "localizations": {
         "ja": {
@@ -37458,6 +37964,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 天有足迹"
+          }
+        }
+      }
+    },
+    "^[%lld day](inflect: true) · ^[%lld visit](inflect: true)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "^[%1$lld day](inflect: true) · ^[%2$lld visit](inflect: true)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 日 · %2$lld 回訪問"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 天 · %2$lld 次到访"
+          }
+        }
+      }
+    },
+    "^[%lld night](inflect: true)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 泊"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 晚"
+          }
+        }
+      }
+    },
+    "^[%lld place](inflect: true) not identified": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の場所を特定できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个地点未能识别"
           }
         }
       }
@@ -37490,6 +38050,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 条请求"
+          }
+        }
+      }
+    },
+    "^[%lld stay](inflect: true)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の滞在"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次停留"
+          }
+        }
+      }
+    },
+    "^[%lld stay](inflect: true) not determined": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の滞在が未判定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 次停留未确定"
           }
         }
       }
@@ -37554,6 +38146,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "actor %@"
+          }
+        }
+      }
+    },
+    "all places": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有地点"
           }
         }
       }
@@ -37998,6 +38606,22 @@
         }
       }
     },
+    "now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在"
+          }
+        }
+      }
+    },
     "once": {
       "localizations": {
         "ja": {
@@ -38233,6 +38857,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这里"
+          }
+        }
+      }
+    },
+    "this place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个地点"
           }
         }
       }

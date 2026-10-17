@@ -5,11 +5,13 @@ import LedgerDomain
 extension FootprintStore {
     public func places() throws -> [FrequentPlace] {
         try writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM place ORDER BY createdAt, id").compactMap { row in
+            let periods = try Self.periods(db)
+            return try Row.fetchAll(db, sql: "SELECT * FROM place ORDER BY createdAt, id").compactMap { row in
                 guard let kind = FrequentPlace.Kind(rawValue: row["kind"]), let origin = FrequentPlace.Origin(rawValue: row["origin"]),
                       let state = FrequentPlace.State(rawValue: row["state"]) else { return nil }
                 return FrequentPlace(id: EntityID(rawValue: row["id"]), kind: kind, name: row["name"], center: GeoPoint(latitude: row["latitude"], longitude: row["longitude"]),
-                                     radius: row["radius"], origin: origin, state: state, createdAt: Date(timeIntervalSince1970: row["createdAt"]))
+                                     radius: row["radius"], origin: origin, state: state, createdAt: Date(timeIntervalSince1970: row["createdAt"]),
+                                     periods: periods[row["id"]] ?? [])
             }
         }
     }
@@ -20,11 +22,15 @@ extension FootprintStore {
                 INSERT OR REPLACE INTO place (id, kind, name, latitude, longitude, radius, origin, state, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [place.id.rawValue, place.kind.rawValue, place.name, place.center.latitude, place.center.longitude, place.radius,
                                  place.origin.rawValue, place.state.rawValue, place.createdAt.timeIntervalSince1970])
+            try Self.savePeriods(db, of: place)
         }
     }
 
     public func deletePlace(id: EntityID) throws {
-        try writer.write { try $0.execute(sql: "DELETE FROM place WHERE id = ?", arguments: [id.rawValue]) }
+        try writer.write { db in
+            try db.execute(sql: "DELETE FROM homePeriod WHERE placeId = ?", arguments: [id.rawValue])
+            try db.execute(sql: "DELETE FROM place WHERE id = ?", arguments: [id.rawValue])
+        }
     }
 
     public func appendStay(_ stay: Stay) throws {

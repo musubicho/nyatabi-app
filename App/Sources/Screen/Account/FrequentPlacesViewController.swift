@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 final class FrequentPlacesViewController: UIViewController, UICollectionViewDelegate, MKMapViewDelegate {
-    enum Section: Hashable { case map, suggested, mine, learn }
-    enum Item: Hashable { case map, suggestion(EntityID), actions(EntityID), place(EntityID), empty, learn }
+    enum Section: Hashable { case map, suggested, homes, mine, learn }
+    enum Item: Hashable { case map, suggestion(EntityID), actions(EntityID), home(EntityID), addHome, place(EntityID), empty, learn }
 
     private let recorder = FootprintRecorder.shared
     private var places: [FrequentPlace] = []
@@ -98,14 +98,17 @@ final class FrequentPlacesViewController: UIViewController, UICollectionViewDele
     private func reload() {
         guard let dataSource else { return }
         let suggested = places.filter { $0.state == .suggested }
-        let mine = places.filter { $0.state == .confirmed }
+        let homes = places.filter { $0.state == .confirmed && $0.kind == .home }
+            .sorted { ($0.periods.last?.start ?? $0.createdAt) > ($1.periods.last?.start ?? $1.createdAt) }
+        let mine = places.filter { $0.state == .confirmed && $0.kind != .home }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         if !places.isEmpty { snapshot.appendSections([.map]); snapshot.appendItems([.map]) }
         if !suggested.isEmpty {
             snapshot.appendSections([.suggested])
             snapshot.appendItems(suggested.flatMap { [Item.suggestion($0.id), .actions($0.id)] })
         }
-        snapshot.appendSections([.mine, .learn])
+        snapshot.appendSections([.homes, .mine, .learn])
+        snapshot.appendItems(homes.map { .home($0.id) } + [.addHome], toSection: .homes)
         snapshot.appendItems(mine.isEmpty ? [.empty] : mine.map { .place($0.id) }, toSection: .mine)
         snapshot.appendItems([.learn], toSection: .learn)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { dataSource.snapshot().itemIdentifiers.contains($0) })
@@ -115,13 +118,18 @@ final class FrequentPlacesViewController: UIViewController, UICollectionViewDele
     private func header(_ section: Section) -> String? {
         switch section {
         case .suggested: String(localized: "Suggested")
-        case .mine: String(localized: "Your Places")
+        case .homes: String(localized: "Homes")
+        case .mine: String(localized: "Other Places")
         default: nil
         }
     }
 
     private func footer(_ section: Section) -> String? {
-        section == .mine ? String(localized: "Inside these places only arriving and leaving are saved, so your route still shows where you went. Places stay on this iPhone.") : nil
+        switch section {
+        case .homes: String(localized: "Footprints near a home count as everyday life for the dates you lived there.")
+        case .mine: String(localized: "Inside these places only arriving and leaving are saved, so your route still shows where you went. Places stay on this iPhone.")
+        default: nil
+        }
     }
 
     private func configure(_ cell: HostedViewCell, _ item: Item) {
@@ -150,6 +158,18 @@ final class FrequentPlacesViewController: UIViewController, UICollectionViewDele
                 TileRow(place.title, subtitle: origin, symbol: place.kind.symbol, color: place.kind == .home ? .accentColor : .secondary, chevron: true)
             }
             cell.accessibilityIdentifier = "frequent-place-\(place.kind.rawValue)"
+        case .home(let id):
+            guard let place = places.first(where: { $0.id == id }) else { return }
+            let current = place.isHome(at: .now)
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(place.title, subtitle: FootprintFormat.periods(place.periods), symbol: "house", color: current ? .accentColor : .secondary, chevron: true)
+            }
+            cell.accessibilityIdentifier = "frequent-place-home"
+        case .addHome:
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Add a Home"), symbol: "plus", color: .accentColor, titleColor: .accentColor)
+            }
+            cell.accessibilityIdentifier = "frequent-place-add-home"
         case .empty:
             var configuration = UIListContentConfiguration.cell()
             configuration.text = String(localized: "Add a place with + or accept a suggestion.")
@@ -194,14 +214,22 @@ final class FrequentPlacesViewController: UIViewController, UICollectionViewDele
     }
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
-        if case .place = dataSource.itemIdentifier(for: indexPath) { return true }
-        return false
+        switch dataSource.itemIdentifier(for: indexPath) {
+        case .place, .home, .addHome: return true
+        default: return false
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
-        guard case .place(let id) = dataSource.itemIdentifier(for: indexPath) else { return }
-        navigationController?.pushViewController(PlaceDetailViewController(placeId: id), animated: true)
+        switch dataSource.itemIdentifier(for: indexPath) {
+        case .place(let id): navigationController?.pushViewController(PlaceDetailViewController(placeId: id), animated: true)
+        case .home(let id):
+            guard let place = places.first(where: { $0.id == id }) else { return }
+            navigationController?.pushViewController(HomePeriodViewController(home: place), animated: true)
+        case .addHome: navigationController?.pushViewController(AddHomeViewController(), animated: true)
+        default: break
+        }
     }
 
     private func pinPlace() {

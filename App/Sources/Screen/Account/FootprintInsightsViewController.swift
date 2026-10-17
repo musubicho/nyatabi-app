@@ -91,15 +91,8 @@ final class FootprintInsightsViewController: UIViewController {
 
     private func rangeButton(_ index: Int, title: String) -> UIButton {
         let selected = index == range
-        var configuration: UIButton.Configuration = selected ? .prominentGlass() : .glass()
+        var configuration: UIButton.Configuration = .rangeChip(selected: selected)
         configuration.title = title
-        configuration.baseForegroundColor = selected ? .white : .label
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: Spacing.s, leading: 14, bottom: Spacing.s, trailing: 14)
-        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-            var attributes = attributes
-            attributes.font = UIFontMetrics(forTextStyle: .subheadline).appScaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 22)
-            return attributes
-        }
         let button = UIButton(configuration: configuration)
         if selected { button.tintColor = .accent }
         button.accessibilityTraits = selected ? [.button, .selected] : .button

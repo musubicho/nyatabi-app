@@ -133,3 +133,21 @@ private func seconds(_ text: String) -> TimeInterval {
     #expect(LifetimeTrack.distance(LifetimeTrack.segments(points, trips: [])) == 0)
     #expect(TrailRecap.segments(points).count == 2)
 }
+
+@Test func readingAGPXReportsProgressThroughTheFile() throws {
+    let rows = (0..<500).map { "<trkpt lat=\"31\" lon=\"121.\(1000 + $0)\"><time>2026-01-01T00:\(String(format: "%02d", $0 / 60)):\(String(format: "%02d", $0 % 60))Z</time></trkpt>" }
+    let text = "<gpx><trk><trkseg>\n" + rows.joined(separator: "\n") + "\n</trkseg></trk></gpx>"
+    let reported = Reported()
+    let points = try FootprintImport.parse(Data(text.utf8), fileName: "walk.gpx") { reported.append($0) }
+    #expect(points.count == 500)
+    #expect(reported.values.count > 2)
+    #expect(reported.values == reported.values.sorted())
+    #expect(reported.values.last == 1)
+}
+
+private final class Reported: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [Double] = []
+    var values: [Double] { lock.withLock { stored } }
+    func append(_ value: Double) { lock.withLock { stored.append(value) } }
+}

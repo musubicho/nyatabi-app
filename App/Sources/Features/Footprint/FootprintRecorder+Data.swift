@@ -49,12 +49,12 @@ extension FootprintRecorder {
         }.value
     }
 
-    func readImport(at url: URL) async throws -> FootprintImport.Plan {
+    func readImport(at url: URL, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> FootprintImport.Plan {
         let store = self.store
         return try await Task.detached(priority: .userInitiated) {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
-            let points = try FootprintImport.parse(try Data(contentsOf: url, options: .mappedIfSafe), fileName: url.lastPathComponent)
+            let points = try FootprintImport.parse(try Data(contentsOf: url, options: .mappedIfSafe), fileName: url.lastPathComponent, progress: progress)
             let existing = try store.points(in: [DateInterval(start: .distantPast, end: .distantFuture)])
             return FootprintImport.plan(points, existingPoints: existing, timeZone: .current)
         }.value
@@ -63,8 +63,8 @@ extension FootprintRecorder {
     func saveImport(_ plan: FootprintImport.Plan, progress: @escaping @Sendable (Double) -> Void) async throws -> UUID {
         let store = self.store, batch = UUID()
         try await Task.detached(priority: .userInitiated) {
-            try store.append(batches: plan.batches(atLeast: 5_000, timeZone: .current), progress: progress)
-            try store.registerImport(plan.importedPoints, newKeys: plan.newKeys, id: batch)
+            try store.append(batches: plan.batches(atLeast: 5_000, timeZone: .current)) { progress($0 * 0.7) }
+            try store.registerImport(plan.importedPoints, newKeys: plan.newKeys, id: batch) { progress(0.7 + $0 * 0.3) }
             try store.invalidateRecognition()
         }.value
         UserDefaults.standard.removeObject(forKey: Self.simplifiedThroughKey)

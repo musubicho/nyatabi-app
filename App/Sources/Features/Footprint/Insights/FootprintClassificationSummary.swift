@@ -19,7 +19,7 @@ struct FootprintClassificationSummary: View {
                 Text("Only supported stops are counted. Movement and gaps are excluded.").font(.footnote).foregroundStyle(.secondary)
             }
             if insights.legacyPoints > 0 {
-                Text("Some history still uses the previous classification. Reanalyze footprints to review it.")
+                Text("Some days were sorted with older rules. Review them in Daily & Trip Days.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if !insights.time.isEmpty { InsightsTimeBar(time: insights.time) }
             }

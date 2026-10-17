@@ -138,14 +138,17 @@ final class DebugViewController: UIHostingController<DebugView> {
     private func makeController(_ id: String) -> UIViewController? {
         let store = AppServices.store
         switch id {
-        case "open-footprint-analysis": return FootprintAnalysisViewController()
+        case "open-footprint-review": return FootprintReviewViewController()
+        case "open-add-home": return AddHomeViewController()
         case "open-footprint-settings": return FootprintSettingsViewController()
         case let route where route == "open-footprint-map" || route.hasPrefix("open-footprint-map:"):
             return Self.footprintMap(route.split(separator: ":").dropFirst().map(String.init))
         case let route where route.hasPrefix("import-footprint:"):
             let file = String(route.dropFirst("import-footprint:".count))
             FootprintImporter.shared.start(AppServices.dataRoot.appending(path: file))
-            return FootprintSettingsViewController()
+            let settings = FootprintSettingsViewController()
+            settings.showsImport = true
+            return settings
         default: break
         }
         if id == "open-home-chat" { return try? ChatViewController(scope: .home) }

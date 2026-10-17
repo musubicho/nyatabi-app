@@ -73,7 +73,7 @@ struct FootprintPresence {
             if cache[day] == nil { cache[day] = anchors(at: Date(timeIntervalSince1970: Double(day + 1) * 86_400)) }
             let manual = input.corrections.filter {
                 ($0.role == .residence || $0.role == .routine) && $0.range.start <= date && date < $0.range.end
-            }.compactMap(\.center)
+            }.compactMap(\.center) + input.homes.filter { $0.period.start <= date && date < $0.period.end }.map(\.center)
             let centers = (cache[day] ?? []) + manual
             guard let distance = centers.map({ $0.meters(to: results[index].fix.point) }).min() else { continue }
             if distance <= FootprintActivityBuckets.radius, ![.declared, .ledger].contains(results[index].evidence) {
