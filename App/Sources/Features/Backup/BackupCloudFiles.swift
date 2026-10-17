@@ -91,7 +91,7 @@ enum BackupCloudError: LocalizedError, CustomNSError {
         case .unavailable, .signedOut, .noContainer: String(localized: "iCloud Drive is unavailable. Sign in to iCloud and enable iCloud Drive in Settings.")
         case .proRequired: String(localized: "An active Nyatabi Pro subscription is required to create or restore backups.")
         case .waiting: String(localized: "Waiting for iCloud. Check your connection and iCloud storage, then try again.")
-        case .missing: String(localized: "The backup was interrupted before it finished. Back up again.")
+        case .missing: String(localized: "The backup didn't finish. Try again.")
         case .accountChanged, .iCloudChanged: String(localized: "Your account changed. The operation stopped. Enable automatic backups again if you want to use this iCloud account.")
         }
     }

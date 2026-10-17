@@ -24,8 +24,8 @@ struct BackupView: View {
                     LabeledContent("Last Successful Backup", value: backup.createdAt.formatted(date: .abbreviated, time: .shortened))
                     Text("\(backup.deviceName) · \(backup.byteCount.byteText)").foregroundStyle(.secondary)
                     if let added = backup.addedBytes { Text("This backup added \(added.byteText) to iCloud.").font(.footnote).foregroundStyle(.secondary) }
-                    if let total = model.saved.libraryBytes { Text("Backups from this iPhone use \(total.byteText) together.").font(.footnote).foregroundStyle(.secondary) }
-                    if model.saved.browseStale == true { Text("Some spreadsheets in the Browse folder couldn't be updated. They update again with the next backup.").font(.footnote).foregroundStyle(.secondary) }
+                    if let total = model.saved.libraryBytes { Text("All backups from this iPhone use \(total.byteText) in total.").font(.footnote).foregroundStyle(.secondary) }
+                    if model.saved.browseStale == true { Text("Some spreadsheets in the “Browse” folder couldn't be updated. They'll be updated again with the next backup.").font(.footnote).foregroundStyle(.secondary) }
                 } else {
                     Text("No backup has finished uploading yet.").foregroundStyle(.secondary)
                 }
@@ -83,7 +83,7 @@ struct BackupView: View {
                     }.disabled(model.busy)
                 }
             } header: { Text("Backups") } footer: {
-                Text("Backups contain your ledgers, chats and photos available on this device. iCloud provides their storage and security. They do not keep devices continuously in sync. Backups share files in the same folder: to move them by hand, copy the whole device folder.")
+                Text("Backups include the ledgers, chats and photos on this device. iCloud provides their storage and security. They do not keep devices continuously in sync. Backups share files in the same folder: to move them by hand, copy the whole device folder.")
             }
             .listRowBackground(Color.cardBackground)
             LegacyBackupsSection(model: model, selected: $selected)
@@ -135,8 +135,12 @@ struct BackupView: View {
             LabeledContent("Size", value: manifest.byteCount.byteText)
             Text("\(manifest.ledgerCount) ledgers")
             Text("\(manifest.expenseCount) expenses")
-            Text("\(manifest.missingCloudImages) cloud photos are not included in this backup.")
-            Text("\(manifest.omittedFiles) unavailable or previously removed image files are not included.")
+            if manifest.missingCloudImages > 0 {
+                Text("\(manifest.missingCloudImages) cloud photos are not included in this backup.")
+            }
+            if manifest.omittedFiles > 0 {
+                Text("\(manifest.omittedFiles) unavailable or previously removed image files are not included.")
+            }
         }
     }
 }

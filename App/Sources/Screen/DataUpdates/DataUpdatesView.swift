@@ -12,7 +12,7 @@ enum DataUpdateText {
     static func detail(_ state: AppMigrationState) -> String {
         switch state.id {
         case LegacyBackupMigration.live.id:
-            String(localized: "Older backups are changed to the new format one at a time. Each old backup is deleted only after its replacement is uploaded and can be restored.")
+            String(localized: "Older backups are converted to the new format one at a time. Each old backup is deleted only after its replacement is uploaded and verified as restorable.")
         default: String(localized: "Nyatabi is updating data stored on this iPhone.")
         }
     }
@@ -25,7 +25,7 @@ enum DataUpdateText {
             switch state.waitReason {
             case .network: String(localized: "Waiting for a connection")
             case .space: String(localized: "Not enough storage space")
-            case .account: String(localized: "Waiting for your account")
+            case .account: String(localized: "Waiting for your iCloud account")
             case .iCloud, nil: String(localized: "Waiting for iCloud")
             }
         case .failed: String(localized: "Needs attention")
@@ -53,7 +53,7 @@ struct DataUpdatesView: View {
         Form {
             let states = coordinator.states.filter { $0.phase != .completed }
             if states.isEmpty {
-                Section { Text("All data updates are finished.").foregroundStyle(.secondary) }
+                Section { Text("All data updates are complete.").foregroundStyle(.secondary) }
                     .listRowBackground(Color.cardBackground)
             }
             ForEach(states) { state in
@@ -81,7 +81,7 @@ struct DataUpdatesView: View {
                 .listRowBackground(Color.cardBackground)
             }
             Section {
-                Text("Your ledgers work as usual while updates run. Leaving this page doesn't stop them.").font(.footnote).foregroundStyle(.secondary)
+                Text("Your ledgers work as usual while updates run. You can leave this page; updates continue.").font(.footnote).foregroundStyle(.secondary)
             }
             .listRowBackground(Color.clear)
         }

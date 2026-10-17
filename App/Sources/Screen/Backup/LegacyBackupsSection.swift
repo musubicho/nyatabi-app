@@ -39,7 +39,7 @@ struct LegacyBackupsSection: View {
                 if own { Text("Older Backups from This iPhone") } else if let name { Text("Older Backups from \(name)") } else { Text("Older Backups from Another Device") }
             } footer: {
                 if own {
-                    Text("These are being changed to the new format. Each one is removed after its replacement is uploaded.")
+                    Text("These are being converted to the new format. Each one is deleted after its replacement is uploaded.")
                 } else {
                     Text("If that device still uses Nyatabi, it converts its own backups after it updates. Converting here moves them into this iPhone's backups and deletes the old files.")
                 }
