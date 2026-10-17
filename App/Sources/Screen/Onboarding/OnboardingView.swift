@@ -46,8 +46,9 @@ struct OnboardingView: View {
             let pageX = spread.map { $0.pageX - insets.leading } ?? 0
             let progress = width > 0 ? offset / width : 0
             let tilt = min(max(progress - CGFloat(story.count - 1), 0), 1)
-            // Leave room for the foreground after the scene moves up on the last page.
-            let welcomeTop = spread == nil ? screen.height * 0.56 - insets.top - (200 - 64) * unit + Spacing.m : 0
+            let foldBottom = fold.region.flatMap { $0.width > $0.height ? $0.maxY - insets.top : nil } ?? 0
+            // Leave room for the foreground after the scene moves up on the last page, and keep the form off a horizontal fold.
+            let welcomeTop = spread == nil ? max(screen.height * 0.56 - insets.top - (200 - 64) * unit + Spacing.m, foldBottom) : 0
             let captionTop = spread == nil ? screen.height * 0.56 - insets.top + 96 * unit : nil
             ZStack(alignment: .bottom) {
                 ScrollView(.horizontal) {

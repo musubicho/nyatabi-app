@@ -65,6 +65,7 @@ app 只支持 iPhone 竖屏，窗口宽 > 高只会出现在 Duo 内屏，所以
 - 用新系数替换所有 `width / 390`；caption、welcome 的 top 也按新系数计算。
 - Next 设上限宽度，内容居中（画板「展开竖屏」用 440pt **（builder's call：具体上限）**）。
 - 横屏时 Skip、按钮在 safe area 内。
+- 展开竖屏时折痕是横向的（约在屏幕中线），最后一页的表单顶边不高于折痕下沿，头像和名字输入框不压折痕（2026-10-18 竖屏实测后补充）。
 
 ### RestoringScreen
 
