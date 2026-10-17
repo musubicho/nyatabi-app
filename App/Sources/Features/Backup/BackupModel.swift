@@ -19,10 +19,15 @@ final class BackupModel: NSObject {
         var summary: BackupSummary?
         var progress: Double?
         var id: URL { url }
+        var deviceId: UUID? {
+            kind == .snapshot ? UUID(uuidString: url.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent) : nil
+        }
     }
+    enum RestoreStep { case download, check, ready }
     struct Prepared: Identifiable {
         var url: URL
         var summary: BackupSummary
+        var ledgers: [BackupLedgerPreview]
         var identity: String
         var account: String?
         var id: UUID { summary.id }
@@ -53,6 +58,8 @@ final class BackupModel: NSObject {
     var installing = false
     var message: String?
     var prepared: Prepared?
+    var restoreStep: RestoreStep?
+    var restoreFailure: String?
     var pending: BackupPending? = try? BackupPublishStore.shared.resumablePending()
     var automatic: Bool { saved.automatic }
     var lastSuccess: BackupSummary? { saved.success }
@@ -288,10 +295,10 @@ final class BackupModel: NSObject {
         try root.setResourceValues(values)
         return root.appendingPathComponent(UUID().uuidString, isDirectory: true)
     }
-    func run(_ work: @escaping @MainActor () async throws -> Void) {
+    func run(failure: ((String) -> Void)? = nil, _ work: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }
         busy = true
-        message = nil
+        if failure == nil { message = nil }
         operation = Task {
             let background = UIApplication.shared.beginBackgroundTask(withName: "icloud-backup") { [weak self] in
                 Task { @MainActor in self?.cancel() }
@@ -312,10 +319,16 @@ final class BackupModel: NSObject {
                 await NetworkDiagnostics.shared.record(trace, phase: "cancelled")
             } catch {
                 await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
-                message = NetworkFailure.message(error)
+                if let failure { failure(NetworkFailure.message(error)) } else { message = NetworkFailure.message(error) }
             }
         }
     }
+    #if DEBUG
+    func debugShow(available: Bool, busy: Bool) {
+        self.available = available
+        self.busy = busy
+    }
+    #endif
     func background<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {
         let task = Task.detached(operation: work)
         return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }

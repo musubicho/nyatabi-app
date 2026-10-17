@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LegacyBackupsSection: View {
     let model: BackupModel
-    @Binding var selected: BackupModel.Item?
+    var onOpen: (BackupModel.Item) -> Void
 
     private var groups: [(device: UUID?, items: [BackupModel.Item])] {
         let legacy = model.items.filter { $0.kind == .legacy }
@@ -17,7 +17,7 @@ struct LegacyBackupsSection: View {
             let name = group.items.lazy.compactMap { $0.summary?.deviceName }.first
             Section {
                 ForEach(group.items) { item in
-                    Button { selected = item } label: {
+                    Button { onOpen(item) } label: {
                         VStack(alignment: .leading, spacing: Spacing.xs) {
                             if let summary = item.summary {
                                 Text(summary.createdAt, format: .dateTime.year().month().day().hour().minute()).font(.headline)
@@ -27,7 +27,7 @@ struct LegacyBackupsSection: View {
                                 Text("Download to view details").font(.subheadline).foregroundStyle(.secondary)
                             }
                         }.frame(maxWidth: .infinity, alignment: .leading)
-                    }.disabled(model.busy)
+                    }.tint(.primary).disabled(model.busy || !BillingModel.shared.isPro)
                 }
                 if !own, let device = group.device {
                     Button("Convert These Backups") { model.convert(device: device) }

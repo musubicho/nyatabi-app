@@ -4,7 +4,10 @@ import LedgerPersistence
 
 extension BackupModel {
     func prepare(_ item: Item) {
-        run {
+        discardPrepared()
+        restoreStep = .download
+        restoreFailure = nil
+        run(failure: { self.restoreFailure = $0 }) {
             try self.authorize()
             guard let identity = Self.identity() else { throw BackupCloudError.signedOut }
             let account = self.account, actor = AppServices.actorId
@@ -17,10 +20,12 @@ extension BackupModel {
                 case .snapshot: summary = try await self.prepareSnapshot(at: source, to: destination, account: account, actor: actor)
                 case .legacy: summary = try await self.preparePackage(at: source, to: destination, account: account, actor: actor)
                 }
+                let ledgers = try await self.background { try BackupArchive.ledgers(inPrepared: destination) }
                 try Task.checkCancellation()
                 try self.authorize(identity: identity, account: account)
                 guard account == self.account else { throw BackupCloudError.accountChanged }
-                self.prepared = Prepared(url: destination, summary: summary, identity: identity, account: account)
+                self.prepared = Prepared(url: destination, summary: summary, ledgers: ledgers, identity: identity, account: account)
+                self.restoreStep = .ready
             } catch { try? FileManager.default.removeItem(at: destination); throw error }
         }
     }
@@ -40,6 +45,7 @@ extension BackupModel {
         }
         phase = String(localized: "Checking backup…")
         progress = nil
+        restoreStep = .check
         let package = try workDirectory()
         defer { try? FileManager.default.removeItem(at: package) }
         _ = try await background {
@@ -56,6 +62,7 @@ extension BackupModel {
         try BackupArchive.requireSpace(at: AppServices.dataRoot, bytes: manifest.byteCount * 3)
         phase = String(localized: "Checking backup…")
         progress = nil
+        restoreStep = .check
         _ = try await background {
             try BackupCloudFiles.coordinated(source) { try BackupArchive.prepareRestore(from: $0, to: destination, accountId: account, actorId: actor) }
         }
@@ -69,9 +76,16 @@ extension BackupModel {
         prepared = nil
     }
 
+    func closeRestore() {
+        cancel()
+        discardPrepared()
+        restoreStep = nil
+        restoreFailure = nil
+    }
+
     func restore() {
         guard let prepared else { return }
-        run {
+        run(failure: { self.restoreFailure = $0 }) {
             try self.authorize(identity: prepared.identity, account: prepared.account)
             guard prepared.account == self.account else { throw BackupCloudError.accountChanged }
             AppMigrationCoordinator.shared.suspend()
@@ -81,12 +95,14 @@ extension BackupModel {
             self.observation?.cancel()
             await self.observation?.value
             self.observation = nil
-            defer { self.discardPrepared(); Task { await self.start() } }
-            do { try await AppServices.installBackup(prepared: prepared.url, accountId: prepared.account) }
+            defer { self.discardPrepared(); self.restoreStep = nil; Task { await self.start() } }
+            let unclear: [EntityID]
+            do { unclear = try await AppServices.installBackup(prepared: prepared.url, accountId: prepared.account) }
             catch {
                 Toast.show(NetworkFailure.message(error), style: .failure)
                 throw error
             }
+            RestoreDoneViewController.present(restored: prepared.ledgers.count, unclear: prepared.ledgers.filter { unclear.contains($0.id) })
         }
     }
 

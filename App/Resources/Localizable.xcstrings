@@ -1977,36 +1977,40 @@
         }
       }
     },
-    "%lld ledgers": {
+    "%lld ledgers restored. Pick yourself in the ones below so balances are shown from your side.": {
       "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ledger"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ledgers"
-                }
-              }
-            }
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "帳簿 %lld 件"
+            "value": "%lld 件の台帳を復元しました。下の台帳で自分を選ぶと、残高があなたの立場で表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 个账本"
+            "value": "已恢复 %lld 个账本。在下面的账本里选出你自己，余额就会按你来算。"
+          }
+        }
+      }
+    },
+    "%lld ledgers · %lld expenses": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld ledgers · %2$lld expenses"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台帳 %1$lld 件 · 支出 %2$lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个账本 · %2$lld 笔消费"
           }
         }
       }
@@ -2055,6 +2059,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 条新消息"
+          }
+        }
+      }
+    },
+    "%lld new files. The rest are already in iCloud.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいファイル %lld 件。ほかはすでに iCloud にあります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个新文件，其余已在 iCloud 中"
           }
         }
       }
@@ -2379,6 +2399,28 @@
         }
       }
     },
+    "%lld people · %lld expenses": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld people · %2$lld expenses"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 人 · 支出 %2$lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 人 · %2$lld 笔消费"
+          }
+        }
+      }
+    },
     "%lld photos": {
       "localizations": {
         "en": {
@@ -2409,6 +2451,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 张"
+          }
+        }
+      }
+    },
+    "%lld photos are missing from this version. Everything else is complete.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンには写真が %lld 枚ありません。ほかはすべてそろっています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本缺少 %lld 张照片，其余内容完整。"
           }
         }
       }
@@ -2607,6 +2665,44 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 次请求"
+          }
+        }
+      }
+    },
+    "%lld restore points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイント %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个恢复点"
+          }
+        }
+      }
+    },
+    "%lld restore points · latest %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld restore points · latest %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイント %1$lld 件 · 最新 %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 个恢复点 · 最近 %2$@"
           }
         }
       }
@@ -4446,6 +4542,22 @@
         }
       }
     },
+    "Added This Time": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回の追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次新增"
+          }
+        }
+      }
+    },
     "Added to ideas": {
       "localizations": {
         "ja": {
@@ -4702,22 +4814,6 @@
         }
       }
     },
-    "All backups from this iPhone use %@ in total.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この iPhone のバックアップは合計 %@ を使用しています。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台 iPhone 的所有备份共占用 %@。"
-          }
-        }
-      }
-    },
     "All data updates are complete.": {
       "localizations": {
         "ja": {
@@ -4794,6 +4890,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有行程分享链接已停用。"
+          }
+        }
+      }
+    },
+    "All ledgers on this iPhone will be replaced with the %lld in this version. A copy of your current data is kept first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone のすべての台帳が、このバージョンの %lld 件に置き換わります。先に現在のデータのコピーを残します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 iPhone 上的所有账本会换成这个版本里的 %lld 个。替换前会先保留一份当前数据的副本。"
           }
         }
       }
@@ -5242,6 +5354,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "动物"
+          }
+        }
+      }
+    },
+    "Another Device": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他设备"
           }
         }
       }
@@ -5793,6 +5921,22 @@
         }
       }
     },
+    "Back up automatically and restore on a new iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動でバックアップし、新しい iPhone で復元できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开通后自动备份，并可在新 iPhone 上恢复。"
+          }
+        }
+      }
+    },
     "Back up this iPhone and restore on a new one": {
       "localizations": {
         "ja": {
@@ -5805,6 +5949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "备份这台 iPhone，换机时恢复"
+          }
+        }
+      }
+    },
+    "Back up to iCloud to restore on a new iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud にバックアップすると、新しい iPhone で復元できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份到 iCloud，换新 iPhone 时就能恢复。"
           }
         }
       }
@@ -5841,50 +6001,34 @@
         }
       }
     },
-    "Backup in iCloud": {
+    "Backed Up": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud のバックアップ"
+            "value": "バックアップ済み"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud 中的备份"
+            "value": "已备份"
           }
         }
       }
     },
-    "Backups": {
+    "Backup Didn't Finish": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "バックアップ"
+            "value": "バックアップが完了しませんでした"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "备份"
-          }
-        }
-      }
-    },
-    "Backups include the ledgers, chats and photos on this device. iCloud provides their storage and security. They do not keep devices continuously in sync. Backups share files in the same folder: to move them by hand, copy the whole device folder.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "バックアップには、この端末にある帳簿、チャット、写真が含まれます。保存と保護は iCloud が行います。端末間の継続的な同期は行いません。バックアップは同じフォルダ内のファイルを共有しているため、手動で移すときは端末のフォルダごとコピーしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "备份包含这台设备上的账本、聊天和已有照片，由 iCloud 提供存储与安全保护。备份不会持续同步多台设备的数据。多份备份共用同一文件夹里的文件，手动迁移时请复制整个设备文件夹。"
+            "value": "备份没有完成"
           }
         }
       }
@@ -7438,18 +7582,18 @@
         }
       }
     },
-    "Check Upload": {
+    "Check": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アップロード状況を確認"
+            "value": "確認"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检查上传状态"
+            "value": "检查"
           }
         }
       }
@@ -7562,6 +7706,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "退房"
+          }
+        }
+      }
+    },
+    "Checking Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを確認中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查备份"
           }
         }
       }
@@ -8094,6 +8254,22 @@
         }
       }
     },
+    "Closing now doesn't change your current data.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いま閉じても、現在のデータは変わりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在关闭不会改动你现有的数据。"
+          }
+        }
+      }
+    },
     "Cloud": {
       "localizations": {
         "ja": {
@@ -8458,6 +8634,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部对比"
+          }
+        }
+      }
+    },
+    "Complete": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完好"
           }
         }
       }
@@ -9024,6 +9216,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "费用"
+          }
+        }
+      }
+    },
+    "Couldn't Download This Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバックアップをダウンロードできませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法下载这个备份"
           }
         }
       }
@@ -10230,6 +10438,22 @@
         }
       }
     },
+    "Creating Backup…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを作成中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在创建备份…"
+          }
+        }
+      }
+    },
     "Creating backup…": {
       "localizations": {
         "ja": {
@@ -10976,22 +11200,6 @@
         }
       }
     },
-    "Delete Backup": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "バックアップを削除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除备份"
-          }
-        }
-      }
-    },
     "Delete Ledger": {
       "localizations": {
         "ja": {
@@ -11072,6 +11280,22 @@
         }
       }
     },
+    "Delete Restore Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイントを削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除恢复点"
+          }
+        }
+      }
+    },
     "Delete Trip": {
       "localizations": {
         "ja": {
@@ -11084,22 +11308,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除旅行"
-          }
-        }
-      }
-    },
-    "Delete this backup from iCloud?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このバックアップを iCloud から削除しますか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从 iCloud 删除此备份？"
           }
         }
       }
@@ -11132,6 +11340,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除这个地点？"
+          }
+        }
+      }
+    },
+    "Delete this restore point from iCloud?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この復元ポイントを iCloud から削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要从 iCloud 删除这个恢复点吗？"
           }
         }
       }
@@ -11312,6 +11536,22 @@
         }
       }
     },
+    "Details appear after the restore point downloads.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイントをダウンロードすると詳細が表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复点下载后会显示详情。"
+          }
+        }
+      }
+    },
     "Developer": {
       "localizations": {
         "ja": {
@@ -11372,22 +11612,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "开发者工具、网页地图"
-          }
-        }
-      }
-    },
-    "Device": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "端末"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设备"
           }
         }
       }
@@ -11750,18 +11974,34 @@
         }
       }
     },
-    "Download and Check Backup": {
+    "Download": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "バックアップをダウンロードして確認"
+            "value": "ダウンロード"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载并校验备份"
+            "value": "下载"
+          }
+        }
+      }
+    },
+    "Download to see details": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードすると詳細を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载后查看详情"
           }
         }
       }
@@ -11794,6 +12034,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在下载备份…"
+          }
+        }
+      }
+    },
+    "Downloading from iCloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud からダウンロード中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在从 iCloud 下载"
           }
         }
       }
@@ -15421,6 +15677,38 @@
         }
       }
     },
+    "In This Version": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンの内容"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本里有"
+          }
+        }
+      }
+    },
+    "In iCloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud の使用量"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "占用 iCloud"
+          }
+        }
+      }
+    },
     "In progress": {
       "localizations": {
         "ja": {
@@ -16411,6 +16699,22 @@
         }
       }
     },
+    "Keep Nyatabi open. This usually takes a few seconds.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi を開いたままにしてください。通常は数秒で終わります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请保持 Nyatabi 打开，通常只需几秒。"
+          }
+        }
+      }
+    },
     "Keep every trip safe when it ends": {
       "localizations": {
         "ja": {
@@ -16471,6 +16775,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "留下日常的足迹"
+          }
+        }
+      }
+    },
+    "Keeps the latest 7": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新の 7 件を保持"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留最近 7 个"
           }
         }
       }
@@ -16828,22 +17148,6 @@
         }
       }
     },
-    "Last Successful Backup": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前回完了したバックアップ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上次成功备份"
-          }
-        }
-      }
-    },
     "Last Watch Update": {
       "localizations": {
         "ja": {
@@ -16908,6 +17212,22 @@
         }
       }
     },
+    "Later": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        }
+      }
+    },
     "Latest": {
       "localizations": {
         "ja": {
@@ -16920,6 +17240,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最近"
+          }
+        }
+      }
+    },
+    "Learn About Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro について"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "了解 Pro"
           }
         }
       }
@@ -17114,6 +17450,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本设置"
+          }
+        }
+      }
+    },
+    "Ledger Spreadsheets": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台帳のスプレッドシート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本表格"
           }
         }
       }
@@ -18413,6 +18765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "生成视频"
+          }
+        }
+      }
+    },
+    "Making sure nothing is missing.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欠けているものがないか確認しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认没有缺少任何内容。"
           }
         }
       }
@@ -20435,22 +20803,6 @@
         }
       }
     },
-    "No backup has finished uploading yet.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アップロードが完了したバックアップはまだありません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚无已上传完成的备份。"
-          }
-        }
-      }
-    },
     "No chats yet": {
       "localizations": {
         "ja": {
@@ -20655,22 +21007,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有帧。"
-          }
-        }
-      }
-    },
-    "No iCloud backups found.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud バックアップが見つかりません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未发现 iCloud 备份。"
           }
         }
       }
@@ -21199,6 +21535,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未询问"
+          }
+        }
+      }
+    },
+    "Not Backed Up Yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだバックアップしていません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有备份"
           }
         }
       }
@@ -23034,6 +23386,22 @@
         }
       }
     },
+    "Open the Browse folder in Files": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「ファイル」で Browse フォルダを開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「文件」中打开 Browse 文件夹"
+          }
+        }
+      }
+    },
     "Open the app to continue": {
       "comment": "APNs waiting-for-sync alert localization key. Used by the server payload.",
       "extractionState": "manual",
@@ -23118,6 +23486,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他"
+          }
+        }
+      }
+    },
+    "Other Devices": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのデバイス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他设备"
           }
         }
       }
@@ -26839,18 +27223,50 @@
         }
       }
     },
-    "Replace Local Data and Restore": {
+    "Replace": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "端末のデータを置き換えて復元"
+            "value": "置き換える"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "替换本机数据并恢复"
+            "value": "替换"
+          }
+        }
+      }
+    },
+    "Replace and Restore": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置き換えて復元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换并恢复"
+          }
+        }
+      }
+    },
+    "Replace data on this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone のデータを置き換え"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换这台 iPhone 的数据"
           }
         }
       }
@@ -26867,6 +27283,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "要替换这条回复吗？"
+          }
+        }
+      }
+    },
+    "Replace your current data with this version?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のデータをこのバージョンに置き換えますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用这个版本替换当前数据？"
           }
         }
       }
@@ -27208,18 +27640,34 @@
         }
       }
     },
-    "Restore Backup": {
+    "Restore %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "バックアップを復元"
+            "value": "%@ を復元"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复备份"
+            "value": "恢复 %@"
+          }
+        }
+      }
+    },
+    "Restore Complete": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元が完了しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复完成"
           }
         }
       }
@@ -27236,6 +27684,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复我的版本"
+          }
+        }
+      }
+    },
+    "Restore Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复点"
+          }
+        }
+      }
+    },
+    "Restore Point in iCloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud の復元ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 中的恢复点"
+          }
+        }
+      }
+    },
+    "Restore Points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复点"
           }
         }
       }
@@ -27272,6 +27768,54 @@
         }
       }
     },
+    "Restore This Version": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンを復元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复这个版本"
+          }
+        }
+      }
+    },
+    "Restore points share files. Backups stay in your iCloud Drive.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元ポイントどうしでファイルを共有します。バックアップは iCloud Drive に保存されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复点之间共用文件。备份保存在你的 iCloud 云盘中。"
+          }
+        }
+      }
+    },
+    "Restore points that another device backed up to this iCloud account.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスがこの iCloud アカウントにバックアップした復元ポイントです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一台设备备份到这个 iCloud 账户的恢复点。"
+          }
+        }
+      }
+    },
     "Restored": {
       "localizations": {
         "ja": {
@@ -27284,6 +27828,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已恢复"
+          }
+        }
+      }
+    },
+    "Restored %lld ledgers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の台帳を復元しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复 %lld 个账本"
           }
         }
       }
@@ -27304,18 +27864,18 @@
         }
       }
     },
-    "Restoring replaces all data on this iPhone. A local protection copy is kept before the switch. Newer cloud changes, including deletions, will merge again when you reconnect.": {
+    "Restoring replaces all ledgers on this iPhone with this version. You'll see what's inside before anything is replaced.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元すると、この iPhone のすべてのデータが置き換わります。切り替え前に端末内に保護用コピーを保存します。再接続すると、削除を含むクラウドの新しい変更が再び反映されます。"
+            "value": "復元すると、この iPhone のすべての台帳がこのバージョンに置き換わります。置き換える前に中身を確認できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复将替换这台 iPhone 上的全部数据，切换前会在本机保留保护副本。重新联网后，云端较新的修改（包括删除）仍会合并回来。"
+            "value": "恢复会用这个版本替换这台 iPhone 上的所有账本。替换之前，你可以先看到里面有什么。"
           }
         }
       }
@@ -29903,6 +30463,22 @@
         }
       }
     },
+    "Sign in to iCloud and turn on iCloud Drive in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「設定」で iCloud にサインインし、iCloud Drive をオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在「设置」中登录 iCloud 并打开 iCloud 云盘。"
+          }
+        }
+      }
+    },
     "Sign in to manage memories": {
       "localizations": {
         "ja": {
@@ -30393,18 +30969,18 @@
         }
       }
     },
-    "Some spreadsheets in the “Browse” folder couldn't be updated. They'll be updated again with the next backup.": {
+    "Some spreadsheets couldn't be updated. They'll be updated again with the next backup.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Browse フォルダ内の一部の表を更新できませんでした。次回のバックアップで再度更新されます。"
+            "value": "一部のスプレッドシートを更新できませんでした。次のバックアップで再度更新されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Browse 文件夹里有几个表格没能更新，下次备份时会重试。"
+            "value": "部分表格没能更新，下次备份时会再更新。"
           }
         }
       }
@@ -33018,6 +33594,22 @@
         }
       }
     },
+    "This Backup Couldn't Be Checked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバックアップを確認できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个备份没有通过检查"
+          }
+        }
+      }
+    },
     "This Day": {
       "localizations": {
         "ja": {
@@ -33114,34 +33706,18 @@
         }
       }
     },
-    "This backup added %@ to iCloud.": {
+    "This deletes only the backup. Your current ledgers and chats stay on this iPhone.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このバックアップで iCloud に %@ が追加されました。"
+            "value": "削除されるのはバックアップだけです。現在の台帳とチャットはこの iPhone に残ります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这次备份向 iCloud 新增了 %@。"
-          }
-        }
-      }
-    },
-    "This deletes only the backup file. Your current ledgers and chats stay on this device.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "削除されるのはバックアップファイルのみです。この端末の現在の帳簿とチャットは残ります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此操作仅删除备份文件，不会删除本机当前的账本和聊天。"
+            "value": "这只会删除备份。你现在的账本和聊天仍保留在这台 iPhone 上。"
           }
         }
       }
@@ -33206,6 +33782,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个文件里没有 %@ 能读取的轨迹点。试试 GPX、GeoJSON 或 Google 地图时间轴导出的文件。"
+          }
+        }
+      }
+    },
+    "This iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 iPhone"
           }
         }
       }
@@ -35424,22 +36016,6 @@
         }
       }
     },
-    "Upgrade to Nyatabi Pro": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "にゃ旅 Pro にアップグレード"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "升级喵旅 Pro"
-          }
-        }
-      }
-    },
     "Upgrade to Pro": {
       "localizations": {
         "ja": {
@@ -35456,6 +36032,28 @@
         }
       }
     },
+    "Uploaded %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Uploaded %1$lld of %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld 件アップロード済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已上传 %1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "Uploading backup": {
       "localizations": {
         "ja": {
@@ -35468,6 +36066,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在上传备份"
+          }
+        }
+      }
+    },
+    "Uploading to iCloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud にアップロード中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在上传到 iCloud"
           }
         }
       }
@@ -36687,18 +37301,18 @@
         }
       }
     },
-    "When data changes, back up at most once every 24 hours while the app can run. Keep the latest 7 backups from this device in Files → iCloud Drive → Nyatabi. System iCloud Backup remains available without Pro.": {
+    "When data changes, at most once a day": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "データに変更があり、アプリが実行できるときに、最大 24 時間に 1 回バックアップします。「ファイル → iCloud Drive → Nyatabi」にこの端末の最新 7 件を保存します。システムの iCloud バックアップは Pro がなくても利用できます。"
+            "value": "データが変わったとき、1 日 1 回まで"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "数据有变化且 App 可以运行时，每 24 小时最多自动备份一次。在「文件 → iCloud Drive → Nyatabi」中保留本设备最近 7 份备份。系统 iCloud 云备份无需 Pro，仍可正常使用。"
+            "value": "数据有变化时，每天最多一次"
           }
         }
       }
@@ -37407,6 +38021,22 @@
         }
       }
     },
+    "You can also choose later. The ledger asks again when you open it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで選ぶこともできます。台帳を開いたときにもう一度確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可以稍后再选：打开这个账本时会再问一次。"
+          }
+        }
+      }
+    },
     "You can attach up to %lld items.": {
       "localizations": {
         "ja": {
@@ -37905,6 +38535,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的修正 · %lld"
+          }
+        }
+      }
+    },
+    "Your current data hasn't changed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のデータは変更されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你现在的数据没有被改动。"
           }
         }
       }
@@ -38951,6 +39597,22 @@
         }
       }
     },
+    "iCloud Backup Is a Pro Feature": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud バックアップは Pro の機能です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 备份是 Pro 功能"
+          }
+        }
+      }
+    },
     "iCloud Backup needs Pro": {
       "localizations": {
         "ja": {
@@ -38963,6 +39625,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud 备份需要 Pro"
+          }
+        }
+      }
+    },
+    "iCloud Drive Is Off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive がオフです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 云盘未打开"
           }
         }
       }

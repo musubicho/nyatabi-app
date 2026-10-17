@@ -22,9 +22,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             label.translatesAutoresizingMaskIntoConstraints = false
             let spinner = UIActivityIndicatorView(style: .large)
             spinner.startAnimating()
-            let stack = UIStackView(arrangedSubviews: [spinner, label])
+            let note = UILabel()
+            note.text = String(localized: "Keep Nyatabi open. This usually takes a few seconds.")
+            note.font = .appPreferredFont(forTextStyle: .footnote)
+            note.textColor = .secondaryLabel
+            note.adjustsFontForContentSizeCategory = true
+            note.numberOfLines = 0
+            note.textAlignment = .center
+            let stack = UIStackView(arrangedSubviews: [spinner, label, note])
             stack.axis = .vertical
             stack.spacing = 16
+            stack.setCustomSpacing(6, after: label)
             stack.translatesAutoresizingMaskIntoConstraints = false
             loading.view.addSubview(stack)
             NSLayoutConstraint.activate([

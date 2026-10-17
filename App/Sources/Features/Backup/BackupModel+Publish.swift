@@ -51,6 +51,7 @@ extension BackupModel {
                     })
                     let sizes = encoded.snapshot.segments.map { ($0.path, $0.size) } + encoded.snapshot.media.map { ($0.path, $0.size) }
                     pending.summary?.addedBytes = sizes.filter { written.contains($0.0) }.reduce(0) { $0 + $1.1 }
+                    pending.uploading = written.count
                 } catch {
                     self.abandonPending()
                     throw error
@@ -89,7 +90,7 @@ extension BackupModel {
                     self.pending = pending
                 }
                 phase = String(localized: "Waiting for iCloud upload…")
-                let total = Double(max(pending.protected.count, 1))
+                let total = Double(max(pending.uploading ?? pending.protected.count, remaining.count, 1))
                 progress = pending.snapshotPath == nil ? 1 - Double(remaining.count) / total : nil
                 return
             }

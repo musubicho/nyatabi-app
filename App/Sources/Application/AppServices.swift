@@ -100,7 +100,8 @@ enum AppServices {
         }
     }
 
-    @MainActor static func installBackup(prepared: URL, accountId: String? = nil) async throws {
+    @discardableResult
+    @MainActor static func installBackup(prepared: URL, accountId: String? = nil) async throws -> [EntityID] {
         guard restoring.withLock({ value in if value { return false }; value = true; return true }) else { throw BackupError.storeClosed }
         defer { restoring.withLock { $0 = false }; SceneDelegate.reloadAfterRestore() }
         let old = runtime.withLock { $0 }
@@ -126,10 +127,10 @@ enum AppServices {
             runtime.withLock { $0 = Runtime(store: replacement) }
             recovery.withLock { $0 = false }
             try? BillingModel.shared.reapplyAccess()
-            if accountId == nil {
-                do { _ = try replacement.adoptBackupAuthorship() } catch {
-                    await NetworkDiagnostics.shared.record(.init("restore.identity"), phase: "failed", error: error)
-                }
+            guard accountId == nil else { return [] }
+            do { return try replacement.adoptBackupAuthorship() } catch {
+                await NetworkDiagnostics.shared.record(.init("restore.identity"), phase: "failed", error: error)
+                return []
             }
         } catch {
             do { try dataset.rollback() } catch { await NetworkDiagnostics.shared.record(.init("restore.rollback"), phase: "failed", error: error) }

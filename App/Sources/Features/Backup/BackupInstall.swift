@@ -43,6 +43,7 @@ struct BackupSummary: Codable, Equatable, Identifiable {
     var expenseCount: Int
     var missingCloudImages: Int
     var omittedFiles: Int
+    var mediaCount: Int?
     var addedBytes: Int64?
 
     init(_ snapshot: FileSnapshot) {
@@ -57,6 +58,7 @@ struct BackupSummary: Codable, Equatable, Identifiable {
         expenseCount = snapshot.expenseCount
         missingCloudImages = snapshot.missingCloudImages
         omittedFiles = snapshot.omittedFiles.count
+        mediaCount = snapshot.media.count
     }
 
     init(_ manifest: BackupManifest) {
@@ -87,6 +89,7 @@ struct BackupPending: Codable, Equatable {
     var summary: BackupSummary?
     var staged = false
     var browse: BackupBrowse.Result?
+    var uploading: Int?
 }
 
 // Kept on this device only: what an unfinished publish still needs, and which published files this installation verified.
