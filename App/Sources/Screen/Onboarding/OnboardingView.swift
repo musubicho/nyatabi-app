@@ -25,7 +25,11 @@ struct OnboardingView: View {
     @State private var played: Set<Int> = [0]
     @State private var exit = Exit.none
     @State private var welcomedName = ""
+    @State private var captionHeights: [Int: CGFloat] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // Page dots, the gap under them, the large Next button and its bottom padding.
+    private static let controlsHeight: CGFloat = 7 + Spacing.xl + 50 + Spacing.l
 
     private let story: [(title: LocalizedStringKey, detail: LocalizedStringKey)] = [
         ("Travel, and leave the money to me", "Bring Musubi along. Plan, record and split — just say it."),
@@ -41,15 +45,19 @@ struct OnboardingView: View {
             let insets = geo.safeAreaInsets
             let screen = CGSize(width: geo.size.width + insets.leading + insets.trailing, height: geo.size.height + insets.top + insets.bottom)
             let spread = StorySpread(size: screen, fold: fold.region)
-            let unit = StoryMetrics(size: screen, spread: false).unit
+            let metrics = StoryMetrics(size: screen, spread: false)
+            let unit = metrics.unit
             let width = geo.size.width
             let pageX = spread.map { $0.pageX - insets.leading } ?? 0
             let progress = width > 0 ? offset / width : 0
             let tilt = min(max(progress - CGFloat(story.count - 1), 0), 1)
+            // Lift the scene on short windows (Duo's outer display) so the tallest caption still fits above the controls.
+            let horizonLimit = screen.height - insets.bottom - Self.controlsHeight - Spacing.s - (captionHeights.values.max() ?? 0) - 96 * unit
+            let horizon = min(metrics.horizon, horizonLimit)
             let foldBottom = fold.region.flatMap { $0.width > $0.height ? $0.maxY - insets.top : nil } ?? 0
             // Leave room for the foreground after the scene moves up on the last page, and keep the form off a horizontal fold.
-            let welcomeTop = spread == nil ? max(screen.height * 0.56 - insets.top - (200 - 64) * unit + Spacing.m, foldBottom) : 0
-            let captionTop = spread == nil ? screen.height * 0.56 - insets.top + 96 * unit : nil
+            let welcomeTop = spread == nil ? max(horizon - insets.top - (200 - 64) * unit + Spacing.m, foldBottom) : 0
+            let captionTop = spread == nil ? horizon - insets.top + 96 * unit : nil
             ZStack(alignment: .bottom) {
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
@@ -89,7 +97,7 @@ struct OnboardingView: View {
             }
             .background {
                 OnboardingScene(progress: progress, last: story.count - 1, walking: walking, facingLeft: facingLeft, entered: entered,
-                                beat: beat, animatedBeat: animatedBeat, spread: spread != nil)
+                                beat: beat, animatedBeat: animatedBeat, spread: spread != nil, horizonLimit: spread == nil ? horizonLimit : .infinity)
                     .frame(width: spread?.sceneWidth ?? screen.width)
                     .clipped()
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -145,7 +153,7 @@ struct OnboardingView: View {
     }
 
     private func caption(_ index: Int, distance: CGFloat, top: CGFloat?, pageX: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
+        let text = VStack(alignment: .leading, spacing: Spacing.m) {
             Text(story[index].title)
                 .font(.system(.title, design: .rounded, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
@@ -153,11 +161,24 @@ struct OnboardingView: View {
                 .foregroundStyle(.secondary)
                 .lineSpacing(4)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 440, alignment: .leading)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: top == nil ? .leading : .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { captionHeights[index] = $0 }
+        return Group {
+            if let top {
+                // The caption keeps its spot under the scene unless that would run it into the dots and Next; then it moves up.
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0).frame(maxHeight: top).layoutPriority(1)
+                    text
+                    Spacer(minLength: Self.controlsHeight + Spacing.s)
+                }
+            } else {
+                text.frame(maxHeight: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: top == nil ? .leading : .center)
         .padding(.horizontal, Spacing.xl + Spacing.s)
         .padding(.leading, pageX)
-        .padding(.top, top ?? 0)
         .opacity(1 - min(distance / 0.35, 1))
         .accessibilityElement(children: .combine)
     }

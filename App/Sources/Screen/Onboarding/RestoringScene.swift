@@ -12,6 +12,7 @@ struct RestoringScreen: View {
     var body: some View {
         GeometryReader { geo in
             let spread = StorySpread(size: geo.size, fold: fold.region)
+            let single = StoryMetrics(size: geo.size, spread: false)
             ZStack(alignment: .topLeading) {
                 RestoringScene(done: model.done, spread: spread != nil)
                     .frame(width: spread?.sceneWidth ?? geo.size.width)
@@ -27,7 +28,7 @@ struct RestoringScreen: View {
                         .frame(maxWidth: 440, alignment: .leading)
                         .frame(maxWidth: .infinity, alignment: .top)
                         .padding(.horizontal, Spacing.xl + Spacing.s)
-                        .padding(.top, geo.size.height * 0.56 + 96 * StoryMetrics(size: geo.size, spread: false).unit)
+                        .padding(.top, single.horizon + 96 * single.unit)
                 }
             }
         }

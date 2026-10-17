@@ -9,6 +9,7 @@ struct OnboardingScene: View {
     var beat: Int?
     var animatedBeat: Bool
     var spread = false
+    var horizonLimit: CGFloat = .infinity
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -17,7 +18,7 @@ struct OnboardingScene: View {
             let width = geo.size.width
             let metrics = StoryMetrics(size: geo.size, spread: spread)
             let unit = metrics.unit
-            let horizon = metrics.horizon
+            let horizon = min(metrics.horizon, horizonLimit)
             let travel = reduceMotion ? 0 : min(max(progress, 0), CGFloat(last))
             let tilt = min(max(progress - CGFloat(last), 0), 1)
             let dusk = 1 - 0.2 * min(max(travel - 3, 0), 1)
