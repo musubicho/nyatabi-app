@@ -1,0 +1,75 @@
+{
+  "date": "2026-10-18",
+  "sourceCommit": "3d438479ebfeefdbfb900866224dea84176ea743",
+  "sourceNote": "Worktree ../accounting-ios-wt-shots (branch assets/screenshots-1.1) plus uncommitted Debug-only Promo changes in worktree-changes.patch; this pass adds the kansai-zh world (Features/Debug/Promo/Chinese/PromoContent+Chinese.swift).",
+  "patchSha256": "9da4658de6968a6601e00d375ed9cf7f4db3807fdf9a2b40bc272d3b1acf5ed0",
+  "simulator": {
+    "name": "Nyatabi Shots zh Kansai",
+    "udid": "B8A92A40-BCDB-41F0-83E8-F1AF588F0224",
+    "deviceType": "iPhone-17-Pro",
+    "runtime": "iOS-27-2",
+    "framebuffer": "1206x2622",
+    "appearance": "light",
+    "statusBar": "9:41",
+    "deletedAfterCapture": true
+  },
+  "capture": {
+    "script": "capture.sh",
+    "world": "kansai-zh",
+    "language": "zh-Hans / zh_CN",
+    "flags": "-debug-fresh -developer.sandbox YES -promo-still",
+    "timeZones": "Asia/Tokyo for trip slides, America/Los_Angeles for 10-daily"
+  },
+  "captures": [
+    {
+      "id": "01-receipt",
+      "path": "captures/zh-Hans/01-receipt.png",
+      "sha256": "60a80aea6f7e57479c1691e9f52b68c7c51ba51feb3cc913c44b6b8a09b4fcd7"
+    },
+    {
+      "id": "02-ai-plan",
+      "path": "captures/zh-Hans/02-ai-plan.png",
+      "sha256": "81fad6d0b5b16947b87e196beaaa5efb1bd345a938162a7dd87bd1ae217ce225"
+    },
+    {
+      "id": "03-footprints",
+      "path": "captures/zh-Hans/03-footprints.png",
+      "sha256": "b656f9610f3158a75c30378752529b624d6346edbc690b73c7ac9b913b2d5c53"
+    },
+    {
+      "id": "04-share-card",
+      "path": "captures/zh-Hans/04-share-card.png",
+      "sha256": "dcb9a31890436609d1024dc7768738080a6f69bbfdcad50c681148b6b5d415e7"
+    },
+    {
+      "id": "05-overview",
+      "path": "captures/zh-Hans/05-overview.png",
+      "sha256": "8a571065983c7635c6cfb153f5ee4a49f673758ac907cdd306383856a2fd2603"
+    },
+    {
+      "id": "06-day-map",
+      "path": "captures/zh-Hans/06-day-map.png",
+      "sha256": "53101ec3fde386a81062762fe7837fc3ec3d0a90d26bbaefdff9c91944d95801"
+    },
+    {
+      "id": "07-group-chat",
+      "path": "captures/zh-Hans/07-group-chat.png",
+      "sha256": "22a64b7caeb4492b5f07f15531df8cb2b7e24ee780772f532b3d7a1599cc0169"
+    },
+    {
+      "id": "08-settle",
+      "path": "captures/zh-Hans/08-settle.png",
+      "sha256": "a31e01ecacc2d837b94b03cdfb4e9e506e9d9e5ac27e1bf0f8c3101ff896a8ca"
+    },
+    {
+      "id": "09-spending",
+      "path": "captures/zh-Hans/09-spending.png",
+      "sha256": "1e601b8b9dc0e077b164e313b57c0f9f77a293d946c03b4050c0221c3866351e"
+    },
+    {
+      "id": "10-daily",
+      "path": "captures/zh-Hans/10-daily.png",
+      "sha256": "0975a1e87f4cc3f15f95014e3e7943105226a12fc3d4a531c27bf6b6826ec906"
+    }
+  ]
+}

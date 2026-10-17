@@ -1,0 +1,32 @@
+{
+  "background": "/private/tmp/claude-501/-Users-innei-git-innei-repo-accounting-ios/54e0ef73-45d8-4c65-a73e-eeaa97cbadfc/scratchpad/scroll",
+  "backgroundSha256": {
+    "panel-01.png": "c63c368425a211814324d4502cf5e3cb1c6a468f52ac65afaf7581caae451ed1",
+    "panel-02.png": "3148dbfb5d30bfbc51343d4f34528b962f8f9594c55fd29b56100ea7371c0ab1",
+    "panel-03.png": "79aa1f29a5cc22171a01d8d9e1a069b16354694108cdd5f2f9b7982a74ad6dfb"
+  },
+  "deck": "metadata/screenshots/1.1.0/2026-10-18/deck.json",
+  "slides": [
+    {
+      "locale": "en-US",
+      "id": "01-receipt",
+      "panel": 0,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/01-receipt.png",
+      "captureSha256": "d2f79d9d99e50a27e1d4d32dd5896a4dfb585ec9027f112cc3759265cf926fe0"
+    },
+    {
+      "locale": "en-US",
+      "id": "02-ai-plan",
+      "panel": 1,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/02-ai-plan.png",
+      "captureSha256": "ed704186fa5f102db542b031affc94ea378f36e64d0d0602b2185c122353ae02"
+    },
+    {
+      "locale": "en-US",
+      "id": "03-footprints",
+      "panel": 2,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/03-footprints.png",
+      "captureSha256": "7ba862a3bdfec573c79e783c7228c14e2218d1cf6a7768836d7ee78f7a6ea0ee"
+    }
+  ]
+}

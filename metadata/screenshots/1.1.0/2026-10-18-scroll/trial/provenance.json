@@ -1,0 +1,70 @@
+{
+  "scroll": "/private/tmp/claude-501/-Users-innei-git-innei-repo-accounting-ios/54e0ef73-45d8-4c65-a73e-eeaa97cbadfc/scratchpad/scroll/chunk1.png",
+  "scrollSha256": "d8c4b7daa5cf34e359421087f379920968cc9950e085cad27b0983151233c123",
+  "deck": "metadata/screenshots/1.1.0/2026-10-18/deck.json",
+  "slides": [
+    {
+      "locale": "en-US",
+      "id": "01-receipt",
+      "panel": 0,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/01-receipt.png",
+      "captureSha256": "d2f79d9d99e50a27e1d4d32dd5896a4dfb585ec9027f112cc3759265cf926fe0"
+    },
+    {
+      "locale": "en-US",
+      "id": "02-ai-plan",
+      "panel": 1,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/02-ai-plan.png",
+      "captureSha256": "ed704186fa5f102db542b031affc94ea378f36e64d0d0602b2185c122353ae02"
+    },
+    {
+      "locale": "en-US",
+      "id": "03-footprints",
+      "panel": 2,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/03-footprints.png",
+      "captureSha256": "7ba862a3bdfec573c79e783c7228c14e2218d1cf6a7768836d7ee78f7a6ea0ee"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "01-receipt",
+      "panel": 0,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/01-receipt.png",
+      "captureSha256": "60a80aea6f7e57479c1691e9f52b68c7c51ba51feb3cc913c44b6b8a09b4fcd7"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "02-ai-plan",
+      "panel": 1,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/02-ai-plan.png",
+      "captureSha256": "81fad6d0b5b16947b87e196beaaa5efb1bd345a938162a7dd87bd1ae217ce225"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "03-footprints",
+      "panel": 2,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/03-footprints.png",
+      "captureSha256": "b656f9610f3158a75c30378752529b624d6346edbc690b73c7ac9b913b2d5c53"
+    },
+    {
+      "locale": "ja",
+      "id": "01-receipt",
+      "panel": 0,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/01-receipt.png",
+      "captureSha256": "6cc3e1fe4c93ae8fb60599c4228598360725604a3732ac167d6db3c5412e93ee"
+    },
+    {
+      "locale": "ja",
+      "id": "02-ai-plan",
+      "panel": 1,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/02-ai-plan.png",
+      "captureSha256": "c903c86a1af1d6bec98c8db84710b799c48d58fcf9c9c01ed22e262c1fa3e882"
+    },
+    {
+      "locale": "ja",
+      "id": "03-footprints",
+      "panel": 2,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/03-footprints.png",
+      "captureSha256": "0f60e7b5d673e50598ecf29fd4bb2117f3fbc3e815d7b33365281a9ea74a4cc8"
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+{
+  "sourceCommit": "3d438479ebfeefdbfb900866224dea84176ea743",
+  "productVisuals": "~/git/innei-repo/SKILL/skills/content/product-visuals",
+  "bezel": "~/.cache/product-visuals/bezels/iphone-17-pro-silver-portrait.png",
+  "slides": [
+    {
+      "locale": "en-US",
+      "id": "01-receipt",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/01-receipt.png",
+      "captureSha256": "d2f79d9d99e50a27e1d4d32dd5896a4dfb585ec9027f112cc3759265cf926fe0",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/01-receipt.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "02-ai-plan",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/02-ai-plan.png",
+      "captureSha256": "ed704186fa5f102db542b031affc94ea378f36e64d0d0602b2185c122353ae02",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/02-ai-plan.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "03-footprints",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/03-footprints.png",
+      "captureSha256": "7ba862a3bdfec573c79e783c7228c14e2218d1cf6a7768836d7ee78f7a6ea0ee",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/03-footprints.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "04-share-card",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/04-share-card.png",
+      "captureSha256": "ef7cc9072155d008e6cd436621213dec0434b4c81044fc9b9b3e40574863b9ee",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/04-share-card.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "05-overview",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/05-overview.png",
+      "captureSha256": "27d5b25c6c1bd648db2f443b3bc8effebcae3735164981462494533cd3b22cbb",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/05-overview.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "06-day-map",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/06-day-map.png",
+      "captureSha256": "3f1bfd609bba1f1489508cf4ecc02198d9f2019224fc7af8b1d4ef63fbfd6c28",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/06-day-map.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "07-group-chat",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/07-group-chat.png",
+      "captureSha256": "90842ccdf80c98e1f0c5539a93f09a45efdec9777ff858641afad4f946cef54f",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/07-group-chat.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "08-settle",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/08-settle.png",
+      "captureSha256": "dad72fb4df1d8552d232acba49cfba6cf563f57afd4d4a49837c475d29c132b9",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/08-settle.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "09-spending",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/09-spending.png",
+      "captureSha256": "6bf4a30d712573962a9d60d6ffbc1559fec3c2538bc58944b97196bff83f120f",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/09-spending.html",
+      "rendered": true
+    },
+    {
+      "locale": "en-US",
+      "id": "10-daily",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/en-US/10-daily.png",
+      "captureSha256": "56b128cb84798018038e9148548112f00b15b6d8bdca426d88db90361eb53abb",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/en-US/10-daily.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "01-receipt",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/01-receipt.png",
+      "captureSha256": "78de103a0732e0325f336fffb5d9e9490a037af3583f58e4516dcddb185f6fa8",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/01-receipt.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "02-ai-plan",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/02-ai-plan.png",
+      "captureSha256": "2f8ef01f545670f0078c2e96ad60447b1793e1cebfb69b32a9a791ba839e6a1b",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/02-ai-plan.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "03-footprints",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/03-footprints.png",
+      "captureSha256": "8b131daa2c27befbca9ee9ca30d3442a47bbd475c068a139db86af1d1f6f8a1c",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/03-footprints.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "04-share-card",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/04-share-card.png",
+      "captureSha256": "efdcbb98a0c7055168e2c45e1d9026345a2b659c482b55edb55aa8a960d61581",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/04-share-card.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "05-overview",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/05-overview.png",
+      "captureSha256": "b8d045aedd6e96a4774deb93c1b317bd87e0dd881451bc8c61d787128e50caaf",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/05-overview.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "06-day-map",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/06-day-map.png",
+      "captureSha256": "8982889ef29aa36461926c9c45b1bd75c07c2d6f55ffa14827b1de19dd6efdef",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/06-day-map.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "07-group-chat",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/07-group-chat.png",
+      "captureSha256": "fe8f24ba9603b5a76b22344e75dde3ed30560462dddd583608a1c3b583144915",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/07-group-chat.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "08-settle",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/08-settle.png",
+      "captureSha256": "760b488b475fc3b4cedfc6ff1607f00b44fb58f8abdaacb05611196664a65c63",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/08-settle.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "09-spending",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/09-spending.png",
+      "captureSha256": "286f70ee2624c50a03f9dbea4e26cfaa8abfae575e707e1c96d96625e211b3ec",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/09-spending.html",
+      "rendered": true
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "10-daily",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/zh-Hans/10-daily.png",
+      "captureSha256": "699b9fbac5311553cf5e90b3f2e9216c2e3c1b147e89d8a688869e4e79bb5edb",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/zh-Hans/10-daily.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "01-receipt",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/01-receipt.png",
+      "captureSha256": "6cc3e1fe4c93ae8fb60599c4228598360725604a3732ac167d6db3c5412e93ee",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/01-receipt.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "02-ai-plan",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/02-ai-plan.png",
+      "captureSha256": "c903c86a1af1d6bec98c8db84710b799c48d58fcf9c9c01ed22e262c1fa3e882",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/02-ai-plan.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "03-footprints",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/03-footprints.png",
+      "captureSha256": "0f60e7b5d673e50598ecf29fd4bb2117f3fbc3e815d7b33365281a9ea74a4cc8",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/03-footprints.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "04-share-card",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/04-share-card.png",
+      "captureSha256": "551d9a0b00628bc019a355552388caece316569d329c35010761fa6d54f6ba7e",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/04-share-card.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "05-overview",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/05-overview.png",
+      "captureSha256": "2bd7e3e213e75ae62098862a9aed68aef2ef7c5add47d55e133ca19e0ce559d2",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/05-overview.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "06-day-map",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/06-day-map.png",
+      "captureSha256": "6ddbe4966a8e73686f47e3c64104d640d9c1e57d6928efa3fb78913a8ae5dc36",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/06-day-map.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "07-group-chat",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/07-group-chat.png",
+      "captureSha256": "727062233aac7c4d0cafaeb14ad26a99c0ff6346d4106b8a99ef4840c1c2b407",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/07-group-chat.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "08-settle",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/08-settle.png",
+      "captureSha256": "c66b55ca6b3b1a969dd1d896980c04539317d14d982bcde496cb7489ce2f12fd",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/08-settle.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "09-spending",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/09-spending.png",
+      "captureSha256": "3a8b0719edeafea001499d75d179ce28efa67e2ec0acd16677d4698ec49631e6",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/09-spending.html",
+      "rendered": true
+    },
+    {
+      "locale": "ja",
+      "id": "10-daily",
+      "capture": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/captures/ja/10-daily.png",
+      "captureSha256": "311809ad3dd6b91f1c54e6dfef35ef899899f53293320cf9b79148dadbd1d99b",
+      "page": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18-rounded/pages/ja/10-daily.html",
+      "rendered": true
+    }
+  ]
+}

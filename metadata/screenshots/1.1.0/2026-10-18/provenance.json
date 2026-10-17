@@ -1,0 +1,370 @@
+{
+  "date": "2026-10-18",
+  "sourceCommit": "3d438479ebfeefdbfb900866224dea84176ea743",
+  "sourceBranch": "assets/screenshots-1.1 (worktree ../accounting-ios-wt-shots, from main 3d438479)",
+  "sourceNote": "App/ and Packages/ at HEAD equal the 1.1.0 package source 23ccf5ff except two test files (App/Tests/BillingDiagnosticsTests.swift, App/Tests/ReceiptReadingQueueTests.swift). The capture binary adds uncommitted Debug-only Promo changes; see worktree-changes.patch.",
+  "worktreeChanges": {
+    "patch": "worktree-changes.patch",
+    "patchSha256": "dc0fd9e0074f768ee6c862f3a2ff9e7f36c109262c2e9916e55a6e898931e2e2",
+    "files": [
+      "M .agents/skills/nyatabi-release/SKILL.md",
+      " M .agents/skills/nyatabi-release/assets/deck.json",
+      " M .agents/skills/nyatabi-release/assets/slide.html",
+      " M .agents/skills/nyatabi-release/references/copy-and-visuals.md",
+      " M .agents/skills/nyatabi-release/scripts/screenshots.py",
+      " M .agents/skills/nyatabi-release/scripts/test_visuals.py",
+      " M App/Sources/Features/Debug/Promo/Bangkok/PromoContent+Bangkok.swift",
+      " M App/Sources/Features/Debug/Promo/Bangkok/PromoSeed+Bangkok.swift",
+      " M App/Sources/Features/Debug/Promo/PromoSeed+Trip.swift",
+      " M App/Sources/Features/Debug/Promo/PromoSeed.swift",
+      " M App/Sources/Features/Debug/Promo/PromoTrail.swift",
+      " M App/Sources/Features/Debug/Promo/PromoWorld.swift",
+      " M App/Sources/Screen/Debug/Promo/PromoImageScenes.swift",
+      " M App/Sources/Screen/Debug/Promo/PromoPlanScenes.swift",
+      " M App/Sources/Screen/Debug/Promo/PromoScenes.swift",
+      "?? App/Sources/Features/Debug/Promo/Bangkok/PromoTrail+BangkokStill.swift",
+      "?? App/Sources/Features/Debug/Promo/Japanese/",
+      "?? App/Sources/Screen/Debug/Promo/PromoShotScenes.swift"
+    ],
+    "note": "Skill/doc edits (references, SKILL.md, assets/deck.json) were made after the first render. Bangkok/PromoTrail+BangkokStill.swift and the PromoTrail.swift days switch were added for the second pass; they only change Bangkok trail points under -promo-still, which appear on zh-Hans 03/04/05 alone, so the other 27 slides from the first pass still match."
+  },
+  "binary": {
+    "configuration": "Debug",
+    "bundleId": "dev.innei.musubicho",
+    "version": "1.1.0",
+    "build": "1",
+    "xcode": "Xcode 27.2 (27B5038j)",
+    "signing": "default project signing (CODE_SIGNING_ALLOWED not overridden)"
+  },
+  "simulator": {
+    "name": "Nyatabi Shots 1.1",
+    "udid": "87CF63FD-2ED6-4716-9D6F-6B56C41E101D",
+    "deviceType": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+    "framebuffer": "1206x2622",
+    "appearance": "light",
+    "statusBar": "simctl status_bar override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState discharging --batteryLevel 100",
+    "deletedAfterCapture": true
+  },
+  "capture": {
+    "script": "capture.sh",
+    "data": "Fictional PromoSeed data (-developer.sandbox YES -debug-fresh -promo-still); worlds: en-US kansai, zh-Hans bangkok, ja kansai-ja",
+    "timeZones": "SIMCTL_CHILD_TZ = trip zone (Asia/Tokyo, Asia/Bangkok) for trip slides, America/Los_Angeles for 10-daily so the daily ledger shows a daytime clock",
+    "en24Hour": "-AppleICUForce24HourTime YES on en-US"
+  },
+  "compositor": {
+    "script": ".agents/skills/nyatabi-release/scripts/screenshots.py (worktree version)",
+    "template": "slide.html",
+    "deck": "deck.json",
+    "productVisuals": "~/git/innei-repo/SKILL/skills/content/product-visuals",
+    "bezel": "~/.cache/product-visuals/bezels/iphone-17-pro-silver-portrait.png"
+  },
+  "slides": [
+    {
+      "locale": "en-US",
+      "id": "01-receipt",
+      "capture": "captures/en-US/01-receipt.png",
+      "captureSha256": "d2f79d9d99e50a27e1d4d32dd5896a4dfb585ec9027f112cc3759265cf926fe0",
+      "medium": "out/en-US/01-receipt.jpg",
+      "mediumSha256": "cec7621e336247d6f2b57375769cc0b6c1e763f7f15c7ef0424a1e29ac152b30",
+      "large": "out-large/en-US/01-receipt.jpg",
+      "largeSha256": "3dee7a8580ff8fe6d8a03c8259a8053a11a866b759718b985bcf8e3a858ce699"
+    },
+    {
+      "locale": "en-US",
+      "id": "02-ai-plan",
+      "capture": "captures/en-US/02-ai-plan.png",
+      "captureSha256": "ed704186fa5f102db542b031affc94ea378f36e64d0d0602b2185c122353ae02",
+      "medium": "out/en-US/02-ai-plan.jpg",
+      "mediumSha256": "2dc934d8c01241cc9ac0653692852558d08f97f4d743e219766962c9de53e6ae",
+      "large": "out-large/en-US/02-ai-plan.jpg",
+      "largeSha256": "8dd1741676bd062d606d1133226233bbdef6c07580eab6e22475c0066eb2dd15"
+    },
+    {
+      "locale": "en-US",
+      "id": "03-footprints",
+      "capture": "captures/en-US/03-footprints.png",
+      "captureSha256": "7ba862a3bdfec573c79e783c7228c14e2218d1cf6a7768836d7ee78f7a6ea0ee",
+      "medium": "out/en-US/03-footprints.jpg",
+      "mediumSha256": "065bbf3a70b09373091b2a2413dd7f831b13a120ba88e0c5752b0c6e6f7ca6de",
+      "large": "out-large/en-US/03-footprints.jpg",
+      "largeSha256": "6c3ac1e978f1ff55e710728d4892510e7cca333076d18e9c424ba2cfd5924a1b"
+    },
+    {
+      "locale": "en-US",
+      "id": "04-share-card",
+      "capture": "captures/en-US/04-share-card.png",
+      "captureSha256": "ef7cc9072155d008e6cd436621213dec0434b4c81044fc9b9b3e40574863b9ee",
+      "medium": "out/en-US/04-share-card.jpg",
+      "mediumSha256": "acdf41b604e6242bd0b56b4c76e743db4b36980dcd66688dbafc2880b7170417",
+      "large": "out-large/en-US/04-share-card.jpg",
+      "largeSha256": "b82f675d7ba01455abeff25dc40ca5ac1bc56295fdfc1ef512bdd8b161198531"
+    },
+    {
+      "locale": "en-US",
+      "id": "05-overview",
+      "capture": "captures/en-US/05-overview.png",
+      "captureSha256": "27d5b25c6c1bd648db2f443b3bc8effebcae3735164981462494533cd3b22cbb",
+      "medium": "out/en-US/05-overview.jpg",
+      "mediumSha256": "396ab5898fca263cefb2886979ff4feb1f7fe3636ae19bb973d2d2ef29871eed",
+      "large": "out-large/en-US/05-overview.jpg",
+      "largeSha256": "3423dd75e72f86dcfdf5e9677271119ad021a7c69beaa9e382e7be3524e21d63"
+    },
+    {
+      "locale": "en-US",
+      "id": "06-day-map",
+      "capture": "captures/en-US/06-day-map.png",
+      "captureSha256": "3f1bfd609bba1f1489508cf4ecc02198d9f2019224fc7af8b1d4ef63fbfd6c28",
+      "medium": "out/en-US/06-day-map.jpg",
+      "mediumSha256": "92f5c4624b47d5b5708d9ebd58ff8c41069590dddc5f181df63068899a088fe5",
+      "large": "out-large/en-US/06-day-map.jpg",
+      "largeSha256": "7ba21462ac958a45fcef812c736d14aa836e45d97e3a7e7b84d997934bee1b18"
+    },
+    {
+      "locale": "en-US",
+      "id": "07-group-chat",
+      "capture": "captures/en-US/07-group-chat.png",
+      "captureSha256": "90842ccdf80c98e1f0c5539a93f09a45efdec9777ff858641afad4f946cef54f",
+      "medium": "out/en-US/07-group-chat.jpg",
+      "mediumSha256": "062166e33e52fc9e57e68613221304a5cf2ff97e61894bb51ffc94b8b6d914df",
+      "large": "out-large/en-US/07-group-chat.jpg",
+      "largeSha256": "6cf1413da4febd3fddbd1db30c5cc4849073edeee525146087c9c2a01485c08a"
+    },
+    {
+      "locale": "en-US",
+      "id": "08-settle",
+      "capture": "captures/en-US/08-settle.png",
+      "captureSha256": "dad72fb4df1d8552d232acba49cfba6cf563f57afd4d4a49837c475d29c132b9",
+      "medium": "out/en-US/08-settle.jpg",
+      "mediumSha256": "bf097d402553b65b9c143a95a957483362d017bb1ec2d354e7a2d3703fc7551c",
+      "large": "out-large/en-US/08-settle.jpg",
+      "largeSha256": "b519933b686f7c12f3c68bfcc66a8d87976cde69ad38bbfa0c354becf45d982c"
+    },
+    {
+      "locale": "en-US",
+      "id": "09-spending",
+      "capture": "captures/en-US/09-spending.png",
+      "captureSha256": "6bf4a30d712573962a9d60d6ffbc1559fec3c2538bc58944b97196bff83f120f",
+      "medium": "out/en-US/09-spending.jpg",
+      "mediumSha256": "424c6d5953372fa33240a5ca87f66a45c66e33ea09a216360b38ac2872f91ebc",
+      "large": "out-large/en-US/09-spending.jpg",
+      "largeSha256": "049e61c99aa55ce813e8c7c8737a8c7c369f5b5d8c8d3f13f7ee6c955bc3edcb"
+    },
+    {
+      "locale": "en-US",
+      "id": "10-daily",
+      "capture": "captures/en-US/10-daily.png",
+      "captureSha256": "56b128cb84798018038e9148548112f00b15b6d8bdca426d88db90361eb53abb",
+      "medium": "out/en-US/10-daily.jpg",
+      "mediumSha256": "4f9bdbe9c80bc7a29cc5f7e969a6d65e13c37ae3bdeb5024edeb0ccc6ea53133",
+      "large": "out-large/en-US/10-daily.jpg",
+      "largeSha256": "62a9fb1524e7480e4ce34bc6d91cde772bf7dd5d0e831ee363c78c55e248d289"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "01-receipt",
+      "capture": "captures/zh-Hans/01-receipt.png",
+      "captureSha256": "78de103a0732e0325f336fffb5d9e9490a037af3583f58e4516dcddb185f6fa8",
+      "medium": "out/zh-Hans/01-receipt.jpg",
+      "mediumSha256": "215fdf81b7991a6a5cce1644a777b5f191880eaa383eeeafd21f0647da93df74",
+      "large": "out-large/zh-Hans/01-receipt.jpg",
+      "largeSha256": "7775e849cec613c1c2da789bdf08191947f9f05a875c7a48896ef7196649093c"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "02-ai-plan",
+      "capture": "captures/zh-Hans/02-ai-plan.png",
+      "captureSha256": "2f8ef01f545670f0078c2e96ad60447b1793e1cebfb69b32a9a791ba839e6a1b",
+      "medium": "out/zh-Hans/02-ai-plan.jpg",
+      "mediumSha256": "11fd9b7a01284bdfb4e3957b4690fa869b53f40effbb4aff7238a70cd5a6d372",
+      "large": "out-large/zh-Hans/02-ai-plan.jpg",
+      "largeSha256": "28d12c52fbae142df84b0c786448c951a376f05c9cc21551d624a8ccc91e387a"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "03-footprints",
+      "capture": "captures/zh-Hans/03-footprints.png",
+      "captureSha256": "8b131daa2c27befbca9ee9ca30d3442a47bbd475c068a139db86af1d1f6f8a1c",
+      "medium": "out/zh-Hans/03-footprints.jpg",
+      "mediumSha256": "40710202bd1b29cf50e5b1614d4153a39a9ca7ad545c24faaecb3eee301e220c",
+      "large": "out-large/zh-Hans/03-footprints.jpg",
+      "largeSha256": "8238084323a5e1812b7ff7991551c363af723114eb710ce25cbc18cf2642b647",
+      "recapturedAt": "2026-10-18, second pass: Bangkok Battery Saver trail follows streets (Bangkok/PromoTrail+BangkokStill.swift)",
+      "simulator": "Nyatabi Shots 1.1 (21F74DF9-FD48-41D3-AB27-C04E90F7BB89), same device type/runtime, deleted afterwards"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "04-share-card",
+      "capture": "captures/zh-Hans/04-share-card.png",
+      "captureSha256": "efdcbb98a0c7055168e2c45e1d9026345a2b659c482b55edb55aa8a960d61581",
+      "medium": "out/zh-Hans/04-share-card.jpg",
+      "mediumSha256": "532e142327647a8528e51315a913dd5eecaa529e9c552ef7a32c53f0c3249a6b",
+      "large": "out-large/zh-Hans/04-share-card.jpg",
+      "largeSha256": "0dce146648dce62035ed2e00b0fae649d78e5f96d8dac4848e5924b5ec167865",
+      "recapturedAt": "2026-10-18, second pass: Bangkok Battery Saver trail follows streets (Bangkok/PromoTrail+BangkokStill.swift)",
+      "simulator": "Nyatabi Shots 1.1 (21F74DF9-FD48-41D3-AB27-C04E90F7BB89), same device type/runtime, deleted afterwards"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "05-overview",
+      "capture": "captures/zh-Hans/05-overview.png",
+      "captureSha256": "b8d045aedd6e96a4774deb93c1b317bd87e0dd881451bc8c61d787128e50caaf",
+      "medium": "out/zh-Hans/05-overview.jpg",
+      "mediumSha256": "4dcd91db5d1dffa843ca8c98ea453d48ecb801941deb16fcf6486b1a51ed1594",
+      "large": "out-large/zh-Hans/05-overview.jpg",
+      "largeSha256": "ab57bdfa6b049297446a3170649facb69855c9d9ab7874aae6b876a911d1bcfd",
+      "recapturedAt": "2026-10-18, second pass: Bangkok Battery Saver trail follows streets (Bangkok/PromoTrail+BangkokStill.swift)",
+      "simulator": "Nyatabi Shots 1.1 (21F74DF9-FD48-41D3-AB27-C04E90F7BB89), same device type/runtime, deleted afterwards"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "06-day-map",
+      "capture": "captures/zh-Hans/06-day-map.png",
+      "captureSha256": "8982889ef29aa36461926c9c45b1bd75c07c2d6f55ffa14827b1de19dd6efdef",
+      "medium": "out/zh-Hans/06-day-map.jpg",
+      "mediumSha256": "ed5f7b38b85bad86633dfa1f7b8eb20d248a10d0c51a189f81e71b79f55780ae",
+      "large": "out-large/zh-Hans/06-day-map.jpg",
+      "largeSha256": "a1da9022b2660590745299012f05c0d86f3a9fe9991b9fae26e65632db5589a7"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "07-group-chat",
+      "capture": "captures/zh-Hans/07-group-chat.png",
+      "captureSha256": "fe8f24ba9603b5a76b22344e75dde3ed30560462dddd583608a1c3b583144915",
+      "medium": "out/zh-Hans/07-group-chat.jpg",
+      "mediumSha256": "312b60dd5b47de05b4c3d44bf9778d418887a00355fdeb5d854f3589199bd44e",
+      "large": "out-large/zh-Hans/07-group-chat.jpg",
+      "largeSha256": "044f57f376165dd7418a3919aac252d666aaad5b77c44c01fbaa6af32eda693f"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "08-settle",
+      "capture": "captures/zh-Hans/08-settle.png",
+      "captureSha256": "760b488b475fc3b4cedfc6ff1607f00b44fb58f8abdaacb05611196664a65c63",
+      "medium": "out/zh-Hans/08-settle.jpg",
+      "mediumSha256": "f2c19345e74fe5f53aec5a704ab64756a38bc889f53751e34310157b767f7510",
+      "large": "out-large/zh-Hans/08-settle.jpg",
+      "largeSha256": "404e37c4124a49cbe4512584da6f9fdef203d9cf6f21c61ba2df8143c121317d"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "09-spending",
+      "capture": "captures/zh-Hans/09-spending.png",
+      "captureSha256": "286f70ee2624c50a03f9dbea4e26cfaa8abfae575e707e1c96d96625e211b3ec",
+      "medium": "out/zh-Hans/09-spending.jpg",
+      "mediumSha256": "107bdcd9124ea463a7d935db3b54c2e0fdad3c3b3662b1bb4db9da62c1e73ffa",
+      "large": "out-large/zh-Hans/09-spending.jpg",
+      "largeSha256": "4b5eab5f954cb92a319a63cfed87e364909fca54c067c4342acb7899070b84d0"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "10-daily",
+      "capture": "captures/zh-Hans/10-daily.png",
+      "captureSha256": "699b9fbac5311553cf5e90b3f2e9216c2e3c1b147e89d8a688869e4e79bb5edb",
+      "medium": "out/zh-Hans/10-daily.jpg",
+      "mediumSha256": "716850a0f88e39e68b668fcec61cf046b99ec0e3bb86f33d50d7e0c667425e10",
+      "large": "out-large/zh-Hans/10-daily.jpg",
+      "largeSha256": "e6e64ce35c587f49a7c628fde25d16eb9382dbdd62d5347af9e414e0148195cc"
+    },
+    {
+      "locale": "ja",
+      "id": "01-receipt",
+      "capture": "captures/ja/01-receipt.png",
+      "captureSha256": "6cc3e1fe4c93ae8fb60599c4228598360725604a3732ac167d6db3c5412e93ee",
+      "medium": "out/ja/01-receipt.jpg",
+      "mediumSha256": "f70e45ac4870b8ba223ee499b7396391959623af928097ff88dfc590a85821aa",
+      "large": "out-large/ja/01-receipt.jpg",
+      "largeSha256": "79d6db233d0d52bd2e1defca0d4d79837be00c8b7646a9701a33a3613f140673"
+    },
+    {
+      "locale": "ja",
+      "id": "02-ai-plan",
+      "capture": "captures/ja/02-ai-plan.png",
+      "captureSha256": "c903c86a1af1d6bec98c8db84710b799c48d58fcf9c9c01ed22e262c1fa3e882",
+      "medium": "out/ja/02-ai-plan.jpg",
+      "mediumSha256": "f9a1efb4dad6de064ad159895175db957a08e5bbb69e7aa5619d58ae06f6e46f",
+      "large": "out-large/ja/02-ai-plan.jpg",
+      "largeSha256": "c699474776d05f5bc8d6a9afe8c18e971682f6a3268d4716da62c124d05ed2a9"
+    },
+    {
+      "locale": "ja",
+      "id": "03-footprints",
+      "capture": "captures/ja/03-footprints.png",
+      "captureSha256": "0f60e7b5d673e50598ecf29fd4bb2117f3fbc3e815d7b33365281a9ea74a4cc8",
+      "medium": "out/ja/03-footprints.jpg",
+      "mediumSha256": "040129a0e6260a74f1b7344e63e353eff50ff6b0021c19d90ac71e2a5272924d",
+      "large": "out-large/ja/03-footprints.jpg",
+      "largeSha256": "94340a40f0fd9d2b5e0f54775e79e672aa8e12e00ff6cf7e200d066b1777a8a7"
+    },
+    {
+      "locale": "ja",
+      "id": "04-share-card",
+      "capture": "captures/ja/04-share-card.png",
+      "captureSha256": "551d9a0b00628bc019a355552388caece316569d329c35010761fa6d54f6ba7e",
+      "medium": "out/ja/04-share-card.jpg",
+      "mediumSha256": "72950d2c79a180c9ef44ec32b41279f0929817c8d946324a5591863a1c520b66",
+      "large": "out-large/ja/04-share-card.jpg",
+      "largeSha256": "8b6c1c47600c7d0156c720cc143c9d478ab8ed9229de3da0cdb1a163e56e16b9"
+    },
+    {
+      "locale": "ja",
+      "id": "05-overview",
+      "capture": "captures/ja/05-overview.png",
+      "captureSha256": "2bd7e3e213e75ae62098862a9aed68aef2ef7c5add47d55e133ca19e0ce559d2",
+      "medium": "out/ja/05-overview.jpg",
+      "mediumSha256": "c2e45ea11afdd077d83c9c5e2d7cbab8fd5205805d0d15cbbd47c619ef39759b",
+      "large": "out-large/ja/05-overview.jpg",
+      "largeSha256": "2d05f71d551db018fbe0af252e43f7edb0709f1beced1e4c7c7c62b0b2c7cf61"
+    },
+    {
+      "locale": "ja",
+      "id": "06-day-map",
+      "capture": "captures/ja/06-day-map.png",
+      "captureSha256": "6ddbe4966a8e73686f47e3c64104d640d9c1e57d6928efa3fb78913a8ae5dc36",
+      "medium": "out/ja/06-day-map.jpg",
+      "mediumSha256": "e54eef085e03215502a84cd1815345462cd7177f690a77b282af390e11a74a81",
+      "large": "out-large/ja/06-day-map.jpg",
+      "largeSha256": "8122ced8b852e5fb28b29345f046226be18f261972acaec8a8e442f94a370e17"
+    },
+    {
+      "locale": "ja",
+      "id": "07-group-chat",
+      "capture": "captures/ja/07-group-chat.png",
+      "captureSha256": "727062233aac7c4d0cafaeb14ad26a99c0ff6346d4106b8a99ef4840c1c2b407",
+      "medium": "out/ja/07-group-chat.jpg",
+      "mediumSha256": "40c6246cf61e2c264ad8427c72a9ffb748144071090c4ed807bbf9781b5818c9",
+      "large": "out-large/ja/07-group-chat.jpg",
+      "largeSha256": "044e46437a69cfe2a8d6925b626c6a773f600abef644665977f8844d0f9404e3"
+    },
+    {
+      "locale": "ja",
+      "id": "08-settle",
+      "capture": "captures/ja/08-settle.png",
+      "captureSha256": "c66b55ca6b3b1a969dd1d896980c04539317d14d982bcde496cb7489ce2f12fd",
+      "medium": "out/ja/08-settle.jpg",
+      "mediumSha256": "40848fc6ad1f9c3c17c4b6696403da0d5bd596e08bee7bd3835488cf7198815a",
+      "large": "out-large/ja/08-settle.jpg",
+      "largeSha256": "e0ee7111bbbd80ac496dc39d0081affa438ed604dfb93964c7d3fd8f2fd8a82c"
+    },
+    {
+      "locale": "ja",
+      "id": "09-spending",
+      "capture": "captures/ja/09-spending.png",
+      "captureSha256": "3a8b0719edeafea001499d75d179ce28efa67e2ec0acd16677d4698ec49631e6",
+      "medium": "out/ja/09-spending.jpg",
+      "mediumSha256": "06aa195d8735e93d8fa2c80a3d3527e891d0be0e7661fb8d38e3fe71edd16a88",
+      "large": "out-large/ja/09-spending.jpg",
+      "largeSha256": "6a57b035d6e5dd641cb5dbaa010fb14bfb24c018ff875ca4b9829ebe64aee97a"
+    },
+    {
+      "locale": "ja",
+      "id": "10-daily",
+      "capture": "captures/ja/10-daily.png",
+      "captureSha256": "311809ad3dd6b91f1c54e6dfef35ef899899f53293320cf9b79148dadbd1d99b",
+      "medium": "out/ja/10-daily.jpg",
+      "mediumSha256": "6803f06e9c5dfabd53c79ab070f9de59b86e9c7d99cdec24807d1d87953e3374",
+      "large": "out-large/ja/10-daily.jpg",
+      "largeSha256": "45a35496e1366481e0f9ce7da4b2d04d2d9dd6feb164b76df4c81c5d06d091d6"
+    }
+  ]
+}

@@ -1,0 +1,1068 @@
+diff --git a/.agents/skills/nyatabi-release/SKILL.md b/.agents/skills/nyatabi-release/SKILL.md
+index 8ff5f37f..b8162fd0 100644
+--- a/.agents/skills/nyatabi-release/SKILL.md
++++ b/.agents/skills/nyatabi-release/SKILL.md
+@@ -35,7 +35,7 @@ python3 "$SKILL/scripts/release.py" check \
+ 
+ These commands create local files only. Supply the actual release/version/date. `--initial` on prepare/check omits What's New for a first listing. Preparation refuses existing output directories, removes inherited old changelogs, records committed changes and dirty-worktree state, and preserves other canonical fields. The agent drafts and translates changelogs from verified changes; the script handles deterministic file operations.
+ 
+-Use Product Visuals' local compositor and `screenshots.py` for real captures, Nyatabi's eight-slide template and two iPhone output sizes. Use `preview.py` for short portrait exports. Adjust templates to this release rather than freezing the feature list. Every locale needs localized real UI and copy. Never send app screenshots to an image model. Standalone brand art/backgrounds may use imagegen after reading its skill.
++Use Product Visuals' local compositor and `screenshots.py` for real captures, Nyatabi's headline-only portrait template (up to ten slides) and two iPhone output sizes. Use `preview.py` for short portrait exports. Adjust templates to this release rather than freezing the feature list. Every locale needs localized real UI and copy. Never send app screenshots to an image model. Standalone brand art/backgrounds may use imagegen after reading its skill.
+ 
+ ## Validate, publish and verify
+ 
+diff --git a/.agents/skills/nyatabi-release/assets/deck.json b/.agents/skills/nyatabi-release/assets/deck.json
+index 11ec5fb9..8d489568 100644
+--- a/.agents/skills/nyatabi-release/assets/deck.json
++++ b/.agents/skills/nyatabi-release/assets/deck.json
+@@ -3,44 +3,44 @@
+     "name": "Nyatabi",
+     "slides": [
+       {
+-        "id": "01-trip",
+-        "title": "A whole trip.\nAll in one place.",
+-        "subtitle": "Plans, shared expenses and memories, together."
++        "id": "01-receipt",
++        "title": "Snap the receipt.\nSplit it by dish."
+       },
+       {
+         "id": "02-ai-plan",
+-        "title": "Say where.\nMusubi plans the days.",
+-        "subtitle": "Turn a few words into an itinerary you can edit."
++        "title": "Say where.\nMusubi plans the days."
+       },
+       {
+-        "id": "03-map",
+-        "title": "A good route.\nFor every day.",
+-        "subtitle": "Sights, meals and stays, connected on the map."
++        "id": "03-footprints",
++        "title": "The roads you wander,\nkept day by day."
+       },
+       {
+-        "id": "04-receipt",
+-        "title": "Snap the receipt.\nShare every item.",
+-        "subtitle": "Read the bill and split it by who had what."
++        "id": "04-share-card",
++        "title": "Your trip,\nas a little map card."
+       },
+       {
+-        "id": "05-spending",
+-        "title": "See where\nyour money goes.",
+-        "subtitle": "Explore spending by category and traveler."
++        "id": "05-overview",
++        "title": "Your whole trip,\nat a glance."
+       },
+       {
+-        "id": "06-settle",
+-        "title": "Go home happy.\nSettle up simply.",
+-        "subtitle": "See who owes whom, then mark repayments done."
++        "id": "06-day-map",
++        "title": "Every day's route,\nright on the map."
+       },
+       {
+-        "id": "07-currency",
+-        "title": "Local currency.\nA shared balance.",
+-        "subtitle": "Record in one currency, split in another."
++        "id": "07-group-chat",
++        "title": "Share the moment\nwith your companions."
+       },
+       {
+-        "id": "08-daily",
+-        "title": "For trips.\nAnd everyday life.",
+-        "subtitle": "Coffee, groceries and rent. Record and share it all."
++        "id": "08-settle",
++        "title": "Who pays whom,\nsettled simply."
++      },
++      {
++        "id": "09-spending",
++        "title": "See where\nyour money goes."
++      },
++      {
++        "id": "10-daily",
++        "title": "For trips,\nand everyday life too."
+       }
+     ]
+   },
+@@ -48,44 +48,44 @@
+     "name": "喵旅",
+     "slides": [
+       {
+-        "id": "01-trip",
+-        "title": "一趟旅行，\n一目了然。",
+-        "subtitle": "花费、分账、足迹，都在一起。"
++        "id": "01-receipt",
++        "title": "拍下小票，\n按每道菜分账"
+       },
+       {
+         "id": "02-ai-plan",
+-        "title": "说好去哪，\n饭团排好每天。",
+-        "subtitle": "几句话变成行程，确认后再保存。"
++        "title": "说一句想去哪，\n饭团排好每一天"
++      },
++      {
++        "id": "03-footprints",
++        "title": "走过的路，\n每天都替你收好"
+       },
+       {
+-        "id": "03-map",
+-        "title": "每一天，\n都有好路线。",
+-        "subtitle": "景点、餐厅与住宿，跟着地图走。"
++        "id": "04-share-card",
++        "title": "把足迹，\n做成一张小卡片"
+       },
+       {
+-        "id": "04-receipt",
+-        "title": "拍下小票，\n按每一道菜分账。",
+-        "subtitle": "读出明细，谁吃了什么，就分给谁。"
++        "id": "05-overview",
++        "title": "整趟旅行，\n一眼看清"
+       },
+       {
+-        "id": "05-spending",
+-        "title": "钱花在哪里，\n看一眼就知道。",
+-        "subtitle": "按类别看花费，分清共同和个人支出。"
++        "id": "06-day-map",
++        "title": "每天的路线，\n都在地图上"
+       },
+       {
+-        "id": "06-settle",
+-        "title": "旅程结束，\n账也轻松结清。",
+-        "subtitle": "谁该转给谁，算清楚，再记下还款。"
++        "id": "07-group-chat",
++        "title": "和同行的人，\n边走边聊"
+       },
+       {
+-        "id": "07-currency",
+-        "title": "用当地的钱，\n算大家的账。",
+-        "subtitle": "多币种记账，换算后一起分。"
++        "id": "08-settle",
++        "title": "谁该给谁，\n轻松算清"
+       },
+       {
+-        "id": "08-daily",
+-        "title": "旅行之外，\n也记好每一天。",
+-        "subtitle": "买菜、房租、小日子，一起记，一起分。"
++        "id": "09-spending",
++        "title": "钱花在哪里，\n一看就知道"
++      },
++      {
++        "id": "10-daily",
++        "title": "旅行之外，\n日常也一起记"
+       }
+     ]
+   },
+@@ -93,44 +93,44 @@
+     "name": "にゃ旅",
+     "slides": [
+       {
+-        "id": "01-trip",
+-        "title": "旅のすべてを、\nひと目で。",
+-        "subtitle": "出費も、割り勘も、歩いた道も。"
++        "id": "01-receipt",
++        "title": "レシートを撮って、\n品目ごとに割り勘"
+       },
+       {
+         "id": "02-ai-plan",
+-        "title": "行き先を話す。\n毎日の予定ができる。",
+-        "subtitle": "むすびが旅程を提案。確認してから保存。"
++        "title": "行き先をひとこと、\nむすびが日程を組む"
++      },
++      {
++        "id": "03-footprints",
++        "title": "歩いた道を、\n一日ずつ残して"
++      },
++      {
++        "id": "04-share-card",
++        "title": "足あとを、\n一枚のカードに"
+       },
+       {
+-        "id": "03-map",
+-        "title": "今日の寄り道を、\nひとつの地図に。",
+-        "subtitle": "観光、食事、宿泊。毎日の予定をたどろう。"
++        "id": "05-overview",
++        "title": "旅のぜんぶを、\nひと目で"
+       },
+       {
+-        "id": "04-receipt",
+-        "title": "レシートを撮って、\n品目ごとに割り勘。",
+-        "subtitle": "明細を読み取り、食べた人に振り分ける。"
++        "id": "06-day-map",
++        "title": "その日の道のりを、\n地図の上で"
+       },
+       {
+-        "id": "05-spending",
+-        "title": "何に使ったか、\nすぐわかる。",
+-        "subtitle": "カテゴリ別の集計で、共同と個人の出費を確認。"
++        "id": "07-group-chat",
++        "title": "旅の仲間と、\nその場でおしゃべり"
+       },
+       {
+-        "id": "06-settle",
+-        "title": "旅の終わりに、\nすっきり精算。",
+-        "subtitle": "誰が誰にいくら返すか、ひと目で確認。"
++        "id": "08-settle",
++        "title": "誰が誰にいくら、\nすっきり精算"
+       },
+       {
+-        "id": "07-currency",
+-        "title": "現地の通貨で記録。\nみんなの通貨で精算。",
+-        "subtitle": "外貨の出費も、換算して割り勘に。"
++        "id": "09-spending",
++        "title": "何にいくら使ったか、\nすぐわかる"
+       },
+       {
+-        "id": "08-daily",
+-        "title": "旅の日も、\nふだんの日も。",
+-        "subtitle": "買い物も家賃も、一緒に記録して割り勘に。"
++        "id": "10-daily",
++        "title": "旅の日も、\nふだんの日も"
+       }
+     ]
+   }
+diff --git a/.agents/skills/nyatabi-release/assets/slide.html b/.agents/skills/nyatabi-release/assets/slide.html
+index 0411f990..3df94119 100644
+--- a/.agents/skills/nyatabi-release/assets/slide.html
++++ b/.agents/skills/nyatabi-release/assets/slide.html
+@@ -4,21 +4,22 @@
+ * { box-sizing: border-box; }
+ html, body { margin: 0; width: 1206px; height: 2622px; overflow: hidden; }
+ body { position: relative; color: #29251f; background: radial-gradient(ellipse at 50% 12%, #fffaf2 0%, #f5eee4 68%, #ece3d6 100%); -webkit-font-smoothing: antialiased; }
+-.copy { position: absolute; top: 123px; left: 72px; right: 72px; text-align: center; }
+-.brand { color: #bf381d; font: 500 28px 'Hiragino Sans', 'PingFang SC', sans-serif; letter-spacing: 0.18em; margin-bottom: 38px; }
+-h1 { margin: 0; font: 600 78px/1.26 'Songti SC', 'Hiragino Mincho ProN', serif; letter-spacing: 0.01em; white-space: pre-line; }
+-html[lang='en-US'] h1 { font-family: Georgia, serif; font-size: 77px; }
+-html[lang='ja'] h1 { font-family: 'Hiragino Mincho ProN', 'Songti SC', serif; font-size: 73px; }
+-p { margin: 29px 0 0; color: #746b60; font: 400 28px/1.5 'Hiragino Sans', 'PingFang SC', sans-serif; }
+-.phone { position: absolute; top: 650px; left: 50%; transform: translateX(-50%); }
++.copy { position: absolute; top: 140px; left: 64px; right: 64px; text-align: center; }
++.brand { color: #bf381d; font: 500 30px 'Hiragino Sans', 'PingFang SC', sans-serif; letter-spacing: 0.18em; margin-bottom: 30px; }
++h1 { margin: 0; font: 600 100px/1.2 'Songti SC', 'Hiragino Mincho ProN', serif; letter-spacing: 0.01em; white-space: pre; }
++html[lang='en-US'] h1 { font-family: Georgia, serif; font-size: 84px; letter-spacing: 0; }
++html[lang='ja'] h1 { font-family: 'Hiragino Mincho ProN', 'Songti SC', serif; font-size: 94px; }
++.phone { position: absolute; top: 580px; left: 50%; transform: translateX(-50%); }
+ .phone img { position: absolute; }
+ .device { z-index: 1; }
+-.folio { position: absolute; bottom: 45px; left: 90px; right: 90px; display: flex; justify-content: space-between; color: #8a7d6b; font: 500 20px 'Hiragino Sans', 'PingFang SC', sans-serif; letter-spacing: 0.12em; }
+ </style>
+-<div class="copy"><div class="brand">{{brand}}</div><h1>{{title}}</h1><p>{{subtitle}}</p></div>
++<div class="copy"><div class="brand">{{brand}}</div><h1>{{title}}</h1></div>
+ <div class="phone" style="width:{{width}}px">
+ <img class="shadow" alt="" src="../../frames/{{locale}}/{{id}}-shadow.png" style="left:{{shadow_x}}px;top:{{shadow_y}}px">
+ <img class="device" alt="Nyatabi" src="../../frames/{{locale}}/{{id}}.png" width="{{width}}" height="{{height}}">
+ </div>
+-<div class="folio"><span>NYATABI</span><span>{{number}}</span></div>
++<script>
++const title = document.querySelector('h1');
++for (let size = parseFloat(getComputedStyle(title).fontSize); title.scrollWidth > title.clientWidth && size > 40; size -= 2) title.style.fontSize = `${size - 2}px`;
++</script>
+ </html>
+diff --git a/.agents/skills/nyatabi-release/references/copy-and-visuals.md b/.agents/skills/nyatabi-release/references/copy-and-visuals.md
+index 65d02c45..51cb9c3d 100644
+--- a/.agents/skills/nyatabi-release/references/copy-and-visuals.md
++++ b/.agents/skills/nyatabi-release/references/copy-and-visuals.md
+@@ -46,7 +46,7 @@ xcrun simctl io '<owned-udid>' screenshot '<packet>/captures/en-US/01-trip.png'
+ 
+ Capture all three locales into `<captures>/<locale>/<slide-id>.png`. Verify local UI, navigation chrome, fictional ledger/merchant/place names and headlines use the same locale. Historical Promo scenes live in `App/Sources/Screen/Debug/Promo/`; inspect their current scene ids/launch switches. Their deterministic content is marketing fixture provenance, not a live AI accuracy evaluation. Check `Documents/promo-timeline.json` for scene/error evidence when using the director. Old metadata capture scripts contain a deleted task UDID and are historical examples only. Never execute them unchanged.
+ 
+-Default deck covers eight distinct benefits: trip overview, AI planning, daily map, receipt/item split, spending, settlement, currencies, daily ledger. Adapt/reorder/add up to the slot's current limit for new features. Don't fill with empty signed-out settings. Framebuffer must be native 1206×2622 for this template/bezel; other devices need a matching bezel/layout change, not screen stretching. Language flags: `-AppleLanguages '(en)' -AppleLocale en_US`, `(zh-Hans)`/zh_CN, `(ja)`/ja_JP. Existing `-debug-fresh` is allowed only on the owned disposable simulator.
++The 1.1.0 deck uses ten slides: receipt/item split, AI planning and trip footprints first (only the first three show in search results), then the footprint share card, trip overview, day map, group chat, settlement, spending and the daily ledger. Debug `shot-*` Promo scenes with `-promo-still` hold each state; `metadata/screenshots/1.1.0/2026-10-18/capture.sh` drives them. Adapt/reorder/add up to the slot's current limit for new features. Don't fill with empty signed-out settings. Framebuffer must be native 1206×2622 for this template/bezel; other devices need a matching bezel/layout change, not screen stretching. Language flags: `-AppleLanguages '(en)' -AppleLocale en_US`, `(zh-Hans)`/zh_CN, `(ja)`/ja_JP. Existing `-debug-fresh` is allowed only on the owned disposable simulator.
+ 
+ ## Generate the deck
+ 
+@@ -58,7 +58,7 @@ uv run "$SKILL/scripts/screenshots.py" \
+   --source-commit '<captured-binary-sha>' --out '<packet>/screenshots'
+ ```
+ 
+-Omit `--deck` to use `assets/deck.json`; copy and edit it for new features. Deck schema: each locale has `name` and `slides`, each slide `{id, title, subtitle}`. IDs/order match across locales and corresponding real PNGs must exist. Output: `frames/`, static `pages/`, medium `out/<locale>/*.jpg`, large `out-large/<locale>/*.jpg`, deck and capture SHA-256 provenance. Existing output is never overwritten; choose a new run folder when iterating. Use `--locale` to iterate selected locales and `--product-visuals`/`--bezel` if skill/cache moved.
++Omit `--deck` to use `assets/deck.json`; copy and edit it for new features. Deck schema: each locale has `name` and `slides`, each slide `{id, title}`. The template has no subtitle: one short headline, at most two lines (`\n`), up to 28 characters per line in English and 10 in Chinese or Japanese, so it stays legible at search-result size; the script rejects a subtitle or longer copy. Keep slide numbers out of the artwork so the files can be reordered for custom product pages. IDs/order match across locales and corresponding real PNGs must exist. Output: `frames/`, static `pages/`, medium `out/<locale>/*.jpg`, large `out-large/<locale>/*.jpg`, deck and capture SHA-256 provenance. Existing output is never overwritten; choose a new run folder when iterating. Use `--locale` to iterate selected locales and `--product-visuals`/`--bezel` if skill/cache moved.
+ 
+ The script paints local HTML with a temporary uncredentialed Chrome profile, then emits opaque JPEGs at 1206×2622 and 1320×2868. It never accesses ASC. For browser-tool rendering use `--prepare-only`, open generated pages at exact 1206×2622 viewport/device scale 1, wait for decoded images/fonts, and export/validate manually. This output's provenance marks rendered=false until an actual render is verified.
+ 
+diff --git a/.agents/skills/nyatabi-release/scripts/screenshots.py b/.agents/skills/nyatabi-release/scripts/screenshots.py
+index 683f9a36..a2e78056 100644
+--- a/.agents/skills/nyatabi-release/scripts/screenshots.py
++++ b/.agents/skills/nyatabi-release/scripts/screenshots.py
+@@ -36,8 +36,15 @@ def inputs(deck, captures, locales):
+         for slide in slides:
+             if not re.fullmatch(r"[a-z0-9-]+", slide["id"]):
+                 raise ValueError("Slide ids must be lowercase letters, digits and hyphens")
+-            if not slide["title"].strip() or not slide["subtitle"].strip():
+-                raise ValueError(f"{locale}/{slide['id']}: empty copy")
++            if not slide["title"].strip():
++                raise ValueError(f"{locale}/{slide['id']}: empty headline")
++            if "subtitle" in slide:
++                raise ValueError(f"{locale}/{slide['id']}: the template has no subtitle; keep one short headline")
++            lines = slide["title"].split("\n")
++            wide = max(len(line) for line in lines)
++            limit = 28 if locale == "en-US" else 10
++            if len(lines) > 2 or wide > limit:
++                raise ValueError(f"{locale}/{slide['id']}: headline needs at most 2 lines of {limit} characters")
+             path = captures / locale / f"{slide['id']}.png"
+             with Image.open(path) as image:
+                 if image.size != (1206, 2622):
+@@ -67,18 +74,17 @@ def generate(args):
+             pages = args.out / "pages" / locale
+             frames.mkdir(parents=True)
+             pages.mkdir(parents=True)
+-            for index, slide in enumerate(deck[locale]["slides"], 1):
++            for slide in deck[locale]["slides"]:
+                 identifier = slide["id"]
+                 capture = args.captures / locale / f"{identifier}.png"
+-                phone = visuals.scale_to_height(visuals.frame_device(args.bezel, capture, top=True), 1850)
++                phone = visuals.scale_to_height(visuals.frame_device(args.bezel, capture, top=True), 1900)
+                 shadow, offset = visuals.contact_shadow(phone, blur=35, opacity=0.2, spread=0.86)
+                 phone.save(frames / f"{identifier}.png")
+                 shadow.save(frames / f"{identifier}-shadow.png")
+                 replacements = {"locale": locale, "brand": html.escape(deck[locale]["name"]),
+-                                "title": html.escape(slide["title"]), "subtitle": html.escape(slide["subtitle"]),
+-                                "id": identifier, "width": str(phone.width), "height": str(phone.height),
+-                                "shadow_x": str(offset[0]), "shadow_y": str(offset[1]),
+-                                "number": f"{index:02d} / {len(deck[locale]['slides']):02d}"}
++                                "title": html.escape(slide["title"]), "id": identifier,
++                                "width": str(phone.width), "height": str(phone.height),
++                                "shadow_x": str(offset[0]), "shadow_y": str(offset[1])}
+                 page = template
+                 for key, value in replacements.items():
+                     page = page.replace("{{" + key + "}}", value)
+diff --git a/.agents/skills/nyatabi-release/scripts/test_visuals.py b/.agents/skills/nyatabi-release/scripts/test_visuals.py
+index 7f904ca7..59ebbffc 100644
+--- a/.agents/skills/nyatabi-release/scripts/test_visuals.py
++++ b/.agents/skills/nyatabi-release/scripts/test_visuals.py
+@@ -20,7 +20,7 @@ class VisualTests(unittest.TestCase):
+         self.root = Path(self.temp.name)
+         self.deck = {}
+         for locale in screenshots.LOCALES:
+-            self.deck[locale] = {"name": "Nyatabi", "slides": [{"id": "01-trip", "title": "Trip", "subtitle": "Together"}]}
++            self.deck[locale] = {"name": "Nyatabi", "slides": [{"id": "01-trip", "title": "Trip"}]}
+             folder = self.root / locale
+             folder.mkdir()
+             Image.new("RGB", (1206, 2622), "white").save(folder / "01-trip.png")
+@@ -46,6 +46,19 @@ class VisualTests(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             screenshots.inputs(self.deck, self.root, screenshots.LOCALES)
+ 
++    def test_headline_only_copy(self):
++        for title, subtitle in (("A headline that runs well past the limit", None), ("One\nTwo\nThree", None), ("Trip", "Together")):
++            bad = copy.deepcopy(self.deck)
++            bad["en-US"]["slides"][0]["title"] = title
++            if subtitle:
++                bad["en-US"]["slides"][0]["subtitle"] = subtitle
++            with self.assertRaises(ValueError):
++                screenshots.inputs(bad, self.root, ("en-US",))
++        bad = copy.deepcopy(self.deck)
++        bad["ja"]["slides"][0]["title"] = "とても長い見出しが一行に入りきらない"
++        with self.assertRaises(ValueError):
++            screenshots.inputs(bad, self.root, ("ja",))
++
+     def test_existing_output_is_preserved(self):
+         with self.assertRaises(ValueError):
+             screenshots.generate(argparse.Namespace(out=self.root))
+diff --git a/App/Sources/Features/Debug/Promo/Bangkok/PromoContent+Bangkok.swift b/App/Sources/Features/Debug/Promo/Bangkok/PromoContent+Bangkok.swift
+index fdc7b44d..5d3e47e5 100644
+--- a/App/Sources/Features/Debug/Promo/Bangkok/PromoContent+Bangkok.swift
++++ b/App/Sources/Features/Debug/Promo/Bangkok/PromoContent+Bangkok.swift
+@@ -9,28 +9,29 @@ extension PromoContent {
+         homeCurrency: "SGD",
+         tripZone: "Asia/Bangkok",
+         checkIn: ("曼谷", "TH"),
+-        phones: ("Alex 的 iPhone", "Sam 的 iPhone"),
++        phones: ("阿杰的 iPhone", "思思的 iPhone"),
++        names: PromoNames(me: "林夏", alex: "阿杰", sam: "思思"),
+         planPrompt: "曼谷三天，三个人，想逛寺庙、吃路边摊",
+         adjustPrompt: "把郑王庙挪到上午",
+         adjustMoves: [("郑王庙", "08:00"), ("大皇宫", "10:30"), ("卧佛寺", "12:00"), ("船面小馆", "13:00")],
+         flightPrompt: "把我们的航班加进去",
+-        flight: PromoFlightBooking(title: "Skyline Air · SIN → BKK", departs: "09:20", arrives: "10:45", zone: "Asia/Singapore", endZone: "Asia/Bangkok",
+-                                   confirmation: "S7QM2D", merchant: "Skyline Air · SIN → BKK ×3", amount: "15600"),
++        flight: PromoFlightBooking(title: "天际航空 · SIN → BKK", departs: "09:20", arrives: "10:45", zone: "Asia/Singapore", endZone: "Asia/Bangkok",
++                                   confirmation: "S7QM2D", merchant: "天际航空 · SIN → BKK ×3", amount: "15600"),
+         flightScreenshot: "flight-confirmation-zh.png",
+         receiptPhoto: "bangkok-receipt.jpg",
+         receiptPayload: #"""
+-            {"merchant":"Saeng Dao Kitchen","amount":"520","currency":"THB","payer":"Innei","category":"food","items":[{"name":"泰式炒河粉","amount":"160","consumers":["Innei"]},{"name":"芒果糯米饭","amount":"120","consumers":["Sam"]},{"name":"冬阴功汤","amount":"240","consumers":["Alex"]}]}
++            {"merchant":"Saeng Dao 泰菜馆","amount":"520","currency":"THB","payer":"林夏","category":"food","items":[{"name":"泰式炒河粉","amount":"160","consumers":["林夏"]},{"name":"芒果糯米饭","amount":"120","consumers":["思思"]},{"name":"冬阴功汤","amount":"240","consumers":["阿杰"]}]}
+             """#,
+         billScreenshot: "electricity-bill-zh.png",
+-        billPayload: #"{"merchant":"电费","amount":"86.40","currency":"SGD","payer":"Innei","category":"utilities","note":"Brightgrid Energy · 9月1日 – 9月30日"}"#,
++        billPayload: #"{"merchant":"电费","amount":"86.40","currency":"SGD","payer":"林夏","category":"utilities","note":"Brightgrid Energy · 9月1日 – 9月30日"}"#,
+         taxi: PromoSaid(prompt: "嘟嘟车 300，我付的",
+-                        payload: #"{"merchant":"嘟嘟车","amount":"300","currency":"THB","payer":"Innei","category":"taxi"}"#),
++                        payload: #"{"merchant":"嘟嘟车","amount":"300","currency":"THB","payer":"林夏","category":"taxi"}"#),
+         coffee: PromoSaid(prompt: "咖啡 5.40",
+-                          payload: #"{"merchant":"咖啡","amount":"5.40","currency":"SGD","payer":"Innei","consumers":["Innei"],"category":"drinks"}"#),
++                          payload: #"{"merchant":"咖啡","amount":"5.40","currency":"SGD","payer":"林夏","consumers":["林夏"],"category":"drinks"}"#),
+         treat: PromoSaid(prompt: "晚饭 2,400 泰铢，我请大家",
+-                         payload: #"{"merchant":"晚饭","amount":"2400","currency":"THB","payer":"Innei","category":"food","treat":{"by":"Innei"}}"#),
++                         payload: #"{"merchant":"晚饭","amount":"2400","currency":"THB","payer":"林夏","category":"food","treat":{"by":"林夏"}}"#),
+         souvenir: PromoSaid(prompt: "纪念品 25 新元",
+-                            payload: #"{"merchant":"纪念品","amount":"25","currency":"SGD","payer":"Innei","consumers":["Innei"],"category":"souvenirs"}"#),
++                            payload: #"{"merchant":"纪念品","amount":"25","currency":"SGD","payer":"林夏","consumers":["林夏"],"category":"souvenirs"}"#),
+         souvenirRates: ["SGD": 26],
+         foodQuestion: "到现在吃饭花了多少？",
+         foodReply: """
+diff --git a/App/Sources/Features/Debug/Promo/Bangkok/PromoSeed+Bangkok.swift b/App/Sources/Features/Debug/Promo/Bangkok/PromoSeed+Bangkok.swift
+index a4e3c5f6..1777b575 100644
+--- a/App/Sources/Features/Debug/Promo/Bangkok/PromoSeed+Bangkok.swift
++++ b/App/Sources/Features/Debug/Promo/Bangkok/PromoSeed+Bangkok.swift
+@@ -29,7 +29,7 @@ extension PromoSeed {
+     static let bangkokSyncedBill = "买菜"
+ 
+     static let bangkokStops: [Stop] = [
+-        Stop(day: 0, time: "09:20", kind: .flight, title: "Skyline Air · SIN → BKK", place: PromoBangkokSpot.changi, to: PromoBangkokSpot.suvarnabhumi,
++        Stop(day: 0, time: "09:20", kind: .flight, title: "天际航空 · SIN → BKK", place: PromoBangkokSpot.changi, to: PromoBangkokSpot.suvarnabhumi,
+              endTime: "10:45", confirmation: "S7QM2D", zone: "Asia/Singapore"),
+         Stop(day: 0, time: "11:30", kind: .train, title: "机场快线到帕亚泰", place: PromoBangkokSpot.airportLink, to: PromoBangkokSpot.phayaThai, endTime: "12:00"),
+         Stop(day: 0, time: "14:00", kind: .lodging, title: "湄南河畔旅舍", place: PromoBangkokSpot.inn, endTime: "10:00", endDay: 3, confirmation: "CR-2048"),
+@@ -55,12 +55,12 @@ extension PromoSeed {
+         Stop(day: 3, time: "19:00", kind: .meal, title: "湄南河夜游晚餐", place: PromoBangkokSpot.iconsiam),
+         Stop(day: 4, time: "09:30", kind: .sight, title: "金汤普森之家", place: PromoBangkokSpot.jimThompson),
+         Stop(day: 4, time: "12:00", kind: .meal, title: "水门海南鸡饭", place: PromoBangkokSpot.chickenRice),
+-        Stop(day: 4, time: "18:20", kind: .flight, title: "Skyline Air · BKK → SIN", place: PromoBangkokSpot.suvarnabhumi, to: PromoBangkokSpot.changi,
++        Stop(day: 4, time: "18:20", kind: .flight, title: "天际航空 · BKK → SIN", place: PromoBangkokSpot.suvarnabhumi, to: PromoBangkokSpot.changi,
+              endTime: "21:45", confirmation: "S7QR8F", endZone: "Asia/Singapore"),
+     ]
+ 
+     static let bangkokSpends: [Spend] = [
+-        Spend(day: -30, time: "21:00", merchant: "Skyline Air · SIN → BKK ×3", category: "flights", payer: .me, amount: 15_600_00, plan: "Skyline Air · SIN → BKK"),
++        Spend(day: -30, time: "21:00", merchant: "天际航空 · SIN → BKK ×3", category: "flights", payer: .me, amount: 15_600_00, plan: "天际航空 · SIN → BKK"),
+         Spend(day: -28, time: "22:10", merchant: "湄南河畔旅舍 · 3 晚", category: "lodging", payer: .alex, amount: 10_500_00, plan: "湄南河畔旅舍"),
+         Spend(day: -26, time: "20:40", merchant: "暹罗灯笼酒店 · 1 晚", category: "lodging", payer: .sam, amount: 4_200_00, plan: "暹罗灯笼酒店"),
+         Spend(day: 0, time: "11:25", merchant: "机场快线 ×3", category: "transit", payer: .me, amount: 135_00, plan: "机场快线到帕亚泰"),
+diff --git a/App/Sources/Features/Debug/Promo/PromoSeed+Trip.swift b/App/Sources/Features/Debug/Promo/PromoSeed+Trip.swift
+index a9e1b398..17653191 100644
+--- a/App/Sources/Features/Debug/Promo/PromoSeed+Trip.swift
++++ b/App/Sources/Features/Debug/Promo/PromoSeed+Trip.swift
+@@ -42,8 +42,9 @@ extension PromoSeed {
+         }
+         let (trip, me) = try store.createLedger(name: tripName, currency: PromoContent.current.tripCurrency, startsOn: day(0), endsOn: day(4), myName: myName)
+         try store.setLedgerTimeZone(id: trip.id, timeZone: tripZone.identifier)
+-        let alex = try addCompanion(store, ledgerId: trip.id, name: "Alex", avatar: "shiba", actor: alexActor)
+-        let sam = try addCompanion(store, ledgerId: trip.id, name: "Sam", avatar: "neko", actor: samActor)
++        let names = PromoContent.current.names
++        let alex = try addCompanion(store, ledgerId: trip.id, name: names.alex, avatar: "shiba", actor: alexActor)
++        let sam = try addCompanion(store, ledgerId: trip.id, name: names.sam, avatar: "neko", actor: samActor)
+         try share(store, ledgerId: trip.id)
+         let people: [Traveler: Participant] = [.me: me, .alex: alex, .sam: sam]
+ 
+@@ -107,8 +108,29 @@ extension PromoSeed {
+         }
+     }
+ 
+-    private static var stops: [Stop] { PromoWorld.current == .bangkok ? bangkokStops : kansaiStops }
+-    private static var spends: [Spend] { PromoWorld.current == .bangkok ? bangkokSpends : kansaiSpends }
++    private static var stops: [Stop] {
++        guard PromoWorld.current != .bangkok else { return bangkokStops }
++        return kansaiStops.map { stop in
++            var stop = stop
++            stop.title = PromoWorld.current.local(stop.title)
++            return stop
++        }
++    }
++
++    private static var spends: [Spend] {
++        guard PromoWorld.current != .bangkok else { return bangkokSpends + (PromoStill.enabled ? [bangkokLateTaxi] : []) }
++        return (kansaiSpends + (PromoStill.enabled ? [kansaiLateTaxi] : [])).map { spend in
++            var spend = spend
++            spend.merchant = PromoWorld.current.local(spend.merchant)
++            spend.plan = spend.plan.map(PromoWorld.current.local)
++            return spend
++        }
++    }
++
++    private static let kansaiLateTaxi = Spend(day: 2, time: "22:10", merchant: "Taxi back to the inn", category: "taxi", payer: .me, amount: 3_000,
++                                              consumers: [.me, .sam], place: PromoSpot.inn)
++    private static let bangkokLateTaxi = Spend(day: 2, time: "22:10", merchant: "回旅舍的嘟嘟车", category: "taxi", payer: .me, amount: 300_00,
++                                               consumers: [.me, .sam], place: PromoBangkokSpot.inn)
+ 
+     private static let kansaiStops: [Stop] = [
+         Stop(day: 0, time: "09:20", kind: .flight, title: "Skyline Air · NRT → KIX", place: PromoSpot.narita, to: PromoSpot.kansaiAirport, endTime: "10:55", confirmation: "K7QM2D"),
+@@ -172,7 +194,7 @@ extension PromoSeed {
+ 
+ enum PromoSpot {
+     static func place(_ key: String, _ name: String, _ latitude: Double, _ longitude: Double, _ category: String) -> Candidate {
+-        Candidate(name: name, latitude: latitude, longitude: longitude, providerId: "promo-\(key)", category: category)
++        Candidate(name: PromoWorld.current.local(name), latitude: latitude, longitude: longitude, providerId: "promo-\(key)", category: category)
+     }
+ 
+     static let narita = place("narita", "Narita Airport Terminal 1", 35.7720, 140.3929, "transit")
+diff --git a/App/Sources/Features/Debug/Promo/PromoSeed.swift b/App/Sources/Features/Debug/Promo/PromoSeed.swift
+index 807bedfd..68159a8d 100644
+--- a/App/Sources/Features/Debug/Promo/PromoSeed.swift
++++ b/App/Sources/Features/Debug/Promo/PromoSeed.swift
+@@ -18,7 +18,7 @@ struct PromoCast: Sendable {
+ enum PromoSeed {
+     static var tripName: String { PromoContent.current.tripName }
+     static var homeName: String { PromoContent.current.homeName }
+-    static let myName = "Innei"
++    static var myName: String { PromoContent.current.names.me }
+     static let alexActor = EntityID(rawValue: 1_001)
+     static let samActor = EntityID(rawValue: 1_002)
+ 
+@@ -55,8 +55,9 @@ enum PromoSeed {
+             guard let trip = try ledger(tripName), let home = try ledger(homeName) else { return nil }
+             let travelers = try people(trip)
+             let housemates = try people(home)
+-            guard let me = travelers[myName], let alex = travelers["Alex"], let sam = travelers["Sam"],
+-                  let homeMe = housemates[myName], let homeSam = housemates["Sam"] else { return nil }
++            let names = PromoContent.current.names
++            guard let me = travelers[names.me], let alex = travelers[names.alex], let sam = travelers[names.sam],
++                  let homeMe = housemates[names.me], let homeSam = housemates[names.sam] else { return nil }
+             return PromoCast(trip: trip, me: me, alex: alex, sam: sam, home: home, homeMe: homeMe, homeSam: homeSam)
+         }
+     }
+@@ -94,7 +95,7 @@ enum PromoSeed {
+     private static let kansaiSyncedBill = "Groceries"
+ 
+     static var syncedBill: (merchant: String, amount: Int64) {
+-        (PromoWorld.current == .bangkok ? bangkokSyncedBill : kansaiSyncedBill, syncedAmount)
++        (PromoWorld.current == .bangkok ? bangkokSyncedBill : PromoWorld.current.local(kansaiSyncedBill), syncedAmount)
+     }
+ 
+     struct Bill {
+@@ -105,7 +106,14 @@ enum PromoSeed {
+         var shared = true
+     }
+ 
+-    private static var bills: [Bill] { PromoWorld.current == .bangkok ? bangkokBills : kansaiBills }
++    private static var bills: [Bill] {
++        guard PromoWorld.current != .bangkok else { return bangkokBills }
++        return kansaiBills.map { bill in
++            var bill = bill
++            bill.merchant = PromoWorld.current.local(bill.merchant)
++            return bill
++        }
++    }
+ 
+     private static let kansaiBills: [Bill] = [
+         Bill(merchant: "Green Basket Market", category: "groceries", amount: 14_260),
+@@ -132,7 +140,7 @@ enum PromoSeed {
+ 
+     private static func seedHome(_ store: LedgerStore, now: Date = Date()) throws {
+         let (home, me) = try store.createLedger(name: homeName, type: "notebook", currency: PromoContent.current.homeCurrency, myName: myName)
+-        let sam = try addCompanion(store, ledgerId: home.id, name: "Sam", avatar: "neko", actor: samActor)
++        let sam = try addCompanion(store, ledgerId: home.id, name: PromoContent.current.names.sam, avatar: "neko", actor: samActor)
+         try share(store, ledgerId: home.id)
+         let calendar = Calendar.current
+         guard let monthStart = calendar.dateInterval(of: .month, for: now)?.start else { throw Failure.clock }
+diff --git a/App/Sources/Features/Debug/Promo/PromoTrail.swift b/App/Sources/Features/Debug/Promo/PromoTrail.swift
+index cb63f48e..75cf2ee0 100644
+--- a/App/Sources/Features/Debug/Promo/PromoTrail.swift
++++ b/App/Sources/Features/Debug/Promo/PromoTrail.swift
+@@ -23,8 +23,10 @@ enum PromoTrail {
+     static let nowCutoff = "11:15"
+     static var live: [Spot] { PromoWorld.current == .bangkok ? bangkokLive : kansaiLive }
+     static var liveAnchor: Candidate { PromoWorld.current == .bangkok ? PromoBangkokSpot.chatuchak : PromoSpot.bamboo }
+-    private static var visits: [CityVisit] { PromoWorld.current == .bangkok ? bangkokVisits : kansaiVisits }
+-    private static var days: [(Int, [Step])] { PromoWorld.current == .bangkok ? bangkokDays : kansaiDays }
++    private static var visits: [CityVisit] {
++        PromoWorld.current == .bangkok ? bangkokVisits : kansaiVisits.map { ($0.day, $0.time, PromoWorld.current.local($0.city), $0.country, $0.spot) }
++    }
++    private static var days: [(Int, [Step])] { PromoWorld.current == .bangkok ? (PromoStill.enabled ? bangkokStillDays : bangkokDays) : kansaiDays }
+ 
+     private static let kansaiLive: [Spot] = [(35.0158, 135.6737), (35.0149, 135.6745), (35.0141, 135.6758), (35.0136, 135.6772),
+                                               (35.0130, 135.6785), (35.0137, 135.6792), (35.0145, 135.6787), (35.0150, 135.6780)]
+@@ -98,19 +100,23 @@ enum PromoTrail {
+         switch step {
+         case .stay(let from, let to, let place):
+             guard let start = instant(from), let end = instant(to), end > start else { return [] }
++            if PromoStill.enabled {
++                return [start, end].map { TrackPoint(at: $0, latitude: place.latitude, longitude: place.longitude, accuracy: 30, source: .visit) }
++            }
+             return stride(from: start, through: end, by: 10 * 60).enumerated().map { index, at in
+                 TrackPoint(at: at, latitude: place.latitude + noise.next(0.00006), longitude: place.longitude + noise.next(0.00006),
+                            accuracy: 15, source: index == 0 ? .visit : .fine)
+             }
+         case .move(let from, let to, let path):
+             guard let start = instant(from), let end = instant(to), let first = path.first, let last = path.last else { return [] }
+-            let total = meters(first, last) > 20_000 ? 400.0 : 60.0
++            let total = PromoStill.enabled ? 700.0 : meters(first, last) > 20_000 ? 400.0 : 60.0
+             let spots = walk(path, spacing: total)
++            let source: TrackSource = PromoStill.enabled ? .coarse : .fine
+             let step = end.timeIntervalSince(start) / Double(max(1, spots.count - 1))
+             return spots.enumerated().map { index, spot in
+                 let edge = index == 0 || index == spots.count - 1
+                 return TrackPoint(at: start.addingTimeInterval(step * Double(index)), latitude: spot.latitude + (edge ? 0 : noise.next(0.00003)),
+-                                  longitude: spot.longitude + (edge ? 0 : noise.next(0.00003)), accuracy: 12, source: .fine)
++                                  longitude: spot.longitude + (edge ? 0 : noise.next(0.00003)), accuracy: PromoStill.enabled ? 65 : 12, source: source)
+             }
+         }
+     }
+diff --git a/App/Sources/Features/Debug/Promo/PromoWorld.swift b/App/Sources/Features/Debug/Promo/PromoWorld.swift
+index 3f7752e6..e25310d0 100644
+--- a/App/Sources/Features/Debug/Promo/PromoWorld.swift
++++ b/App/Sources/Features/Debug/Promo/PromoWorld.swift
+@@ -3,6 +3,7 @@ import Foundation
+ 
+ enum PromoWorld: String, Sendable {
+     case kansai, bangkok
++    case kansaiJa = "kansai-ja"
+ 
+     static let current: PromoWorld = {
+         let arguments = ProcessInfo.processInfo.arguments
+@@ -14,8 +15,19 @@ enum PromoWorld: String, Sendable {
+         switch self {
+         case .kansai: .kansai
+         case .bangkok: .bangkok
++        case .kansaiJa: .kansaiJa
+         }
+     }
++
++    func local(_ text: String) -> String {
++        self == .kansaiJa ? PromoJapanese.terms[text] ?? text : text
++    }
++}
++
++struct PromoNames: Sendable {
++    var me: String
++    var alex: String
++    var sam: String
+ }
+ 
+ struct PromoSaid: Sendable {
+@@ -42,6 +54,7 @@ struct PromoContent: Sendable {
+     var tripZone: String
+     var checkIn: (city: String, country: String)
+     var phones: (alex: String, sam: String)
++    var names = PromoNames(me: "Innei", alex: "Alex", sam: "Sam")
+ 
+     var planPrompt: String
+     var adjustPrompt: String
+diff --git a/App/Sources/Screen/Debug/Promo/PromoImageScenes.swift b/App/Sources/Screen/Debug/Promo/PromoImageScenes.swift
+index 578e949a..1870db2c 100644
+--- a/App/Sources/Screen/Debug/Promo/PromoImageScenes.swift
++++ b/App/Sources/Screen/Debug/Promo/PromoImageScenes.swift
+@@ -87,13 +87,17 @@ enum PromoFlight {
+         let endZone = flight.endZone.map { #","endTimeZone":"\#($0)""# } ?? ""
+         return #"{"booking":{"kind":"flight","title":"\#(flight.title)","startDate":"\#(day)","startTime":"\#(flight.departs)","endDate":"\#(day)","#
+             + #""endTime":"\#(flight.arrives)","timeZone":"\#(flight.zone)"\#(endZone),"confirmation":"\#(flight.confirmation)"},"#
+-            + #""payment":{"merchant":"\#(flight.merchant)","amount":"\#(flight.amount)","currency":"\#(PromoContent.current.tripCurrency)","payer":"Innei","category":"flights"}}"#
++            + #""payment":{"merchant":"\#(flight.merchant)","amount":"\#(flight.amount)","currency":"\#(PromoContent.current.tripCurrency)","payer":"\#(PromoSeed.myName)","category":"flights"}}"#
+     }
+ }
+ 
+ enum PromoRamen {
+     static var photo: String { PromoContent.current.receiptPhoto }
+-    static var payload: String { PromoContent.current.receiptPayload }
++    static var payload: String {
++        let payload = PromoContent.current.receiptPayload.trimmingCharacters(in: .whitespacesAndNewlines)
++        guard PromoStill.enabled, let day = PromoSeed.tripDay(1, stage: .inProgress) else { return payload }
++        return String(payload.dropLast()) + #","occurred_at":"\#(day)T12:40"}"#
++    }
+ }
+ 
+ enum PromoBill {
+diff --git a/App/Sources/Screen/Debug/Promo/PromoPlanScenes.swift b/App/Sources/Screen/Debug/Promo/PromoPlanScenes.swift
+index 0059f380..7f299375 100644
+--- a/App/Sources/Screen/Debug/Promo/PromoPlanScenes.swift
++++ b/App/Sources/Screen/Debug/Promo/PromoPlanScenes.swift
+@@ -59,7 +59,15 @@ enum PromoPlan {
+         var place: Candidate
+     }
+ 
+-    static var stops: [Stop] { PromoWorld.current == .bangkok ? bangkokStops : kansaiStops }
++    static var stops: [Stop] {
++        guard PromoWorld.current != .bangkok else { return bangkokStops }
++        return kansaiStops.map { stop in
++            var stop = stop
++            stop.title = PromoWorld.current.local(stop.title)
++            stop.area = PromoWorld.current.local(stop.area)
++            return stop
++        }
++    }
+ 
+     private static let kansaiStops: [Stop] = [
+         Stop(day: 1, time: "09:30", kind: .sight, title: "Kiyomizu-dera", area: "Higashiyama", place: PromoSpot.kiyomizu),
+diff --git a/App/Sources/Screen/Debug/Promo/PromoScenes.swift b/App/Sources/Screen/Debug/Promo/PromoScenes.swift
+index 7ebcc6f6..b0f7e561 100644
+--- a/App/Sources/Screen/Debug/Promo/PromoScenes.swift
++++ b/App/Sources/Screen/Debug/Promo/PromoScenes.swift
+@@ -2,7 +2,7 @@
+ import UIKit
+ 
+ extension PromoScene {
+-    static let all: [PromoScene] = [smoke] + chatScenes + imageScenes + mapScenes + ledgerScenes + tripScenes
++    static let all: [PromoScene] = [smoke] + chatScenes + imageScenes + mapScenes + ledgerScenes + tripScenes + shotScenes
+ 
+     static let smoke = PromoScene(id: "smoke", stage: .inProgress, beat: 2, screen: .trip(.travel)) { director in
+         guard let ledger = director.require(director.top as? LedgerViewController, "the trip screen is not on top") else { return }
+diff --git a/App/Sources/Features/Debug/Promo/Bangkok/PromoTrail+BangkokStill.swift b/App/Sources/Features/Debug/Promo/Bangkok/PromoTrail+BangkokStill.swift
+new file mode 100644
+index 00000000..ee1a5424
+--- /dev/null
++++ b/App/Sources/Features/Debug/Promo/Bangkok/PromoTrail+BangkokStill.swift
+@@ -0,0 +1,48 @@
++#if DEBUG
++import Foundation
++
++extension PromoTrail {
++    // Battery Saver keeps only sparse points, so straight lines join them; these corners follow Sanam Chai, Maha Rat, Atsadang,
++    // Ratchadamnoen, Charoen Krung and the BTS/MRT lines, and cross the Chao Phraya only at the Tha Tien and Si Phraya ferries.
++    private static let bangkokStreets: [String: [Spot]] = [
++        "0-12:30": [(13.7566, 100.5346), (13.7560, 100.5200), (13.7545, 100.5066), (13.7567, 100.5018), (13.7565, 100.4950), (13.7500, 100.4940),
++                    (13.7450, 100.4940), (13.7448, 100.4935)],
++        "0-17:10": [(13.7448, 100.4935), (13.7450, 100.4965), (13.7555, 100.4965), (13.7590, 100.4972)],
++        "0-19:20": [(13.7590, 100.4972), (13.7585, 100.4960)],
++        "0-21:20": [(13.7585, 100.4960), (13.7565, 100.4950), (13.7500, 100.4942), (13.7458, 100.4950), (13.7448, 100.4935)],
++        "1-09:10": [(13.7448, 100.4935), (13.7450, 100.4940), (13.7500, 100.4940), (13.7500, 100.4913)],
++        "1-10:50": [(13.7500, 100.4913), (13.7492, 100.4910), (13.7468, 100.4910), (13.7465, 100.4927)],
++        "1-12:10": [(13.7465, 100.4927), (13.7465, 100.4942), (13.7525, 100.4942), (13.7525, 100.4950)],
++        "1-13:40": [(13.7525, 100.4950), (13.7533, 100.4930), (13.7530, 100.4910), (13.7462, 100.4908), (13.7445, 100.4893), (13.7437, 100.4888)],
++        "1-16:00": [(13.7437, 100.4888), (13.7445, 100.4893), (13.7462, 100.4908), (13.7470, 100.4942), (13.7480, 100.4945)],
++        "1-17:20": [(13.7480, 100.4945), (13.7525, 100.4945), (13.7560, 100.4950), (13.7560, 100.4985)],
++        "1-20:40": [(13.7560, 100.4985), (13.7555, 100.4965), (13.7450, 100.4965), (13.7448, 100.4935)],
++        "2-08:30": [(13.7452, 100.4942), (13.7500, 100.4942), (13.7565, 100.4950), (13.7567, 100.5018), (13.7545, 100.5066), (13.7560, 100.5200),
++                    (13.7566, 100.5346), (13.7628, 100.5372), (13.7800, 100.5450), (13.7999, 100.5502)],
++        "2-13:20": [(13.7985, 100.5480), (13.7800, 100.5450), (13.7628, 100.5372), (13.7566, 100.5346), (13.7519, 100.5316), (13.7462, 100.5347)],
++        "2-15:40": [(13.7462, 100.5347), (13.7465, 100.5290), (13.7377, 100.5170), (13.7398, 100.5094)],
++        "2-21:40": [(13.7402, 100.5110), (13.7425, 100.5040), (13.7440, 100.4985), (13.7445, 100.4960), (13.7448, 100.4935)],
++        "3-08:30": [(13.7448, 100.4935), (13.7450, 100.4965), (13.7560, 100.4965), (13.7560, 100.5040), (13.7538, 100.5066)],
++        "3-10:00": [(13.7538, 100.5066), (13.7520, 100.5045), (13.7440, 100.5040), (13.7430, 100.4990), (13.7425, 100.4965)],
++        "3-11:40": [(13.7425, 100.4965), (13.7432, 100.4985), (13.7445, 100.4990)],
++        "3-13:15": [(13.7445, 100.4990), (13.7445, 100.4960), (13.7442, 100.4940)],
++        "3-14:00": [(13.7442, 100.4940), (13.7440, 100.5010), (13.7400, 100.5090), (13.7377, 100.5170), (13.7323, 100.5293)],
++        "3-18:30": [(13.7440, 100.5300), (13.7323, 100.5293), (13.7280, 100.5230), (13.7275, 100.5150), (13.7268, 100.5118), (13.7267, 100.5106)],
++        "3-21:10": [(13.7267, 100.5106), (13.7268, 100.5118), (13.7262, 100.5145), (13.7240, 100.5150)],
++        "3-22:40": [(13.7240, 100.5150), (13.7300, 100.5260), (13.7323, 100.5293), (13.7440, 100.5300)],
++        "4-08:50": [(13.7440, 100.5300), (13.7465, 100.5295), (13.7493, 100.5283)],
++        "4-11:15": [(13.7493, 100.5283), (13.7505, 100.5300), (13.7510, 100.5405)],
++        "4-14:30": [(13.7510, 100.5405), (13.7470, 100.5400), (13.7462, 100.5347), (13.7458, 100.5330)],
++        "4-15:40": [(13.7458, 100.5330), (13.7519, 100.5316), (13.7566, 100.5346)],
++    ]
++
++    static var bangkokStillDays: [(Int, [Step])] {
++        bangkokDays.map { day, steps in
++            (day, steps.map { step in
++                guard case .move(let from, let to, _) = step, let streets = bangkokStreets["\(day)-\(from)"] else { return step }
++                return .move(from, to, streets)
++            })
++        }
++    }
++}
++#endif
+diff --git a/App/Sources/Features/Debug/Promo/Japanese/PromoContent+Japanese.swift b/App/Sources/Features/Debug/Promo/Japanese/PromoContent+Japanese.swift
+new file mode 100644
+index 00000000..b5b4c6bf
+--- /dev/null
++++ b/App/Sources/Features/Debug/Promo/Japanese/PromoContent+Japanese.swift
+@@ -0,0 +1,137 @@
++#if DEBUG
++import Foundation
++
++extension PromoContent {
++    static let kansaiJa = PromoContent(
++        tripName: "友だちと関西旅行",
++        homeName: "わが家",
++        tripCurrency: "JPY",
++        homeCurrency: "JPY",
++        tripZone: "Asia/Tokyo",
++        checkIn: ("京都", "JP"),
++        phones: ("健太のiPhone", "美咲のiPhone"),
++        names: PromoNames(me: "結衣", alex: "健太", sam: "美咲"),
++        planPrompt: "京都で3日間、3人でラーメンとお寺めぐり",
++        adjustPrompt: "伏見稲荷を朝いちばんにして",
++        adjustMoves: [("伏見稲荷大社", "08:00"), ("清水寺", "10:30"), ("産寧坂", "12:00"), ("らーめん火山", "13:00")],
++        flightPrompt: "飛行機を追加して",
++        flight: PromoFlightBooking(title: "スカイライン航空 · 成田 → 関空", departs: "09:20", arrives: "10:55", zone: "Asia/Tokyo", confirmation: "K7QM2D",
++                                   merchant: "スカイライン航空 · 成田 → 関空 ×3", amount: "18900"),
++        flightScreenshot: "flight-confirmation.png",
++        receiptPhoto: "ramen-receipt.jpg",
++        receiptPayload: #"""
++            {"merchant":"麺屋くろまめ","amount":"3200","currency":"JPY","payer":"結衣","category":"food","items":[{"name":"醤油ラーメン","amount":"1100","consumers":["結衣"]},{"name":"餃子","amount":"700","consumers":["美咲"]},{"name":"豚骨ラーメン","amount":"1400","consumers":["健太"]}]}
++            """#,
++        billScreenshot: "electricity-bill.png",
++        billPayload: #"{"merchant":"電気代","amount":"8600","currency":"JPY","payer":"結衣","category":"utilities","note":"ブライトグリッド電力 · 9月1日〜9月30日"}"#,
++        taxi: PromoSaid(prompt: "タクシー 2,400円、私が払った",
++                        payload: #"{"merchant":"タクシー","amount":"2400","currency":"JPY","payer":"結衣","category":"transit"}"#),
++        coffee: PromoSaid(prompt: "コーヒー 540円",
++                          payload: #"{"merchant":"コーヒー","amount":"540","currency":"JPY","payer":"結衣","consumers":["結衣"],"category":"drinks"}"#),
++        treat: PromoSaid(prompt: "夕食 9,600円、みんなにおごるね",
++                         payload: #"{"merchant":"夕食","amount":"9600","currency":"JPY","payer":"結衣","category":"food","treat":{"by":"結衣"}}"#),
++        souvenir: PromoSaid(prompt: "お土産 25ドル",
++                            payload: #"{"merchant":"お土産","amount":"25","currency":"USD","payer":"結衣","consumers":["結衣"],"category":"souvenirs"}"#),
++        souvenirRates: ["USD": 150],
++        foodQuestion: "ここまでの食費はいくら？",
++        foodReply: """
++            ここまでの食費は **¥48,600** です。
++
++            - 1日目 · ¥20,400：駅弁、先斗町で夕食
++            - 2日目 · ¥25,500：らーめん火山、抹茶パフェ、懐石
++            - 3日目 · ¥2,700：ベーカリー朝日
++            """,
++        foodReplyPace: 4,
++        meetChat: ("錦市場で集合する？", "向かってるよ", "いまどこ？")
++    )
++}
++
++enum PromoJapanese {
++    static let terms: [String: String] = [
++        "Skyline Air · NRT → KIX": "スカイライン航空 · 成田 → 関空",
++        "Skyline Air · KIX → NRT": "スカイライン航空 · 関空 → 成田",
++        "Skyline Air · NRT → KIX ×3": "スカイライン航空 · 成田 → 関空 ×3",
++        "Haruka to Kyoto": "はるかで京都へ",
++        "Haruka ×3": "はるか ×3",
++        "Kamo River Inn": "鴨川の宿",
++        "Kamo River Inn · 3 nights": "鴨川の宿 · 3泊",
++        "Gion evening walk": "祇園の夕暮れ散歩",
++        "Gion": "祇園",
++        "Pontocho dinner": "先斗町で夕食",
++        "Pontocho Alley": "先斗町",
++        "Sanjo Konbini": "三条のコンビニ",
++        "Konbini snacks": "コンビニのおやつ",
++        "Station bento": "駅弁",
++        "Bus day pass ×3": "バス一日券 ×3",
++        "Kiyomizu-dera": "清水寺",
++        "Kiyomizu-dera ×3": "清水寺 ×3",
++        "Sannenzaka": "産寧坂",
++        "Ramen Kazan": "らーめん火山",
++        "Fushimi Inari Taisha": "伏見稲荷大社",
++        "Matcha parfait": "抹茶パフェ",
++        "Uji Matcha House": "宇治抹茶茶房",
++        "Kaiseki Hanaya": "懐石 花屋",
++        "Morning Bakery": "ベーカリー朝日",
++        "Arashiyama Bamboo Grove": "嵐山 竹林の小径",
++        "Tenryu-ji": "天龍寺",
++        "Tenryu-ji ×3": "天龍寺 ×3",
++        "Tofu House Saga": "嵯峨とうふ処",
++        "Kinkaku-ji": "金閣寺",
++        "Kinkaku-ji ×3": "金閣寺 ×3",
++        "Nishiki Market": "錦市場",
++        "Nishiki Market snacks": "錦市場で食べ歩き",
++        "Izakaya Tori": "居酒屋 とり",
++        "Philosopher's Path": "哲学の道",
++        "Ginkaku-ji": "銀閣寺",
++        "Ginkaku-ji ×3": "銀閣寺 ×3",
++        "Soba Kawa": "そば処 かわ",
++        "JR to Osaka": "JRで大阪へ",
++        "JR to Osaka ×3": "JR 大阪まで ×3",
++        "Namba Lantern Hotel": "なんばランタンホテル",
++        "Namba Lantern Hotel · 1 night": "なんばランタンホテル · 1泊",
++        "Dotonbori street food": "道頓堀で食べ歩き",
++        "Dotonbori": "道頓堀",
++        "Sake Bar Hotaru": "日本酒バー 蛍",
++        "Osaka Castle": "大阪城",
++        "Osaka Castle ×3": "大阪城 ×3",
++        "Kuromon Market": "黒門市場",
++        "Matcha souvenirs": "抹茶のお土産",
++        "Matcha Corner Namba": "抹茶コーナー なんば",
++        "Train to KIX ×3": "関空行きの電車 ×3",
++        "Taxi back to the inn": "宿までタクシー",
++        "Narita Airport Terminal 1": "成田空港 第1ターミナル",
++        "Kansai International Airport": "関西国際空港",
++        "Kansai Airport Station": "関西空港駅",
++        "Kyoto Station": "京都駅",
++        "Osaka Station": "大阪駅",
++        "Namba Station": "なんば駅",
++        "Higashiyama": "東山",
++        "Kawaramachi": "河原町",
++        "Fushimi": "伏見",
++        "Arashiyama": "嵐山",
++        "Kita": "北区",
++        "Sakyo": "左京区",
++        "Tokyo": "東京",
++        "Kyoto": "京都",
++        "Osaka": "大阪",
++        "Green Basket Market": "グリーンバスケット",
++        "Bolt Fiber": "ボルト光",
++        "Corner Cafe": "角のカフェ",
++        "City Water": "水道代",
++        "Thai takeout": "タイ料理のテイクアウト",
++        "Groceries": "食料品",
++        "Hearth & Home": "ホームセンター",
++        "Pizza night": "ピザの夜",
++        "Northwind Gas": "ガス代",
++        "Farmers market": "朝市",
++        "Reelbox": "動画サブスク",
++        "Ramen night": "ラーメンの夜",
++        "Laundromat": "コインランドリー",
++        "Cleaning service": "ハウスクリーニング",
++        "Brunch": "ブランチ",
++        "Bike tune-up": "自転車の整備",
++        "Movie night": "映画の夜",
++        "Bulk Barn": "まとめ買い",
++    ]
++}
++#endif
+diff --git a/App/Sources/Screen/Debug/Promo/PromoShotScenes.swift b/App/Sources/Screen/Debug/Promo/PromoShotScenes.swift
+new file mode 100644
+index 00000000..ae33d194
+--- /dev/null
++++ b/App/Sources/Screen/Debug/Promo/PromoShotScenes.swift
+@@ -0,0 +1,178 @@
++#if DEBUG
++import LedgerDomain
++import LedgerPersistence
++import LedgerSync
++import SwiftUI
++import UIKit
++
++enum PromoStill {
++    static let enabled = ProcessInfo.processInfo.arguments.contains("-promo-still")
++}
++
++extension PromoScene {
++    static let shotScenes: [PromoScene] = [shotOverview, shotStats, shotMap, shotDays, shotShare, shotSettle, shotChat]
++
++    static let shotOverview = PromoScene(id: "shot-overview", stage: .finished, beat: 30, screen: .trip(.overview)) { director in
++        director.mark("overview")
++    } setup: { store, cast in
++        try PromoTrail.seed(store, trip: cast.trip, stage: .finished)
++    }
++
++    static let shotStats = PromoScene(id: "shot-stats", stage: .finished, beat: 30, screen: .trip(.overview)) { director in
++        guard let ledger = director.require(director.top as? LedgerViewController, "the finished trip is not on top"),
++              await PromoLedger.hero(ledger, director) != nil else { return }
++        ledger.openStats()
++        guard let stats = await PromoLedger.pushed(LedgerStatsViewController.self, director) else { return }
++        await director.wait(0.6)
++        await PromoLedger.scroll(stats.view, by: 250, over: 0.4, director)
++        director.mark("categories")
++    } setup: { store, cast in
++        try PromoTrail.seed(store, trip: cast.trip, stage: .finished)
++    }
++
++    static let shotMap = PromoScene(id: "shot-map", stage: .upcoming, beat: 30, screen: .custom { PromoJourney.open($0, day: 1) }) { director in
++        guard director.require(await PromoJourney.map(director), "the Journey map did not open") != nil else { return }
++        director.mark("map")
++    } setup: { store, cast in
++        try PromoTrail.cacheRoutes(store, ledger: cast.trip)
++    }
++
++    static let shotDays = PromoScene(id: "shot-days", stage: .finished, beat: 30, screen: .trip(.overview)) { director in
++        guard let ledger = await PromoShot.trail(director) else { return }
++        ledger.openTrail(.days)
++        director.mark("days")
++    } setup: { store, cast in
++        try PromoTrail.seed(store, trip: cast.trip, stage: .finished)
++    }
++
++    static let shotShare = PromoScene(id: "shot-share", stage: .finished, beat: 30, screen: .trip(.overview)) { director in
++        guard let ledger = await PromoShot.trail(director), let trail = ledger.trail else { return }
++        let model = FootprintShareModel(source: .trip(trail))
++        model.options.aspect = .post
++        model.options.base = PromoWorld.current == .bangkok ? .coastline : .contours
++        model.options.credit = false
++        FootprintShareViewController.present(model, from: ledger)
++        director.mark("share")
++    } setup: { store, cast in
++        try PromoTrail.seed(store, trip: cast.trip, stage: .finished)
++    }
++
++    static let shotSettle = PromoScene(id: "shot-settle", stage: .finished, beat: 30, screen: .trip(.overview)) { director in
++        guard let ledger = director.require(director.top as? LedgerViewController, "the finished trip is not on top"),
++              await PromoLedger.hero(ledger, director) != nil else { return }
++        ledger.showSettlement()
++        guard let sheet = director.require(await director.presented(UIHostingController<AnyView>.self), "the Balances sheet did not open") else { return }
++        sheet.sheetPresentationController?.animateChanges { sheet.sheetPresentationController?.selectedDetentIdentifier = .large }
++        director.mark("balances")
++    } setup: { store, cast in
++        try PromoTrail.seed(store, trip: cast.trip, stage: .finished)
++    }
++
++    static let shotChat = PromoScene(id: "shot-chat", stage: .inProgress, beat: 30, screen: .custom { director in
++        PromoShot.chat
++    }) { director in
++        director.mark("chat")
++    } prepare: { director in
++        await PromoShot.seedChat(director)
++    }
++}
++
++@MainActor
++enum PromoShot {
++    static var chat: GroupChatViewController?
++
++    static func trail(_ director: PromoDirector) async -> LedgerViewController? {
++        guard let ledger = director.require(director.top as? LedgerViewController, "the finished trip is not on top") else { return nil }
++        guard await director.until(seconds: 3, { ledger.trail != nil }) else {
++            director.fail("the finished trip has no trail")
++            return nil
++        }
++        return ledger
++    }
++
++    private struct Line {
++        var from: PromoSeed.Traveler
++        var time: String
++        var body = ""
++        var photos: [String] = []
++        var mentions: [PromoSeed.Traveler] = []
++        var reactions: [String: [PromoSeed.Traveler]] = [:]
++        var replyTo: Int?
++    }
++
++    private static var lines: [Line] {
++        switch PromoWorld.current {
++        case .kansai: [
++            Line(from: .alex, time: "09:05", body: "Morning! Lobby at 9:30?"),
++            Line(from: .sam, time: "09:07", body: "On my way down ☕"),
++            Line(from: .sam, time: "14:42", body: "The torii just keep going", photos: ["kyoto-1.jpg"]),
++            Line(from: .me, time: "14:45", body: "@Sam that one's going on our footprint card!", mentions: [.sam], reactions: ["❤️": [.alex, .sam]]),
++            Line(from: .alex, time: "14:50", photos: ["kyoto-3.jpg", "kyoto-7.jpg"]),
++            Line(from: .alex, time: "14:51", body: "Matcha parfait next?", reactions: ["👍": [.me, .sam]]),
++            Line(from: .me, time: "14:53", body: "Yes! I'll grab us a table", replyTo: 5),
++        ]
++        case .bangkok: [
++            Line(from: .alex, time: "09:05", body: "早！九点半大堂集合？"),
++            Line(from: .sam, time: "09:07", body: "马上下楼 ☕"),
++            Line(from: .sam, time: "14:42", body: "郑王庙也太好看了", photos: ["bangkok-3.jpg"]),
++            Line(from: .me, time: "14:45", body: "@\(PromoContent.current.names.sam) 这张一定要放进足迹卡片！", mentions: [.sam], reactions: ["❤️": [.alex, .sam]]),
++            Line(from: .alex, time: "14:50", photos: ["bangkok-2.jpg", "bangkok-4.jpg"]),
++            Line(from: .alex, time: "14:51", body: "下一站去吃芒果糯米饭？", reactions: ["👍": [.me, .sam]]),
++            Line(from: .me, time: "14:53", body: "走！我先去占位", replyTo: 5),
++        ]
++        case .kansaiJa: [
++            Line(from: .alex, time: "09:05", body: "おはよう！9時半にロビー集合でいい？"),
++            Line(from: .sam, time: "09:07", body: "いま降りてる ☕"),
++            Line(from: .sam, time: "14:42", body: "鳥居がどこまでも続いてる", photos: ["kyoto-1.jpg"]),
++            Line(from: .me, time: "14:45", body: "@\(PromoContent.current.names.sam) その写真、足あとカードに使いたい！", mentions: [.sam], reactions: ["❤️": [.alex, .sam]]),
++            Line(from: .alex, time: "14:50", photos: ["kyoto-3.jpg", "kyoto-7.jpg"]),
++            Line(from: .alex, time: "14:51", body: "次は抹茶パフェ行く？", reactions: ["👍": [.me, .sam]]),
++            Line(from: .me, time: "14:53", body: "行く！先に席とっておくね", replyTo: 5),
++        ]
++        }
++    }
++
++    static func seedChat(_ director: PromoDirector) async {
++        let cast = director.cast
++        let signedIn = await AppServices.group.me
++        let me = GroupIdentity(deviceId: signedIn.deviceId, userId: signedIn.userId ?? "promo-me")
++        let people: [PromoSeed.Traveler: (person: Participant, device: EntityID, user: String?)] = [
++            .me: (cast.me, me.deviceId, me.userId), .alex: (cast.alex, PromoSeed.alexActor, "promo-alex"), .sam: (cast.sam, PromoSeed.samActor, "promo-sam"),
++        ]
++        guard let day = director.require(PromoSeed.tripDay(1, stage: .inProgress), "no date for trip day 2") else { return }
++        var messages: [GroupMessage] = []
++        for (index, line) in lines.enumerated() {
++            guard let sender = people[line.from],
++                  let at = director.require(LocalClock.instant(day, line.time, PromoSeed.tripZone.identifier), "no time for \(line.time)") else { return }
++            let images = line.photos.compactMap { image($0, ledgerId: cast.trip.id) }
++            let ordinal = Int64(index + 1)
++            messages.append(GroupMessage(
++                id: EntityID(), ledgerId: cast.trip.id, ordinal: ordinal, seq: ordinal, senderUserId: sender.user, senderDeviceId: sender.device,
++                senderParticipantId: sender.person.id.description, senderName: sender.person.name, kind: images.isEmpty ? .text : .image,
++                body: line.body, mentions: line.mentions.compactMap { people[$0]?.person.id.description },
++                replyTo: line.replyTo.map { messages[$0].id }, images: images,
++                reactions: line.reactions.mapValues { $0.compactMap { people[$0]?.person.id.description } }, createdAt: at, editedAt: nil, deletedAt: nil))
++        }
++        do {
++            try AppServices.store.markGroupShared(ledgerId: cast.trip.id)
++            _ = try AppServices.groupStore.apply(ledgerId: cast.trip.id, prevSeq: 0, messages: messages)
++        } catch {
++            return director.fail("the trip chat was not stored: \(error)")
++        }
++        let trip = (try? await AppServices.store.writer.read { try Ledger.fetchOne($0, key: cast.trip.id) }) ?? cast.trip
++        let controller = GroupChatViewController(ledger: trip)
++        var stage = GroupChatStage(online: true, agentReady: true)
++        stage.me = me
++        controller.stage = stage
++        chat = controller
++    }
++
++    private static func image(_ file: String, ledgerId: EntityID) -> GroupImage? {
++        guard let jpeg = PromoMedia.data(file), let variants = ImageVariants.make(original: jpeg) else { return nil }
++        let sha = "promo-\(file)"
++        GroupImageCache.shared.store(jpeg, ledgerId: ledgerId, sha256: sha)
++        GroupImageCache.shared.store(variants.thumbnail, ledgerId: ledgerId, sha256: sha + "-thumb")
++        return GroupImage(sha256: sha, thumb: sha + "-thumb", thumbhash: variants.thumbhash, width: variants.width, height: variants.height)
++    }
++}
++#endif

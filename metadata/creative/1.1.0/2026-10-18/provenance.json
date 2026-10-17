@@ -1,0 +1,161 @@
+{
+  "en-US/event-card": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/03-footprints.png",
+        "sha256": "7ba862a3bdfec573c79e783c7228c14e2218d1cf6a7768836d7ee78f7a6ea0ee"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/en-US/event-card-3840x2160.jpg",
+    "sha256": "2b17d36ee35238b41cd9a73528460c653540e46259c433e6915e96b9ff9de5be",
+    "size": [
+      3840,
+      2160
+    ]
+  },
+  "en-US/event-details": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/04-share-card.png",
+        "sha256": "ef7cc9072155d008e6cd436621213dec0434b4c81044fc9b9b3e40574863b9ee"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/en-US/event-details-2160x3840.jpg",
+    "sha256": "ef41d15bf715638553a35316bc5dc25793e89a7af875c1b3ea1a0b7738ea00a9",
+    "size": [
+      2160,
+      3840
+    ]
+  },
+  "en-US/search-results": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/01-receipt.png",
+        "sha256": "d2f79d9d99e50a27e1d4d32dd5896a4dfb585ec9027f112cc3759265cf926fe0"
+      },
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/02-ai-plan.png",
+        "sha256": "ed704186fa5f102db542b031affc94ea378f36e64d0d0602b2185c122353ae02"
+      },
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/03-footprints.png",
+        "sha256": "7ba862a3bdfec573c79e783c7228c14e2218d1cf6a7768836d7ee78f7a6ea0ee"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/en-US/search-results-3840x2560.jpg",
+    "sha256": "f3f5b6705917961aefa55c200c8d7e4756e50a5d2cb1e128518b2eebba0934da",
+    "size": [
+      3840,
+      2560
+    ]
+  },
+  "ja/event-card": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/03-footprints.png",
+        "sha256": "0f60e7b5d673e50598ecf29fd4bb2117f3fbc3e815d7b33365281a9ea74a4cc8"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/ja/event-card-3840x2160.jpg",
+    "sha256": "593eb774ce606e565011b7a44a88b14843c2c38b444d2b0608988fe4bfb54e9f",
+    "size": [
+      3840,
+      2160
+    ]
+  },
+  "ja/event-details": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/04-share-card.png",
+        "sha256": "551d9a0b00628bc019a355552388caece316569d329c35010761fa6d54f6ba7e"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/ja/event-details-2160x3840.jpg",
+    "sha256": "2b88fa70d372a741c982088fb3b45e9fc5b3079cb76f8db7c2cc68db073d22f2",
+    "size": [
+      2160,
+      3840
+    ]
+  },
+  "ja/search-results": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/01-receipt.png",
+        "sha256": "6cc3e1fe4c93ae8fb60599c4228598360725604a3732ac167d6db3c5412e93ee"
+      },
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/02-ai-plan.png",
+        "sha256": "c903c86a1af1d6bec98c8db84710b799c48d58fcf9c9c01ed22e262c1fa3e882"
+      },
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/03-footprints.png",
+        "sha256": "0f60e7b5d673e50598ecf29fd4bb2117f3fbc3e815d7b33365281a9ea74a4cc8"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/ja/search-results-3840x2560.jpg",
+    "sha256": "591affaa3cc78c3cf107286c9e6a7f6f5d665fb74a33d93f38845482974e7856",
+    "size": [
+      3840,
+      2560
+    ]
+  },
+  "zh-Hans/event-card": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/03-footprints.png",
+        "sha256": "b656f9610f3158a75c30378752529b624d6346edbc690b73c7ac9b913b2d5c53"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/zh-Hans/event-card-3840x2160.jpg",
+    "sha256": "afae84b377c1d8cf51d7d493a8aac8692544095aeea36c4b2928b3c6321af866",
+    "size": [
+      3840,
+      2160
+    ]
+  },
+  "zh-Hans/event-details": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/04-share-card.png",
+        "sha256": "dcb9a31890436609d1024dc7768738080a6f69bbfdcad50c681148b6b5d415e7"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/zh-Hans/event-details-2160x3840.jpg",
+    "sha256": "d72938f9c18d2cee29ac63ac83b4123d92561c5ce51113fcc999573393dd2683",
+    "size": [
+      2160,
+      3840
+    ]
+  },
+  "zh-Hans/search-results": {
+    "art": "metadata/headers/1.0/2026-10-14/nyatabi-app-store-header-5244x2950.png",
+    "captures": [
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/01-receipt.png",
+        "sha256": "60a80aea6f7e57479c1691e9f52b68c7c51ba51feb3cc913c44b6b8a09b4fcd7"
+      },
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/02-ai-plan.png",
+        "sha256": "81fad6d0b5b16947b87e196beaaa5efb1bd345a938162a7dd87bd1ae217ce225"
+      },
+      {
+        "path": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/03-footprints.png",
+        "sha256": "b656f9610f3158a75c30378752529b624d6346edbc690b73c7ac9b913b2d5c53"
+      }
+    ],
+    "file": "metadata/creative/1.1.0/2026-10-18/out/zh-Hans/search-results-3840x2560.jpg",
+    "sha256": "770ca696b9ac3aaa5729a8d56d8e633e5d0ccbed69c04ae88882105c9f349710",
+    "size": [
+      3840,
+      2560
+    ]
+  }
+}

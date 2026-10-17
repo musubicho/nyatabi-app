@@ -1,0 +1,824 @@
+[
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US",
+    "displayType": "APP_IPHONE_61",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/en-US/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja",
+    "displayType": "APP_IPHONE_61",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/ja/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US",
+    "displayType": "APP_IPHONE_67",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US",
+    "displayType": "APP_IPHONE_69",
+    "apiDisplayType": "APP_IPHONE_67",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/en-US/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja",
+    "displayType": "APP_IPHONE_67",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja",
+    "displayType": "APP_IPHONE_69",
+    "apiDisplayType": "APP_IPHONE_67",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/ja/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans",
+    "displayType": "APP_IPHONE_61",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out/zh-Hans/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1206,
+        "height": 2622,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans",
+    "displayType": "APP_IPHONE_67",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  },
+  {
+    "path": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans",
+    "displayType": "APP_IPHONE_69",
+    "apiDisplayType": "APP_IPHONE_67",
+    "totalFiles": 10,
+    "readyFiles": 10,
+    "errorCount": 0,
+    "warningCount": 0,
+    "files": [
+      {
+        "order": 1,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/01-receipt.jpg",
+        "fileName": "01-receipt.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 2,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/02-ai-plan.jpg",
+        "fileName": "02-ai-plan.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 3,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/03-footprints.jpg",
+        "fileName": "03-footprints.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 4,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/04-share-card.jpg",
+        "fileName": "04-share-card.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 5,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/05-overview.jpg",
+        "fileName": "05-overview.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 6,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/06-day-map.jpg",
+        "fileName": "06-day-map.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 7,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/07-group-chat.jpg",
+        "fileName": "07-group-chat.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 8,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/08-settle.jpg",
+        "fileName": "08-settle.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 9,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/09-spending.jpg",
+        "fileName": "09-spending.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      },
+      {
+        "order": 10,
+        "filePath": "~/git/innei-repo/accounting-ios/metadata/screenshots/1.1.0/2026-10-18/out-large/zh-Hans/10-daily.jpg",
+        "fileName": "10-daily.jpg",
+        "width": 1320,
+        "height": 2868,
+        "status": "ok"
+      }
+    ],
+    "exitCode": 0
+  }
+]

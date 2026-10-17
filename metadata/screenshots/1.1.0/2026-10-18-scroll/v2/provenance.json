@@ -1,0 +1,232 @@
+{
+  "background": "/private/tmp/claude-501/-Users-innei-git-innei-repo-accounting-ios/54e0ef73-45d8-4c65-a73e-eeaa97cbadfc/scratchpad/scroll",
+  "backgroundSha256": {
+    "panel-01.png": "c63c368425a211814324d4502cf5e3cb1c6a468f52ac65afaf7581caae451ed1",
+    "panel-02.png": "3148dbfb5d30bfbc51343d4f34528b962f8f9594c55fd29b56100ea7371c0ab1",
+    "panel-03-v1.png": "79aa1f29a5cc22171a01d8d9e1a069b16354694108cdd5f2f9b7982a74ad6dfb",
+    "panel-03.png": "8f79eb052ecb2a26907cd457f306ff9281c5e9a601bb12722031627dea2aed54",
+    "panel-04.png": "da5febb3457c8232e0fd1d99f24c353a5d5a7b480caff55a6a6c19cef2d644b6",
+    "panel-05-v1.png": "fb9a53cc14e133bb41c4d83967694e973752cbd14aeb3b95838ef38146d7a34a",
+    "panel-05.png": "94f5851112b89c59a53cd93b55597e21805bccd17bef122573b85dfeec430813",
+    "panel-06.png": "bfcd791447df6ccb43b6b0899f7a4f58812c144dd5f11958a0ba094bd1611ac3",
+    "panel-07.png": "ce9872f16fcbbccd1737cbde0bcbd47e6ce302ff682f48a885dc88c4bda9537a",
+    "panel-08.png": "e9328b2a814b0d7cee1a3409d623f85bfefb5ddc0f96948087851e86e663c6e7",
+    "panel-09-v1.png": "637781e8f3d9ad2a51fe866931252a5597f5cafea3abb8dbd8f0e88f32bbc5a2",
+    "panel-09.png": "9da34db1a03a39326e0d4f8209b977f266023d02a0d7d9eb3de89ea3b5bb3770",
+    "panel-10-v1.png": "a930dee4de8d87c942c05c56aeb6184cb2bda0b24a0cddce88b4757d01593cbe",
+    "panel-10.png": "7d71868e281182208a0e02031ea2375d099a0ee757437c70e7f807c56658b399"
+  },
+  "deck": "metadata/screenshots/1.1.0/2026-10-18/deck.json",
+  "slides": [
+    {
+      "locale": "en-US",
+      "id": "01-receipt",
+      "panel": 0,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/01-receipt.png",
+      "captureSha256": "d2f79d9d99e50a27e1d4d32dd5896a4dfb585ec9027f112cc3759265cf926fe0"
+    },
+    {
+      "locale": "en-US",
+      "id": "02-ai-plan",
+      "panel": 1,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/02-ai-plan.png",
+      "captureSha256": "ed704186fa5f102db542b031affc94ea378f36e64d0d0602b2185c122353ae02"
+    },
+    {
+      "locale": "en-US",
+      "id": "03-footprints",
+      "panel": 2,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/03-footprints.png",
+      "captureSha256": "7ba862a3bdfec573c79e783c7228c14e2218d1cf6a7768836d7ee78f7a6ea0ee"
+    },
+    {
+      "locale": "en-US",
+      "id": "04-share-card",
+      "panel": 3,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/04-share-card.png",
+      "captureSha256": "ef7cc9072155d008e6cd436621213dec0434b4c81044fc9b9b3e40574863b9ee"
+    },
+    {
+      "locale": "en-US",
+      "id": "05-overview",
+      "panel": 4,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/05-overview.png",
+      "captureSha256": "27d5b25c6c1bd648db2f443b3bc8effebcae3735164981462494533cd3b22cbb"
+    },
+    {
+      "locale": "en-US",
+      "id": "06-day-map",
+      "panel": 5,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/06-day-map.png",
+      "captureSha256": "3f1bfd609bba1f1489508cf4ecc02198d9f2019224fc7af8b1d4ef63fbfd6c28"
+    },
+    {
+      "locale": "en-US",
+      "id": "07-group-chat",
+      "panel": 6,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/07-group-chat.png",
+      "captureSha256": "90842ccdf80c98e1f0c5539a93f09a45efdec9777ff858641afad4f946cef54f"
+    },
+    {
+      "locale": "en-US",
+      "id": "08-settle",
+      "panel": 7,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/08-settle.png",
+      "captureSha256": "dad72fb4df1d8552d232acba49cfba6cf563f57afd4d4a49837c475d29c132b9"
+    },
+    {
+      "locale": "en-US",
+      "id": "09-spending",
+      "panel": 8,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/09-spending.png",
+      "captureSha256": "6bf4a30d712573962a9d60d6ffbc1559fec3c2538bc58944b97196bff83f120f"
+    },
+    {
+      "locale": "en-US",
+      "id": "10-daily",
+      "panel": 9,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/en-US/10-daily.png",
+      "captureSha256": "56b128cb84798018038e9148548112f00b15b6d8bdca426d88db90361eb53abb"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "01-receipt",
+      "panel": 0,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/01-receipt.png",
+      "captureSha256": "60a80aea6f7e57479c1691e9f52b68c7c51ba51feb3cc913c44b6b8a09b4fcd7"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "02-ai-plan",
+      "panel": 1,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/02-ai-plan.png",
+      "captureSha256": "81fad6d0b5b16947b87e196beaaa5efb1bd345a938162a7dd87bd1ae217ce225"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "03-footprints",
+      "panel": 2,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/03-footprints.png",
+      "captureSha256": "b656f9610f3158a75c30378752529b624d6346edbc690b73c7ac9b913b2d5c53"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "04-share-card",
+      "panel": 3,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/04-share-card.png",
+      "captureSha256": "dcb9a31890436609d1024dc7768738080a6f69bbfdcad50c681148b6b5d415e7"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "05-overview",
+      "panel": 4,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/05-overview.png",
+      "captureSha256": "8a571065983c7635c6cfb153f5ee4a49f673758ac907cdd306383856a2fd2603"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "06-day-map",
+      "panel": 5,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/06-day-map.png",
+      "captureSha256": "53101ec3fde386a81062762fe7837fc3ec3d0a90d26bbaefdff9c91944d95801"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "07-group-chat",
+      "panel": 6,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/07-group-chat.png",
+      "captureSha256": "22a64b7caeb4492b5f07f15531df8cb2b7e24ee780772f532b3d7a1599cc0169"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "08-settle",
+      "panel": 7,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/08-settle.png",
+      "captureSha256": "a31e01ecacc2d837b94b03cdfb4e9e506e9d9e5ac27e1bf0f8c3101ff896a8ca"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "09-spending",
+      "panel": 8,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/09-spending.png",
+      "captureSha256": "1e601b8b9dc0e077b164e313b57c0f9f77a293d946c03b4050c0221c3866351e"
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "10-daily",
+      "panel": 9,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18-zh-kansai/captures/zh-Hans/10-daily.png",
+      "captureSha256": "0975a1e87f4cc3f15f95014e3e7943105226a12fc3d4a531c27bf6b6826ec906"
+    },
+    {
+      "locale": "ja",
+      "id": "01-receipt",
+      "panel": 0,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/01-receipt.png",
+      "captureSha256": "6cc3e1fe4c93ae8fb60599c4228598360725604a3732ac167d6db3c5412e93ee"
+    },
+    {
+      "locale": "ja",
+      "id": "02-ai-plan",
+      "panel": 1,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/02-ai-plan.png",
+      "captureSha256": "c903c86a1af1d6bec98c8db84710b799c48d58fcf9c9c01ed22e262c1fa3e882"
+    },
+    {
+      "locale": "ja",
+      "id": "03-footprints",
+      "panel": 2,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/03-footprints.png",
+      "captureSha256": "0f60e7b5d673e50598ecf29fd4bb2117f3fbc3e815d7b33365281a9ea74a4cc8"
+    },
+    {
+      "locale": "ja",
+      "id": "04-share-card",
+      "panel": 3,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/04-share-card.png",
+      "captureSha256": "551d9a0b00628bc019a355552388caece316569d329c35010761fa6d54f6ba7e"
+    },
+    {
+      "locale": "ja",
+      "id": "05-overview",
+      "panel": 4,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/05-overview.png",
+      "captureSha256": "2bd7e3e213e75ae62098862a9aed68aef2ef7c5add47d55e133ca19e0ce559d2"
+    },
+    {
+      "locale": "ja",
+      "id": "06-day-map",
+      "panel": 5,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/06-day-map.png",
+      "captureSha256": "6ddbe4966a8e73686f47e3c64104d640d9c1e57d6928efa3fb78913a8ae5dc36"
+    },
+    {
+      "locale": "ja",
+      "id": "07-group-chat",
+      "panel": 6,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/07-group-chat.png",
+      "captureSha256": "727062233aac7c4d0cafaeb14ad26a99c0ff6346d4106b8a99ef4840c1c2b407"
+    },
+    {
+      "locale": "ja",
+      "id": "08-settle",
+      "panel": 7,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/08-settle.png",
+      "captureSha256": "c66b55ca6b3b1a969dd1d896980c04539317d14d982bcde496cb7489ce2f12fd"
+    },
+    {
+      "locale": "ja",
+      "id": "09-spending",
+      "panel": 8,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/09-spending.png",
+      "captureSha256": "3a8b0719edeafea001499d75d179ce28efa67e2ec0acd16677d4698ec49631e6"
+    },
+    {
+      "locale": "ja",
+      "id": "10-daily",
+      "panel": 9,
+      "capture": "metadata/screenshots/1.1.0/2026-10-18/captures/ja/10-daily.png",
+      "captureSha256": "311809ad3dd6b91f1c54e6dfef35ef899899f53293320cf9b79148dadbd1d99b"
+    }
+  ]
+}

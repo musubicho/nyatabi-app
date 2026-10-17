@@ -21,7 +21,7 @@
       "build": "1",
       "sourceCommit": "23ccf5ff8e8b93075e3ce4a6c4533cf3984fd98d",
       "buildId": "e11d416c-f3f3-47c5-9a8a-94898a8c1a56",
-      "stage": "submitted",
+      "stage": "withdrawn",
       "submissionId": "b52be4c8-e99a-45bf-bca8-60f9984978d8",
       "submittedAt": "2026-10-17T16:04:33.334Z",
       "evidencePath": "metadata/review/2026-10-18-1.1.0/README.md",
@@ -30,8 +30,26 @@
       "appStoreVersionId": "f09a7095-297e-420f-b2cc-8bbd966385c4",
       "appStoreVersionState": "WAITING_FOR_REVIEW",
       "metadataEvidencePath": "metadata/review/2026-10-18-1.1.0/metadata",
+      "submissionState": "CANCELED",
+      "preparationEvidencePath": "metadata/releases/1.1.0/2026-10-17/README.md",
+      "withdrawnReason": "Developer-rejected on 2026-10-18 to replace screenshots, previews and the search-results asset; same build resubmitted as 904bd680-a474-4650-97b8-6dbfb2195a84"
+    },
+    {
+      "version": "1.1.0",
+      "build": "1",
+      "sourceCommit": "23ccf5ff8e8b93075e3ce4a6c4533cf3984fd98d",
+      "buildId": "e11d416c-f3f3-47c5-9a8a-94898a8c1a56",
+      "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/39044707561",
+      "appStoreVersionId": "f09a7095-297e-420f-b2cc-8bbd966385c4",
+      "appStoreVersionState": "WAITING_FOR_REVIEW",
+      "metadataEvidencePath": "metadata/review/2026-10-18-1.1.0/metadata",
+      "preparationEvidencePath": "metadata/releases/1.1.0/2026-10-17/README.md",
+      "stage": "submitted",
+      "submissionId": "904bd680-a474-4650-97b8-6dbfb2195a84",
+      "submittedAt": "2026-10-17T18:52:29.942Z",
       "submissionState": "WAITING_FOR_REVIEW",
-      "preparationEvidencePath": "metadata/releases/1.1.0/2026-10-17/README.md"
+      "evidencePath": "metadata/review/2026-10-18-1.1.0-assets/README.md",
+      "verifiedAt": "2026-10-17T19:17:22.361787+00:00"
     }
   ]
 }
