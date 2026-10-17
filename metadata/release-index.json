@@ -26,7 +26,10 @@
       "submittedAt": null,
       "evidencePath": "metadata/releases/1.1.0/2026-10-17/README.md",
       "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/39044707561",
-      "verifiedAt": "2026-10-17T15:33:44.362751+00:00"
+      "verifiedAt": "2026-10-17T15:55:26.772711+00:00",
+      "appStoreVersionId": "f09a7095-297e-420f-b2cc-8bbd966385c4",
+      "appStoreVersionState": "PREPARE_FOR_SUBMISSION",
+      "metadataEvidencePath": "metadata/releases/1.1.0/2026-10-17/asc-staging/README.md"
     }
   ]
 }
