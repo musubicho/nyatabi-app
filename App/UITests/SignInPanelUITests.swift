@@ -107,10 +107,10 @@ final class SignInPanelUITests: XCTestCase {
             let app = launchSignedOut()
             let notice = app.buttons["composer-notice"]
             XCTAssertTrue(notice.waitForExistence(timeout: 20))
-            XCTAssertEqual(notice.label, "登录使用 AI · 一次性赠送免费点数")
+            XCTAssertEqual(notice.label, "登录使用 AI · 赠送免费点数")
             keep(app, "notice-home-\(style)")
             createLedger(app, "日常")
-            XCTAssertEqual(notice.label, "登录使用 AI · 一次性赠送免费点数")
+            XCTAssertEqual(notice.label, "登录使用 AI · 赠送免费点数")
             keep(app, "notice-ledger-\(style)")
             app.terminate()
         }

@@ -584,7 +584,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一次性 %@，永久解锁本地 Pro 功能并一次性赠送 AI 点数。无定期点数或额外在线服务额度。已有订阅仍会续费。"
+            "value": "一次性 %@，永久解锁本地 Pro 功能并赠送 AI 点数。无定期点数或额外在线服务额度。已有订阅仍会续费。"
           }
         }
       }
@@ -11914,7 +11914,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每个新账号一次性获赠免费 AI 点数，用完不会自动补充。"
+            "value": "每个新账号获赠免费 AI 点数，用完不会自动补充。"
           }
         }
       }
@@ -17924,7 +17924,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "永久本机 Pro · 一次性 AI 点数"
+            "value": "永久本机 Pro · AI 点数"
           }
         }
       }
@@ -19560,7 +19560,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "让饭团帮你规划旅行、记录开销，一次性赠送免费 AI 点数"
+            "value": "让饭团帮你规划旅行、记录开销，赠送免费 AI 点数"
           }
         }
       }
@@ -27612,7 +27612,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "相同的本地 Pro 功能，另附一次性 AI 点数。无额外在线额度。"
+            "value": "相同的本地 Pro 功能，另附 AI 点数。无额外在线额度。"
           }
         }
       }
@@ -29859,7 +29859,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录使用 AI · 一次性赠送免费点数"
+            "value": "登录使用 AI · 赠送免费点数"
           }
         }
       }
