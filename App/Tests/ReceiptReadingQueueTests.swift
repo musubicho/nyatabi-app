@@ -158,13 +158,15 @@ final class ReceiptReadingQueueTests: XCTestCase {
 
 private final class CloudFormProtocol: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool {
-        request.value(forHTTPHeaderField: "Authorization") == "Bearer cloud-form-test"
+        request.url?.path == "/api/client" || request.value(forHTTPHeaderField: "Authorization") == "Bearer cloud-form-test"
     }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
     override func startLoading() {
         let body: Data
         switch request.url?.path {
+        case "/api/client":
+            body = Data(#"{"data":{"minimumVersion":null}}"#.utf8)
         case "/api/privacy/ai":
             body = Data(#"{"data":{"userId":"cloud-form-test","version":"test","processors":[],"granted":true}}"#.utf8)
         case "/api/agent/config":

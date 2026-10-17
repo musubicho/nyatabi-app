@@ -54,13 +54,14 @@ private final class BillingDiagnosticProtocol: URLProtocol, @unchecked Sendable 
     static func reset() { lock.withLock { requests = 0; failure = nil } }
     static func fail(_ code: URLError.Code?) { lock.withLock { failure = code } }
 
-    override class func canInit(with request: URLRequest) -> Bool { request.url?.path == "/api/billing/status" }
+    override class func canInit(with request: URLRequest) -> Bool { ["/api/client", "/api/billing/status"].contains(request.url?.path ?? "") }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
     override func startLoading() {
-        let error = Self.lock.withLock { Self.requests += 1; return Self.failure }
+        let policy = request.url?.path == "/api/client"
+        let error = Self.lock.withLock { Self.requests += policy ? 0 : 1; return policy ? nil : Self.failure }
         if let error { client?.urlProtocol(self, didFailWithError: URLError(error)); return }
-        let body = #"{"data":{"plan":"free","subscribed":false,"lifetime":false,"resetsAt":null,"appAccountToken":"7a1f3c2e-0000-4000-8000-000000000000","points":{"available":100,"allowance":null,"gifted":100,"purchased":0}}}"#
+        let body = policy ? #"{"data":{"minimumVersion":null}}"# : #"{"data":{"plan":"free","subscribed":false,"lifetime":false,"resetsAt":null,"appAccountToken":"7a1f3c2e-0000-4000-8000-000000000000","points":{"available":100,"allowance":null,"gifted":100,"purchased":0}}}"#
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))
         client?.urlProtocolDidFinishLoading(self)
