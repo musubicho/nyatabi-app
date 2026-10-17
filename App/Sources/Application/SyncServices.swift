@@ -6,14 +6,17 @@ extension AppServices {
     static let relayURLKey = "relayBaseURL"
 
     static let relayBaseURL: URL = {
-        if let raw = DeveloperMode.serverOverride, let url = URL(string: raw) { return url }
-        #if DEBUG
-        if let raw = Bundle.main.object(forInfoDictionaryKey: "QARelayBaseURL") as? String, let url = URL(string: raw) { return url }
-        return URL(string: "http://localhost:3000")!
+        #if DEV
+        let local = Bundle.main.object(forInfoDictionaryKey: "DevRelayBaseURL") as? String
         #else
-        guard let url = URL(string: "https://\(JoinLink.apiHost)") else { preconditionFailure("invalid relay host \(JoinLink.apiHost)") }
-        return url
+        let local: String? = nil
         #endif
+        #if DEBUG
+        let underTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        let underTests = false
+        #endif
+        return RelayEndpoint.resolve(override: DeveloperMode.serverOverride, local: local, underTests: underTests)
     }()
 
     static let relay = RelayClient(baseURL: relayBaseURL, actorId: actorId, isSandbox: DeveloperMode.isSandbox,

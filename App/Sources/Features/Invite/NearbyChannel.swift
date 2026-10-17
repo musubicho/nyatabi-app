@@ -39,7 +39,11 @@ final class NearbyChannel: NSObject {
         }
     }
 
+    #if DEV
+    static let serviceType = "_nyatabi-dev-join._tcp"
+    #else
     static let serviceType = "_nyatabi-join._tcp"
+    #endif
     static let touchDistance: Float = 0.10
     static let touchHold: Duration = .milliseconds(500)
     static let retryDelay: Duration = .seconds(2)

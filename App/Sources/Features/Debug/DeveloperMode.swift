@@ -9,6 +9,7 @@ enum DeveloperMode {
     static let loginBackdropKey = "debug.loginBackdrop"
     static let sandboxKey = "developer.sandbox"
     private static let syncResetKey = "developer.syncResetPending"
+    private static let lastRelayKey = "developer.lastRelay"
     private static let testFlight = Mutex(false)
     private static let preparation = Task {
         #if !DEBUG
@@ -22,7 +23,7 @@ enum DeveloperMode {
     static func prepare() async { await preparation.value }
 
     static var isAvailable: Bool {
-        #if DEBUG
+        #if DEBUG || DEV
         true
         #else
         testFlight.withLock { $0 }
@@ -31,7 +32,7 @@ enum DeveloperMode {
 
     static var isEnabled: Bool {
         guard isAvailable else { return false }
-        #if DEBUG
+        #if DEBUG || DEV
         return UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
         #else
         return UserDefaults.standard.bool(forKey: enabledKey)
@@ -93,6 +94,19 @@ enum DeveloperMode {
 
     static var restartPending: Bool {
         sandboxRequested != isSandbox || syncResetPending
+    }
+
+    // Debug builds defaulted to localhost:3000 before they defaulted to production, so an install with no record was talking to localhost.
+    static func noteRelay(_ url: URL) {
+        let defaults = UserDefaults.standard
+        #if DEBUG && !DEV
+        let previous = defaults.string(forKey: lastRelayKey) ?? "http://localhost:3000"
+        #else
+        let previous = defaults.string(forKey: lastRelayKey)
+        #endif
+        defaults.set(url.absoluteString, forKey: lastRelayKey)
+        guard isAvailable, RelayEndpoint.changed(from: previous, to: url) else { return }
+        defaults.set(true, forKey: syncResetKey)
     }
 
     static func resetSyncIfPending(_ store: LedgerStore) {

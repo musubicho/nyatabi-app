@@ -77,6 +77,7 @@ enum AppServices {
             try dataset.recoverInterruptedRestore()
             let store = try LedgerStore.onDisk(at: dataset.currentDirectory().appending(path: "ledger.sqlite"), actorId: actorId)
             try? dataset.pruneOrphans()
+            DeveloperMode.noteRelay(relayBaseURL)
             DeveloperMode.resetSyncIfPending(store)
             if !DeveloperMode.isEnabled { try? store.clearUsage() }
             #if DEBUG

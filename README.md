@@ -87,7 +87,16 @@ The Xcode project is generated and gitignored. Before building, Xcode runs `Pack
 
 ### Run the server locally
 
-Debug builds talk to `http://localhost:3000`. Start Postgres, the local S3 store and the relay as described in [Server/README.md](Server/README.md):
+| Scheme / config | Installs as | Icon | Server |
+|---|---|---|---|
+| Nyatabi, Release | `dev.innei.musubicho` | cream | `api.nyatabi.app` |
+| Nyatabi, Debug | same app, replaces Release | cream with a grid | `api.nyatabi.app` |
+| NyatabiQA | `dev.innei.musubicho.qa` | green | `api.nyatabi.app` |
+| NyatabiDev | `dev.innei.musubicho.dev`, next to the others | blue with a grid | `DEV_RELAY_URL` in `project.yml` (`http://inneismac-studio.local:3000`) |
+
+The Developer settings screen or `-relayBaseURL <url>` overrides the server in Debug, TestFlight and Dev builds; a changed server signs the app out of sync on the next launch. Unit tests that pass no server get an unreachable one. The icons come from `swift scripts/make-env-icons.swift`, which derives them from `App/Resources/LedgerCat.icon`.
+
+NyatabiDev talks to the local relay. It has no extensions and no push, and uses its own URL scheme (`nyatabi-dev`) and nearby service so invites stay inside Dev. In-app purchases are tested here: its scheme runs with `App/Tests/Nyatabi.storekit`. Start Postgres, the local S3 store and the relay as described in [Server/README.md](Server/README.md):
 
 ```bash
 pnpm install
@@ -95,8 +104,11 @@ cd Server
 docker compose up -d --wait
 cp .env.example .env   # then fill in every variable; the server refuses placeholders
 MIGRATIONS_DIR=drizzle pnpm exec vite-node src/migrate.ts
+pnpm account:seed-dev   # neko / 小王 / 小李; prints the lines to add to .env
 pnpm dev
 ```
+
+The Dev login screen signs in as one of those test users with a tap. neko has unlimited AI use; 小王 and 小李 are regular users for testing the paywall. Purchases from the StoreKit configuration need `BILLING_ACCEPT_XCODE=true`, which the server refuses in production.
 
 ## Development
 

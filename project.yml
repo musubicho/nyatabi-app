@@ -99,15 +99,11 @@ targetTemplates:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         SKIncludeConsumableInAppPurchaseHistory: true
-        CFBundleURLTypes:
-          - CFBundleURLName: dev.innei.musubicho.join
-            CFBundleURLSchemes: [nyatabi]
         LSApplicationQueriesSchemes: [comgooglemaps, iosamap]
         NSUserActivityTypes: [INSendMessageIntent]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.
-        NSBonjourServices: [_nyatabi-join._tcp]
         NSNearbyInteractionUsageDescription: Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.
         NSFaceIDUsageDescription: Unlock protected ledgers on this device. You can also use your device passcode.
     settings:
@@ -136,6 +132,10 @@ targets:
       properties:
         CFBundleDisplayName: Nyatabi
         NyatabiICloudContainer: iCloud.dev.innei.musubicho
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.innei.musubicho.join
+            CFBundleURLSchemes: [nyatabi]
+        NSBonjourServices: [_nyatabi-join._tcp]
         NSUbiquitousContainers:
           iCloud.dev.innei.musubicho:
             NSUbiquitousContainerIsDocumentScopePublic: true
@@ -148,6 +148,7 @@ targets:
         Debug:
           APNS_ENVIRONMENT: sandbox
           CODE_SIGN_ENTITLEMENTS: App/Nyatabi.Debug.entitlements
+          ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCatDebug
         Release:
           APNS_ENVIRONMENT: production
           CODE_SIGN_ENTITLEMENTS: App/Nyatabi.entitlements
@@ -158,6 +159,10 @@ targets:
     info:
       properties:
         CFBundleDisplayName: Nyatabi QA
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.innei.musubicho.join
+            CFBundleURLSchemes: [nyatabi]
+        NSBonjourServices: [_nyatabi-join._tcp]
         NyatabiICloudContainer: iCloud.dev.innei.musubicho.qa
         NSUbiquitousContainers:
           iCloud.dev.innei.musubicho.qa:
@@ -169,6 +174,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.qa
         PRODUCT_MODULE_NAME: Nyatabi
         CODE_SIGN_ENTITLEMENTS: App/NyatabiQA.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCatQA
       configs:
         Debug:
           APNS_ENVIRONMENT: sandbox
@@ -176,6 +182,38 @@ targets:
         Release:
           APNS_ENVIRONMENT: production
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: QA
+  NyatabiDev:
+    templates: [NyatabiApp]
+    templateAttributes:
+      infoPath: App/Dev/Info.plist
+    info:
+      properties:
+        CFBundleDisplayName: Nyatabi Dev
+        NyatabiICloudContainer: iCloud.dev.innei.musubicho.dev
+        NSUbiquitousContainers:
+          iCloud.dev.innei.musubicho.dev:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Nyatabi Dev
+            NSUbiquitousContainerSupportedFolderLevels: Any
+        DevRelayBaseURL: $(DEV_RELAY_URL)
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.innei.musubicho.dev.join
+            CFBundleURLSchemes: [nyatabi-dev]
+        NSBonjourServices: [_nyatabi-dev-join._tcp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.dev
+        PRODUCT_MODULE_NAME: Nyatabi
+        CODE_SIGN_ENTITLEMENTS: App/NyatabiDev.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: LedgerCatDev
+        DEV_RELAY_URL: http://inneismac-studio.local:3000
+      configs:
+        Debug:
+          APNS_ENVIRONMENT: sandbox
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG DEV
+        Release:
+          APNS_ENVIRONMENT: production
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEV
   NyatabiClip:
     type: application.on-demand-install-capable
     platform: iOS
@@ -487,6 +525,17 @@ schemes:
         NyatabiQA: all
     run:
       config: Debug
+  NyatabiDev:
+    build:
+      preActions:
+        - name: Build pi Agent runtime
+          script: /bin/sh "$SRCROOT/Packages/AgentSDK/Runtime/build-for-xcode.sh"
+          settingsTarget: NyatabiDev
+      targets:
+        NyatabiDev: all
+    run:
+      config: Debug
+      storeKitConfiguration: App/Tests/Nyatabi.storekit
   NyatabiWatch:
     build:
       targets:
@@ -524,7 +573,6 @@ schemes:
         Nyatabi: all
     run:
       config: Debug
-      storeKitConfiguration: App/Tests/Nyatabi.storekit
       preActions:
         - *agent-runtime
     test:

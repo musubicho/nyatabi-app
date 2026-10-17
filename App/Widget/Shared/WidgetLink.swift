@@ -12,6 +12,12 @@ struct WidgetLink: Hashable, Sendable {
     var planId: EntityID?
     var expenseId: EntityID?
 
+    #if DEV
+    static let scheme = "nyatabi-dev"
+    #else
+    static let scheme = "nyatabi"
+    #endif
+
     init(_ action: Action, ledgerId: EntityID? = nil, planId: EntityID? = nil, expenseId: EntityID? = nil) {
         self.action = action
         self.ledgerId = ledgerId
@@ -20,7 +26,7 @@ struct WidgetLink: Hashable, Sendable {
     }
 
     init?(url: URL) {
-        guard url.scheme == "nyatabi", url.host() == "widget",
+        guard url.scheme == Self.scheme, url.host() == "widget",
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
         let path = components.path.split(separator: "/")
         guard path.count == 1, let action = Action(rawValue: String(path[0])) else { return nil }
@@ -37,7 +43,7 @@ struct WidgetLink: Hashable, Sendable {
 
     var url: URL {
         var components = URLComponents()
-        components.scheme = "nyatabi"
+        components.scheme = Self.scheme
         components.host = "widget"
         components.path = "/" + action.rawValue
         let items = [ledgerId.map { URLQueryItem(name: "ledger", value: $0.description) },

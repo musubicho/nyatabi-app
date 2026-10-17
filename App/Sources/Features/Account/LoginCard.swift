@@ -80,8 +80,11 @@ struct LoginButtons: View {
     @State private var showsEmail = false
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: compact ? Spacing.s : Spacing.m))
         VStack(spacing: Spacing.s) {
+            #if DEV
+            DevAccountButtons(height: height, fill: fill)
+            #else
+            let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: compact ? Spacing.s : Spacing.m))
             layout {
                 Button {
                     pending = .apple
@@ -104,6 +107,7 @@ struct LoginButtons: View {
             }
             .font(compact ? .subheadline.weight(.semibold) : .headline)
             .buttonStyle(ProviderButtonStyle(height: height, fill: fill))
+            #endif
             Button {
                 account.message = nil
                 showsEmail = true
@@ -140,7 +144,7 @@ struct LoginButtons: View {
     #endif
 }
 
-private struct ProviderButtonStyle: ButtonStyle {
+struct ProviderButtonStyle: ButtonStyle {
     var height: CGFloat
     var fill: Color
 
