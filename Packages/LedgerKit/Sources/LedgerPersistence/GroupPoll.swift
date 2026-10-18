@@ -15,12 +15,14 @@ public struct GroupPoll: Hashable, Sendable, Codable {
         public var id: String
         public var text: String?
         public var place: Place?
+        public var point: GroupPoint?
         public var addedBy: String
 
-        public init(id: String, text: String? = nil, place: Place? = nil, addedBy: String) {
+        public init(id: String, text: String? = nil, place: Place? = nil, point: GroupPoint? = nil, addedBy: String) {
             self.id = id
             self.text = text
             self.place = place
+            self.point = point
             self.addedBy = addedBy
         }
     }
@@ -93,15 +95,29 @@ public struct GroupPoll: Hashable, Sendable, Codable {
 }
 
 public struct GroupPollDraft: Hashable, Sendable {
+    public struct Option: Hashable, Sendable {
+        public var text: String
+        public var point: GroupPoint?
+
+        public init(text: String, point: GroupPoint? = nil) {
+            self.text = text
+            self.point = point
+        }
+    }
+
     public var question: String
     public var multi: Bool
     public var closesInMinutes: Int
-    public var options: [String]
+    public var options: [Option]
 
-    public init(question: String, multi: Bool, closesInMinutes: Int, options: [String]) {
+    public init(question: String, multi: Bool, closesInMinutes: Int, options: [Option]) {
         self.question = question
         self.multi = multi
         self.closesInMinutes = closesInMinutes
         self.options = options
+    }
+
+    public init(question: String, multi: Bool, closesInMinutes: Int, options: [String]) {
+        self.init(question: question, multi: multi, closesInMinutes: closesInMinutes, options: options.map { Option(text: $0) })
     }
 }

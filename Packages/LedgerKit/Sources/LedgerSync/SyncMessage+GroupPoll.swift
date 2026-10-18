@@ -24,7 +24,11 @@ extension SyncOutbound {
     }
 
     static func pollFields(_ poll: GroupPollDraft) -> [String: Any] {
-        ["question": poll.question, "multi": poll.multi, "closesInMinutes": poll.closesInMinutes, "options": poll.options.map { ["text": $0] }]
+        let options = poll.options.map { option -> [String: Any] in
+            guard let point = option.point else { return ["text": option.text] }
+            return ["text": option.text, "point": pointFields(point)]
+        }
+        return ["question": poll.question, "multi": poll.multi, "closesInMinutes": poll.closesInMinutes, "options": options]
     }
 }
 

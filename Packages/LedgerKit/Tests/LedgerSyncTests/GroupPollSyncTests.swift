@@ -95,3 +95,20 @@ private let samplePoll = GroupPoll(
     guard case let .groupAgentSuggest(suggestion)? = frame else { Issue.record("no suggestion"); return }
     #expect(suggestion.intent == .decide)
 }
+
+@Test func sendsAndReadsBackAnApplePlacePinnedToAnOption() throws {
+    let ichiran = GroupPoint(lat: 35.6595, lng: 139.7005, name: "Ichiran Shibuya", address: "Udagawa 13", providerId: "I1", provider: "apple")
+    let draft = GroupDraft(id: pollId, ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [], participantId: "p1", senderName: "Rin", createdAt: Date(),
+                           kind: .poll, poll: GroupPollDraft(question: "Dinner?", multi: false, closesInMinutes: 30,
+                                                             options: [.init(text: "Ichiran", point: ichiran), .init(text: "Curry")]))
+    let frame = try object(.groupSend(msgId: "m", draft: draft, context: GroupRequestContext(locale: "en-US", timeZone: "Asia/Tokyo")))
+    let options = try #require(((frame["message"] as? [String: Any])?["poll"] as? [String: Any])?["options"] as? [[String: Any]])
+    #expect(options[0]["text"] as? String == "Ichiran" && options[1]["point"] == nil)
+    let point = try #require(options[0]["point"] as? [String: Any])
+    #expect(point["lat"] as? Double == 35.6595 && point["name"] as? String == "Ichiran Shibuya" && point["provider"] as? String == "apple")
+
+    let json = #""poll":{"question":"Dinner?","multi":false,"closesAt":1792400000000,"owner":"p1","options":[{"id":"o1","text":"Ichiran","point":{"lat":35.6595,"lng":139.7005,"name":"Ichiran Shibuya","provider":"apple","providerId":"I1"},"addedBy":"p1"},{"id":"o2","text":"Curry","addedBy":"p1"}],"votes":{},"proxies":{},"removed":[],"status":"open","closedAt":null,"result":null,"reminded":false}"#
+    let poll = try #require(try decodeRows(row(kind: "poll", extra: json)).first?.poll)
+    #expect(poll.options[0].point == GroupPoint(lat: 35.6595, lng: 139.7005, name: "Ichiran Shibuya", providerId: "I1", provider: "apple"))
+    #expect(poll.options[1].point == nil)
+}

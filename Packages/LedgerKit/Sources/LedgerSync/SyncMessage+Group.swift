@@ -58,16 +58,20 @@ extension SyncOutbound {
     static func locationFields(_ location: GroupLocation) -> [String: Any] {
         switch location {
         case let .point(point):
-            var fields: [String: Any] = ["lat": point.lat, "lng": point.lng]
-            if let accuracy = point.accuracy { fields["accuracy"] = accuracy }
-            if let name = point.name { fields["name"] = name }
-            if let address = point.address { fields["address"] = address }
-            if let providerId = point.providerId { fields["providerId"] = providerId }
-            if let provider = point.provider { fields["provider"] = provider }
-            return fields
+            return pointFields(point)
         case let .live(live):
             return ["expiresAt": timestamp(live.expiresAt)]
         }
+    }
+
+    static func pointFields(_ point: GroupPoint) -> [String: Any] {
+        var fields: [String: Any] = ["lat": point.lat, "lng": point.lng]
+        if let accuracy = point.accuracy { fields["accuracy"] = accuracy }
+        if let name = point.name { fields["name"] = name }
+        if let address = point.address { fields["address"] = address }
+        if let providerId = point.providerId { fields["providerId"] = providerId }
+        if let provider = point.provider { fields["provider"] = provider }
+        return fields
     }
 }
 
