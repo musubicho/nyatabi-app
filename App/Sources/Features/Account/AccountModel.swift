@@ -145,7 +145,7 @@ final class AccountModel {
         await AppServices.group.setAccount(userId: nil)
         CompanionLocations.shared.forgetAccount()
         GroupAgentSync.shared.reset()
-        try? FileManager.default.removeItem(at: AppServices.groupDrafts)
+        for folder in [AppServices.groupDrafts, GroupMapSnapshot.directory] { try? FileManager.default.removeItem(at: folder) }
         if shared.provider == .lobehub { await LobeHubAccount.shared.signOut() }
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
