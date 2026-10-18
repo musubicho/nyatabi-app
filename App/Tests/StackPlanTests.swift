@@ -54,10 +54,15 @@ final class StackPlanTests: XCTestCase {
         ])
     }
 
-    func testAnotherLedgersChatIsJustAPage() {
+    func testALedgerChatWithoutItsLedgerPageStartsItsLedgersSpread() {
         let home = Page(name: "home", role: .home)
         let chat = Page(name: "shared import chat", role: .chat(trip))
-        XCTAssertEqual(split([home, chat]), [SpreadGroup(kind: .home, left: [home], right: [chat])])
+        XCTAssertEqual(split([home, chat]), [
+            SpreadGroup(kind: .home, left: [home], right: []),
+            SpreadGroup(kind: .ledger(trip), left: [], right: [chat]),
+        ])
+        let second = Page(name: "second ledger", role: .ledger(other))
+        XCTAssertEqual(split([home, second, chat]).last, SpreadGroup(kind: .ledger(trip), left: [], right: [chat]))
     }
 
     func testMapsAndOtherLedgersStartTheirOwnSpreads() {

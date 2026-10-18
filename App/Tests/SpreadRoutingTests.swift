@@ -166,4 +166,16 @@ final class SpreadRoutingTests: XCTestCase {
         XCTAssertTrue(spread.right.topViewController === chat)
         XCTAssertEqual(spread.right.viewControllers.count, 2)
     }
+
+    func testALedgerChatOpenedFromHomeUnfoldsBesideItsLedger() async throws {
+        let ledger = try XCTUnwrap(ledger)
+        navigation.updateSpread(for: portrait)
+        let chat = try ChatViewController(ledger: ledger)
+        navigation.setViewControllers([home, chat], animated: false)
+        await settle()
+        navigation.updateSpread(for: landscape)
+        await settle()
+        XCTAssertEqual((topSpread?.leftRoot as? LedgerViewController)?.ledger.id, ledger.id)
+        XCTAssertEqual(topSpread?.right.viewControllers, [chat])
+    }
 }

@@ -39,8 +39,11 @@ enum StackPlan {
             case .cover:
                 groups.append(SpreadGroup(kind: .cover, left: [page], right: []))
                 onRight = false
-            case .chat(let id) where groups.last?.kind == .ledger(id) && !onRight:
+            case .chat(let id) where groups.last?.kind == .ledger(id):
                 groups[groups.count - 1].right.append(page)
+                onRight = true
+            case .chat(let id):
+                groups.append(SpreadGroup(kind: .ledger(id), left: [], right: [page]))
                 onRight = true
             case .rightPage where groups.last.map(isLedger) ?? false:
                 groups[groups.count - 1].right.append(page)

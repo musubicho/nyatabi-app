@@ -65,12 +65,16 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
             lists.part = .lists
             return SpreadViewController(kind: .home, left: group.left, right: [lists] + group.right).map { [$0] } ?? group.left + group.right
         case .ledger(let id):
+            var left = group.left
+            if left.isEmpty, let ledger = (group.right.first as? ChatViewController)?.session.scope.ledger {
+                left = [LedgerViewController(ledger: ledger)]
+            }
             var right = group.right
             let groupChatIsRoot = !AISource.isEnabled && (right.first as? GroupChatViewController)?.ledger.id == id
-            if right.first?.spreadRole != .chat(id), !groupChatIsRoot, let ledger = (group.left.first as? LedgerViewController)?.ledger {
+            if right.first?.spreadRole != .chat(id), !groupChatIsRoot, let ledger = (left.first as? LedgerViewController)?.ledger {
                 right.insert(contentsOf: Self.rightRoot(for: ledger), at: 0)
             }
-            return SpreadViewController(kind: group.kind, left: group.left, right: right).map { [$0] } ?? group.left + group.right
+            return SpreadViewController(kind: group.kind, left: left, right: right).map { [$0] } ?? left + right
         }
     }
 
