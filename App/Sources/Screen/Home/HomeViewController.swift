@@ -199,7 +199,6 @@ final class HomeViewController: UICollectionViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        collectionView.capContentWidth()
         let covered = max(0, view.bounds.maxY - bottomBar.frame.minY - view.safeAreaInsets.bottom) + Spacing.s
         if collectionView.contentInset.bottom != covered {
             collectionView.contentInset.bottom = covered
@@ -419,6 +418,7 @@ extension HomeViewController {
             if !listed { section.showsSeparators = false }
             let layout = NSCollectionLayoutSection.list(using: section, layoutEnvironment: environment)
             if kind == .done { layout.contentInsets.top = 0 }
+            layout.capWidth(in: environment)
             guard kind == .hero || kind == .empty else { return layout }
             let unclipped = NSCollectionLayoutSection.unclippedList(placedLike: layout, environment: environment)
             if kind == .hero { unclipped.contentInsets.top = Spacing.xs }
