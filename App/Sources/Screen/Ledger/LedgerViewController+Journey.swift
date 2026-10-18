@@ -175,7 +175,7 @@ extension LedgerViewController {
     func selectJourneyItem(_ item: Item?) -> Bool {
         switch item {
         case .linked(let id):
-            present(UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId)), animated: true)
+            openExpense(id: id)
         case .plan(let id), .idea(let id), .checkout(let id), .arrival(let id), .night(let id, _):
             openPlan(id)
         case .emptyDay(let date):
@@ -191,6 +191,12 @@ extension LedgerViewController {
             return false
         }
         return true
+    }
+
+    func reveal(date: String) {
+        journeyTarget = date
+        didPositionJourney = false
+        positionJourneyOnce()
     }
 
     func positionJourneyOnce() {

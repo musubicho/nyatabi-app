@@ -57,7 +57,9 @@ extension LedgerViewController {
     }
 
     func openExpense(id: EntityID) {
-        present(UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId)), animated: true)
+        let detail = ExpenseDetailViewController(expenseId: id, myParticipantId: myParticipantId)
+        if besideChat { return navigationController?.pushViewController(detail, animated: true) ?? () }
+        present(UINavigationController(rootViewController: detail), animated: true)
     }
 
     func duplicateExpense(id: EntityID) {

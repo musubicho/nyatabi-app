@@ -85,8 +85,8 @@ extension LedgerViewController {
         signInBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(signInBar)
         NSLayoutConstraint.activate([
-            signInBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            signInBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            signInBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            signInBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             signInBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
         ])
         signInBar.onSignIn = { [weak self] in self?.presentSignIn(style: .full) }
@@ -101,8 +101,8 @@ extension LedgerViewController {
             let fallback = recentChats.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
             fallback.priority = .defaultLow
             NSLayoutConstraint.activate([
-                recentChats.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                recentChats.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                recentChats.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+                recentChats.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 fallback,
             ])
             recentChats.onOpen = { [weak self] _ in
@@ -112,8 +112,8 @@ extension LedgerViewController {
         if bottomBar.superview !== view {
             view.addSubview(bottomBar)
             NSLayoutConstraint.activate([
-                bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+                bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
                 recentChats.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
             ])

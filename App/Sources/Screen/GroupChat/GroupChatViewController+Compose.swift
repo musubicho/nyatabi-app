@@ -36,8 +36,8 @@ extension GroupChatViewController {
         mentionMenu.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(mentionMenu)
         NSLayoutConstraint.activate([
-            composer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            composer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            composer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            composer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             mentionMenu.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Spacing.l),
             mentionMenu.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Spacing.l),

@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 
 final class HomeViewController: UICollectionViewController {
+    enum Part { case all, hero, lists }
     private enum Section: Hashable { case hero, trips, ledgers, done, empty }
     private enum Item: Hashable { case empty, hero(EntityID), tripPrompt, ledger(EntityID), done }
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
@@ -23,15 +24,27 @@ final class HomeViewController: UICollectionViewController {
     var restoringSince = Date.distantPast
     var restoring = RestoringModel()
     var restoringScreen: UIViewController?
+    var part = Part.all {
+        didSet {
+            guard part != oldValue else { return }
+            navigationItem.leftBarButtonItem = part == .lists ? nil : brandItem
+            navigationItem.rightBarButtonItems = part == .hero ? [] : trailingItems
+            bottomBar.isHidden = emptyMode != .start || part == .lists
+            reload()
+        }
+    }
+    private var brandItem: UIBarButtonItem?
+    private var trailingItems: [UIBarButtonItem] = []
     var emptyMode = HomeEmptyView.Mode.start {
         didSet {
             switch emptyMode {
+            case _ where part == .lists: break
             case .restoring where oldValue != .restoring: showRestoring(animated: oldValue == .offline)
             case .restored: restoring.done = true
             case .start, .offline: hideRestoring()
             default: break
             }
-            bottomBar.isHidden = emptyMode != .start
+            bottomBar.isHidden = emptyMode != .start || part == .lists
             navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "home-add" }?.isHidden = emptyMode != .start
             reload()
         }
@@ -77,6 +90,7 @@ final class HomeViewController: UICollectionViewController {
         let brand = UIBarButtonItem(customView: mark)
         brand.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = brand
+        brandItem = brand
         let newTrip = UIAction(title: String(localized: "New Trip"), musubi: "airplane") { [weak self] _ in self?.create(.trip) }
         newTrip.accessibilityIdentifier = "home-new-trip"
         let newLedger = UIAction(title: String(localized: "New Ledger"), musubi: "book.closed") { [weak self] _ in self?.create(.ledger) }
@@ -92,7 +106,8 @@ final class HomeViewController: UICollectionViewController {
         profileButton.addAction(UIAction { [weak self] _ in self?.presentSettings() }, for: .primaryActionTriggered)
         profileButton.accessibilityIdentifier = "home-profile"
         let profile = UIBarButtonItem(customView: profileButton)
-        navigationItem.rightBarButtonItems = [profile, .fixedSpace(0), add]
+        trailingItems = [profile, .fixedSpace(0), add]
+        navigationItem.rightBarButtonItems = trailingItems
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
             self.refreshProfile()
             self.updateComposer()
@@ -197,45 +212,6 @@ final class HomeViewController: UICollectionViewController {
         guard showsAI != AISource.isEnabled else { return }
         showsAI = AISource.isEnabled
         reload()
-    }
-
-    func create(_ kind: CreateLedgerView.Kind) {
-        do { try AppServices.store.requireLedgerSlot() }
-        catch { showError(error); return }
-        let me = try? AppServices.store.profile()
-        let form = CreateLedgerView(kind: kind, me: me) { [weak self] input in
-            let (ledger, _) = try AppServices.store.createLedger(
-                name: input.name, type: input.cover ?? "", currency: input.currency, settlementCurrency: input.settlementCurrency, note: input.note,
-                startsOn: input.startsOn, endsOn: input.endsOn, members: input.members, myName: input.myName)
-            self?.dismiss(animated: true) { [weak self] in
-                self?.openLedger(ledger)
-            }
-        }
-        present(UIHostingController(rootView: form), animated: true)
-    }
-
-    func openLedger(_ ledger: Ledger, opensSettlement: Bool = false) {
-        UserDefaults.standard.set(ledger.id.description, forKey: "lastOpenedLedger")
-        navigationController?.pushViewController(LedgerViewController(ledger: ledger, opensSettlement: opensSettlement), animated: true)
-    }
-
-    func openShared(_ shared: ShareImport.Imported, from ledger: LedgerViewController) -> Bool {
-        switch shared.landing {
-        case .receipt(let receiptId, let note):
-            let receipt = ReceiptResultViewController(ledger: shared.ledger, receiptId: receiptId, recognize: LedgerViewController.readsNewReceipts,
-                                                      readOnly: false, note: note)
-            navigationController?.pushViewController(receipt, animated: true)
-            return true
-        case .chat(let text, let places, let sources):
-            guard let chat = try? ChatViewController(ledger: shared.ledger) else { return false }
-            navigationController?.pushViewController(chat, animated: true)
-            return chat.send(text, places: places, sources: sources)
-        case .idea(let planId, _):
-            Toast.show(String(localized: "Added to ideas")) {
-                try AppServices.store.deletePlan(id: planId)
-            }
-            return true
-        }
     }
 
     func askWhereTo() {
@@ -345,6 +321,12 @@ final class HomeViewController: UICollectionViewController {
             snapshot.appendSections([.done])
             snapshot.appendItems([.done], toSection: .done)
         }
+        let shown: Set<Section> = switch part {
+        case .all: [.hero, .trips, .ledgers, .done, .empty]
+        case .hero: [.hero, .empty]
+        case .lists: [.trips, .ledgers, .done]
+        }
+        snapshot.deleteSections(snapshot.sectionIdentifiers.filter { !shown.contains($0) })
         let previous = Set(dataSource.snapshot().itemIdentifiers)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { previous.contains($0) })
         dataSource.apply(snapshot, animatingDifferences: false)

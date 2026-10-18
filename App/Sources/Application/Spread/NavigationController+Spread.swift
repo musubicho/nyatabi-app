@@ -1,0 +1,89 @@
+import LedgerDomain
+import UIKit
+
+extension NavigationController: UINavigationControllerDelegate, UIGestureRecognizerDelegate {
+    func prepareSpreads() {
+        delegate = self
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        if spreads { updateSpread(for: size) }
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        if spreads { updateSpread(for: view.bounds.size) }
+    }
+
+    private func updateSpread(for size: CGSize) {
+        let wants = SpreadArrangement.isAvailable && size.width > size.height
+        guard wants != isSpread else { return }
+        let pages = viewControllers.flatMap { ($0 as? SpreadViewController)?.release() ?? [$0] }.filter { $0.spreadRole != .filler }
+        isSpread = wants
+        if wants {
+            systemPopDelegate = interactivePopGestureRecognizer?.delegate
+            interactivePopGestureRecognizer?.delegate = self
+        } else {
+            interactivePopGestureRecognizer?.delegate = systemPopDelegate
+        }
+        replaceStack(wants ? spreads(from: pages) : pages, animated: false)
+        setNavigationBarHidden(topViewController is SpreadViewController, animated: false)
+    }
+
+    func spreads(from controllers: [UIViewController]) -> [UIViewController] {
+        let pages = controllers.flatMap { ($0 as? SpreadViewController)?.release() ?? [$0] }
+        return StackPlan.split(pages) { $0.spreadRole }.flatMap(spreadPages)
+    }
+
+    private func spreadPages(_ group: SpreadGroup<UIViewController>) -> [UIViewController] {
+        switch group.kind {
+        case .cover:
+            return group.left
+        case .home:
+            let lists = HomeViewController()
+            lists.part = .lists
+            return SpreadViewController(kind: .home, left: group.left, right: [lists] + group.right).map { [$0] } ?? group.left + group.right
+        case .ledger(let id):
+            var right = group.right
+            if right.first?.spreadRole != .chat(id), let ledger = (group.left.first as? LedgerViewController)?.ledger {
+                right.insert(contentsOf: Self.rightRoot(for: ledger), at: 0)
+            }
+            return SpreadViewController(kind: group.kind, left: group.left, right: right).map { [$0] } ?? group.left + group.right
+        }
+    }
+
+    static func rightRoot(for ledger: Ledger) -> [UIViewController] {
+        (try? ChatViewController(ledger: ledger)).map { [$0] } ?? []
+    }
+
+    func pushOntoSpread(_ controller: UIViewController, animated: Bool) {
+        switch controller.spreadRole {
+        case .ledger:
+            pushDirectly(spreads(from: [controller]).first ?? controller, animated: animated)
+        case .chat(let id):
+            guard let ledger = (controller as? ChatViewController)?.session.scope.ledger,
+                  let spread = SpreadViewController(kind: .ledger(id), left: [LedgerViewController(ledger: ledger)], right: [controller]) else {
+                return pushDirectly(controller, animated: animated)
+            }
+            pushDirectly(spread, animated: animated)
+        case .cover:
+            pushDirectly(controller, animated: animated)
+        default:
+            guard let top = topViewController as? SpreadViewController else { return pushDirectly(controller, animated: animated) }
+            top.route(controller, from: top.left, animated: animated)
+        }
+    }
+
+    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
+        guard isSpread else { return }
+        setNavigationBarHidden(viewController is SpreadViewController, animated: animated)
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === interactivePopGestureRecognizer else { return true }
+        guard viewControllers.count > 1, transitionCoordinator == nil else { return false }
+        if let spread = topViewController as? SpreadViewController, spread.left.viewControllers.count > 1 { return false }
+        return true
+    }
+}

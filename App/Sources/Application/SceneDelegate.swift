@@ -51,7 +51,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     static func reloadAfterRestore() {
         for scene in UIApplication.shared.connectedScenes {
             guard let delegate = scene.delegate as? SceneDelegate else { continue }
-            delegate.window?.rootViewController = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
+            let navigation = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
+            navigation.spreads = true
+            delegate.window?.rootViewController = navigation
         }
         Task { await BackupModel.shared.start() }
         Task {
@@ -89,6 +91,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private func connect(_ window: UIWindow, options connectionOptions: UIScene.ConnectionOptions) {
         _ = AppServices.store
         let navigation = NavigationController(rootViewController: AppServices.needsDataRecovery ? BackupViewController() : HomeViewController())
+        navigation.spreads = true
         window.rootViewController = navigation
         ServerUpgradeNotice.start()
         SyncInspection.refresh()
@@ -212,11 +215,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 final class NavigationController: UINavigationController {
+    weak var spread: SpreadViewController?
+    var spreads = false
+    var isSpread = false
+    weak var systemPopDelegate: UIGestureRecognizerDelegate?
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .pageBackground
         navigationBar.largeTitleTextAttributes = [.font: Self.rounded(.largeTitle, weight: .bold)]
         navigationBar.titleTextAttributes = [.font: Self.rounded(.headline, weight: .semibold)]
+        if spreads { prepareSpreads() }
     }
 
     private static func rounded(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
@@ -235,6 +244,12 @@ final class NavigationController: UINavigationController {
             }
             return
         }
+        if let spread { return spread.route(viewController, from: self, animated: animated) }
+        if isSpread { return pushOntoSpread(viewController, animated: animated) }
+        pushDirectly(viewController, animated: animated)
+    }
+
+    func pushDirectly(_ viewController: UIViewController, animated: Bool) {
         topViewController?.navigationItem.backButtonDisplayMode = .minimal
         super.pushViewController(viewController, animated: animated)
     }
@@ -248,7 +263,20 @@ final class NavigationController: UINavigationController {
             }
             return
         }
+        replaceStack(isSpread ? spreads(from: viewControllers) : viewControllers, animated: animated)
+    }
+
+    func replaceStack(_ viewControllers: [UIViewController], animated: Bool) {
         super.setViewControllers(viewControllers, animated: animated)
+    }
+
+    override func popToRootViewController(animated: Bool) -> [UIViewController]? {
+        if let root = spread?.navigationController { return root.popToRootViewController(animated: animated) }
+        return super.popToRootViewController(animated: animated)
+    }
+
+    func popToRootPage(animated: Bool) {
+        _ = super.popToRootViewController(animated: animated)
     }
 }
 

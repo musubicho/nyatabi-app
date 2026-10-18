@@ -52,6 +52,9 @@ final class LedgerViewController: UIViewController {
     var journey: Journey?
     var didPositionJourney = false
     var journeyTarget: String?
+    var besideChat = false {
+        didSet { setNeedsUpdateProperties() }
+    }
     var journeyScrollAnchor: (Item, CGFloat)?
     var journeyRevealTarget: (String, EntityID?)?
     lazy var journeyMapModel: JourneyMapModel = {
@@ -157,8 +160,8 @@ final class LedgerViewController: UIViewController {
     override func updateProperties() {
         super.updateProperties()
         let needsSignIn = AISource.needsSignIn
-        let composes = AISource.isEnabled && !needsSignIn && !isMembershipReadOnly
-        signInBar.isHidden = !needsSignIn || isMembershipReadOnly
+        let composes = AISource.isEnabled && !needsSignIn && !isMembershipReadOnly && !besideChat
+        signInBar.isHidden = !needsSignIn || isMembershipReadOnly || besideChat
         recentChats.isAvailable = composes
         view.setNeedsLayout()
         if showsAI != AISource.isEnabled {
