@@ -67,7 +67,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         typography = AppTypographyScene(windowScene)
-        let window = UIWindow(windowScene: windowScene)
+        let window = TouchTrackingWindow(windowScene: windowScene)
         window.maximumContentSizeCategory = AppTypography.maximumCategory
         window.backgroundColor = .pageBackground
         let loading = UIViewController()

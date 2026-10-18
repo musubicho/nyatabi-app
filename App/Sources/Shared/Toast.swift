@@ -66,6 +66,7 @@ final class ToastModel {
     var dropping: UUID?
     var listOpen = false
     var island: CGRect?
+    var ink = Color.black
     var anchor = CGPoint.zero
     var maxWidth: CGFloat = 320
     var dropProgress: CGFloat = 0
@@ -241,15 +242,23 @@ final class ToastCenter {
         }
         let bounds = host.bounds
         let top = host.safeAreaInsets.top
-        model.maxWidth = bounds.width - 32
         // No public API reports the Dynamic Island width, and it shrinks each generation (126 pt on 14–17 Pro, 95 pt on 18 Pro). Only its height and center are stable, so the toast drops from a 37 pt disc at the center; the cutout hides that disc on every island width.
         if UIDevice.current.userInterfaceIdiom == .phone, bounds.height > bounds.width, top >= 59 {
             let island = CGRect(x: bounds.midX - 18.5, y: top - 48, width: 37, height: 37)
+            model.maxWidth = bounds.width - 32
             model.island = island
+            model.ink = .black
             model.anchor = CGPoint(x: bounds.midX, y: island.maxY + 10)
         } else {
-            model.island = nil
-            model.anchor = CGPoint(x: bounds.midX, y: top + 8)
+            let insets = host.safeAreaInsets
+            let content = bounds.inset(by: UIEdgeInsets(top: 0, left: insets.left, bottom: 0, right: insets.right))
+            let touch = scene.windows.lazy.compactMap { ($0 as? TouchTrackingWindow)?.lastTouch }.first
+            let page = ToastPlacement.page(content: content, fold: SpreadArrangement.fold(in: host), touchX: touch?.x)
+            model.maxWidth = page.width - 32
+            // Without an island the screen edge stands in for it: the disc waits just above the edge, so only the drop shows, in the page's own surface color.
+            model.island = CGRect(x: page.midX - 18.5, y: -37, width: 37, height: 37)
+            model.ink = .cardBackground
+            model.anchor = CGPoint(x: page.midX, y: top + 8)
         }
         return true
     }
@@ -331,7 +340,8 @@ private struct ToastOverlay: View {
                     .transition(.opacity)
             }
             if let island = model.island {
-                IslandDrop(island: island, targetY: model.dropTargetY, progress: model.dropProgress)
+                IslandDrop(island: island, targetY: model.dropTargetY, progress: model.dropProgress, ink: model.ink)
+                    .shadow(color: .black.opacity(model.ink == .black ? 0 : 0.12), radius: 8, y: 3)
                     .opacity(model.dropOpacity)
             }
             ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
@@ -365,7 +375,7 @@ private struct ToastBody: View {
         let front = index == 0 || model.listOpen
         let showsContent = item.contentVisible && front
         ZStack {
-            shape.fill(.black.opacity(item.ink))
+            shape.fill(model.ink.opacity(item.ink))
             content
                 .opacity(showsContent ? 1 : 0)
                 .blur(radius: showsContent ? 0 : 6)
@@ -432,6 +442,7 @@ private struct IslandDrop: View, Animatable {
     let island: CGRect
     let targetY: CGFloat
     var progress: CGFloat
+    let ink: Color
 
     nonisolated var animatableData: CGFloat {
         get { progress }
@@ -440,7 +451,7 @@ private struct IslandDrop: View, Animatable {
 
     var body: some View {
         Canvas { context, _ in
-            context.addFilter(.alphaThreshold(min: 0.5, color: .black))
+            context.addFilter(.alphaThreshold(min: 0.5, color: ink))
             context.addFilter(.blur(radius: 6))
             context.drawLayer { layer in
                 layer.fill(Capsule().path(in: island), with: .color(.black))
@@ -452,5 +463,19 @@ private struct IslandDrop: View, Animatable {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+enum ToastPlacement {
+    static func page(content: CGRect, fold: CGRect?, touchX: CGFloat?) -> CGRect {
+        guard let fold, fold.height > fold.width, fold.minX > content.minX, fold.maxX < content.maxX else { return content }
+        var page = content
+        if let touchX, touchX < fold.midX {
+            page.size.width = fold.minX - content.minX
+        } else {
+            page.origin.x = fold.maxX
+            page.size.width = content.maxX - fold.maxX
+        }
+        return page
     }
 }
