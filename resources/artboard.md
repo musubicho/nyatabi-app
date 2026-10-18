@@ -39,6 +39,7 @@
 - Musubicho 记忆 UI: https://claude.ai/artifact/ByvSb6PMD9tdhgXb7S8gBp
 - Memory Settings Polish: https://claude.ai/artifact/TCPMY3U1LfE51rxA7Vr2Xs
 - LobeHub 模式 Mockup: https://claude.ai/artifact/2uw5CTiTHnbUucGZJTDTF2
+- 群聊晚饭投票: https://claude.ai/artifact/SsY4JyGAUxFi49Uv5CxUSo
 
 ## 登录与新用户
 
