@@ -78,6 +78,29 @@ extension LedgerStore {
         }
     }
 
+    // The relay answers 404 only once a copy has expired or been deleted, so asking again on every connect cannot succeed.
+    public func markGroupPhotoUnavailable(owner: String, ledgerId: EntityID, sha256: String) throws {
+        try writer.write { db in
+            try db.execute(sql: "INSERT OR IGNORE INTO groupPhotoUnavailable (owner, ledgerId, sha256) VALUES (?, ?, ?)",
+                           arguments: [owner, ledgerId, sha256])
+        }
+    }
+
+    public func isGroupPhotoUnavailable(owner: String, ledgerId: EntityID, sha256: String) throws -> Bool {
+        try writer.read { db in
+            try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM groupPhotoUnavailable WHERE owner = ? AND ledgerId = ? AND sha256 = ?)",
+                              arguments: [owner, ledgerId, sha256]) ?? false
+        }
+    }
+
+    public func forgetGroupPhotoUnavailable(owner: String, ledgerId: EntityID, hashes: [String]) throws {
+        try writer.write { db in
+            for hash in hashes {
+                try db.execute(sql: "DELETE FROM groupPhotoUnavailable WHERE owner = ? AND ledgerId = ? AND sha256 = ?", arguments: [owner, ledgerId, hash])
+            }
+        }
+    }
+
     public func storedGroupPhotos(owner: String, includingPending: Bool = false) throws -> [StoredGroupPhoto] {
         try writer.read { db in
             try Row.fetchAll(db, sql: """
@@ -123,6 +146,12 @@ extension Migrations {
             for event in ["INSERT", "UPDATE", "DELETE"] {
                 try db.execute(sql: "CREATE TRIGGER backup_groupPhoto_\(event) AFTER \(event) ON groupPhoto BEGIN UPDATE backupRevision SET revision = revision + 1 WHERE id = 1; END")
             }
+        }
+        migrator.registerMigration("group-photos-unavailable-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE groupPhotoUnavailable (
+                    owner TEXT NOT NULL, ledgerId INTEGER NOT NULL, sha256 TEXT NOT NULL, PRIMARY KEY (owner, ledgerId, sha256));
+                """)
         }
     }
 }

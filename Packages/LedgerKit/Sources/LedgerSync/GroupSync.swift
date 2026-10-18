@@ -191,7 +191,8 @@ public actor GroupSync {
 
     func receive(_ message: SyncInbound) async throws {
         switch message {
-        case let .group(_, _, messages, _), let .groupReset(_, _, messages, _), let .groupPage(_, messages, _): queuePhotos(messages)
+        case let .group(_, _, messages, _): queuePhotos(messages, live: true)
+        case let .groupReset(_, _, messages, _), let .groupPage(_, messages, _): queuePhotos(messages)
         default: break
         }
         let retiring = retiringDrafts(message)
