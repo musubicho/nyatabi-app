@@ -1,0 +1,277 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Bundle display name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nyatabi QA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅 QA"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅 QA"
+          }
+        }
+      }
+    },
+    "CFBundleName": {
+      "comment": "Bundle name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nyatabi QA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅 QA"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅 QA"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "comment": "Privacy - Camera Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートを撮影して支出に添付できます。同意いただいた場合は、AIに送信して読み取ることもできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍摄小票并附在消费记录中，也可在你同意后发送给 AI 识别。"
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock protected ledgers on this device. You can also use your device passcode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで保護された帳簿をロック解除します。デバイスのパスコードも使用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁此设备上受保护的账本，也可以使用设备密码。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Privacy - Local Network Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近くでにゃ旅を開いている iPhone を見つけ、タップするだけで帳簿に招待できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现身边打开了喵旅的 iPhone，碰一下就能邀请对方加入账本。"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "comment": "Privacy - Location Always and When In Use Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During a trip, and every day if you turn on everyday footprints, Nyatabi records the cities you reach in the background, and the streets you walk if you turn on fine tracks. Tracks and your frequent places stay on this iPhone. To name the cities you reach, an approximate location (about 1 km) is looked up on the Nyatabi server, and only cities from a trip are shared with your trip companions."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中（日常の足あとをオンにした場合は毎日）、にゃ旅は訪れた都市をバックグラウンドで記録し、詳細な軌跡をオンにすると歩いた道も記録します。軌跡とよく行く場所はこのiPhoneにだけ保存されます。訪れた都市を調べるため、おおよその位置（約1km）をにゃ旅のサーバーに送り、旅行中の都市だけを旅の仲間と共有します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行期间（以及打开日常足迹后的每一天），喵旅会在后台记录你到过的城市；打开细轨迹后还会记录走过的街道。轨迹和常去地点只存在这台 iPhone 上。为了识别所到的城市，会把大致位置（约 1 公里）发到喵旅服务器查询，只有旅行中的城市会分享给同行成员。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "comment": "Privacy - Location When In Use Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During a trip, Nyatabi records the cities you reach and the route you take while the app is open. When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中、アプリを開いている間に訪れた都市とルートを記録します。レシートを撮影したときに撮影場所を記録し、画像と一緒に保存して近くの店舗の検索に使います。画像は現在の AI サービスに送られ、読み取りに使われます。チャットで位置情報をオンにするか一度だけ許可すると、現在地と近くの場所も現在の AI サービスに送られ、近くの場所に関する質問への回答に使われます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行期间，App 打开时喵旅会记录你到过的城市和走过的路线。拍摄小票时记录拍摄位置，随图片保存并用于搜索附近门店；图片会发送给当前 AI 服务进行识别。开启聊天定位或允许单次定位后，当前位置和附近地点也会发送给当前 AI 服务，用于回答附近地点的问题。"
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription": {
+      "comment": "Privacy - Motion Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. Motion data stays on this iPhone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅はモーションアクティビティで睡眠中など動いていない時間を判断し、足あとの記録を一時停止してバッテリーを節約します。モーションデータはこのiPhone上でのみ使われます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅用运动活动判断你何时静止（比如睡觉时），暂停足迹记录以省电。运动数据只在这台 iPhone 上使用。"
+          }
+        }
+      }
+    },
+    "NSNearbyInteractionUsageDescription": {
+      "comment": "Privacy - Nearby Interaction Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手の iPhone との距離を測り、2 台が近づくと自動で帳簿の招待を送ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测量与对方 iPhone 的距离，两台手机靠近时自动发送账本邀请。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "comment": "Privacy - Photo Library Additions Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save trip recap videos to your photo library."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅の振り返り動画を写真ライブラリに保存します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把旅行回顾视频存到你的相册。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "comment": "Privacy - Photo Library Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To make a trip recap video, Nyatabi looks for photos you took at the places you stopped during the trip. Photos are picked and rendered on this iPhone and are never uploaded."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅の振り返り動画を作るときに、旅行中に立ち寄った場所で撮った写真を探します。写真の選択と動画の作成はこのiPhone上で行われ、アップロードされることはありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成旅行回顾视频时，喵旅会找出你在旅途中停留的地方拍的照片。挑选和合成都在这台 iPhone 上完成，照片不会上传。"
+          }
+        }
+      }
+    },
+    "Nyatabi Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅バックアップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅备份"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

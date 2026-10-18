@@ -1,7 +1,7 @@
 import json
 import sys
 
-catalogs = sys.argv[1:] or ['App/Resources/Localizable.xcstrings', 'App/Resources/InfoPlist.xcstrings', 'App/Share/Resources/Localizable.xcstrings', 'App/Widget/Resources/Localizable.xcstrings', 'App/Widget/Resources/InfoPlist.xcstrings', 'App/Watch/Resources/Localizable.xcstrings', 'App/Watch/Resources/InfoPlist.xcstrings'] + [
+catalogs = sys.argv[1:] or ['App/Resources/Localizable.xcstrings', 'App/Resources/InfoPlist.xcstrings', 'App/Dev/Resources/InfoPlist.xcstrings', 'App/QA/Resources/InfoPlist.xcstrings', 'App/Share/Resources/Localizable.xcstrings', 'App/Widget/Resources/Localizable.xcstrings', 'App/Widget/Resources/InfoPlist.xcstrings', 'App/Watch/Resources/Localizable.xcstrings', 'App/Watch/Resources/InfoPlist.xcstrings'] + [
     f'Packages/LedgerKit/Sources/{t}/Resources/Localizable.xcstrings' for t in ['LedgerDomain', 'LedgerPersistence', 'LedgerSync']]
 for path in catalogs:
     with open(path, encoding='utf-8') as file:

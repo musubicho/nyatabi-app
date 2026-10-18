@@ -34,6 +34,8 @@ const languages = ['zh-Hans', 'ja'];
 const catalogs = [
   'App/Resources/Localizable.xcstrings',
   'App/Resources/InfoPlist.xcstrings',
+  'App/Dev/Resources/InfoPlist.xcstrings',
+  'App/QA/Resources/InfoPlist.xcstrings',
   'App/Share/Resources/Localizable.xcstrings',
   'App/Clip/Resources/Localizable.xcstrings',
   'App/LocationPush/Resources/Localizable.xcstrings',
@@ -64,6 +66,26 @@ for (const path of catalogs) {
       const localization = entry.localizations?.[language];
       const found = localization ? units(localization) : [];
       if (!found.length || found.some((unit) => unit.state !== 'translated' || !unit.value)) problems.push(`${path}: ${language} missing for ${JSON.stringify(key)}`);
+    }
+  }
+}
+
+const infoCatalogs = {
+  'App/Dev/Resources/InfoPlist.xcstrings': 'Dev',
+  'App/QA/Resources/InfoPlist.xcstrings': 'QA',
+};
+const nameKeys = new Set(['CFBundleDisplayName', 'CFBundleName']);
+const sharedStrings = (catalog) => JSON.stringify(Object.fromEntries(
+  Object.entries(catalog.strings ?? {}).filter(([key]) => !nameKeys.has(key)),
+));
+const sharedCatalog = JSON.parse(readFileSync('App/Resources/InfoPlist.xcstrings', 'utf8'));
+for (const [path, suffix] of Object.entries(infoCatalogs)) {
+  const catalog = JSON.parse(readFileSync(path, 'utf8'));
+  if (sharedStrings(catalog) !== sharedStrings(sharedCatalog)) problems.push(`${path}: differs from App/Resources/InfoPlist.xcstrings outside CFBundleDisplayName/CFBundleName`);
+  for (const key of nameKeys) {
+    for (const language of ['en', ...languages]) {
+      const value = catalog.strings?.[key]?.localizations?.[language]?.stringUnit?.value;
+      if (!value?.endsWith(` ${suffix}`)) problems.push(`${path}: ${key} ${language} must end with " ${suffix}"`);
     }
   }
 }

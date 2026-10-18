@@ -33,7 +33,10 @@ targetTemplates:
       - path: App/Sources
         excludes:
           - "**/.swiftlint.yml"
-      - App/Resources
+      - path: App/Resources
+        excludes:
+          # Each app target adds its own copy so the home screen name can differ.
+          - InfoPlist.xcstrings
       - App/Shared
       - App/Share/Shared
       - App/LocationPush/Shared
@@ -121,6 +124,8 @@ targets:
     templates: [NyatabiApp]
     templateAttributes:
       infoPath: App/Info.plist
+    sources:
+      - App/Resources/InfoPlist.xcstrings
     dependencies:
       - target: NyatabiClip
       - target: NyatabiShare
@@ -156,6 +161,8 @@ targets:
     templates: [NyatabiApp]
     templateAttributes:
       infoPath: App/QA/Info.plist
+    sources:
+      - App/QA/Resources/InfoPlist.xcstrings
     info:
       properties:
         CFBundleDisplayName: Nyatabi QA
@@ -186,6 +193,8 @@ targets:
     templates: [NyatabiApp]
     templateAttributes:
       infoPath: App/Dev/Info.plist
+    sources:
+      - App/Dev/Resources/InfoPlist.xcstrings
     info:
       properties:
         CFBundleDisplayName: Nyatabi Dev
