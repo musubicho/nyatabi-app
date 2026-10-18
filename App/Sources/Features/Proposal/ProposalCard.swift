@@ -9,6 +9,7 @@ struct ProposalCardConfiguration: UIContentConfiguration {
     var state: ProposalState
     var preview: Result<ProposalPreview, Error>
     var placeRow: ProposalPlaceRow?
+    var placeTitle: String?
     var planRow: ProposalPlanRow?
     var target: Ledger?
     var targetOptions: [Ledger] = []
@@ -111,7 +112,7 @@ final class ProposalCardContentView: ChatCardContentView<ProposalCardConfigurati
         press.isHidden = true
         switch current.preview {
         case .success(let preview):
-            details.show(preview, placeRow: current.placeRow, planRow: current.planRow, streams: current.state == .drafting,
+            details.show(preview, placeRow: current.placeRow, placeTitle: current.placeTitle, planRow: current.planRow, streams: current.state == .drafting,
                          onSelectPlace: { [weak self] in self?.current.onSelectPlace($0) },
                          onSelectPlan: { [weak self] in self?.current.onSelectPlan($0) })
             show(details, footerSlot)

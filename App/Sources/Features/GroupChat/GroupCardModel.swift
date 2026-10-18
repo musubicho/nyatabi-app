@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import LedgerDomain
 import LedgerPersistence
@@ -110,6 +111,17 @@ import LedgerSync
         placeLookups[message.id] = .searching
         Task { [weak self] in
             let results = await PlaceSearch.search(hint: hint, ledgerId: message.ledgerId, occurredAt: occurredAt)
+            guard let self else { return }
+            placeLookups[message.id] = .candidates(results)
+            onChange(message.id)
+        }
+    }
+
+    func searchPlace(_ message: GroupMessage, named name: String, near coordinate: CLLocationCoordinate2D) {
+        guard placeLookups[message.id] == nil else { return }
+        placeLookups[message.id] = .searching
+        Task { [weak self] in
+            let results = await PlaceSearch.search(named: name, near: coordinate)
             guard let self else { return }
             placeLookups[message.id] = .candidates(results)
             onChange(message.id)

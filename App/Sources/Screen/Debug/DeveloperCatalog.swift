@@ -175,6 +175,7 @@ enum DeveloperCatalog {
         case .hero: return DebugHeroGalleryViewController()
         case .groupChat: return DebugGroupChatGalleryController()
         case .groupAgent: return DebugGroupAgentGalleryController()
+        case .groupPoll: return DebugGroupPollGalleryController()
         case .composer: return DebugComposerGalleryController()
         default:
             let controller = UIHostingController(rootView: DebugGalleryView(gallery: gallery, fixtures: DebugFixtures.load(store: sampleStore)))

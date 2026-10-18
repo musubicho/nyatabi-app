@@ -82,7 +82,7 @@ final class ProposalDetailsView: UIStackView {
     @available(*, unavailable)
     required init(coder: NSCoder) { fatalError() }
 
-    func show(_ preview: ProposalPreview, placeRow: ProposalPlaceRow?, planRow: ProposalPlanRow?, streams: Bool,
+    func show(_ preview: ProposalPreview, placeRow: ProposalPlaceRow?, placeTitle: String? = nil, planRow: ProposalPlanRow?, streams: Bool,
               onSelectPlace: @escaping @MainActor (Candidate?) -> Void, onSelectPlan: @escaping @MainActor (Plan?) -> Void) {
         tile.show(symbol: CategoryStyle.symbol(for: preview.category), color: CategoryStyle.color(for: preview.category))
         for label in [merchant, subtitle, total] { label.streams = streams }
@@ -108,7 +108,7 @@ final class ProposalDetailsView: UIStackView {
         }
         if let placeRow {
             visible.append(.place)
-            row(.place, String(localized: "Place")).showPlace(placeRow, onSelect: onSelectPlace)
+            row(.place, placeTitle ?? String(localized: "Place")).showPlace(placeRow, onSelect: onSelectPlace)
         }
         arrange(visible)
 

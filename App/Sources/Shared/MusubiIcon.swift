@@ -120,6 +120,7 @@ struct MusubiIcon: View {
         "square.and.pencil": "musubi-edit",
         "person.2.fill": "musubi-guest",
         "person.2": "musubi-members",
+        "chart.bar.xaxis": "musubi-poll",
         "doc.text": "musubi-ledger",
         "point.bottomleft.forward.to.point.topright.scurvepath": "musubi-footprint",
         "house": "musubi-home",

@@ -1,6 +1,23 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%1$@ started a poll: %2$@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が投票を作成しました：%2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 发起了投票：%2$@"
+          }
+        }
+      }
+    },
     "%@": {
       "localizations": {
         "ja": {
@@ -186,6 +203,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@，%2$@"
+          }
+        }
+      }
+    },
+    "%@ closes in 5 minutes. Tap to vote.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はあと5分で締め切りです。タップして投票。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」5 分钟后截止，点这里投票。"
           }
         }
       }
@@ -3057,6 +3091,22 @@
         }
       }
     },
+    "%lld votes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld票"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 票"
+          }
+        }
+      }
+    },
     "%lld · sent every request": {
       "localizations": {
         "ja": {
@@ -3101,6 +3151,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "评价 %lld 条以上"
+          }
+        }
+      }
+    },
+    "%lld/%lld voted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld/%2$lld voted"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld人が投票済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld 人已投"
+          }
+        }
+      }
+    },
+    "%lld/%lld voted · waiting for you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld/%2$lld voted · waiting for you"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld人が投票済み・あなたの投票待ち"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld 人已投 · 等你投票"
           }
         }
       }
@@ -3431,6 +3525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移动较远才记一个点。Pro 可以选「精细」，记下走过的街道。"
+          }
+        }
+      }
+    },
+    "A poll holds at most 8 options": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票の選択肢は最大8つです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个投票最多 8 个选项"
           }
         }
       }
@@ -4223,6 +4333,22 @@
         }
       }
     },
+    "Add Option": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択肢を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加选项"
+          }
+        }
+      }
+    },
     "Add Photos": {
       "localizations": {
         "ja": {
@@ -4240,6 +4366,22 @@
       }
     },
     "Add Place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加地点"
+          }
+        }
+      }
+    },
+    "Add Places": {
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -4652,6 +4794,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已加到想法"
+          }
+        }
+      }
+    },
+    "Adding places needs Nyatabi Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所の追加には Nyatabi Pro が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加地点需要 Nyatabi Pro"
           }
         }
       }
@@ -7231,6 +7389,22 @@
         }
       }
     },
+    "Can’t decide? Want me to start a poll?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決まらない？投票を作りましょうか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定不下来？要我发个投票吗？"
+          }
+        }
+      }
+    },
     "Capture Receipt Page": {
       "localizations": {
         "ja": {
@@ -8380,6 +8554,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "休息中"
+          }
+        }
+      }
+    },
+    "Closed · %lld voted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "締め切り・%lld人が投票"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已结束 · %lld 人投票"
+          }
+        }
+      }
+    },
+    "Closed · No one voted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "締め切り・投票なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已结束 · 没有人投票"
+          }
+        }
+      }
+    },
+    "Closes %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 締め切り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 截止"
+          }
+        }
+      }
+    },
+    "Closes In": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "締め切りまで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截止时间"
           }
         }
       }
@@ -10388,6 +10626,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法继续这条回复"
+          }
+        }
+      }
+    },
+    "Couldn’t update the poll": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票を更新できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票更新失败"
           }
         }
       }
@@ -14649,6 +14903,22 @@
         }
       }
     },
+    "From the %@ poll": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の投票から"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 %@ 的投票"
+          }
+        }
+      }
+    },
     "From where you often spend the night or the day": {
       "localizations": {
         "ja": {
@@ -16487,6 +16757,22 @@
         }
       }
     },
+    "It also closes as soon as everyone using Nyatabi has voted.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi を使っている全員が投票すると、その時点で締め切ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有使用 Nyatabi 的成员投完后会提前结束。"
+          }
+        }
+      }
+    },
     "It can't be fetched right now. Enter how much %@ equals 1 %@ to continue.": {
       "localizations": {
         "en": {
@@ -16633,6 +16919,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "记录仍可查看和分析。重新打开后才能修改。"
+          }
+        }
+      }
+    },
+    "It’s a tie. Pick one.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同票です。1つ選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平票了，请选一个。"
+          }
+        }
+      }
+    },
+    "It’s a tie. Waiting for %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同票です。%@ が選ぶのを待っています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平票了，等 %@ 来选。"
           }
         }
       }
@@ -20123,6 +20441,38 @@
         }
       }
     },
+    "Multiple Choice": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多选"
+          }
+        }
+      }
+    },
+    "Multiple choice": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多选"
+          }
+        }
+      }
+    },
     "Multiple expenses": {
       "localizations": {
         "ja": {
@@ -20313,6 +20663,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "饭团从聊天里记下这些，用来推荐和安排。只有你能看到。"
+          }
+        }
+      }
+    },
+    "Musubi started a poll: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすびが投票を作成しました：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团发起了投票：%@"
           }
         }
       }
@@ -20779,6 +21146,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增点"
+          }
+        }
+      }
+    },
+    "New Poll": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい投票"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新投票"
           }
         }
       }
@@ -23948,6 +24331,54 @@
         }
       }
     },
+    "Option": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択肢"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选项"
+          }
+        }
+      }
+    },
+    "Option %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択肢 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选项 %lld"
+          }
+        }
+      }
+    },
+    "Options": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択肢"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选项"
+          }
+        }
+      }
+    },
     "Or mark a ledger as done": {
       "localizations": {
         "ja": {
@@ -25025,6 +25456,22 @@
         }
       }
     },
+    "Pick at Random": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダムに決める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机选一个"
+          }
+        }
+      }
+    },
     "Pick on Map": {
       "localizations": {
         "ja": {
@@ -25133,6 +25580,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "待识别地点"
+          }
+        }
+      }
+    },
+    "Place details unavailable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所の情報を取得できません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法获取地点信息"
           }
         }
       }
@@ -25518,6 +25981,55 @@
           "stringUnit": {
             "state": "translated",
             "value": "饭团回复消息或解读照片时会使用点数"
+          }
+        }
+      }
+    },
+    "Poll": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票"
+          }
+        }
+      }
+    },
+    "Poll by %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の投票"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 发起的投票"
+          }
+        }
+      }
+    },
+    "Poll closed: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票が締め切られました：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票已结束：%@"
           }
         }
       }
@@ -26223,6 +26735,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "消费气泡里带上金额"
+          }
+        }
+      }
+    },
+    "Question": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问题"
           }
         }
       }
@@ -27457,6 +27985,22 @@
         }
       }
     },
+    "Remove %@’s Vote": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の投票を取り消す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销 %@ 的投票"
+          }
+        }
+      }
+    },
     "Remove Correction": {
       "localizations": {
         "ja": {
@@ -27501,6 +28045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除住处"
+          }
+        }
+      }
+    },
+    "Remove Option": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択肢を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除选项"
           }
         }
       }
@@ -28734,6 +29294,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "路线暂不可用"
+          }
+        }
+      }
+    },
+    "Rules": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルール"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则"
           }
         }
       }
@@ -31350,6 +31926,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 至今"
+          }
+        }
+      }
+    },
+    "Single choice": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "単一選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单选"
           }
         }
       }
@@ -34554,6 +35146,22 @@
         }
       }
     },
+    "This message needs a newer version of Nyatabi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメッセージを表示するには Nyatabi のアップデートが必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要更新 Nyatabi 才能查看这条消息"
+          }
+        }
+      }
+    },
     "This month %@": {
       "localizations": {
         "ja": {
@@ -34614,6 +35222,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这项行程已删除"
+          }
+        }
+      }
+    },
+    "This poll has closed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票は締め切られました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票已结束"
           }
         }
       }
@@ -37690,6 +38314,22 @@
         }
       }
     },
+    "Vote for %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の代わりに投票"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替 %@ 投票"
+          }
+        }
+      }
+    },
     "Waiting": {
       "localizations": {
         "ja": {
@@ -38263,6 +38903,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "怎么称呼你？"
+          }
+        }
+      }
+    },
+    "What should we eat tonight?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今夜は何を食べる？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚吃什么？"
           }
         }
       }
@@ -40112,6 +40768,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "[行程]"
+          }
+        }
+      }
+    },
+    "[Poll] %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[投票] %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[投票] %@"
           }
         }
       }

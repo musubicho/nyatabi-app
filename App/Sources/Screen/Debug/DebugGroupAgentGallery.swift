@@ -132,7 +132,7 @@ final class DebugGroupAgentGalleryController: UIViewController {
         items = [.caption("Replies")] + thread.map { $0.card == nil || threadCard < 0 ? .row($0.id) : .card(threadCard) }
             + [.caption("Thinking"), .typing]
             + [.caption("Suggestion"), .row(trigger.id)]
-            + [GroupSuggestion.Intent.expense, .plan, .nearby, .question].map { .suggestion($0, asking: false) }
+            + [GroupSuggestion.Intent.expense, .plan, .nearby, .question, .decide].map { .suggestion($0, asking: false) }
             + [.caption("Asking"), .suggestion(.expense, asking: true)]
         items += cards.indices.dropLast().flatMap { [Item.caption(cards[$0].caption), .card($0)] }
     }

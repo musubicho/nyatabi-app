@@ -13,6 +13,7 @@ extension GroupChatViewController {
             guard let self else { return [] }
             return composer.photoActions() + [
                 UIAction(title: String(localized: "Location"), musubi: "location") { [weak self] _ in self?.openLocationSheet() },
+                UIAction(title: String(localized: "Poll"), musubi: "chart.bar.xaxis") { [weak self] _ in self?.openPollComposer() },
             ]
         }
         composer.attachmentLabel = String(localized: "Add Attachment")

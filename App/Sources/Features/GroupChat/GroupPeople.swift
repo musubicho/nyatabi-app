@@ -11,6 +11,9 @@ struct GroupPeople {
 
     var participants: [String: Participant] = [:]
     var me: String?
+    var claimed: Set<String> = []
+
+    var voters: Set<String> { claimed.isEmpty ? Set(participants.keys) : claimed }
 
     static var agentName: String { String(localized: "Musubi") }
     static var everyoneName: String { String(localized: "Everyone") }
@@ -20,7 +23,9 @@ struct GroupPeople {
         return (try? store.writer.read { db in
             let participants = try Participant.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
             let me = try Member.filter(Column("ledgerId") == ledgerId.description && Column("actorId") == store.actorId.description).fetchOne(db)?.participantId
-            return GroupPeople(participants: Dictionary(participants.map { ($0.id.description, $0) }, uniquingKeysWith: { $1 }), me: me?.description)
+            let members = try Member.filter(Column("ledgerId") == ledgerId.description && Column("deletedAt") == nil).fetchAll(db)
+            return GroupPeople(participants: Dictionary(participants.map { ($0.id.description, $0) }, uniquingKeysWith: { $1 }), me: me?.description,
+                               claimed: Set(members.map(\.participantId.description)))
         }) ?? GroupPeople()
     }
 

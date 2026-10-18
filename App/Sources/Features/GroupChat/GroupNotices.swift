@@ -41,7 +41,7 @@ import UIKit
 
     static func body(of message: GroupMessage) -> String {
         switch message.kind {
-        case .location, .liveLocation, .agentCard: GroupRow.preview(of: message)
+        case .location, .liveLocation, .agentCard, .poll, .unsupported: GroupRow.preview(of: message)
         case .text, .image: message.body
         }
     }

@@ -75,6 +75,7 @@ struct GroupRow: Hashable {
     var invocation: Invocation?
     var card: GroupAgentCard?
     var cardState: GroupCardState?
+    var poll: GroupPoll?
 
     static let emoji = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
@@ -116,6 +117,10 @@ struct GroupRow: Hashable {
             return String(localized: "[Live Location]")
         case .agentCard:
             return message.card?.kind.preview ?? String(localized: "[Card]")
+        case .poll:
+            return String(localized: "[Poll] \(message.poll?.question ?? message.body)")
+        case .unsupported:
+            return String(localized: "This message needs a newer version of Nyatabi")
         case .text, .image:
             break
         }
@@ -147,6 +152,7 @@ struct GroupRow: Hashable {
         invocation = message.agent.map { Invocation(invoker: people.name(ofParticipant: $0.invokedBy), points: $0.points, triggerId: $0.triggerId) }
         card = message.card
         cardState = message.cardState
+        poll = message.isRecalled ? nil : message.poll
     }
 
     init(draft: GroupDraft, people: GroupPeople, me: GroupIdentity, directory: URL, quoted: GroupMessage?) {

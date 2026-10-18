@@ -55,6 +55,8 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var unseen = 0
     var offlineGrace: Task<Void, Never>?
     var stage: GroupChatStage?
+    var pollBusy: Set<EntityID> = []
+    var placeObserving: Task<Void, Never>?
 
     init(ledger: Ledger, focus: EntityID? = nil) {
         self.ledger = ledger
@@ -73,6 +75,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         liveConnection?.cancel()
         offlineGrace?.cancel()
         agentObserving.forEach { $0.cancel() }
+        placeObserving?.cancel()
     }
 
     override func viewDidLoad() {
@@ -90,6 +93,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         configureComposer()
         configureStatus()
         observeMembership()
+        observePlaceDetails()
         Task { [weak self] in
             guard let self else { return }
             if let identity = stage?.me { me = identity } else { me = await AppServices.group.me }
@@ -183,10 +187,13 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
             cell.backgroundConfiguration = .clear()
         }
         let card = cardRegistration()
+        let poll = pollRegistration()
         let suggestion = suggestionRegistration()
         let typing = typingRegistration()
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
             switch item {
+            case let .message(id) where self?.rows[id]?.poll != nil:
+                collectionView.dequeueConfiguredReusableCell(using: poll, for: indexPath, item: id)
             case let .message(id) where self?.rows[id]?.card != nil:
                 collectionView.dequeueConfiguredReusableCell(using: card, for: indexPath, item: id)
             case let .message(id):

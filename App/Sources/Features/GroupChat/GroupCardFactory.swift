@@ -1,3 +1,4 @@
+import CoreLocation
 import GRDB
 import LedgerDomain
 import LedgerPersistence
@@ -16,6 +17,7 @@ struct GroupCardEvents {
     let store: LedgerStore
     let ledger: Ledger
     let model: GroupCardModel
+    var poll: (EntityID) -> GroupMessage? = { _ in nil }
 
     func configuration(_ message: GroupMessage, presentation: GroupCardPresentation, events: GroupCardEvents) -> UIContentConfiguration? {
         guard let card = message.card else { return nil }
@@ -41,6 +43,7 @@ struct GroupCardEvents {
         return ProposalCardConfiguration(
             id: message.id, readOnly: shown.readOnly, footnote: shown.footnote, state: shown.state, preview: preview,
             placeRow: placeRow(message, proposal: proposal, expense: expense, shown: shown, occurredAt: occurredAt),
+            placeTitle: pollSource(proposal).map { String(localized: "From the \($0.createdAt.formatted(date: .omitted, time: .shortened)) poll") },
             planRow: planRow(message, proposal: proposal, expense: expense, shown: shown, occurredAt: occurredAt),
             accepting: model.accepting.contains(message.id),
             onAccept: { events.accept([]) },
@@ -112,9 +115,27 @@ struct GroupCardEvents {
             guard let placeId = expense?.placeId, let place = try? store.writer.read({ try Place.fetchOne($0, key: placeId.description) }) else { return nil }
             return .fixed(name: [place.name, place.branch].compactMap { $0 }.joined(separator: " "), subtitle: place.address)
         }
-        guard shown.state == .pending, !shown.readOnly, let hint = proposal?.place else { return nil }
-        model.searchPlaces(message, hint: hint, occurredAt: occurredAt)
-        return ProposalPlaceRow(hint: hint, candidates: model.candidates(message.id), choice: model.placeOverrides[message.id])
+        guard shown.state == .pending, !shown.readOnly else { return nil }
+        if let hint = proposal?.place {
+            model.searchPlaces(message, hint: hint, occurredAt: occurredAt)
+            return ProposalPlaceRow(hint: hint, candidates: model.candidates(message.id), choice: model.placeOverrides[message.id])
+        }
+        guard let placeId = pollSource(proposal)?.placeId else { return nil }
+        GroupPlaceDetails.shared.load([placeId])
+        switch GroupPlaceDetails.shared.states[placeId] {
+        case .loaded(let details)?:
+            model.searchPlace(message, named: details.name, near: CLLocationCoordinate2D(latitude: details.latitude, longitude: details.longitude))
+            return ProposalPlaceRow(hint: PlaceHint(name: details.name), candidates: model.candidates(message.id), choice: model.placeOverrides[message.id])
+        case .failed?:
+            return .unresolved
+        case .loading?, nil:
+            return .searching
+        }
+    }
+
+    private func pollSource(_ proposal: ExpenseProposal?) -> (createdAt: Date, placeId: String?)? {
+        guard let from = proposal?.fromPoll, let id = EntityID(from.messageId), let message = poll(id), let options = message.poll?.options else { return nil }
+        return (message.createdAt, options.first { $0.id == from.optionId }?.place?.placeId)
     }
 
     private func planRow(_ message: GroupMessage, proposal: ExpenseProposal?, expense: Expense?, shown: GroupCardPresentation, occurredAt: Date) -> ProposalPlanRow? {

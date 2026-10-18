@@ -64,6 +64,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         if DeveloperCatalog.open(id, from: self) { return }
         if DebugBackupScreens.open(id, from: self) { return }
         if DebugSpreadScenarios.open(id, from: self) { return }
+        if DebugGroupPollGalleryController.open(id, from: self) { return }
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
         if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }

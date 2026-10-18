@@ -34,6 +34,7 @@ extension GroupSuggestion.Intent {
         case .expense: String(localized: "Want me to record this expense?")
         case .plan: String(localized: "Want me to add this to the plans?")
         case .nearby: String(localized: "Want me to look up some places online?")
+        case .decide: String(localized: "Can’t decide? Want me to start a poll?")
         case .question: String(localized: "Want me to answer this?")
         }
     }

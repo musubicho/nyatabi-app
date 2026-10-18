@@ -8,7 +8,8 @@ extension GroupChatViewController {
         UICollectionView.CellRegistration { [weak self] cell, _, id in
             guard let self, let row = rows[id], let message = timeline?.messages.last(where: { $0.id == id }) else { return }
             let shown = cardPresentation(message)
-            let factory = GroupCardFactory(store: AppServices.store, ledger: ledger, model: cards)
+            var factory = GroupCardFactory(store: AppServices.store, ledger: ledger, model: cards)
+            factory.poll = { [weak self] id in self?.timeline?.messages.last { $0.id == id && $0.poll != nil } }
             guard let card = factory.configuration(message, presentation: shown, events: cardEvents(message)) else { return }
             cell.contentConfiguration = GroupAgentCardConfiguration(card: card, showsSender: row.showsSender,
                                                                     invocation: row.invocation.flatMap { $0.endsRun ? $0.footnote : nil },
@@ -51,7 +52,7 @@ extension GroupChatViewController {
                 switch card.kind {
                 case .proposal:
                     let proposal = try ExpenseProposal.decode(card.payload)
-                    let place = proposal.place.flatMap { ProposalPlaceRow.chosen(hint: $0, candidates: cards.candidates(id), choice: cards.placeOverrides[id]) }
+                    let place = (proposal.place ?? proposal.fromPoll.map { _ in PlaceHint(name: "") }).flatMap { ProposalPlaceRow.chosen(hint: $0, candidates: cards.candidates(id), choice: cards.placeOverrides[id]) }
                     try await cards.accept(message, prepare: { try await self?.ensureRate(proposal.currency) ?? false }) {
                         try store.acceptGroupExpense(message, userId: userId, place: place, plan: cards.planOverrides[id])
                     }

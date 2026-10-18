@@ -73,6 +73,28 @@ enum PlaceSearch {
         return captured == nil ? await openStreetMap(hint) : []
     }
 
+    static func search(named name: String, near coordinate: CLLocationCoordinate2D, within meters: CLLocationDistance = 200) async -> [Candidate] {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = name
+        request.resultTypes = [.pointOfInterest]
+        request.region = MKCoordinateRegion(center: coordinate, latitudinalMeters: meters * 5, longitudinalMeters: meters * 5)
+        request.regionPriority = .required
+        let trace = NetworkDiagnostics.Request("maps.search")
+        await NetworkDiagnostics.shared.record(trace, phase: "started")
+        do {
+            let response = try await MKLocalSearch(request: request).start()
+            await NetworkDiagnostics.shared.record(trace, phase: "completed")
+            let center = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            let close = response.mapItems.compactMap(makeCandidate).filter {
+                CLLocation(latitude: $0.latitude, longitude: $0.longitude).distance(from: center) <= meters
+            }
+            return Array(PlaceMatching.rank(candidates: close, hint: PlaceHint(name: name), center: (coordinate.latitude, coordinate.longitude)).prefix(1))
+        } catch {
+            await NetworkDiagnostics.shared.record(trace, phase: "failed", error: error)
+            return []
+        }
+    }
+
     struct Suggestions {
         var title: String
         var trip: [PlaceSuggestion]

@@ -54,6 +54,31 @@ final class GroupAgentCardTests: XCTestCase {
         try device.writer.write { try $0.execute(sql: "DELETE FROM groupCardAccept") }
     }
 
+    func testAPollExpenseNamesThePollAndWaitsForTheWinnersPlace() throws {
+        let placeId = "G-\(UUID().uuidString)"
+        let created = Date(timeIntervalSince1970: 1_792_400_000)
+        let poll = GroupMessage(id: EntityID(rawValue: 77), ledgerId: ledger.id, ordinal: 1, seq: 1, senderUserId: nil, senderDeviceId: EntityID(rawValue: 0),
+                                senderParticipantId: GroupMessage.agentParticipantId, senderName: "Musubi", kind: .poll, body: "Dinner?", mentions: [],
+                                replyTo: nil, images: [], reactions: [:], createdAt: created, editedAt: nil, deletedAt: nil,
+                                poll: GroupPoll(question: "Dinner?", multi: false, closesAt: created, owner: people.me ?? "",
+                                                options: [.init(id: "o1", place: .init(provider: "google", placeId: placeId), addedBy: "agent")],
+                                                votes: [:], proxies: [:], status: .closed, result: nil))
+        GroupPlaceDetails.shared.fetch = { _, _ in
+            try await Task.sleep(for: .seconds(60))
+            throw CancellationError()
+        }
+        let expense = card(.proposal, #"{"merchant":"Dinner","amount":"2400","currency":"JPY","payer":"innei","fromPoll":{"messageId":"77","optionId":"o1"}}"#)
+        var factory = GroupCardFactory(store: store, ledger: ledger, model: GroupCardModel { _, _, _ in })
+        factory.poll = { $0 == poll.id ? poll : nil }
+        let linked = try XCTUnwrap(factory.configuration(expense, presentation: shown(expense), events: GroupCardEvents()) as? ProposalCardConfiguration)
+        XCTAssertEqual(linked.placeTitle, String(localized: "From the \(created.formatted(date: .omitted, time: .shortened)) poll"))
+        guard case .searching? = linked.placeRow else { return XCTFail("expected the place row to wait for the winner's details") }
+
+        let unlinked = try XCTUnwrap(configuration(expense) as? ProposalCardConfiguration)
+        XCTAssertNil(unlinked.placeTitle)
+        XCTAssertNil(unlinked.placeRow)
+    }
+
     func testTheInvokerGetsTheActionsAndEveryoneElseWaits() {
         let mine = shown(card(.proposal, lunch))
         XCTAssertEqual(mine, GroupCardPresentation(state: .pending, readOnly: false, footnote: nil, isInvoker: true))
