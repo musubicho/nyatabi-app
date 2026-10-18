@@ -11,7 +11,7 @@ final class ReceiptResultViewController: UIViewController {
 
     private let page = ReceiptResultView()
     let ledger: Ledger
-    private let receiptId: EntityID
+    let receiptId: EntityID
     private let note: String
     private let store = AppServices.store
     private let queue = ReceiptReadingQueue.shared

@@ -134,6 +134,22 @@ extension HomeViewController {
         composer.noticeAction = nil
     }
 
+    func updateBottomBar() {
+        bottomBar.isHidden = emptyMode != .start || part == .lists || besideChat
+    }
+
+    func askWhereTo() {
+        targetChoice = .newTrip
+        targetChosenExplicitly = true
+        updateComposer()
+        composer.focusInput(true)
+    }
+
+    func reclaimComposerUnlessBeside() {
+        let beside = (navigationController as? NavigationController)?.spread?.right.topViewController
+        if beside.map({ composer.isDescendant(of: $0.view) }) != true { reclaimComposer() }
+    }
+
     func reclaimComposer() {
         guard composer.superview !== bottomBar else { return }
         bottomBar.addArrangedSubview(composer)

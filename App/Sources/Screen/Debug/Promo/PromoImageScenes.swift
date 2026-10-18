@@ -67,7 +67,7 @@ extension PromoScene {
 
     static let ep4Share = PromoScene(id: "ep4-share", stage: .inProgress, beat: 5, screen: .daily) { director in
         guard let ledger = director.require(director.top as? LedgerViewController, "the Home ledger is not on top"),
-              let home = director.require(director.navigation.viewControllers.first as? HomeViewController, "no home screen under the ledger"),
+              let home = director.require(director.navigation.rootHome, "no home screen under the ledger"),
               let inbox = director.require(PromoMedia.share(PromoBill.screenshot, to: director.cast.home), "\(PromoBill.screenshot) is missing") else { return }
         PromoMedia.reads(PromoBill.payload, after: 1.3)
         let imported = await ShareImport.importNext(in: inbox, store: director.store, fallback: director.cast.home, resolver: LiveShareResolver()) { _ in }

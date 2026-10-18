@@ -285,7 +285,7 @@ private struct PersonRow: View {
 final class ExpenseDetailViewController: UIHostingController<ExpenseDetailView> {
     private var observation: AnyDatabaseCancellable?
 
-    private let expenseId: EntityID
+    let expenseId: EntityID
 
     init(expenseId: EntityID, myParticipantId: EntityID?) {
         self.expenseId = expenseId

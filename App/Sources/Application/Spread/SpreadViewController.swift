@@ -42,9 +42,14 @@ final class SpreadViewController: UIViewController, UINavigationControllerDelega
     var leftRoot: UIViewController? { left.viewControllers.first }
     var rightRoot: UIViewController? { right.viewControllers.first }
 
+    var pages: [UIViewController] { left.viewControllers + right.viewControllers }
+
     func release() -> [UIViewController] {
-        let pages = left.viewControllers + right.viewControllers
-        if let home = leftRoot as? HomeViewController { home.part = .all }
+        let pages = pages
+        if let home = leftRoot as? HomeViewController {
+            home.part = .all
+            home.besideChat = false
+        }
         (leftRoot as? LedgerViewController)?.besideChat = false
         if leftRoot?.navigationItem.leftBarButtonItem === back { leftRoot?.navigationItem.leftBarButtonItem = nil }
         left.replaceStack([], animated: false)
@@ -53,7 +58,10 @@ final class SpreadViewController: UIViewController, UINavigationControllerDelega
     }
 
     private func load(left pages: [UIViewController], right rightPages: [UIViewController]) {
-        if let home = pages.first as? HomeViewController { home.part = .hero }
+        if let home = pages.first as? HomeViewController {
+            home.part = .hero
+            home.besideChat = rightPages.last is ChatViewController
+        }
         (pages.first as? LedgerViewController)?.besideChat = true
         if case .ledger = kind, let root = pages.first, root.navigationItem.leftBarButtonItem == nil {
             root.navigationItem.leftBarButtonItem = back
@@ -71,6 +79,8 @@ final class SpreadViewController: UIViewController, UINavigationControllerDelega
             }
         case .chat(let id) where kind == .ledger(id):
             right.popToRootPage(animated: animated)
+        case .rightPage where isRootGroupChat(controller):
+            right.popToRootPage(animated: animated)
         case .ledger, .cover, .chat where kind == .home:
             (navigationController as? NavigationController)?.pushViewController(controller, animated: animated)
         case .rightPage, .chat:
@@ -84,9 +94,19 @@ final class SpreadViewController: UIViewController, UINavigationControllerDelega
         }
     }
 
+    private func isRootGroupChat(_ controller: UIViewController) -> Bool {
+        guard let chat = controller as? GroupChatViewController, let root = rightRoot as? GroupChatViewController else { return false }
+        return chat.ledger.id == root.ledger.id
+    }
+
     private func showOnRight(_ controller: UIViewController, from source: NavigationController, animated: Bool) {
+        if right.topViewController?.showsSameItem(as: controller) == true { return }
         guard source !== right, let root = rightRoot else { return right.pushDirectly(controller, animated: animated) }
         right.replaceStack([root, controller], animated: animated)
+    }
+
+    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
+        (leftRoot as? HomeViewController)?.besideChat = viewController is ChatViewController
     }
 
     func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {

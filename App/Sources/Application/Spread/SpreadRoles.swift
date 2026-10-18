@@ -9,6 +9,26 @@ extension UIViewController {
     var spreadRole: SpreadRole { (self as? SpreadPlaced)?.spreadPlacement ?? .page }
 }
 
+extension UIViewController {
+    func showsSameItem(as other: UIViewController) -> Bool {
+        switch (self, other) {
+        case let (shown as ExpenseDetailViewController, next as ExpenseDetailViewController): shown.expenseId == next.expenseId
+        case let (shown as ReceiptResultViewController, next as ReceiptResultViewController): shown.receiptId == next.receiptId
+        case let (shown as GroupChatViewController, next as GroupChatViewController): shown.ledger.id == next.ledger.id
+        default: false
+        }
+    }
+}
+
+extension SpreadRole {
+    var fillsSpread: Bool {
+        switch self {
+        case .ledger, .cover, .chat: true
+        default: false
+        }
+    }
+}
+
 extension HomeViewController: SpreadPlaced {
     var spreadPlacement: SpreadRole { part == .lists ? .filler : .home }
 }

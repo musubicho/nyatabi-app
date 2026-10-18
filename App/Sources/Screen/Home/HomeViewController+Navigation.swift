@@ -28,11 +28,12 @@ extension HomeViewController {
         case .receipt(let receiptId, let note):
             let receipt = ReceiptResultViewController(ledger: shared.ledger, receiptId: receiptId, recognize: LedgerViewController.readsNewReceipts,
                                                       readOnly: false, note: note)
-            navigationController?.pushViewController(receipt, animated: true)
+            ledger.navigationController?.pushViewController(receipt, animated: true)
             return true
         case .chat(let text, let places, let sources):
-            guard let chat = try? ChatViewController(ledger: shared.ledger) else { return false }
-            navigationController?.pushViewController(chat, animated: true)
+            let beside = (ledger.navigationController as? NavigationController)?.spread?.rightRoot as? ChatViewController
+            guard let chat = beside ?? (try? ChatViewController(ledger: shared.ledger)) else { return false }
+            ledger.navigationController?.pushViewController(chat, animated: true)
             return chat.send(text, places: places, sources: sources)
         case .idea(let planId, _):
             Toast.show(String(localized: "Added to ideas")) {

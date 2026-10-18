@@ -109,7 +109,7 @@ extension PromoScene {
     }
 
     static let ep4Lock = PromoScene(id: "ep4-lock", stage: .finished, beat: 3, screen: .home) { director in
-        guard let home = director.require(director.navigation.viewControllers.first as? HomeViewController, "Home is not the root"),
+        guard let home = director.require(director.navigation.rootHome, "Home is not the root"),
               let row = await PromoLedger.homeRow(home, director) else { return }
         LedgerAccess.debugAuthenticate = {
             try await Task.sleep(for: .seconds(1))

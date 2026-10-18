@@ -42,7 +42,7 @@ enum ShareImport {
 
     @MainActor
     static func run(in navigation: UINavigationController?) {
-        guard !running, let navigation, let home = navigation.viewControllers.first as? HomeViewController, (!pending().isEmpty || !SharedReceiptInbox.pending().isEmpty) else { return }
+        guard !running, let navigation, let home = navigation.rootHome, (!pending().isEmpty || !SharedReceiptInbox.pending().isEmpty) else { return }
         running = true
         Task { @MainActor in
             defer { running = false }
@@ -72,7 +72,7 @@ enum ShareImport {
                 }
             }
             reading?.cancel()
-            guard let imported, let screen, navigation.topViewController === screen, navigation.presentedViewController == nil else { return }
+            guard let imported, let screen, navigation.isShowing(screen), navigation.presentedViewController == nil else { return }
             if home.openShared(imported, from: screen) { finish(imported) } else { unsent.insert(imported.directory.lastPathComponent) }
         }
     }

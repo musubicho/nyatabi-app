@@ -216,6 +216,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 final class NavigationController: UINavigationController {
     weak var spread: SpreadViewController?
+    weak var besideCover: NavigationController?
     var spreads = false {
         didSet { if spreads { delegate = self } }
     }
@@ -246,6 +247,7 @@ final class NavigationController: UINavigationController {
             return
         }
         if let spread { return spread.route(viewController, from: self, animated: animated) }
+        if besideCover != nil, viewController.spreadRole.fillsSpread { return leaveSheet(for: viewController, animated: animated) }
         if isSpread { return pushOntoSpread(viewController, animated: animated) }
         pushDirectly(viewController, animated: animated)
     }
@@ -264,7 +266,9 @@ final class NavigationController: UINavigationController {
             }
             return
         }
-        replaceStack(isSpread ? spreads(from: viewControllers) : viewControllers, animated: animated)
+        guard isSpread else { return replaceStack(viewControllers, animated: animated) }
+        releaseSpreads(holding: viewControllers)
+        showSpreads(of: viewControllers, animated: animated)
     }
 
     func replaceStack(_ viewControllers: [UIViewController], animated: Bool) {

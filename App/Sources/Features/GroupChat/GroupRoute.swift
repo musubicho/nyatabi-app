@@ -11,7 +11,7 @@ import UIKit
     }
 
     static func run(in navigation: UINavigationController?) {
-        guard let (ledgerId, message) = pending, let navigation, let home = navigation.viewControllers.first as? HomeViewController else { return }
+        guard let (ledgerId, message) = pending, let navigation, let home = navigation.rootHome else { return }
         if LedgerAccess.shared.isLocked(ledgerId) {
             Task { @MainActor in
                 guard await LedgerAccess.shared.require([ledgerId]), pending?.ledgerId == ledgerId else { return }

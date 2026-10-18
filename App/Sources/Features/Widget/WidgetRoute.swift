@@ -15,7 +15,7 @@ import UIKit
     }
 
     static func open(_ link: WidgetLink, in navigation: UINavigationController?) {
-        guard let navigation, let home = navigation.viewControllers.first as? HomeViewController else { return }
+        guard let navigation, let home = navigation.rootHome else { return }
         home.loadViewIfNeeded()
         navigation.presentedViewController?.dismiss(animated: false)
         guard link.action != .pro else {

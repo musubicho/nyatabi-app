@@ -12,10 +12,15 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
         if spreads { updateSpread(for: view.bounds.size) }
     }
 
-    private func updateSpread(for size: CGSize) {
+    func updateSpread(for size: CGSize) {
         let wants = SpreadArrangement.isAvailable && size.width > size.height
         guard wants != isSpread else { return }
-        let pages = viewControllers.flatMap { ($0 as? SpreadViewController)?.release() ?? [$0] }.filter { $0.spreadRole != .filler }
+        var pages = viewControllers.flatMap { ($0 as? SpreadViewController)?.release() ?? [$0] }.filter { $0.spreadRole != .filler }
+        if !wants, let sheet = presentedViewController as? NavigationController, sheet.besideCover === self {
+            pages += sheet.viewControllers
+            sheet.replaceStack([], animated: false)
+            sheet.dismiss(animated: false)
+        }
         isSpread = wants
         if wants {
             systemPopDelegate = interactivePopGestureRecognizer?.delegate
@@ -23,13 +28,32 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
         } else {
             interactivePopGestureRecognizer?.delegate = systemPopDelegate
         }
-        replaceStack(wants ? spreads(from: pages) : pages, animated: false)
+        if wants { showSpreads(of: pages, animated: false) } else { replaceStack(pages, animated: false) }
         setNavigationBarHidden(topViewController is SpreadViewController, animated: false)
     }
 
+    func releaseSpreads(holding pages: [UIViewController]) {
+        for case let spread as SpreadViewController in viewControllers where !pages.contains(where: { $0 === spread }) {
+            if spread.pages.contains(where: { page in pages.contains { $0 === page } }) { _ = spread.release() }
+        }
+    }
+
+    func showSpreads(of controllers: [UIViewController], animated: Bool) {
+        let layout = layout(controllers)
+        replaceStack(layout.stack, animated: animated)
+        guard !layout.besideCover.isEmpty else { return }
+        Task { @MainActor [weak self] in self?.presentBesideCover(layout.besideCover, animated: false) }
+    }
+
     func spreads(from controllers: [UIViewController]) -> [UIViewController] {
+        layout(controllers).stack
+    }
+
+    private func layout(_ controllers: [UIViewController]) -> (stack: [UIViewController], besideCover: [UIViewController]) {
         let pages = controllers.flatMap { ($0 as? SpreadViewController)?.release() ?? [$0] }
-        return StackPlan.split(pages) { $0.spreadRole }.flatMap(spreadPages)
+        let groups = StackPlan.split(pages) { $0.spreadRole }
+        guard let top = groups.last, top.kind == .cover, top.left.count > 1 else { return (groups.flatMap(spreadPages), []) }
+        return (groups.dropLast().flatMap(spreadPages) + top.left.prefix(1), Array(top.left.dropFirst()))
     }
 
     private func spreadPages(_ group: SpreadGroup<UIViewController>) -> [UIViewController] {
@@ -42,7 +66,8 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
             return SpreadViewController(kind: .home, left: group.left, right: [lists] + group.right).map { [$0] } ?? group.left + group.right
         case .ledger(let id):
             var right = group.right
-            if right.first?.spreadRole != .chat(id), let ledger = (group.left.first as? LedgerViewController)?.ledger {
+            let groupChatIsRoot = !AISource.isEnabled && (right.first as? GroupChatViewController)?.ledger.id == id
+            if right.first?.spreadRole != .chat(id), !groupChatIsRoot, let ledger = (group.left.first as? LedgerViewController)?.ledger {
                 right.insert(contentsOf: Self.rightRoot(for: ledger), at: 0)
             }
             return SpreadViewController(kind: group.kind, left: group.left, right: right).map { [$0] } ?? group.left + group.right
@@ -69,15 +94,22 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
         case .cover:
             pushDirectly(controller, animated: animated)
         default:
-            guard let top = topViewController as? SpreadViewController else { return presentBesideCover(controller, animated: animated) }
+            guard let top = topViewController as? SpreadViewController else { return presentBesideCover([controller], animated: animated) }
             top.route(controller, from: top.left, animated: animated)
         }
     }
 
-    private func presentBesideCover(_ controller: UIViewController, animated: Bool) {
-        let sheet = UINavigationController(rootViewController: controller)
+    private func presentBesideCover(_ controllers: [UIViewController], animated: Bool) {
+        let sheet = NavigationController()
+        sheet.besideCover = self
+        sheet.replaceStack(controllers, animated: false)
         if let view = topViewController?.view { sheet.sheetPresentationController?.placeBeside(true, in: view) }
         topViewController?.present(sheet, animated: animated)
+    }
+
+    func leaveSheet(for controller: UIViewController, animated: Bool) {
+        let host = besideCover
+        dismiss(animated: animated) { host?.pushViewController(controller, animated: animated) }
     }
 
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
@@ -101,5 +133,15 @@ extension UISheetPresentationController {
         guard beside else { return }
         let fold = SpreadArrangement.fold(in: view)?.minX ?? view.bounds.width / 2 - 20
         presentedViewController.preferredContentSize = CGSize(width: fold - view.safeAreaInsets.left - Spacing.l * 2, height: view.bounds.height)
+    }
+}
+
+extension UINavigationController {
+    var rootHome: HomeViewController? {
+        viewControllers.first as? HomeViewController ?? (viewControllers.first as? SpreadViewController)?.leftRoot as? HomeViewController
+    }
+
+    func isShowing(_ page: UIViewController) -> Bool {
+        topViewController === page || (topViewController as? SpreadViewController)?.left.topViewController === page
     }
 }

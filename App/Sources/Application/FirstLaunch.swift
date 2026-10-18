@@ -22,7 +22,7 @@ enum FirstLaunch {
             done = true
             return
         }
-        guard let home = navigation.viewControllers.first as? HomeViewController else { return }
+        guard let home = navigation.rootHome else { return }
         if AccountModel.shared.isSignedIn { restore(home) } else { presentWelcome(over: navigation) }
     }
 

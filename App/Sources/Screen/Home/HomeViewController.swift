@@ -29,9 +29,12 @@ final class HomeViewController: UICollectionViewController {
             guard part != oldValue else { return }
             navigationItem.leftBarButtonItem = part == .lists ? nil : brandItem
             navigationItem.rightBarButtonItems = part == .hero ? [] : trailingItems
-            bottomBar.isHidden = emptyMode != .start || part == .lists
+            updateBottomBar()
             reload()
         }
+    }
+    var besideChat = false {
+        didSet { if besideChat != oldValue { updateBottomBar() } }
     }
     private var brandItem: UIBarButtonItem?
     private var trailingItems: [UIBarButtonItem] = []
@@ -44,7 +47,7 @@ final class HomeViewController: UICollectionViewController {
             case .start, .offline: hideRestoring()
             default: break
             }
-            bottomBar.isHidden = emptyMode != .start || part == .lists
+            updateBottomBar()
             navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "home-add" }?.isHidden = emptyMode != .start
             reload()
         }
@@ -135,7 +138,7 @@ final class HomeViewController: UICollectionViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.navigationBar.prefersLargeTitles = true
-        reclaimComposer()
+        reclaimComposerUnlessBeside()
         recentChats.observe()
         refreshForClock()
     }
@@ -212,13 +215,6 @@ final class HomeViewController: UICollectionViewController {
         guard showsAI != AISource.isEnabled else { return }
         showsAI = AISource.isEnabled
         reload()
-    }
-
-    func askWhereTo() {
-        targetChoice = .newTrip
-        targetChosenExplicitly = true
-        updateComposer()
-        composer.focusInput(true)
     }
 
     private func addDaily() {
