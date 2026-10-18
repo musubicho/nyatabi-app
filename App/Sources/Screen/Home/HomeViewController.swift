@@ -199,6 +199,7 @@ final class HomeViewController: UICollectionViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        collectionView.capContentWidth()
         let covered = max(0, view.bounds.maxY - bottomBar.frame.minY - view.safeAreaInsets.bottom) + Spacing.s
         if collectionView.contentInset.bottom != covered {
             collectionView.contentInset.bottom = covered

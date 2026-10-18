@@ -290,6 +290,7 @@ final class LedgerViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        collectionView.capContentWidth()
         let bars: [UIView] = [bottomBar, signInBar, recentChats]
         let top = bars.filter { $0.superview === view && !$0.isHidden }.map(\.frame.minY).min() ?? view.bounds.maxY - view.safeAreaInsets.bottom
         let inset = max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom) + 8
