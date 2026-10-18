@@ -115,6 +115,10 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
         guard isSpread else { return }
         setNavigationBarHidden(viewController is SpreadViewController, animated: animated)
+        transitionCoordinator?.animate(alongsideTransition: nil) { [weak self] context in
+            guard context.isCancelled, let self else { return }
+            setNavigationBarHidden(topViewController is SpreadViewController, animated: false)
+        }
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
