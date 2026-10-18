@@ -114,10 +114,10 @@ test('a poll card needs a question, two to eight options of text or placeId, and
 test('poll messages read as labels in the transcript with their options, votes and result', () => {
   const poll: GroupMessage = {
     id: '1500', senderParticipantId: 'P2', senderName: 'Ben', kind: 'poll', body: 'Dinner?', createdAt: now - 1000, isAgent: false,
-    poll: { question: 'Dinner?', status: 'closed', options: [{ id: 'o1', text: 'Ramen' }, { id: 'o2', placeId: 'ChIJyaki' }], votes: { o1: ['P1', 'P2'] }, winner: 'o1' },
+    poll: { question: 'Dinner?', status: 'closed', options: [{ id: 'o1', text: 'Ramen', pointName: 'Ichiran Shibuya' }, { id: 'o2', placeId: 'ChIJyaki' }], votes: { o1: ['P1', 'P2'] }, winner: 'o1' },
   };
   const text = groupMessageText(poll, new Map([['P1', 'Aki'], ['P2', 'Ben']]));
-  assert.equal(text, '[Poll 1500, closed] Dinner? | o1 Ramen: Aki, Ben (winner) | o2 place ChIJyaki: no votes');
+  assert.equal(text, '[Poll 1500, closed] Dinner? | o1 Ramen (at Ichiran Shibuya): Aki, Ben (winner) | o2 place ChIJyaki: no votes');
   assert.ok(isMessageLabel('[Poll 1500, open] Dinner?'));
 });
 

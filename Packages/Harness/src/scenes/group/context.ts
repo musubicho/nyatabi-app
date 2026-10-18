@@ -23,7 +23,7 @@ export interface GroupMessage {
 export interface GroupPollSummary {
   question: string;
   status: 'open' | 'closed';
-  options: Array<{ id: string; text?: string; placeId?: string }>;
+  options: Array<{ id: string; text?: string; placeId?: string; pointName?: string }>;
   votes: Record<string, string[]>;
   winner?: string | null;
 }
@@ -51,7 +51,7 @@ const payloadText = (payload: unknown) => (typeof payload === 'string' ? payload
 function pollText(id: string, poll: GroupPollSummary, names: Map<string, string>): string {
   const options = poll.options.map(option => {
     const voters = (poll.votes[option.id] ?? []).map(person => names.get(person) ?? person);
-    const label = option.text ?? `place ${option.placeId}`;
+    const label = option.text ? `${option.text}${option.pointName ? ` (at ${option.pointName})` : ''}` : `place ${option.placeId}`;
     return `${option.id} ${label}: ${voters.length ? voters.join(', ') : 'no votes'}${poll.winner === option.id ? ' (winner)' : ''}`;
   });
   return [`[Poll ${id}, ${poll.status}] ${poll.question}`, ...options].join(' | ');
