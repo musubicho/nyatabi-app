@@ -17,6 +17,16 @@ public struct PlaceHint: Hashable, Sendable, Codable {
 }
 
 public struct ExpenseProposal: Hashable, Sendable, Codable {
+    public struct FromPoll: Hashable, Sendable, Codable {
+        public var messageId: String
+        public var optionId: String
+
+        public init(messageId: String, optionId: String) {
+            self.messageId = messageId
+            self.optionId = optionId
+        }
+    }
+
     public var merchant: String
     public var amount: String
     public var currency: String
@@ -40,9 +50,10 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
     public var paymentMethod: String?
     public var cardNetwork: String?
     public var cardLast4: String?
+    public var fromPoll: FromPoll?
 
     enum CodingKeys: String, CodingKey {
-        case merchant, amount, currency, payer, consumers, guests, shares, treat, items, category, note, place, plan
+        case merchant, amount, currency, payer, consumers, guests, shares, treat, items, category, note, place, plan, fromPoll
         case planDate = "plan_date"
         case addedTax = "added_tax"
         case includedTax = "included_tax"

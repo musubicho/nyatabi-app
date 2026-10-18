@@ -116,7 +116,7 @@ public enum GroupCardState: String, Sendable, Codable {
 
 public struct GroupMessage: Hashable, Sendable, Identifiable {
     public enum Kind: String, Sendable, Codable {
-        case text, image, location, liveLocation, agentCard
+        case text, image, location, liveLocation, agentCard, poll, unsupported
     }
 
     public static let agentParticipantId = "agent"
@@ -144,11 +144,13 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
     public var card: GroupAgentCard?
     public var cardState: GroupCardState?
     public var resolvedBy: String?
+    public var poll: GroupPoll?
 
     public init(id: EntityID, ledgerId: EntityID, ordinal: Int64, seq: Int64, senderUserId: String?, senderDeviceId: EntityID, senderParticipantId: String,
                 senderName: String, kind: Kind, body: String, mentions: [String], replyTo: EntityID?, images: [GroupImage], reactions: [String: [String]],
                 createdAt: Date, editedAt: Date?, deletedAt: Date?, location: GroupLocation? = nil, agent: GroupAgentInfo? = nil, card: GroupAgentCard? = nil,
-                cardState: GroupCardState? = nil, resolvedBy: String? = nil) {
+                cardState: GroupCardState? = nil, resolvedBy: String? = nil, poll: GroupPoll? = nil) {
+        self.poll = poll
         self.agent = agent
         self.card = card
         self.cardState = cardState
@@ -258,6 +260,7 @@ public struct GroupDraft: Hashable, Sendable, Identifiable {
     public var replyTo: EntityID?
     public var images: [GroupDraftImage]
     public var location: GroupLocation?
+    public var poll: GroupPollDraft?
     public var participantId: String
     public var senderName: String
     public var createdAt: Date
@@ -265,7 +268,9 @@ public struct GroupDraft: Hashable, Sendable, Identifiable {
     public var error: String?
 
     public init(id: EntityID, ledgerId: EntityID, body: String, mentions: [String], replyTo: EntityID?, images: [GroupDraftImage], participantId: String,
-                senderName: String, createdAt: Date, state: State = .queued, error: String? = nil, kind: GroupMessage.Kind = .text, location: GroupLocation? = nil) {
+                senderName: String, createdAt: Date, state: State = .queued, error: String? = nil, kind: GroupMessage.Kind = .text, location: GroupLocation? = nil,
+                poll: GroupPollDraft? = nil) {
+        self.poll = poll
         self.id = id
         self.ledgerId = ledgerId
         self.kind = kind

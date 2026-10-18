@@ -18,7 +18,7 @@ public struct GroupRequestContext: Hashable, Sendable {
 
 public struct GroupSuggestion: Hashable, Sendable, Identifiable {
     public enum Intent: String, Sendable {
-        case expense, plan, nearby, question
+        case expense, plan, nearby, decide, question
     }
 
     public var id: EntityID
@@ -71,7 +71,7 @@ extension SyncOutbound {
         case let .groupAgentResolve(msgId, ledgerId, id, state):
             ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "state": state.rawValue]
         default:
-            [:]
+            pollFields
         }
     }
 }

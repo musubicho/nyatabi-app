@@ -249,6 +249,9 @@ extension GroupStore {
                 ALTER TABLE groupMessage ADD COLUMN resolvedBy TEXT;
                 """)
         }
+        migrator.registerMigration("group-v4") { db in
+            try db.execute(sql: "ALTER TABLE groupMessage ADD COLUMN poll TEXT")
+        }
         return migrator
     }
 
@@ -261,13 +264,13 @@ extension GroupStore {
             if stored == nil { inserted.append(message) }
             try db.execute(sql: """
                 INSERT OR REPLACE INTO groupMessage (id, ledgerId, ordinal, seq, senderUserId, senderDeviceId, senderParticipantId, senderName, kind, body,
-                  mentions, replyTo, images, reactions, createdAt, editedAt, deletedAt, location, agent, card, cardState, resolvedBy)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  mentions, replyTo, images, reactions, createdAt, editedAt, deletedAt, location, agent, card, cardState, resolvedBy, poll)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [message.id.rawValue, message.ledgerId.rawValue, message.ordinal, message.seq, message.senderUserId, message.senderDeviceId.rawValue,
                                  message.senderParticipantId, message.senderName, message.kind.rawValue, message.body, json(message.mentions),
                                  message.replyTo?.rawValue, json(message.images), json(message.reactions), ms(message.createdAt),
                                  message.editedAt.map(ms), message.deletedAt.map(ms), message.location.map(json), message.agent.map(json),
-                                 message.card.map(json), message.cardState?.rawValue, message.resolvedBy])
+                                 message.card.map(json), message.cardState?.rawValue, message.resolvedBy, message.poll.map(json)])
         }
         return inserted
     }
@@ -323,7 +326,7 @@ extension GroupStore {
                      createdAt: date(row["createdAt"]), editedAt: (row["editedAt"] as Int64?).map(date), deletedAt: (row["deletedAt"] as Int64?).map(date),
                      location: (row["location"] as String?).flatMap { decode($0) }, agent: (row["agent"] as String?).flatMap { decode($0) },
                      card: (row["card"] as String?).flatMap { decode($0) }, cardState: (row["cardState"] as String?).flatMap(GroupCardState.init(rawValue:)),
-                     resolvedBy: row["resolvedBy"])
+                     resolvedBy: row["resolvedBy"], poll: (row["poll"] as String?).flatMap { decode($0) })
     }
 
     static func ms(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }

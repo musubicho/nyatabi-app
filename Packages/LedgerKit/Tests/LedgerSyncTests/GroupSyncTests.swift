@@ -399,7 +399,6 @@ private func wireRow(_ id: Int, kind: String, location: String, deletedAt: Strin
 @Test func rejectsLocationRowsWithoutTheirPayload() {
     #expect(throws: (any Error).self) { try decodeGroup(wireRow(1, kind: "location", location: "null")) }
     #expect(throws: (any Error).self) { try decodeGroup(wireRow(1, kind: "liveLocation", location: #"{"lat":1,"lng":2}"#)) }
-    #expect(throws: (any Error).self) { try decodeGroup(wireRow(1, kind: "pin", location: "null")) }
 }
 
 @Test func encodesLocationDraftsAndTheLiveStopFrame() throws {

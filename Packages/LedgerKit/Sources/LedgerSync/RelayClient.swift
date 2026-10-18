@@ -140,6 +140,24 @@ public struct PlaceCity: Sendable, Decodable, Equatable {
     public var countryCode: String
 }
 
+public struct GooglePlaceDetails: Sendable, Decodable, Hashable {
+    public var placeId: String
+    public var name: String
+    public var type: String?
+    public var latitude: Double
+    public var longitude: Double
+    public var mapsUrl: String?
+
+    public init(placeId: String, name: String, type: String?, latitude: Double, longitude: Double, mapsUrl: String?) {
+        self.placeId = placeId
+        self.name = name
+        self.type = type
+        self.latitude = latitude
+        self.longitude = longitude
+        self.mapsUrl = mapsUrl
+    }
+}
+
 public struct GeocodedPlaces: Sendable, Decodable {
     public struct Place: Sendable, Decodable {
         public var id: String
@@ -389,6 +407,11 @@ public final class RelayClient: Sendable {
     public func geocode(name: String?, address: String?, area: String?) async throws -> GeocodedPlaces {
         let query = ["name": name, "address": address, "area": area].compactMapValues { $0?.isEmpty == false ? $0 : nil }
         return try await send("GET", "places/geocode", query: query, as: GeocodedPlaces.self).value
+    }
+
+    public func googlePlace(id: String, language: String) async throws -> GooglePlaceDetails {
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? id
+        return try await send("GET", "places/google/\(encoded)", query: ["language": language], as: GooglePlaceDetails.self).value
     }
 
     public func city(latitude: Double, longitude: Double) async throws -> PlaceCity? {

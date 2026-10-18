@@ -33,6 +33,11 @@ public enum SyncOutbound: Sendable {
     case groupAgentDismiss(ledgerId: EntityID, suggestionId: EntityID)
     case groupAgentResolve(msgId: String, ledgerId: EntityID, id: EntityID, state: GroupCardResolution)
     case groupReact(msgId: String, ledgerId: EntityID, id: EntityID, emoji: String, on: Bool, participantId: String)
+    case groupPollVote(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, optionIds: [String], as: String?)
+    case groupPollAddOption(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, text: String)
+    case groupPollRemoveOption(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, optionId: String)
+    case groupPollPick(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, optionId: String)
+    case groupPollEnrich(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, context: GroupRequestContext)
     case groupRead(ledgerId: EntityID, ordinal: Int64)
     case groupMute(ledgerId: EntityID, until: Date?)
     case groupFetch(ledgerId: EntityID, after: Int64)
@@ -57,6 +62,11 @@ public enum SyncOutbound: Sendable {
         case .groupAgentDismiss: "group.agent.dismiss"
         case .groupAgentResolve: "group.agent.resolve"
         case .groupReact: "group.react"
+        case .groupPollVote: "group.poll.vote"
+        case .groupPollAddOption: "group.poll.addOption"
+        case .groupPollRemoveOption: "group.poll.removeOption"
+        case .groupPollPick: "group.poll.pick"
+        case .groupPollEnrich: "group.poll.enrich"
         case .groupRead: "group.read"
         case .groupMute: "group.mute"
         case .groupFetch: "group.fetch"
@@ -77,7 +87,7 @@ public enum SyncOutbound: Sendable {
                 }
                 return item
             }
-            return try json(["ledgers": items, "chatCursor": chatCursor])
+            return try json(["ledgers": items, "chatCursor": chatCursor, "features": Self.features])
         case let .push(msgId, restore, actions):
             var head: [String: Any] = ["type": type, "msgId": msgId]
             if restore { head["restore"] = true }
@@ -213,6 +223,7 @@ struct SyncFrameError: Error, Equatable, CustomNSError {
         case group, groupReset, groupPage, groupAck, groupMember, groupMessage, groupPoint, groupLive
         case agentSuggest, agentTyping, agentErrorFields, agentErrorTrigger
         case messageAgent, messageResolvedBy, messageAgentMissing, messageCardUnexpected, messageCard, messageCardTarget
+        case groupPoll
     }
 
     var type: String

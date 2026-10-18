@@ -182,6 +182,7 @@ extension LedgerStore {
             .fetchAll(db)
         var draft = ids.guests(in: try proposal.draft(ledgerId: ledgerId, participants: participants, now: now, timeZone: timeZone))
         draft.planId = planId
+        if proposal.fromPoll != nil, let place { draft.merchant = place.name }
         return try insertReceiptExpense(db, draft, receipt: receipt, place: place, hint: proposal.place, id: ids.id(slot))
     }
 

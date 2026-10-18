@@ -23,12 +23,14 @@ extension SyncOutbound {
         switch self {
         case let .groupSend(msgId, draft, context):
             var message: [String: Any] = [
-                "id": draft.id.description, "kind": draft.location != nil ? draft.kind.rawValue : draft.images.isEmpty ? "text" : "image", "body": draft.body, "mentions": draft.mentions,
+                "id": draft.id.description, "kind": draft.location != nil || draft.poll != nil ? draft.kind.rawValue : draft.images.isEmpty ? "text" : "image", "body": draft.body,
+                "mentions": draft.mentions,
                 "replyTo": draft.replyTo?.description as Any? ?? NSNull(),
                 "images": draft.images.map { ["sha256": $0.sha256, "thumb": $0.thumb, "thumbhash": $0.thumbhash, "width": $0.width, "height": $0.height] },
                 "participantId": draft.participantId, "senderName": draft.senderName,
             ]
             if let location = draft.location { message["location"] = Self.locationFields(location) }
+            if let poll = draft.poll { message["poll"] = Self.pollFields(poll) }
             return ["msgId": msgId, "ledgerId": draft.ledgerId.description, "message": message, "locale": context.locale, "timeZone": context.timeZone]
         case let .groupEdit(msgId, ledgerId, id, body, mentions):
             return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "body": body, "mentions": mentions]
@@ -98,7 +100,8 @@ extension SyncInbound {
         try (frame["messages"] as? [[String: Any]] ?? []).map { item in
             guard let id = entityID(item["id"]), let ordinal = int64(item["ordinal"]), let seq = int64(item["seq"]), let device = entityID(item["senderDeviceId"]),
                   let participant = item["senderParticipantId"] as? String, let name = item["senderName"] as? String,
-                  let kind = (item["kind"] as? String).flatMap(GroupMessage.Kind.init(rawValue:)), let created = int64(item["createdAt"]) else { throw SyncFrameError(type, .groupMessage) }
+                  let rawKind = item["kind"] as? String, let created = int64(item["createdAt"]) else { throw SyncFrameError(type, .groupMessage) }
+            let kind = GroupMessage.Kind(rawValue: rawKind).flatMap { $0 == .unsupported ? nil : $0 } ?? .unsupported
             let images = (item["images"] as? [[String: Any]] ?? []).compactMap { image -> GroupImage? in
                 guard let sha = image["sha256"] as? String, let thumb = image["thumb"] as? String, let thumbhash = image["thumbhash"] as? String,
                       let width = (image["width"] as? NSNumber)?.intValue, let height = (image["height"] as? NSNumber)?.intValue else { return nil }
@@ -112,6 +115,7 @@ extension SyncInbound {
                                        reactions: item["reactions"] as? [String: [String]] ?? [:], createdAt: date(created),
                                        editedAt: int64(item["editedAt"]).map(date), deletedAt: deletedAt, location: location)
             try decodeAgentFields(item, into: &message, type)
+            if kind == .poll { message.poll = try groupPoll(item["poll"], type) }
             return message
         }
     }
@@ -119,7 +123,7 @@ extension SyncInbound {
     private static func groupLocation(_ value: Any?, kind: GroupMessage.Kind, recalled: Bool, _ type: String) throws -> GroupLocation? {
         let fields = value as? [String: Any]
         switch kind {
-        case .text, .image, .agentCard:
+        case .text, .image, .agentCard, .poll, .unsupported:
             return nil
         case .location:
             if fields == nil, recalled { return nil }

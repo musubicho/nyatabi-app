@@ -258,3 +258,17 @@ private func secondDevice(_ twins: Twins) throws -> LedgerStore {
     #expect(try !twins.group.hasAcceptedGroupCard(id: card.id))
     #expect(try twins.actionCount(twins.group) == twins.baseline)
 }
+
+@Test func aPollExpenseTakesTheMatchedPlaceNameAndKeepsItsOwnWithoutOne() throws {
+    let payload = #"{"merchant":"Dinner","amount":"2400","currency":"JPY","payer":"Yu","fromPoll":{"messageId":"9","optionId":"o2"}}"#
+    let matched = try twins(.proposal, payload: payload)
+    let place = Candidate(name: "Ichiran Shibuya", latitude: 35.66, longitude: 139.70, provider: "apple")
+    let expense = try matched.group.acceptGroupExpense(try matched.groupCard(.proposal, tool: "propose_expense"), userId: "u1", place: place)
+    #expect(expense.merchant == "Ichiran Shibuya")
+    #expect(expense.placeId != nil && expense.placeQuery == nil)
+
+    let unmatched = try twins(.proposal, payload: payload)
+    let plain = try unmatched.group.acceptGroupExpense(try unmatched.groupCard(.proposal, tool: "propose_expense"), userId: "u1")
+    #expect(plain.merchant == "Dinner")
+    #expect(plain.placeId == nil && plain.placeQuery == nil)
+}
