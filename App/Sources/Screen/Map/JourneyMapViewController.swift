@@ -18,7 +18,8 @@ final class JourneyMapViewController: UIViewController {
     private let initialExpenseId: EntityID?
     private let onReveal: (String, EntityID?) -> Void
     private lazy var map = JourneyMapView(model: model, interactive: true)
-    private lazy var panel = JourneyMapPanelController(model: model)
+    fileprivate lazy var panel = JourneyMapPanelController(model: model)
+    fileprivate var panelIsBeside = false
     private let dateScroll = UIScrollView()
     private let dateStack = UIStackView()
     private let fitButton = UIButton(configuration: .glass())
@@ -293,8 +294,7 @@ final class JourneyMapViewController: UIViewController {
             PlanForm.present(from: presentedViewController ?? self, ledger: model.ledger, plan: plan, date: nil)
         }
         panel.onExpense = { [weak self] row in
-            guard let self else { return }
-            (presentedViewController ?? self).present(UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: row.id, myParticipantId: nil)), animated: true)
+            self?.presentPanelExpense(row.id)
         }
         panel.onReveal = { [weak self] plan in
             guard let self, let date else { return }
@@ -318,15 +318,20 @@ final class JourneyMapViewController: UIViewController {
             let accessible = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
             sheet.selectedDetentIdentifier = accessible ? .large : selection == nil ? Self.collapsed : .medium
             sheet.delegate = self
+            panelIsBeside = panelBeside(for: view.bounds.size)
+            sheet.placeBeside(panelIsBeside, in: view)
             updatePanelBackground()
         }
         present(panel, animated: animated)
     }
 
+
     private func updateCoveredHeight() {
         guard panel.view.window != nil else { return }
-        let top = panel.view.convert(panel.view.bounds, to: view).minY
-        let covered = min(max(0, view.bounds.height - top), view.bounds.height * 0.55)
+        let frame = panel.view.convert(panel.view.bounds, to: view)
+        let beside = panelIsBeside
+        additionalSafeAreaInsets.left = beside ? max(0, frame.maxX - view.safeAreaInsets.left + additionalSafeAreaInsets.left) : 0
+        let covered = beside ? 0 : min(max(0, view.bounds.height - frame.minY), view.bounds.height * 0.55)
         guard abs(covered - coveredHeight) > 0.5 else { return }
         coveredHeight = covered
         let system = view.safeAreaInsets.bottom - additionalSafeAreaInsets.bottom
@@ -496,5 +501,23 @@ extension JourneyMapViewController {
 extension JourneyMapViewController: UISheetPresentationControllerDelegate {
     func sheetPresentationControllerDidChangeSelectedDetentIdentifier(_ sheetPresentationController: UISheetPresentationController) {
         updatePanelBackground()
+    }
+}
+
+extension JourneyMapViewController {
+    fileprivate func presentPanelExpense(_ id: EntityID) {
+        let detail = UINavigationController(rootViewController: ExpenseDetailViewController(expenseId: id, myParticipantId: nil))
+        detail.sheetPresentationController?.placeBeside(panelBeside(for: view.bounds.size), in: view)
+        (presentedViewController ?? self).present(detail, animated: true)
+    }
+
+    fileprivate func panelBeside(for size: CGSize) -> Bool {
+        (navigationController as? NavigationController)?.spreads == true && SpreadArrangement.isAvailable && size.width > size.height
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        panelIsBeside = panelBeside(for: size)
+        panel.sheetPresentationController?.placeBeside(panelIsBeside, in: view)
     }
 }

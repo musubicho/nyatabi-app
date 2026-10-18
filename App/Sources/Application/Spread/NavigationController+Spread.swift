@@ -2,10 +2,6 @@ import LedgerDomain
 import UIKit
 
 extension NavigationController: UINavigationControllerDelegate, UIGestureRecognizerDelegate {
-    func prepareSpreads() {
-        delegate = self
-    }
-
     override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         if spreads { updateSpread(for: size) }
@@ -70,9 +66,15 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
         case .cover:
             pushDirectly(controller, animated: animated)
         default:
-            guard let top = topViewController as? SpreadViewController else { return pushDirectly(controller, animated: animated) }
+            guard let top = topViewController as? SpreadViewController else { return presentBesideCover(controller, animated: animated) }
             top.route(controller, from: top.left, animated: animated)
         }
+    }
+
+    private func presentBesideCover(_ controller: UIViewController, animated: Bool) {
+        let sheet = UINavigationController(rootViewController: controller)
+        if let view = topViewController?.view { sheet.sheetPresentationController?.placeBeside(true, in: view) }
+        topViewController?.present(sheet, animated: animated)
     }
 
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
@@ -85,5 +87,16 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
         guard viewControllers.count > 1, transitionCoordinator == nil else { return false }
         if let spread = topViewController as? SpreadViewController, spread.left.viewControllers.count > 1 { return false }
         return true
+    }
+}
+
+extension UISheetPresentationController {
+    func placeBeside(_ beside: Bool, in view: UIView) {
+        if #available(iOS 27.0, *) { preferredPlacement = beside ? .leading : .automatic }
+        prefersPageSizing = !beside
+        widthFollowsPreferredContentSizeWhenEdgeAttached = beside
+        guard beside else { return }
+        let fold = SpreadArrangement.fold(in: view)?.minX ?? view.bounds.width / 2 - 20
+        presentedViewController.preferredContentSize = CGSize(width: fold - view.safeAreaInsets.left - Spacing.l * 2, height: view.bounds.height)
     }
 }

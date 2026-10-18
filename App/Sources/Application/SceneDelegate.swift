@@ -216,7 +216,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 final class NavigationController: UINavigationController {
     weak var spread: SpreadViewController?
-    var spreads = false
+    var spreads = false {
+        didSet { if spreads { delegate = self } }
+    }
     var isSpread = false
     weak var systemPopDelegate: UIGestureRecognizerDelegate?
 
@@ -225,7 +227,6 @@ final class NavigationController: UINavigationController {
         view.backgroundColor = .pageBackground
         navigationBar.largeTitleTextAttributes = [.font: Self.rounded(.largeTitle, weight: .bold)]
         navigationBar.titleTextAttributes = [.font: Self.rounded(.headline, weight: .semibold)]
-        if spreads { prepareSpreads() }
     }
 
     private static func rounded(_ style: UIFont.TextStyle, weight: UIFont.Weight) -> UIFont {
