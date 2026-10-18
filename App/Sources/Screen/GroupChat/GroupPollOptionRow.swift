@@ -70,7 +70,7 @@ final class GroupPollOptionRow: UIControl {
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Spacing.m),
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Spacing.m),
         ])
-        addAction(UIAction { [weak self] _ in self?.tapAction?() }, for: .primaryActionTriggered)
+        addAction(UIAction { [weak self] _ in self?.tapAction?() }, for: .touchUpInside)
         isAccessibilityElement = true
     }
 
