@@ -6051,6 +6051,22 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        }
+      }
+    },
     "Back Up Now": {
       "localizations": {
         "ja": {
@@ -36388,6 +36404,22 @@
         }
       }
     },
+    "Turn On AI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIをオンにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启 AI"
+          }
+        }
+      }
+    },
     "Turn on AI Features to use Musubi in group chats.": {
       "localizations": {
         "ja": {
@@ -36400,6 +36432,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开 AI 功能后才能在群聊里使用饭团。"
+          }
+        }
+      }
+    },
+    "Turn on AI to record and ask about this ledger in a chat beside it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AIをオンにすると、隣のチャットでこの台帳に記録したり質問したりできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启 AI 后，可以在旁边的聊天里记账、询问这个账本。"
           }
         }
       }

@@ -50,7 +50,10 @@ extension NavigationController: UINavigationControllerDelegate, UIGestureRecogni
     }
 
     static func rightRoot(for ledger: Ledger) -> [UIViewController] {
-        (try? ChatViewController(ledger: ledger)).map { [$0] } ?? []
+        if AISource.isEnabled, let chat = try? ChatViewController(ledger: ledger) { return [chat] }
+        let me = AppServices.actorId
+        let shared = (try? AppServices.store.writer.read { try LedgerViewController.offersGroupChat($0, ledgerId: ledger.id, me: me) }) ?? false
+        return [shared ? GroupChatViewController(ledger: ledger) : AIOffPageController(ledger: ledger)]
     }
 
     func pushOntoSpread(_ controller: UIViewController, animated: Bool) {
