@@ -4,6 +4,8 @@ import UIKit
 @MainActor @Observable
 final class DisplayFold {
     var region: CGRect?
+    // SwiftUI folds the keyboard into its safe area; UIKit's bottom inset leaves it out, so layout that must not jump with the keyboard reads this.
+    var restingBottomInset: CGFloat?
 
     func update(in view: UIView) {
         #if compiler(>=6.4.2)
@@ -31,6 +33,7 @@ class FoldHostingController<Content: View>: UIHostingController<Content> {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         fold.update(in: view)
+        if fold.restingBottomInset != view.safeAreaInsets.bottom { fold.restingBottomInset = view.safeAreaInsets.bottom }
     }
 
     // Reserved regions are still empty during the first layout pass and nothing reports when they arrive.

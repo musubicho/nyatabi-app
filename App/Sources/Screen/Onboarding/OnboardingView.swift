@@ -52,7 +52,7 @@ struct OnboardingView: View {
             let progress = width > 0 ? offset / width : 0
             let tilt = min(max(progress - CGFloat(story.count - 1), 0), 1)
             // Lift the scene on short windows (Duo's outer display) so the tallest caption still fits above the controls.
-            let horizonLimit = screen.height - insets.bottom - Self.controlsHeight - Spacing.s - (captionHeights.values.max() ?? 0) - 96 * unit
+            let horizonLimit = screen.height - (fold.restingBottomInset ?? insets.bottom) - Self.controlsHeight - Spacing.s - (captionHeights.values.max() ?? 0) - 96 * unit
             let horizon = min(metrics.horizon, horizonLimit)
             let foldBottom = fold.region.flatMap { $0.width > $0.height ? $0.maxY - insets.top : nil } ?? 0
             // Leave room for the foreground after the scene moves up on the last page, and keep the form off a horizontal fold.
