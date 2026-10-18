@@ -26,7 +26,7 @@ extension GroupChatViewController {
         let senderName = people.participants[participantId]?.name ?? ""
         let ledgerId = ledger.id
         composer.focusInput(false)
-        let sheet = GroupPollComposerViewController { [weak self] draft in
+        let sheet = GroupPollComposerViewController(ledgerId: ledgerId) { [weak self] draft in
             try await AppServices.group.sendPoll(ledgerId: ledgerId, poll: draft, participantId: participantId, senderName: senderName)
             self?.dismiss(animated: true)
             self?.scrollToBottom(animated: true)
@@ -68,6 +68,7 @@ extension GroupChatViewController {
             pickRandom: { [weak self] in self?.pollRequest(id) { group, ledgerId, me in try await group.pickPollWinner(ledgerId: ledgerId, id: id, participantId: me, optionId: "random") } },
             openMap: { [weak self] option in self?.openPollPlace(option, in: id) },
             directions: { [weak self] option in self?.pollDirections(option, in: id) },
+            route: { [weak self] option in self?.pollRoute(option, in: id) },
             retryPlace: { GroupPlaceDetails.shared.retry($0) },
             menu: { [weak self] option in self?.optionMenu(option, in: id) })
     }
@@ -108,8 +109,20 @@ extension GroupChatViewController {
     }
 
     private func openPollPlace(_ option: String, in id: EntityID) {
-        guard let url = livePoll(id)?.options.first(where: { $0.id == option })?.mapsURL else { return }
-        UIApplication.shared.open(url)
+        guard let shown = livePoll(id)?.options.first(where: { $0.id == option }) else { return }
+        if let point = shown.point {
+            navigationController?.pushViewController(GroupPlaceMapViewController(point: point, ledgerId: ledger.id), animated: true)
+        } else if let url = shown.mapsURL {
+            UIApplication.shared.open(url)
+        }
+    }
+
+    private func pollRoute(_ option: String, in id: EntityID) -> MapsDirections? {
+        guard let shown = livePoll(id)?.options.first(where: { $0.id == option }), let point = shown.point else { return nil }
+        let now = Date()
+        return MapsDirections(destination: Place(id: EntityID(), ledgerId: ledger.id, name: point.name ?? shown.title, address: point.address,
+                                                 latitude: point.lat, longitude: point.lng, provider: point.provider ?? "group", providerId: point.providerId,
+                                                 createdAt: now, updatedAt: now))
     }
 
     private func pollDirections(_ option: String, in id: EntityID) {

@@ -79,6 +79,25 @@ final class GroupAgentCardTests: XCTestCase {
         XCTAssertNil(unlinked.placeRow)
     }
 
+    func testAPollExpenseUsesTheApplePlacePinnedToTheWinner() throws {
+        let created = Date(timeIntervalSince1970: 1_792_400_000)
+        let nishiki = GroupPoint(lat: 35.0050, lng: 135.7649, name: "Nishiki Market", address: "Nakagyo Ward", providerId: "A1", provider: "apple")
+        let poll = GroupMessage(id: EntityID(rawValue: 78), ledgerId: ledger.id, ordinal: 1, seq: 1, senderUserId: nil, senderDeviceId: EntityID(rawValue: 0),
+                                senderParticipantId: people.me ?? "", senderName: "innei", kind: .poll, body: "Dinner?", mentions: [],
+                                replyTo: nil, images: [], reactions: [:], createdAt: created, editedAt: nil, deletedAt: nil,
+                                poll: GroupPoll(question: "Dinner?", multi: false, closesAt: created, owner: people.me ?? "",
+                                                options: [.init(id: "o1", text: "Street food", point: nishiki, addedBy: people.me ?? "")],
+                                                votes: [:], proxies: [:], status: .closed, result: nil))
+        let expense = card(.proposal, #"{"merchant":"Dinner","amount":"2400","currency":"JPY","payer":"innei","fromPoll":{"messageId":"78","optionId":"o1"}}"#)
+        let model = GroupCardModel { _, _, _ in }
+        var factory = GroupCardFactory(store: store, ledger: ledger, model: model)
+        factory.poll = { $0 == poll.id ? poll : nil }
+        let linked = try XCTUnwrap(factory.configuration(expense, presentation: shown(expense), events: GroupCardEvents()) as? ProposalCardConfiguration)
+        guard case let .auto(_, selected)? = linked.placeRow else { return XCTFail("expected the pinned place to be chosen") }
+        XCTAssertEqual(selected, Candidate(name: "Nishiki Market", address: "Nakagyo Ward", latitude: 35.0050, longitude: 135.7649, providerId: "A1", provider: "apple"))
+        XCTAssertEqual(ProposalPlaceRow.chosen(hint: PlaceHint(name: ""), candidates: model.candidates(expense.id), choice: nil), selected)
+    }
+
     func testTheInvokerGetsTheActionsAndEveryoneElseWaits() {
         let mine = shown(card(.proposal, lunch))
         XCTAssertEqual(mine, GroupCardPresentation(state: .pending, readOnly: false, footnote: nil, isInvoker: true))

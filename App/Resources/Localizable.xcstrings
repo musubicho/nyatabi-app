@@ -25488,6 +25488,22 @@
         }
       }
     },
+    "Pin a Place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所をピン留め"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记地点"
+          }
+        }
+      }
+    },
     "Pin on Map": {
       "localizations": {
         "ja": {

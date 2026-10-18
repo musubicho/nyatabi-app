@@ -120,7 +120,14 @@ struct GroupCardEvents {
             model.searchPlaces(message, hint: hint, occurredAt: occurredAt)
             return ProposalPlaceRow(hint: hint, candidates: model.candidates(message.id), choice: model.placeOverrides[message.id])
         }
-        guard let placeId = pollSource(proposal)?.placeId else { return nil }
+        guard let option = pollSource(proposal)?.option else { return nil }
+        if let point = option.point {
+            let name = point.name ?? option.text ?? ""
+            model.pinPlace(message, Candidate(name: name, address: point.address, latitude: point.lat, longitude: point.lng,
+                                              providerId: point.providerId, provider: point.provider))
+            return ProposalPlaceRow(hint: PlaceHint(name: name), candidates: model.candidates(message.id), choice: model.placeOverrides[message.id])
+        }
+        guard let placeId = option.place?.placeId else { return nil }
         GroupPlaceDetails.shared.load([placeId])
         switch GroupPlaceDetails.shared.states[placeId] {
         case .loaded(let details)?:
@@ -133,9 +140,9 @@ struct GroupCardEvents {
         }
     }
 
-    private func pollSource(_ proposal: ExpenseProposal?) -> (createdAt: Date, placeId: String?)? {
+    private func pollSource(_ proposal: ExpenseProposal?) -> (createdAt: Date, option: GroupPoll.Option?)? {
         guard let from = proposal?.fromPoll, let id = EntityID(from.messageId), let message = poll(id), let options = message.poll?.options else { return nil }
-        return (message.createdAt, options.first { $0.id == from.optionId }?.place?.placeId)
+        return (message.createdAt, options.first { $0.id == from.optionId })
     }
 
     private func planRow(_ message: GroupMessage, proposal: ExpenseProposal?, expense: Expense?, shown: GroupCardPresentation, occurredAt: Date) -> ProposalPlanRow? {

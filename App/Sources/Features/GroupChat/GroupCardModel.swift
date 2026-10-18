@@ -117,6 +117,11 @@ import LedgerSync
         }
     }
 
+    func pinPlace(_ message: GroupMessage, _ candidate: Candidate) {
+        guard placeLookups[message.id] == nil else { return }
+        placeLookups[message.id] = .candidates([candidate])
+    }
+
     func searchPlace(_ message: GroupMessage, named name: String, near coordinate: CLLocationCoordinate2D) {
         guard placeLookups[message.id] == nil else { return }
         placeLookups[message.id] = .searching

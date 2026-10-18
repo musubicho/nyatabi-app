@@ -10,6 +10,7 @@ struct GroupPollEvents {
     var pickRandom: () -> Void = {}
     var openMap: (String) -> Void = { _ in }
     var directions: (String) -> Void = { _ in }
+    var route: (String) -> MapsDirections? = { _ in nil }
     var retryPlace: (String) -> Void = { _ in }
     var menu: (String) -> UIMenu? = { _ in nil }
 }
@@ -89,7 +90,7 @@ final class GroupPollCardView: ChatCardContentView<GroupPollCardConfiguration>, 
         let tap: (() -> Void)? = switch poll.phase {
         case .open where poll.canVote && !busy: { events.toggle(option.id) }
         case .tied where option.pickable && !busy: { events.pick(option.id) }
-        case .closed where option.winner && option.mapsURL != nil: { events.openMap(option.id) }
+        case .closed where option.winner && option.hasMap: { events.openMap(option.id) }
         default: option.unavailable ? { option.placeId.map(events.retryPlace) } : nil
         }
         row.show(option, checkable: poll.phase == .open, onTap: tap)
@@ -112,13 +113,17 @@ final class GroupPollCardView: ChatCardContentView<GroupPollCardConfiguration>, 
             Self.keepWhole(random)
             return [random]
         case .closed:
-            guard let winner = poll.winner, winner.mapsURL != nil else { return [] }
+            guard let winner = poll.winner, winner.hasMap else { return [] }
             let map = ChatCardParts.button(String(localized: "Open in Maps"), identifier: "group-poll-map") { events.openMap(winner.id) }
             Self.keepWhole(map)
             let route = UIButton(configuration: .prominentGlass())
             route.configuration?.title = String(localized: "Directions")
             route.accessibilityIdentifier = "group-poll-directions"
-            route.addAction(UIAction { _ in events.directions(winner.id) }, for: .primaryActionTriggered)
+            if winner.point != nil {
+                route.showDirections { events.route(winner.id) }
+            } else {
+                route.addAction(UIAction { _ in events.directions(winner.id) }, for: .primaryActionTriggered)
+            }
             Self.keepWhole(route)
             return [map, route]
         case .noVotes:

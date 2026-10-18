@@ -89,7 +89,7 @@ final class DebugGroupPollGalleryController: UIViewController {
             return true
         }
         guard id == "open-poll-composer" else { return false }
-        controller.present(UINavigationController(rootViewController: GroupPollComposerViewController { _ in }), animated: true)
+        controller.present(UINavigationController(rootViewController: GroupPollComposerViewController(ledgerId: EntityID()) { _ in }), animated: true)
         return true
     }
 
@@ -127,7 +127,12 @@ final class DebugGroupPollGalleryController: UIViewController {
                                                     here: CLLocation(latitude: 35.0094, longitude: 135.7670), isPro: isPro) else { return nil }
             let open = { (url: URL?) in url.map { UIApplication.shared.open($0) } }
             let events = GroupPollEvents(openMap: { id in open(shown.options.first { $0.id == id }?.mapsURL) },
-                                         directions: { id in open(shown.options.first { $0.id == id }?.directionsURL) })
+                                         directions: { id in open(shown.options.first { $0.id == id }?.directionsURL) },
+                                         route: { id in shown.options.first { $0.id == id }?.point.map { point in
+                                             MapsDirections(destination: Place(id: EntityID(), ledgerId: ledgerId, name: point.name ?? "", address: point.address,
+                                                                               latitude: point.lat, longitude: point.lng, provider: point.provider ?? "group",
+                                                                               providerId: point.providerId, createdAt: now, updatedAt: now))
+                                         } })
             let card = GroupPollCardConfiguration(poll: shown, author: agent ? nil : people.name(ofParticipant: sender), events: events)
             let invocation = agent ? GroupRow.Invocation(invoker: "innei", points: 15, triggerId: message.id).footnote : nil
             return Sample(caption: caption, configuration: GroupAgentCardConfiguration(card: card, showsSender: agent, invocation: invocation))
@@ -141,6 +146,8 @@ final class DebugGroupPollGalleryController: UIViewController {
         let places: [String: GroupPlaceDetails.State] = ["catalog-ramen": .loaded(ramen), "catalog-sushi": .loaded(sushi), "catalog-gone": .failed]
         let real = [place("o1", sydneyId), text("o2", "Somewhere else")]
         let spots = [place("o1", "catalog-ramen"), place("o2", "catalog-sushi"), place("o3", "catalog-gone")]
+        let nishiki = GroupPoint(lat: 35.0050, lng: 135.7649, name: "Nishiki Market", address: "Nakagyo Ward, Kyoto", provider: "apple")
+        let pinned = [GroupPoll.Option(id: "o1", text: "Street food", point: nishiki, addedBy: me), text("o2", "Ramen")]
         return [
             sample("Open · nobody voted, you own it (Pro)", poll(dishes)),
             sample("Open · you voted, Shiro's poll", poll(dishes, votes: ["o1": [me, shiro], "o3": [shiro]], owner: shiro), from: shiro),
@@ -151,6 +158,8 @@ final class DebugGroupPollGalleryController: UIViewController {
             sample("Tied · waiting for Shiro", poll(dishes, votes: ["o1": [me], "o2": [shiro]], owner: shiro, status: .closed, winners: ["o1", "o2"]), from: shiro),
             sample("Closed · place winner", poll(spots, votes: ["o2": [me, shiro]], status: .closed, winners: ["o2"]), from: GroupMessage.agentParticipantId, places: places),
             sample("Closed · nobody voted", poll(dishes, status: .closed)),
+            sample("Apple pin · open", poll(pinned, votes: ["o1": [shiro]])),
+            sample("Apple pin · closed winner", poll(pinned, votes: ["o1": [me, shiro]], status: .closed, winners: ["o1"])),
             sample("Maps check · real place with details", poll(real, votes: ["o1": [me, shiro]], status: .closed, winners: ["o1"]),
                    from: GroupMessage.agentParticipantId, places: [sydneyId: .loaded(sydney)]),
             sample("Maps check · real place, details failed", poll(real, votes: ["o1": [me, shiro]], status: .closed, winners: ["o1"]),

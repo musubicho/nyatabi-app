@@ -21,6 +21,7 @@ struct GroupPollPresentation: Hashable {
         var title: String
         var detail: String?
         var placeId: String?
+        var point: GroupPoint?
         var mapsURL: URL?
         var directionsURL: URL?
         var unavailable = false
@@ -30,6 +31,8 @@ struct GroupPollPresentation: Hashable {
         var winner: Bool
         var pickable: Bool
         var removable: Bool
+
+        var hasMap: Bool { point != nil || mapsURL != nil }
     }
 
     struct Proxy: Hashable {
@@ -79,8 +82,9 @@ struct GroupPollPresentation: Hashable {
                 Voter(id: id, name: people.name(ofParticipant: id) ?? "?", avatar: people.participants[id]?.avatar, proxied: poll.proxies[id] != nil)
             }
             let place = option.place.map { place in Self.place(place.placeId, places[place.placeId], fetches: fetches, here: here) }
-            return Option(id: option.id, title: option.text ?? place?.title ?? "", detail: place?.detail, placeId: option.place?.placeId,
-                          mapsURL: place?.mapsURL, directionsURL: place?.directionsURL,
+            let title = option.text ?? place?.title ?? ""
+            return Option(id: option.id, title: title, detail: place?.detail ?? option.point.flatMap { Self.pinned($0, title: title, here: here) },
+                          placeId: option.place?.placeId, point: option.point, mapsURL: place?.mapsURL, directionsURL: place?.directionsURL,
                           unavailable: option.place.map { places[$0.placeId] == .failed } ?? false, voters: voters, share: Double(voters.count) / Double(total), mine: me.map { poll.voters(of: option.id).contains($0) } ?? false,
                           winner: poll.winner == option.id, pickable: tied && owner && (poll.result?.winners.contains(option.id) ?? false),
                           removable: open && owner)
@@ -128,6 +132,13 @@ struct GroupPollPresentation: Hashable {
         case .loading?, nil:
             return (fetches ? String(localized: "Loading place…") : String(localized: "Place"), nil, searchLink(placeId), directionsLink(placeId))
         }
+    }
+
+    private static func pinned(_ point: GroupPoint, title: String, here: CLLocation?) -> String? {
+        let name = point.name.flatMap { $0.isEmpty || $0 == title ? nil : $0 }
+        let distance = here.map { Self.distance($0.distance(from: CLLocation(latitude: point.lat, longitude: point.lng))) }
+        let detail = [name, distance].compactMap { $0 }.joined(separator: " · ")
+        return detail.isEmpty ? nil : detail
     }
 
     private static func searchLink(_ placeId: String) -> URL? { googleMaps("search", ["query": placeId, "query_place_id": placeId]) }

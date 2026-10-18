@@ -1,3 +1,4 @@
+import CoreLocation
 import LedgerDomain
 import LedgerPersistence
 import LedgerSync
@@ -124,5 +125,23 @@ final class GroupPollPresentationTests: XCTestCase {
 
     func testARecalledPollHasNoPresentation() {
         XCTAssertNil(GroupPollPresentation(message: message(nil), people: people, now: now))
+    }
+
+    func testAPinnedApplePlaceShowsItsNameAndDistanceAndOpensInAppleMaps() throws {
+        let ichiran = GroupPoint(lat: 35.6595, lng: 139.7005, name: "Ichiran Shibuya", providerId: "I1", provider: "apple")
+        let options: [GroupPoll.Option] = [.init(id: "o1", text: "Ramen", point: ichiran, addedBy: "1"), .init(id: "o2", text: "Sushi", addedBy: "1")]
+        let here = CLLocation(latitude: 35.6580, longitude: 139.7016)
+        let shown = try XCTUnwrap(GroupPollPresentation(message: message(poll(options: options)), people: people, now: now, here: here))
+        XCTAssertEqual(shown.options[0].title, "Ramen")
+        XCTAssertTrue(shown.options[0].detail?.hasPrefix("Ichiran Shibuya · ") ?? false, shown.options[0].detail ?? "nil")
+        XCTAssertEqual(shown.options[0].point, ichiran)
+        XCTAssertTrue(shown.options[0].hasMap)
+        XCTAssertNil(shown.options[0].mapsURL)
+        XCTAssertFalse(shown.options[1].hasMap)
+        XCTAssertFalse(shown.showsGoogleAttribution)
+
+        let named = [GroupPoll.Option(id: "o1", text: "Ichiran Shibuya", point: ichiran, addedBy: "1"), options[1]]
+        let same = try XCTUnwrap(GroupPollPresentation(message: message(poll(options: named)), people: people, now: now))
+        XCTAssertNil(same.options[0].detail)
     }
 }
