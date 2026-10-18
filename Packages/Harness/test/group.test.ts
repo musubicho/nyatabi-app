@@ -146,15 +146,15 @@ test('a group capsule carries only participant memories of its ledger and a refe
   assert.deepEqual(snapshot.runs, [{ id: 'R1', userMessageId: trigger.id, status: 'running', createdAt: trigger.createdAt }]);
 });
 
-test('the group scene offers trip tools without location, nearby search, chat history or new ledgers', () => {
+test('the group scene offers trip and poll tools without location, nearby search, chat history or new ledgers', () => {
   const names = (readOnly: boolean, cloud: boolean) => chatToolDefinitions('group', false, readOnly, cloud).map(tool => tool.name);
   assert.deepEqual(names(false, true), ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes',
-    'propose_booking', 'query_expenses', 'get_expense', 'calculate']);
-  assert.deepEqual(names(true, true), ['query_expenses', 'get_expense', 'calculate']);
+    'propose_booking', 'query_expenses', 'get_expense', 'calculate', 'find_poll_places', 'propose_poll', 'add_poll_places']);
+  assert.deepEqual(names(true, true), ['query_expenses', 'get_expense', 'calculate', 'find_poll_places']);
   assert.ok(!names(false, true).some(name => ['get_current_location', 'search_nearby_places', 'search_chat_history', 'read_chat_history', 'propose_ledger']
     .includes(name)));
   assert.ok(chatToolDefinitions('group', false, false, true).every(tool => tool.execution !== 'client'));
-  assert.match(chatSystemPrompt('group', true, false, false, true), /For a nearby request, use web search when you have it, or ask which area/);
+  assert.match(chatSystemPrompt('group', true, false, false, true), /For other nearby requests, use web search when you have it, or ask which area/);
 });
 
 function groupTurn(memories: Memory[], replies: Response[]) {
@@ -219,6 +219,7 @@ test('the rule gate skips agent, mention, media-only, short and acknowledgement 
   assert.equal(consider({ kind: 'image', body: 'receipt from the taxi' }), true);
   assert.equal(consider({ kind: 'location', body: '', location: { name: 'Kyoto Station' } }), false);
   assert.equal(consider({ kind: 'liveLocation', body: '' }), false);
+  assert.equal(consider({ kind: 'poll', body: 'Where should we eat tonight?' }), false);
   for (const body of ['ok', '好的', '👍👍👍👍', 'abc 😂😂', '好吧!!']) assert.equal(consider({ body }), false, body);
   for (const body of ['okay', 'Thank you!', 'hahaha', 'Sounds good 👍', '好的好的', '收到收到', '哈哈哈哈', 'ありがとう', 'wwww', '了解です']) {
     assert.equal(consider({ body }), false, body);
@@ -238,14 +239,14 @@ test('acknowledgement lists cover English, Chinese and Japanese', () => {
   for (const text of ['ok lets book it', '明天去哪', '', '😂']) assert.equal(isAcknowledgement(text), false, text);
 });
 
-test('the intervention question is one choice over the five intents with earlier messages as context', () => {
+test('the intervention question is one choice over the six intents with earlier messages as context', () => {
   const earlier = Array.from({ length: 12 }, (_, i) => message({ body: `earlier ${i}` }));
   const batch = [message({ body: 'I paid 3000 for the taxi' }), message({ senderName: 'Chie', kind: 'image', body: '' })];
   const { state, questions } = interventionQuestions(batch, [...earlier, agent({ body: 'Noted.' })]);
   assert.deepEqual(Object.keys(questions), ['intent']);
   const question = questions.intent;
   assert.equal(question.type, 'choice');
-  assert.ok(question.type === 'choice' && Object.keys(question.criteria).join() === 'none,expense,plan,nearby,question');
+  assert.ok(question.type === 'choice' && Object.keys(question.criteria).join() === 'none,expense,plan,nearby,decide,question');
   assert.ok(!state.includes('earlier 2\n') && state.includes('earlier 3'));
   assert.match(state, /Assistant: Noted\.\n\nNew messages:\nBen: I paid 3000 for the taxi\nChie: \[Image\]$/);
   assert.equal(interventionQuestions(batch).state, 'New messages:\nBen: I paid 3000 for the taxi\nChie: [Image]');
@@ -254,6 +255,7 @@ test('the intervention question is one choice over the five intents with earlier
 test('pickIntent applies the 0.8 confidence threshold and ignores none or unknown choices', () => {
   assert.equal(pickIntent({ type: 'choice', choice: 'expense', confidence: 0.8 }), 'expense');
   assert.equal(pickIntent({ type: 'choice', choice: 'nearby', confidence: 0.95 }), 'nearby');
+  assert.equal(pickIntent({ type: 'choice', choice: 'decide', confidence: 0.9 }), 'decide');
   assert.equal(pickIntent({ type: 'choice', choice: 'plan', confidence: 0.79 }), null);
   assert.equal(pickIntent({ type: 'choice', choice: 'question' }), null);
   assert.equal(pickIntent({ type: 'choice', choice: 'none', confidence: 0.99 }), null);

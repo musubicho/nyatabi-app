@@ -15,8 +15,17 @@ export interface GroupMessage {
   location?: { name?: string | null } | null;
   card?: { kind: string; state: string | null; payload: unknown } | null;
   invokedBy?: string | null;
+  poll?: GroupPollSummary | null;
   createdAt: number;
   isAgent: boolean;
+}
+
+export interface GroupPollSummary {
+  question: string;
+  status: 'open' | 'closed';
+  options: Array<{ id: string; text?: string; placeId?: string }>;
+  votes: Record<string, string[]>;
+  winner?: string | null;
 }
 
 export interface GroupTranscriptOptions {
@@ -24,6 +33,8 @@ export interface GroupTranscriptOptions {
   triggerId: string;
   timeZone: string;
   limit?: number;
+  names?: Map<string, string>;
+  request?: string;
 }
 
 type Entry = CapsuleSnapshot['transcript'][number];
@@ -31,12 +42,22 @@ type Run = CapsuleSnapshot['runs'][number];
 
 const CARD_LABEL = new RegExp(`^\\[Card: (?:${Object.values(CARD_KIND).join('|')}), (?:pending|accepted|dismissed)\\](?: [^\\n]*)?$`);
 const MEDIA_LABEL = /^\[(?:Card|Image|Location(?:: [^\]\n]+)?|Live location)\]$/;
+const POLL_LABEL = /^\[Poll(?: [^\]\n]+)?\](?: [^\n]*)?$/;
 
-export const isMessageLabel = (text: string) => CARD_LABEL.test(text.trim()) || MEDIA_LABEL.test(text.trim());
+export const isMessageLabel = (text: string) => CARD_LABEL.test(text.trim()) || MEDIA_LABEL.test(text.trim()) || POLL_LABEL.test(text.trim());
 
 const payloadText = (payload: unknown) => (typeof payload === 'string' ? payload : JSON.stringify(payload ?? null));
 
-export function groupMessageText(message: GroupMessage): string {
+function pollText(id: string, poll: GroupPollSummary, names: Map<string, string>): string {
+  const options = poll.options.map(option => {
+    const voters = (poll.votes[option.id] ?? []).map(person => names.get(person) ?? person);
+    const label = option.text ?? `place ${option.placeId}`;
+    return `${option.id} ${label}: ${voters.length ? voters.join(', ') : 'no votes'}${poll.winner === option.id ? ' (winner)' : ''}`;
+  });
+  return [`[Poll ${id}, ${poll.status}] ${poll.question}`, ...options].join(' | ');
+}
+
+export function groupMessageText(message: GroupMessage, names: Map<string, string> = new Map()): string {
   const body = message.body.trim();
   switch (message.kind) {
     case 'image': return body ? `[Image] ${body}` : '[Image]';
@@ -48,6 +69,7 @@ export function groupMessageText(message: GroupMessage): string {
       const summary = cardSummary(card.kind, payloadText(card.payload));
       return `[Card: ${CARD_KIND[card.kind] ?? card.kind}, ${card.state ?? 'pending'}]${summary ? ` ${summary}` : ''}`;
     }
+    case 'poll': return message.poll ? pollText(message.id, message.poll, names) : '[Poll]';
     default: return body;
   }
 }
@@ -81,14 +103,15 @@ export function groupTranscript(messages: GroupMessage[], options: GroupTranscri
     transcript.push({ id, sequence: transcript.length + 1, runId: id === trigger.id ? options.runId : null, source: null, message });
   for (const message of [...earlier, trigger]) {
     if (isAgentCard(message)) continue;
-    const text = groupMessageText(message);
+    const text = groupMessageText(message, options.names);
     if (message.isAgent) {
       const last = transcript.at(-1)?.message;
       if (last?.role === 'assistant') last.content[0].text += `\n<next/>\n${text}`;
       else append(message.id, { role: 'assistant', content: [{ type: 'text', text }] });
       continue;
     }
-    const line = `${message.senderName} (${clock(message.createdAt, options.timeZone)}): ${text}`;
+    const asked = message === trigger && options.request ? `\n<request>${options.request}</request>` : '';
+    const line = `${message.senderName} (${clock(message.createdAt, options.timeZone)}): ${text}${asked}`;
     append(message.id, message === trigger
       ? { role: 'user', content: [{ type: 'text', text: line }], timestamp: message.createdAt }
       : { role: 'user', content: [{ type: 'text', text: line }] });
@@ -105,7 +128,8 @@ export interface GroupCapsuleInput extends GroupTranscriptOptions {
 }
 
 export function groupCapsule(input: GroupCapsuleInput): CapsuleSnapshot {
-  const { transcript, run } = groupTranscript(input.messages, input);
+  const names = input.names ?? new Map(input.facts.participants.map(participant => [String(participant.id), String(participant.name)]));
+  const { transcript, run } = groupTranscript(input.messages, { ...input, names });
   const ledgerId = String(input.facts.ledger.id);
   return {
     conversationId: input.conversationId,

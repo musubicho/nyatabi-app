@@ -21,5 +21,6 @@ export { READ_TOOLS } from './tools/support/reference.ts';
 export { queryExpenses, getExpense } from './tools/expenses.ts';
 export { CapsuleStore, openCapsule, type CapsuleOp, type CapsuleSnapshot } from './capsule.ts';
 export type { RunResult } from './agent/session.ts';
-export { groupCapsule, type GroupCapsuleInput, groupCards, type GroupMessage, groupMessageText, groupTranscript, type GroupTranscriptOptions, GROUP_HISTORY_LIMIT, isMessageLabel } from './scenes/group/context.ts';
+export { groupCapsule, type GroupCapsuleInput, groupCards, type GroupMessage, groupMessageText, type GroupPollSummary, groupTranscript, type GroupTranscriptOptions, GROUP_HISTORY_LIMIT, isMessageLabel } from './scenes/group/context.ts';
+export { FIND_POLL_PLACES, POLL_LIMITS, pollPlacesOf, validatePoll } from './scenes/group/tools/poll.ts';
 export { type GroupIntent, INTERVENTION, type InterveneContext, interventionQuestions, isAcknowledgement, pickIntent, shouldConsider } from './scenes/group/intervene.ts';

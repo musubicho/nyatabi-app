@@ -2,7 +2,7 @@ import { graphemeCount } from '../../foundation.ts';
 import type { JevAnswer, JevQuestion } from '../../jev.ts';
 import { type GroupMessage, groupMessageText } from './context.ts';
 
-export type GroupIntent = 'expense' | 'plan' | 'nearby' | 'question';
+export type GroupIntent = 'expense' | 'plan' | 'nearby' | 'decide' | 'question';
 
 export const INTERVENTION = { minConfidence: 0.8, minLength: 4, agentQuietMs: 2 * 60 * 1000, earlierMessages: 10 };
 
@@ -43,7 +43,7 @@ const MEDIA_ONLY = new Set(['location', 'liveLocation']);
 export function shouldConsider(message: GroupMessage, context: InterveneContext): boolean {
   if (message.isAgent || message.senderParticipantId === context.agentParticipantId) return false;
   if (message.mentions?.includes(context.agentParticipantId)) return false;
-  if (MEDIA_ONLY.has(message.kind) || message.kind === 'agentCard') return false;
+  if (MEDIA_ONLY.has(message.kind) || message.kind === 'agentCard' || message.kind === 'poll') return false;
   const text = normalized(message.body).replaceAll(' ', '');
   if (graphemeCount(text) < INTERVENTION.minLength || isAcknowledgement(message.body)) return false;
   if (context.lastAgentReplyAt !== null && context.now - context.lastAgentReplyAt < INTERVENTION.agentQuietMs) return false;
@@ -55,6 +55,7 @@ const INTENT_CRITERIA: Record<GroupIntent | 'none', string> = {
   expense: 'Someone paid or will pay for something that could be recorded or split among the members',
   plan: 'The members are settling a time, place or itinerary for the trip',
   nearby: 'The members are looking for somewhere nearby to eat, drink, shop or visit',
+  decide: 'Two or more members cannot agree on something to do together, such as where or what to eat, where to go or when to leave, and a quick group vote would settle it',
   question: 'The members ask a travel or expense question that a travel assistant could answer',
 };
 
