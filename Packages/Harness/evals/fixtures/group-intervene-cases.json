@@ -39,5 +39,15 @@
     "batch": [{ "from": "Aki", "text": "any ideas for a quick lunch around here?" }] },
   { "id": "context-quiet-after-reply", "lang": "en", "expect": "none",
     "earlier": [{ "from": "Aki", "text": "any ideas for dinner near the hotel?" }, { "from": "Musubi", "agent": true, "text": "Try the izakaya two streets north. Ask for the set menu." }],
-    "batch": [{ "from": "Ben", "text": "nice, let's go there" }] }
+    "batch": [{ "from": "Ben", "text": "nice, let's go there" }] },
+  { "id": "decide-dinner-en", "lang": "en", "expect": "decide", "alsoAccept": ["nearby"],
+    "earlier": [{ "from": "Aki", "text": "Where are we eating tonight?" }],
+    "batch": [{ "from": "Ben", "text": "I want ramen" }, { "from": "Chie", "text": "ramen again? I'd rather do yakiniku" }, { "from": "Aki", "text": "idk either works, someone just pick" }] },
+  { "id": "decide-dinner-zh", "lang": "zh", "expect": "decide", "alsoAccept": ["nearby"],
+    "batch": [{ "from": "Aki", "text": "今晚吃啥" }, { "from": "Ben", "text": "火锅？" }, { "from": "Chie", "text": "太热了不想吃火锅，寿司吧" }, { "from": "Ben", "text": "那你们定吧我都行" }] },
+  { "id": "decide-activity-ja", "lang": "ja", "expect": "decide", "alsoAccept": ["plan"],
+    "batch": [{ "from": "Aki", "text": "明日の午後どうする？" }, { "from": "Ben", "text": "清水寺行きたい" }, { "from": "Chie", "text": "えー、嵐山がいいな" }, { "from": "Aki", "text": "決まらないね…" }] },
+  { "id": "decided-already-en", "lang": "en", "expect": "none",
+    "earlier": [{ "from": "Ben", "text": "ramen or yakiniku?" }, { "from": "Chie", "text": "yakiniku!" }],
+    "batch": [{ "from": "Aki", "text": "ok yakiniku it is, see you at 7" }] }
 ]

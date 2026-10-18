@@ -36,7 +36,7 @@ for (const c of cases) {
   const started = Date.now();
   const answers = await askJev({ fetch, config: JEV, onTokens: n => { tokens += n; } }, state, questions, AbortSignal.timeout(15_000));
   const answer = answers.intent;
-  const valid = typeof answer?.choice === 'string' && ['none', 'expense', 'plan', 'nearby', 'question'].includes(answer.choice);
+  const valid = typeof answer?.choice === 'string' && ['none', 'expense', 'plan', 'nearby', 'question', 'decide'].includes(answer.choice);
   const choice = (valid ? answer.choice : 'none') as Expected;
   const picked = pickIntent(answer);
   const gated = !shouldConsider(batch.at(-1)!, gateContext);
@@ -56,7 +56,7 @@ const invalid = rows.filter(r => !r.valid);
 const scored = rows.filter(r => r.valid);
 const negatives = scored.filter(r => r.expect === 'none');
 const positives = scored.filter(r => r.expect !== 'none');
-const intents: Expected[] = ['none', 'expense', 'plan', 'nearby', 'question'];
+const intents: Expected[] = ['none', 'expense', 'plan', 'nearby', 'question', 'decide'];
 const byIntent = Object.fromEntries(intents.map(intent => {
   const group = scored.filter(r => r.expect === intent);
   return [intent, ratio(group.filter(r => r.thresholdPass).length, group.length)];
