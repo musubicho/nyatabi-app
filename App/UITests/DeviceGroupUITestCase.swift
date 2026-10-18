@@ -10,7 +10,7 @@ class DeviceGroupUITestCase: XCTestCase {
     func launch(fresh: Bool = false, arguments: [String] = []) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-onboarded", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-developer.enabled", "YES",
-                               "-debug.aiSource", "cloud", "-ai.enabled", "YES",
+                               "-debug.aiSource", "cloud", "-ai.enabled", "YES", "-footprint.introShown", "YES",
                                "-relayBaseURL", try XCTUnwrap(env["E2E_RELAY"], "run through scripts/group-device-e2e.sh"),
                                "-account-session", try XCTUnwrap(env["E2E_SESSION"]), "-account-provider", "apple"]
             + (fresh ? ["-debug-fresh"] : []) + arguments
