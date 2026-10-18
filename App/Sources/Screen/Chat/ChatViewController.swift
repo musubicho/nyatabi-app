@@ -251,9 +251,8 @@ final class ChatViewController: UIViewController {
         guard composer.superview !== view else { return }
         composer.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(composer)
+        NSLayoutConstraint.activate(composer.readableWidth(in: view.safeAreaLayoutGuide))
         NSLayoutConstraint.activate([
-            composer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            composer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             composer.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
         ])
     }

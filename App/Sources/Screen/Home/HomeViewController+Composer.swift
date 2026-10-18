@@ -34,9 +34,8 @@ extension HomeViewController {
         edge.scrollView = collectionView
         edge.edge = .bottom
         bottomBar.addInteraction(edge)
+        NSLayoutConstraint.activate(bottomBar.readableWidth(in: view.safeAreaLayoutGuide))
         NSLayoutConstraint.activate([
-            bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
         ])
         bindComposer()

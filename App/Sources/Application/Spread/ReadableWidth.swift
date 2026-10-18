@@ -9,3 +9,18 @@ extension NSCollectionLayoutSection {
         contentInsets.trailing += side
     }
 }
+
+extension UIView {
+    static let readableBarWidth = NSCollectionLayoutSection.readableCardWidth + Spacing.m * 2
+
+    func readableWidth(in guide: UILayoutGuide) -> [NSLayoutConstraint] {
+        let fill = widthAnchor.constraint(equalTo: guide.widthAnchor)
+        fill.priority = .defaultHigh
+        return [
+            centerXAnchor.constraint(equalTo: guide.centerXAnchor),
+            widthAnchor.constraint(lessThanOrEqualTo: guide.widthAnchor),
+            widthAnchor.constraint(lessThanOrEqualToConstant: Self.readableBarWidth),
+            fill,
+        ]
+    }
+}

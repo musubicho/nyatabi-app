@@ -65,7 +65,8 @@ extension LedgerViewController {
         let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
         guard let indexPath = dataSource.indexPath(for: .filterSpacer),
               let spacer = collectionView.layoutAttributesForItem(at: indexPath)?.frame else { return }
-        filterBar.frame = CGRect(x: 0, y: max(spacer.minY, visibleTop), width: collectionView.bounds.width, height: ExpenseFilterBar.height)
+        let width = min(collectionView.bounds.width, UIView.readableBarWidth)
+        filterBar.frame = CGRect(x: ((collectionView.bounds.width - width) / 2).rounded(), y: max(spacer.minY, visibleTop), width: width, height: ExpenseFilterBar.height)
         collectionView.bringSubviewToFront(filterBar)
         let pinned = spacer.minY < visibleTop - 0.5
         guard pinned != filterBar.interactions.contains(where: { $0 is UIScrollEdgeElementContainerInteraction }) else { return }
@@ -85,9 +86,8 @@ extension LedgerViewController {
         guard signInBar.superview !== view else { return }
         signInBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(signInBar)
+        NSLayoutConstraint.activate(signInBar.readableWidth(in: view.safeAreaLayoutGuide))
         NSLayoutConstraint.activate([
-            signInBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            signInBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             signInBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
         ])
         signInBar.onSignIn = { [weak self] in self?.presentSignIn(style: .full) }
@@ -101,9 +101,8 @@ extension LedgerViewController {
             view.addSubview(recentChats)
             let fallback = recentChats.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
             fallback.priority = .defaultLow
+            NSLayoutConstraint.activate(recentChats.readableWidth(in: view.safeAreaLayoutGuide))
             NSLayoutConstraint.activate([
-                recentChats.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-                recentChats.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 fallback,
             ])
             recentChats.onOpen = { [weak self] _ in
@@ -112,9 +111,8 @@ extension LedgerViewController {
         }
         if bottomBar.superview !== view {
             view.addSubview(bottomBar)
+            NSLayoutConstraint.activate(bottomBar.readableWidth(in: view.safeAreaLayoutGuide))
             NSLayoutConstraint.activate([
-                bottomBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-                bottomBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 bottomBar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
                 recentChats.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
             ])
