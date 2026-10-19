@@ -6,42 +6,131 @@ import SwiftUI
 import UIKit
 
 struct DebugView: View {
+    static let spikes: [(id: String, title: String, symbol: String, subtitle: String)] = []
+    static let spreadScenarios: [(id: String, title: String)] = [
+        ("open-spread:expense", "Expense"), ("open-spread:journey", "Journey Map"), ("open-spread:map", "Ledger Map"),
+        ("open-spread:group", "Group Chat"), ("open-spread:past", "Past Only"),
+        ("open-spread:toast-left", "Toast · Left Touch"), ("open-spread:toast-right", "Toast · Right Touch"),
+    ]
+
     var onOpen: (String) -> Void
     var onReset: () -> Void
     @State private var confirmingReset = false
 
     var body: some View {
         Form {
-            Section {
-                Button("Reset Real Database…", role: .destructive) { confirmingReset = true }
-                    .accessibilityIdentifier("data-reset")
-                    .confirmationDialog("Erase the real local database and write the fixture ledgers?", isPresented: $confirmingReset, titleVisibility: .visible) {
-                        Button("Reset", role: .destructive, action: onReset)
-                    }
-            } header: {
-                Text("Seed Data")
-            } footer: {
-                Text("DEBUG builds only. Reads and writes the real local database.")
+            seed
+            fixtures
+            sampleDataset
+            footprint
+            Section("Settings") {
+                row("open-agent-settings", "App Settings", "gearshape.2")
+                row("open-siri-settings", "Siri", "mic")
+                row("open-live-activity-settings", "Live Activities", "platter.filled.top.iphone")
             }
             .listRowBackground(Color.cardBackground)
-            Section("Fixture Shortcuts") {
-                row("open-ledger", "Ledger", "list.bullet")
-                row("open-map", "Map", "map")
-                row("open-detail", "Latest Expense Detail", "doc.text.magnifyingglass")
-                row("open-ledger-settings", "Ledger Settings / FX", "gearshape")
-                row("open-chat", "Agent Chat", "sparkles")
+            Section {
+                ForEach(Self.spikes, id: \.id) { row($0.id, $0.title, $0.symbol, subtitle: $0.subtitle) }
+            } header: {
+                Text("Spikes")
+            } footer: {
+                Text("Every spike or experiment gets a row here, never only a -debug-open launch argument.")
             }
             .listRowBackground(Color.cardBackground)
         }
         .settingsStyle()
     }
 
-    private func row(_ id: String, _ title: String, _ symbol: String) -> some View {
+    private var seed: some View {
+        Section {
+            Button("Reset Real Database…", role: .destructive) { confirmingReset = true }
+                .accessibilityIdentifier("data-reset")
+                .confirmationDialog("Erase the real local database and write the fixture ledgers?", isPresented: $confirmingReset, titleVisibility: .visible) {
+                    Button("Reset", role: .destructive, action: onReset)
+                }
+            row("seed-booking-trip:Naha Trip", "Seed Booking Trip", "suitcase", subtitle: "Naha Trip, 1–6 Nov, with a lodging plan")
+        } header: {
+            Text("Seed Data")
+        } footer: {
+            Text("DEBUG builds only. Reads and writes the real local database.")
+        }
+        .listRowBackground(Color.cardBackground)
+    }
+
+    private var fixtures: some View {
+        Section("Fixture Shortcuts") {
+            row("open-ledger", "Ledger", "list.bullet")
+            row("open-map", "Map", "map")
+            row("open-detail", "Latest Expense Detail", "doc.text.magnifyingglass")
+            row("open-detail-receipt", "Latest Expense · Receipt", "doc.richtext", subtitle: "Attaches a QA receipt with the sample dataset on")
+            row("open-detail-place", "Expense with a Place", "mappin.and.ellipse")
+            row("open-ledger-settings", "Ledger Settings / FX", "gearshape")
+            row("open-chat", "Agent Chat", "sparkles")
+            row("open-home-chat", "Home Chat", "house")
+            row("open-journey-share", "Journey Share", "square.and.arrow.up")
+            menu("Spread Scenarios", "rectangle.split.2x1", detail: "\(Self.spreadScenarios.count) scenarios", items: Self.spreadScenarios, identifier: "debug-spread")
+            menu("Sample Receipt Scan", "doc.viewfinder", detail: "First ledger", items: [
+                ("scan-receipt:", "Scan and Recognize"),
+                ("remote-receipt:", "Remote Copy"),
+            ], identifier: "debug-sample-receipt")
+        }
+        .listRowBackground(Color.cardBackground)
+    }
+
+    private var sampleDataset: some View {
+        Section {
+            row("open-journey-map", "Journey Map", "point.topleft.down.to.point.bottomright.curvepath")
+            row("open-journey-map-cache", "Journey Map · Cached Estimates", "clock.arrow.circlepath")
+            row("open-daily-map-qa", "Daily Map", "calendar")
+            row("open-proposal-map-qa", "Proposal Route Map", "map")
+        } header: {
+            Text("Sample Dataset QA")
+        } footer: {
+            Text("Each one creates a QA ledger. Needs Developer › Sample Dataset; does nothing otherwise.")
+        }
+        .listRowBackground(Color.cardBackground)
+    }
+
+    private var footprint: some View {
+        Section {
+            row("open-footprint-review", "Review", "checklist")
+            row("open-add-home", "Add Home", "house.lodge")
+            row("open-footprint-settings", "Footprint Settings", "gearshape")
+            menu("Insights", "chart.bar", detail: "Open or seed", items: [
+                ("open-footprint-insights", "Open"),
+                ("open-footprint-insights:seed", "Seed Kyoto, Then Open"),
+            ], identifier: "debug-footprint-insights")
+            menu("Footprint Map", "map", detail: "Open or seed", items: [
+                ("open-footprint-map", "Open"),
+                ("open-footprint-map:seed", "Seed Kyoto, Then Open"),
+                ("open-footprint-map:custom", "Custom Range"),
+            ], identifier: "debug-footprint-map")
+        } header: {
+            Text("Footprint")
+        } footer: {
+            Text("Seeding appends the Kyoto sample to the real footprint store.")
+        }
+        .listRowBackground(Color.cardBackground)
+    }
+
+    private func row(_ id: String, _ title: String, _ symbol: String, subtitle: String? = nil) -> some View {
         Button { onOpen(id) } label: {
-            TileRow(title, symbol: symbol, color: .kin, chevron: true)
+            TileRow(title, subtitle: subtitle, symbol: symbol, color: .kin, chevron: true)
         }
         .tint(.primary)
         .accessibilityIdentifier(id)
+    }
+
+    private func menu(_ title: String, _ symbol: String, detail: String, items: [(id: String, title: String)], identifier: String) -> some View {
+        Menu {
+            ForEach(items, id: \.id) { item in
+                Button(item.title) { onOpen(item.id) }
+            }
+        } label: {
+            TileRow(title, symbol: symbol, color: .kin) { Text(verbatim: detail) }
+        }
+        .tint(.primary)
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -62,9 +151,7 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     func open(_ id: String) {
         if DeveloperCatalog.open(id, from: self) { return }
-        if DebugBackupScreens.open(id, from: self) { return }
         if DebugSpreadScenarios.open(id, from: self) { return }
-        if DebugGroupPollGalleryController.open(id, from: self) { return }
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
         if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
@@ -99,8 +186,13 @@ final class DebugViewController: UIHostingController<DebugView> {
 
     private func scanSampleReceipt(ledgerName: String, remote: Bool = false) {
         let store = AppServices.store
-        guard let data = sampleReceipt(),
-              let ledger = ledger(named: ledgerName),
+        guard let data = sampleReceipt() else {
+            let alert = UIAlertController(title: "No sample receipt", message: "Put e2e-receipt.jpg in Documents, or set E2E_RECEIPT_FILE.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+            return
+        }
+        guard let ledger = ledgerName.isEmpty ? DebugFixtures.load(store: store)?.ledger : ledger(named: ledgerName),
               let receipt = try? store.saveReceipt(ledgerId: ledger.id, original: data,
                                                    image: UIImage(data: data).flatMap(LedgerViewController.receiptJPEG) ?? data) else { return }
         let activity = LedgerViewController(ledger: ledger)

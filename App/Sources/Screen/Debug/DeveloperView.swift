@@ -52,7 +52,7 @@ struct DeveloperView: View {
                 }
                 .accessibilityIdentifier("developer-socket-overlay")
                 #if DEBUG
-                page("Debug Tools", "Seed data, fixture shortcuts", "ladybug", .debug, color: .kin)
+                page("Debug Tools", "Seed data, shortcuts, spikes", "ladybug", .debug, color: .kin)
                 #endif
             }
             .listRowBackground(Color.cardBackground)

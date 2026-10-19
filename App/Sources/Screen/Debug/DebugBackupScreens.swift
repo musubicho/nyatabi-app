@@ -7,6 +7,12 @@ import UIKit
 // Simulators have no working iCloud Drive, so `-developer.sandbox YES -debug-open backup:<case>` fills the model with fixtures instead.
 @MainActor
 enum DebugBackupScreens {
+    static let states: [(id: String, title: String)] = [
+        ("backup:list", "Backups"), ("backup:uploading", "Uploading"), ("backup:failed", "Failed"), ("backup:empty", "Empty"),
+        ("backup:point", "Backup Point"), ("backup:download", "Restore · Downloading"), ("backup:download-failed", "Restore · Download Failed"),
+        ("backup:check", "Restore · Check"), ("backup:ready", "Restore · Ready"), ("backup:done", "Restore Done"),
+    ]
+
     static func open(_ id: String, from debug: UIViewController) -> Bool {
         guard id.hasPrefix("backup:"), let navigation = debug.navigationController else { return false }
         let model = BackupModel.shared

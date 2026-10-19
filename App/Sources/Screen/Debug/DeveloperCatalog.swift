@@ -22,8 +22,17 @@ enum DeveloperCatalog {
         ("open-capture:unavailable", "No Camera", .receipt, .unavailable),
     ]
 
-    static func open(_ id: String, from controller: UIViewController) -> Bool {
+    private static func openDelegated(_ id: String, from controller: UIViewController) -> Bool {
         if GroupChatAcceptance.open(id, from: controller) { return true }
+        if DebugGroupPollGalleryController.open(id, from: controller) { return true }
+        #if DEBUG
+        if DebugBackupScreens.open(id, from: controller) { return true }
+        #endif
+        return false
+    }
+
+    static func open(_ id: String, from controller: UIViewController) -> Bool {
+        if openDelegated(id, from: controller) { return true }
         if id == "open-ui-catalog" {
             controller.navigationController?.pushViewController(DeveloperCatalogViewController(), animated: true)
             return true
@@ -248,6 +257,18 @@ struct DeveloperCatalogView: View {
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
                 row("open-widget-gallery", "Widgets", "rectangle.grid.2x2", subtitle: "Every widget family and state")
                 row("open-live-activity-gallery", "Live Activity", "platter.filled.top.iphone", subtitle: "Lock Screen and Dynamic Island states")
+                row("open-usage-overview", "Usage Overview", "chart.pie", subtitle: "Free, Pro and lifetime plans")
+                #if DEBUG
+                Menu {
+                    ForEach(DebugBackupScreens.states, id: \.id) { state in
+                        Button(state.title) { onOpen(state.id) }
+                    }
+                } label: {
+                    TileRow("Backup", symbol: "externaldrive.badge.icloud", color: .accentColor) { Text(verbatim: "\(DebugBackupScreens.states.count) fixture states") }
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("catalog-backup")
+                #endif
                 Menu {
                     ForEach(DeveloperCatalog.captureScenes, id: \.id) { scene in
                         Button(scene.title) { onOpen(scene.id) }
@@ -276,6 +297,8 @@ struct DeveloperCatalogView: View {
                 row("open-group-ui", "Group Chat UI Acceptance", "person.2", subtitle: "\(GroupChatAcceptance.Scenario.allCases.count) scenarios on the real chat screen")
                 row("open-chat-regression", "Chat Regression", "checklist")
                 row("open-card-drafts", "Card Drafts", "text.cursor", subtitle: "Stream a proposal card into the chat")
+                row("open-card-drafts:nearby", "Card Drafts · Nearby", "mappin.and.ellipse", subtitle: "Place cards from invented sample places")
+                row("open-poll-composer", "Poll Composer", "chart.bar.xaxis", subtitle: "New poll sheet on a placeholder ledger")
                 Menu {
                     ForEach(DeveloperCatalog.scrollScenarios, id: \.self) { scenario in
                         Button(scenario) { onOpen("open-chat-scroll:\(scenario)") }
