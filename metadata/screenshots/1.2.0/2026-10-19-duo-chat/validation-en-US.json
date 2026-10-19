@@ -1,0 +1,58 @@
+{
+  "path": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/out/en-US",
+  "displayType": "APP_IPHONE_DUO",
+  "totalFiles": 6,
+  "readyFiles": 6,
+  "errorCount": 0,
+  "warningCount": 0,
+  "files": [
+    {
+      "order": 1,
+      "filePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/out/en-US/01-receipt.jpg",
+      "fileName": "01-receipt.jpg",
+      "width": 2853,
+      "height": 2007,
+      "status": "ok"
+    },
+    {
+      "order": 2,
+      "filePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/out/en-US/02-ai-plan.jpg",
+      "fileName": "02-ai-plan.jpg",
+      "width": 2853,
+      "height": 2007,
+      "status": "ok"
+    },
+    {
+      "order": 3,
+      "filePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/out/en-US/03-footprints.jpg",
+      "fileName": "03-footprints.jpg",
+      "width": 2853,
+      "height": 2007,
+      "status": "ok"
+    },
+    {
+      "order": 4,
+      "filePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/out/en-US/04-share-card.jpg",
+      "fileName": "04-share-card.jpg",
+      "width": 2853,
+      "height": 2007,
+      "status": "ok"
+    },
+    {
+      "order": 5,
+      "filePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/out/en-US/06-day-map.jpg",
+      "fileName": "06-day-map.jpg",
+      "width": 2853,
+      "height": 2007,
+      "status": "ok"
+    },
+    {
+      "order": 6,
+      "filePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/out/en-US/07-group-chat.jpg",
+      "fileName": "07-group-chat.jpg",
+      "width": 2853,
+      "height": 2007,
+      "status": "ok"
+    }
+  ]
+}

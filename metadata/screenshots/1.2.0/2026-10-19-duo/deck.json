@@ -1,0 +1,89 @@
+{
+  "en-US": {
+    "name": "Nyatabi",
+    "slides": [
+      {
+        "id": "01-receipt",
+        "title": "Snap the receipt.\nSplit it by dish."
+      },
+      {
+        "id": "02-ai-plan",
+        "title": "Say where.\nMusubi plans the days."
+      },
+      {
+        "id": "03-footprints",
+        "title": "The roads you wander,\nkept day by day."
+      },
+      {
+        "id": "04-share-card",
+        "title": "Your trip,\nas a little map card."
+      },
+      {
+        "id": "06-day-map",
+        "title": "Every day's route,\nright on the map."
+      },
+      {
+        "id": "07-group-chat",
+        "title": "Share the moment\nwith your companions."
+      }
+    ]
+  },
+  "zh-Hans": {
+    "name": "喵旅",
+    "slides": [
+      {
+        "id": "01-receipt",
+        "title": "拍下小票，\n按每道菜分账"
+      },
+      {
+        "id": "02-ai-plan",
+        "title": "说一句想去哪，\n饭团排好每一天"
+      },
+      {
+        "id": "03-footprints",
+        "title": "走过的路，\n每天都替你收好"
+      },
+      {
+        "id": "04-share-card",
+        "title": "把足迹，\n做成一张小卡片"
+      },
+      {
+        "id": "06-day-map",
+        "title": "每天的路线，\n都在地图上"
+      },
+      {
+        "id": "07-group-chat",
+        "title": "和同行的人，\n边走边聊"
+      }
+    ]
+  },
+  "ja": {
+    "name": "にゃ旅",
+    "slides": [
+      {
+        "id": "01-receipt",
+        "title": "レシートを撮って、\n品目ごとに割り勘"
+      },
+      {
+        "id": "02-ai-plan",
+        "title": "行き先をひとこと、\nむすびが日程を組む"
+      },
+      {
+        "id": "03-footprints",
+        "title": "歩いた道を、\n一日ずつ残して"
+      },
+      {
+        "id": "04-share-card",
+        "title": "足あとを、\n一枚のカードに"
+      },
+      {
+        "id": "06-day-map",
+        "title": "その日の道のりを、\n地図の上で"
+      },
+      {
+        "id": "07-group-chat",
+        "title": "旅の仲間と、\nその場でおしゃべり"
+      }
+    ]
+  }
+}

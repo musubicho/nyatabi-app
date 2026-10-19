@@ -1,0 +1,245 @@
+{
+  "sourceCommit": "bdf3ed8508ad459010a2b17a6224479cd47f670f",
+  "displayType": "APP_IPHONE_DUO",
+  "size": [
+    2853,
+    2007
+  ],
+  "designSource": "metadata/screenshots/1.1.0/2026-10-18-rounded",
+  "bezelSource": "https://devimages-cdn.apple.com/design/resources/download/Bezel-iPhone-Duo.dmg",
+  "bezelSha256": "7a5eb3f52238b68d53d887bd77667a21374cf781b7d18baebb3f69436fca65c0",
+  "slides": [
+    {
+      "locale": "en-US",
+      "id": "01-receipt",
+      "captureSha256": "92282c7e8edbd321d0f29fac9f61a7e6d5b7fd1cfdfaaa42d0339ebb4362cd15",
+      "outputSha256": "6692cb02b067b12890d0e147dbf7cada10c61c1be994ce00eaefc3de8473a105",
+      "titleBounds": [
+        935.5,
+        228,
+        1917.5,
+        509
+      ]
+    },
+    {
+      "locale": "en-US",
+      "id": "02-ai-plan",
+      "captureSha256": "35edb953038851f2b241c7b570de6d22ae5c568d2f88ac9363a5096d2b7353db",
+      "outputSha256": "10936d53908d8fbcc5a48bc3d0713d1d6ff57796145d9a3acf335e0f3a4b70aa",
+      "titleBounds": [
+        782.5,
+        228,
+        2069.5,
+        509
+      ]
+    },
+    {
+      "locale": "en-US",
+      "id": "03-footprints",
+      "captureSha256": "cf5b5adf0d3d422b15ab2cae245eff40cd67168b6c54da76c850487e4aa3835e",
+      "outputSha256": "3712360b1698d1ab4e2f8498f1abe2c06c707504aa02caaebebf3285e51a7094",
+      "titleBounds": [
+        781.5,
+        228,
+        2070.5,
+        509
+      ]
+    },
+    {
+      "locale": "en-US",
+      "id": "04-share-card",
+      "captureSha256": "2642f1636f85ac647e3e526f0dc3b23ff0455d6e3d1f1d74d36bf032d1ca0564",
+      "outputSha256": "fc63f1a96ff4ec637a9e0fab968290e2b83c2727c90a25ae356188198bf7d246",
+      "titleBounds": [
+        862.5,
+        229,
+        1989.5,
+        509
+      ]
+    },
+    {
+      "locale": "en-US",
+      "id": "06-day-map",
+      "captureSha256": "ffa6a59c7a0c28385d1832fe68af7c49f29d13d7c046262a98309feeb5955513",
+      "outputSha256": "ea488fb5d0b996ae46beb8e62572aacf8d3bd17135c078626620794c9ad42e66",
+      "titleBounds": [
+        912.5,
+        216,
+        1940.5,
+        509
+      ]
+    },
+    {
+      "locale": "en-US",
+      "id": "07-group-chat",
+      "captureSha256": "f369bd5bc0a409b09f62b89d3f7828840a9038b8282b6785dbabc0ab19f390e2",
+      "outputSha256": "7b4343958a0acdec75d0fbd5da8109db221f92a2078adf948f642ad7fd0901a2",
+      "titleBounds": [
+        793.5,
+        228,
+        2058.5,
+        509
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "01-receipt",
+      "captureSha256": "dac0c8b00f8951374f973c6535b4c9192aa00b0143cf7fd5bd8dd287aa21581b",
+      "outputSha256": "54ad89f3169e7f3220a3deb8864432443d736df416d65a82cbd734c35d1ff0be",
+      "titleBounds": [
+        1042.5,
+        210,
+        1810.5,
+        500
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "02-ai-plan",
+      "captureSha256": "0d0a5b2becb1f35c4f7ba4b80175c6f23b92225e93f5bcbeb247f292490788c7",
+      "outputSha256": "b1031196914092f8a6657d6fc05ba9ff8ec3a43f3f8c964e9e0946c29f1f3c06",
+      "titleBounds": [
+        978.5,
+        209,
+        1874.5,
+        500
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "03-footprints",
+      "captureSha256": "d78c262dfafeb3d6d01f66a3f50c2d809433cde32a2f40c387d913634f786805",
+      "outputSha256": "55f7039a07c8131d81001a060d5d017f0e5d8ccbca0e385c21fbc018a2ebc81d",
+      "titleBounds": [
+        978.5,
+        210,
+        1874.5,
+        500
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "04-share-card",
+      "captureSha256": "296d36de67595e4057a642a75fa25d0d89e5dc9b9851294d2af491e2c60f0adf",
+      "outputSha256": "f6d5ae6efe6147521faac9b15a7f8e9c78f86747915bd1ff52d1eb4dfe73f5a8",
+      "titleBounds": [
+        977.5,
+        207,
+        1874.5,
+        499
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "06-day-map",
+      "captureSha256": "f7cef471dcd86877de44c73dddeeb44ae076328f0904c693010395adcfab562c",
+      "outputSha256": "011ab21e508ef97c6337da9aaac8316824a4747dbdb1bda833b554f2af77a7e3",
+      "titleBounds": [
+        1042.5,
+        209,
+        1810.5,
+        499
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "id": "07-group-chat",
+      "captureSha256": "fdec294f42bee853b5ef27b678345bd465c8357a211b2f698e68bf038227359e",
+      "outputSha256": "11ea384cd311add6fd15d5e86969c6f9561827fa6787901c18a3648fd436352b",
+      "titleBounds": [
+        1042.5,
+        209,
+        1810.5,
+        500
+      ]
+    },
+    {
+      "locale": "ja",
+      "id": "01-receipt",
+      "captureSha256": "8260ee6c64a19cf7446953e7fc2597753a760494fb2086dd2d48790b9a14d723",
+      "outputSha256": "c5485e246ad71b4556c9c740445c15c8742342b74824e192fb8885023b0c39c7",
+      "titleBounds": [
+        850.5,
+        210,
+        2002.5,
+        495
+      ]
+    },
+    {
+      "locale": "ja",
+      "id": "02-ai-plan",
+      "captureSha256": "eb4a72ee735c23c3d86f41046c1398ed2ef2da6dcfa4475ef800372ee8e709e3",
+      "outputSha256": "382646c204847d470a307c0c1975f86fb82335728ea23fd297d9e15605927ac4",
+      "titleBounds": [
+        850.5,
+        210,
+        2002.5,
+        495
+      ]
+    },
+    {
+      "locale": "ja",
+      "id": "03-footprints",
+      "captureSha256": "c1c65dbb93b385b7674de7ba5b44882760db0a7f6e26aa5fc450ab6a02e0d5c3",
+      "outputSha256": "a74567ce0e73bd3a02b7697d3b5a3016b179eac9017568d84e6c1856bc6d875f",
+      "titleBounds": [
+        978.5,
+        210,
+        1874.5,
+        496
+      ]
+    },
+    {
+      "locale": "ja",
+      "id": "04-share-card",
+      "captureSha256": "18c1b536a30ed73b60d510f7499f46dbc93de2c3f6738b6e663c0e14d8a2c615",
+      "outputSha256": "46636ea9d2f0f5f7897feeb2bfb3cdfff40fd369ec7af3534f646b64172f746e",
+      "titleBounds": [
+        978.5,
+        212,
+        1874.5,
+        495
+      ]
+    },
+    {
+      "locale": "ja",
+      "id": "06-day-map",
+      "captureSha256": "5e76393984838a5a567a2da35caef0f1e80c83f4c62a12affa36e2acb4965d92",
+      "outputSha256": "5beb48f55ea42d9d0bfdfdba52ce8c8c2a5ceb2d6b40a96efc6d4c1c13f44966",
+      "titleBounds": [
+        850.5,
+        210,
+        2002.5,
+        494
+      ]
+    },
+    {
+      "locale": "ja",
+      "id": "07-group-chat",
+      "captureSha256": "2c68aa29f0dd0fa8d5a35ec6efe3dd3340488c0e16e3cc669dbaa3250c2a6666",
+      "outputSha256": "024861602cd6d9954db5df17e0ab92592fd3e1ae4ef061bc0405d93776dd7ccb",
+      "titleBounds": [
+        850.5,
+        210,
+        2002.5,
+        495
+      ]
+    }
+  ],
+  "previousDeck": "../2026-10-19-duo",
+  "changedFiles": [
+    "en-US/03-footprints.jpg",
+    "ja/03-footprints.jpg",
+    "zh-Hans/03-footprints.jpg"
+  ],
+  "fixtureBaseCommit": "bdf3ed8508ad459010a2b17a6224479cd47f670f",
+  "fixturePatch": "worktree-changes.patch",
+  "fixturePatchSha256": "2834e4596f37f2769b4bed1ee449b3474dbf842d21b4a477a38ab7aee13b034b",
+  "fixtureScope": "Debug/Promo capture-only; not in the TestFlight binary",
+  "runtime": "iOS 27.1 (24A94232)",
+  "mockChat": "shot-days now runs the existing PromoChat foodQuestion/foodReply flow and requires a mock-chat-complete timeline marker",
+  "uploadState": "Uploaded and verified after reload in all three locales; included in replacement submission c174886c-e3a7-4f3e-8b79-9ad1ff8f7873 (Waiting for Review).",
+  "fixtureCommit": "5bd0f4937ef7a9e26fac69f9cb12fcce37cc2674",
+  "buildResult": "BUILD SUCCEEDED with release Xcode 27.1; SwiftLint passed",
+  "captureChecks": "Three shot-days timelines include mock-chat-complete; all 18 capture timelines contain no error marker"
+}

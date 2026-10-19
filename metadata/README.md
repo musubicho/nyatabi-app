@@ -1,3 +1,11 @@
+# Current App Store submission — 2026-10-19
+
+Nyatabi **1.2.0 (2)**, source `bdf3ed8508ad459010a2b17a6224479cd47f670f`, was resubmitted at **15:03 Singapore** and is **Waiting for Review**. Submission `c174886c-e3a7-4f3e-8b79-9ad1ff8f7873` contains the iOS App; release remains **manual**. The Xcode 27.1 build includes Duo support and six Duo screenshots in each of English, Simplified Chinese and Japanese. The final deck fixes the empty right chat on slide 03 in all three locales. Initial submission `1b492068-4af6-475d-9ad7-473bc4e967a5` was explicitly withdrawn to replace those images; it is Removed. [Submission evidence and acceptance limits](review/2026-10-19-1.2.0/README.md) and [source index](release-index.json) record both submissions and the exact build/CI identities. Public 1.1.0 is the changelog baseline.
+
+The previous **Footprints first** screenshot A/B test is preserved as **Draft**, not submitted: ASC rejects staging the app while the test is staged, and rejects starting the test while an app version is added for review. The live message says to wait until the app is published or remove the app from review.
+
+---
+
 # Current App Store submission — 2026-10-14
 
 The user reaffirmed the complete pricing table: App Lifetime **$14.99, no added AI points**; App + AI Bundle **$59.99, 10,000 points once**; subscriptions **$3/month or $30/year, 600 points every month**; point packs **500/$2.99 and 1,500/$7.99**. Both buyouts own identical local App features; only an active subscription adds extra online quotas.

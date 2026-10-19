@@ -1,0 +1,31 @@
+{
+  "officialReference": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+  "ascSizes": [
+    {
+      "displayType": "APP_IPHONE_DUO",
+      "family": "APP",
+      "dimensions": [
+        {
+          "width": 1398,
+          "height": 2034
+        },
+        {
+          "width": 2007,
+          "height": 2853
+        },
+        {
+          "width": 2034,
+          "height": 1398
+        },
+        {
+          "width": 2853,
+          "height": 2007
+        }
+      ]
+    }
+  ],
+  "chosenSize": [
+    2853,
+    2007
+  ]
+}
