@@ -92,6 +92,25 @@
       "releaseRequestId": "a1762c99-405d-4c3f-842c-2ac6fd97f1a3",
       "releaseEvidencePath": "metadata/review/2026-10-20-1.2.0-release/state.json",
       "publicListingPropagationPending": true
+    },
+    {
+      "version": "1.2.1",
+      "build": "1",
+      "sourceCommit": "3fe318e1e1a67d89f27a62981003206dfa853d05",
+      "buildId": "a356dece-d2a8-44bb-bff7-cf428e94f6f9",
+      "appStoreVersionId": "d00d7add-cd07-4a6c-b2ab-e2cca4755cee",
+      "appStoreVersionState": "WAITING_FOR_REVIEW",
+      "submissionId": "9dec45f5-9fba-45d2-9aab-9de97720f648",
+      "submittedAt": "2026-10-19T19:35:08.024Z",
+      "submissionState": "WAITING_FOR_REVIEW",
+      "releaseType": "AFTER_APPROVAL",
+      "verifiedAt": "2026-10-19T19:37:25.321748+00:00",
+      "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/39309867732",
+      "stage": "submitted",
+      "evidencePath": "metadata/review/2026-10-20-1.2.1/README.md",
+      "metadataEvidencePath": "metadata/review/2026-10-20-1.2.1/metadata",
+      "preparationEvidencePath": "metadata/releases/1.2.1/2026-10-20/README.md",
+      "testRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/39309867720"
     }
   ]
 }

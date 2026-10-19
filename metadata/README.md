@@ -1,8 +1,10 @@
 # Current release — 2026-10-20
 
+Nyatabi **1.2.1 (1)**, source `3fe318e1e1a67d89f27a62981003206dfa853d05`, was submitted at **03:35 Singapore** and is **Waiting for Review**, with **automatic release after approval**. Submission `9dec45f5-9fba-45d2-9aab-9de97720f648` contains the iOS App. [TestFlight CI](https://github.com/musubicho/Nyatabi/actions/runs/39309867732) and [full test CI](https://github.com/musubicho/Nyatabi/actions/runs/39309867720) passed. The valid build is available to the existing internal TestFlight group. [Release evidence and acceptance limits](review/2026-10-20-1.2.1/README.md) and [preparation packet](releases/1.2.1/2026-10-20/README.md) record the exact source, build and saved copy.
+
 Nyatabi **1.2.0 (2)** was manually released under the user's instruction. ASC reports **Ready for Distribution** and submission `c174886c-e3a7-4f3e-8b79-9ad1ff8f7873` is Complete. The first US, China and Japan public lookups still returned 1.1.0, so public propagation is tracked separately in [the release evidence](review/2026-10-20-1.2.0-release/state.json).
 
-**1.2.1** is the next release draft, with **automatic release after approval**. Its saved English name is **Nyatabi: AI Travel Planner**, subtitle **Group trips & split expenses**, and the approved keyword list uses **97/100 bytes**. Three localized release notes cover trip Live Activities, clearer Footprint Insights and historical dates, and the Siri guide. All six localization files were read back from ASC and matched the intended values. [Preparation packet](releases/1.2.1/2026-10-20/) and [verification](review/2026-10-20-1.2.1/metadata-checks.json) accompany the new TestFlight build; this paragraph does not claim that 1.2.1 has been submitted or released.
+The saved English name is **Nyatabi: AI Travel Planner**, subtitle **Group trips & split expenses**, and the approved keyword list uses **97/100 bytes**. Three localized release notes cover trip Live Activities, clearer Footprint Insights and historical dates, and the Siri guide. All six localization files were read back after submission and matched the intended values. The required App Clip default experience was cloned from the released version, preserving its three localizations and complete header images.
 
 ---
 
