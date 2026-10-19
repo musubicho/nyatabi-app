@@ -91,15 +91,13 @@ Throwaway spike: a UIKit app with `UIArrangementViewController` and navigation s
 - Every screen stays a `UIViewController` shell (AGENTS.md). Navigation, sheets and bar items stay UIKit.
 - The window root stays a `UINavigationController`: `WidgetRoute`, `ClipHandover` and `JoinCoordinator` cast `rootViewController` to it (`SceneDelegate.swift:123`, `:133`, `:209`), and `NavigationController.pushViewController` (`:228`) gates locked ledgers. Home stays its root, and the ledger spread is pushed onto it.
 - Bar items use navigation-controller bars, so they move into the vertical bar. No custom `UINavigationBar` or `UIToolbar`. lody found that hidden bars' items still render in the vertical bar, so a hidden outer bar must carry no items.
-- `UIArrangementViewController`, `UIHingeInteraction` and `reservedRegions` exist only in the iOS 27.1+ SDK. Guard them as onboarding does:
+- `UIArrangementViewController`, `UIHingeInteraction` and `reservedRegions` require the iOS 27.1+ SDK. Build with release Xcode 27.1 or later and guard older OS versions at runtime:
 
   ```swift
-  #if compiler(>=6.4.2)
   if #available(iOS 27.1, *) { … }
-  #endif
   ```
 
-- **Release SDK (decided):** no fallback split. A build without the 27.1 SDK compiles the guarded code out and stays in stack mode everywhere, including the unfolded Duo. The two-page layout reaches users once CI builds with a release Xcode that has the 27.1+ SDK. App Store builds can't use beta Xcode.
+- **Release SDK (decided):** no fallback split. Xcode 27.1 ships Swift 6.4.0, so a Swift 6.4.2 compiler guard would silently omit Duo support. Require the 27.1+ SDK at build time; older iOS versions retain the single stack through runtime availability checks.
 - Never pass `CODE_SIGNING_ALLOWED=NO`. After editing Swift, run `swiftlint lint --quiet --force-exclude --baseline .swiftlint-baseline.json <changed files>`. New copy goes through the String Catalog and `scripts/check-l10n.sh --sync`.
 
 ## Verification

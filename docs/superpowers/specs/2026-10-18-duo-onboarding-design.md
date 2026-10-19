@@ -87,15 +87,13 @@ app 只支持 iPhone 竖屏，窗口宽 > 高只会出现在 Duo 内屏，所以
 
 ## 约束
 
-- **SDK**：`reservedRegions` 只在 iOS 27.1+ SDK（Xcode-beta 27.2）里有。本机 `xcode-select` 已指向 Xcode-beta（Swift 6.4.2），但 CI（`.github/workflows/test.yml`、`testflight.yml`）用 `/Applications/Xcode.app`。按 lody 的做法保护：
+- **SDK**：`reservedRegions` 需要 iOS 27.1+ SDK。正式版 Xcode 27.1 已提供该 API，附带 Swift 6.4.0；不能再用 Swift 6.4.2 编译器条件判断 SDK。构建要求 Xcode 27.1 或更新正式版，旧系统通过运行时可用性检查保护：
 
   ```swift
-  #if compiler(>=6.4.2)
   if #available(iOS 27.1, *) { … }
-  #endif
   ```
 
-  `#if` 只包住 `reservedRegions` 这一处。
+  可用性检查只包住 `reservedRegions` 这一处。
 - **分栏（builder's call，替代最初设想的 `UIArrangementViewController`）**：仍是一个 hosting controller、一棵 SwiftUI 树，在里面按折痕分左右两栏。理由：拆成两个 hosting controller 会让 SwiftUI `@State`（页码、名字、头像、已播放的小动画）在切换时丢失，退出 splash 也要跨两个 controller；Onboarding 没有导航栏按钮，arrangement 带来的「竖向 bar 只在右栏」用不上，状态栏那一列已经在 safe area 里。
 - **折痕位置**：hosting controller 在 `viewDidLayoutSubviews` / `viewDidAppear` 读 `view.reservedRegions(kind: .division, options: .includeInactive)`（含 margins 的 frame），交给视图。读不到（早期布局、旧 SDK 编译）时用窗口中线 ±20pt，Duo 的折痕本来就在中线（455.5–495.5 / 951）。旧 SDK 编出的包因此也是两页布局，只是折痕位置是估计值。
 - 每个屏幕是 `UIViewController` 外壳（AGENTS.md）。场景和文字可以继续用 SwiftUI，因为它们只负责绘制，没有命中 UIKit 条件。
@@ -105,10 +103,10 @@ app 只支持 iPhone 竖屏，窗口宽 > 高只会出现在 Duo 内屏，所以
 ## 验证
 
 - Debug 入口：`-debug-open open-onboarding:<页码>` 直接打开第 N 页（6 = 最后一页），`open-onboarding:6:keyboard` 打开最后一页并聚焦名字输入框；`open-restoring` 改为全屏，点一下关闭。Duo 内屏上 sim-use 的点击到不了 app，只能靠这些入口截图。
-- Duo 模拟器（Xcode-beta 27.2）：展开横屏 6 页 + 最后一页（含键盘弹出）、展开竖屏、合上外屏、半折。截图：`xcrun simctl io <udid> screenshot --display 3`（内屏）/ `--display 1`（外屏）；折叠和转屏需要在 DeviceHub 里手动操作。
+- Duo 模拟器（Xcode 27.1 正式版）：展开横屏 6 页 + 最后一页（含键盘弹出）、展开竖屏、合上外屏、半折。截图：`xcrun simctl io <udid> screenshot --display 3`（内屏）/ `--display 1`（外屏）；折叠和转屏需要在 DeviceHub 里手动操作。
 - 普通 iPhone 18 Pro：Onboarding 和 Restoring 与改动前截图一致。
 - `FirstLaunchUITests` 现有用例在普通 iPhone 上通过（通过 `scripts/sim-e2e.sh` 运行）。
-- 用 Xcode.app（旧 SDK）编译一次，确认保护分支被编译掉、仍能构建。
+- 用 Xcode 27.1 正式版构建，并在 iOS 27.1 上确认适配分支启用；旧系统保持原布局。
 
 ## 留给实现者
 
