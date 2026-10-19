@@ -78,6 +78,7 @@ extension AgentSettingsViewController {
                             value: FootprintRecorder.shared.settings.shownTripDefault(pro: BillingModel.shared.isPro).title, identifier: "settings-footprint")),
             (.tripView, Row(title: String(localized: "Trip Home"), symbol: "suitcase", value: TripView.defaultTitle(selected), identifier: "settings-trip-view", menu: menu)),
             (.widgets, Row(title: String(localized: "Widgets"), symbol: "rectangle.grid.2x2", identifier: "settings-widgets")),
+            (.liveActivities, Row(title: String(localized: "Live Activities"), symbol: "platter.filled.top.iphone", identifier: "settings-live-activities")),
             (.siri, Row(title: String(localized: "Siri"), symbol: "siri", identifier: "settings-siri")),
             (.language, Row(title: String(localized: "Language"), symbol: "globe", value: Locale(identifier: identifier).localizedString(forIdentifier: identifier) ?? identifier,
                            identifier: "settings-language")),
@@ -95,6 +96,7 @@ extension AgentSettingsViewController {
         case .usage: controller = UsageViewController(showsCloudUsage: showsCloudUsage)
         case .footprint: controller = FootprintSettingsViewController()
         case .widgets: controller = WidgetSettingsViewController()
+        case .liveActivities: controller = LiveActivitySettingsViewController()
         case .siri: controller = SiriSettingsViewController()
         case .experiments: controller = ExperimentalFeaturesViewController()
         case .privacy: controller = AIPrivacyViewController()

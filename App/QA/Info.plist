@@ -93,6 +93,8 @@
 	<string>Save trip recap videos to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To make a trip recap video, Nyatabi looks for photos you took at the places you stopped during the trip. Photos are picked and rendered on this iPhone and are never uploaded.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.dev.innei.musubicho.qa</key>

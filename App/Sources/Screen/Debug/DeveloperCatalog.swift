@@ -140,6 +140,7 @@ enum DeveloperCatalog {
         switch id {
         case "open-usage-overview": return UIHostingController(rootView: DebugUsageOverview())
         case "open-widget-gallery": return UIHostingController(rootView: DebugWidgetGallery())
+        case "open-live-activity-gallery": return UIHostingController(rootView: DebugLiveActivityGallery())
         case "open-card-drafts:nearby":
             let chat = try? DebugCardDraftChat.make()
             chat?.insertNearbyCards()
@@ -246,6 +247,7 @@ struct DeveloperCatalogView: View {
                 row("open-trail-lab", "Footprint Recap", "point.bottomleft.forward.to.point.topright.scurvepath", subtitle: "Kyoto sample: replay, by day, export")
                 row("open-droplet-menu", "Droplet Menu", "drop", subtitle: "Tune the + menu physics")
                 row("open-widget-gallery", "Widgets", "rectangle.grid.2x2", subtitle: "Every widget family and state")
+                row("open-live-activity-gallery", "Live Activity", "platter.filled.top.iphone", subtitle: "Lock Screen and Dynamic Island states")
                 Menu {
                     ForEach(DeveloperCatalog.captureScenes, id: \.id) { scene in
                         Button(scene.title) { onOpen(scene.id) }

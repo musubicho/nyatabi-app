@@ -49,6 +49,7 @@ struct WidgetSettingsView: View {
         .onChange(of: showsLock) { _, value in
             WidgetStore.showsLockAmounts = value
             WidgetCenter.shared.reloadAllTimelines()
+            NotificationCenter.default.post(name: TripActivitySettings.changed, object: nil)
         }
         .sheet(isPresented: $paywall) { PaywallSheet(context: .widgets) }
     }

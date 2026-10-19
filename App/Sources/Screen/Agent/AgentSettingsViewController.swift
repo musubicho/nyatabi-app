@@ -7,7 +7,7 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
     enum Section: Hashable { case profile, serverUpgrade, ai, group, general, privacy, help, about, developer }
     enum Item: Hashable {
         case profile, login, ai, source, model, reconnect, pro, usage, heroCloud, retry, memory, groupSuggestions
-        case footprint, tripView, widgets, siri, language, experiments, privacy, storage, backup, dataUpdates, diagnostics, version, licenses, developer, serverUpgrade
+        case footprint, tripView, widgets, liveActivities, siri, language, experiments, privacy, storage, backup, dataUpdates, diagnostics, version, licenses, developer, serverUpgrade
     }
 
     struct Row {

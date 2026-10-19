@@ -37,6 +37,22 @@
       },
       "shouldTranslate": false
     },
+    "%lld expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 笔"
+          }
+        }
+      }
+    },
     "A glance at your trip with three quick actions.": {
       "localizations": {
         "ja": {
@@ -245,6 +261,28 @@
         }
       }
     },
+    "Day %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Day %1$lld of %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld日目 / %2$lld日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 天 / %2$lld"
+          }
+        }
+      }
+    },
     "Day %lld/%lld": {
       "localizations": {
         "en": {
@@ -263,6 +301,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %1$lld/%2$lld 天"
+          }
+        }
+      }
+    },
+    "Departed · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発済み · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已出发 · %@"
+          }
+        }
+      }
+    },
+    "Departure time passed · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発時刻を過ぎました · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已过出发时间 · %@"
           }
         }
       }
@@ -443,6 +513,28 @@
         }
       }
     },
+    "Later · %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Later · %1$@ %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このあと · %1$@ %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后 · %1$@ %2$@"
+          }
+        }
+      }
+    },
     "Latest": {
       "localizations": {
         "ja": {
@@ -573,6 +665,22 @@
         }
       }
     },
+    "May be out of date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新ではない可能性があります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能不是最新"
+          }
+        }
+      }
+    },
     "Meal": {
       "localizations": {
         "ja": {
@@ -649,6 +757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "喵旅 Pro"
+          }
+        }
+      }
+    },
+    "On board · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乗車中 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乘车中 · %@"
           }
         }
       }
@@ -1055,6 +1179,22 @@
         }
       }
     },
+    "Today's done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日はおしまい"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天结束"
+          }
+        }
+      }
+    },
     "Today's spending or your next stop, following the first card on Home.": {
       "localizations": {
         "ja": {
@@ -1163,6 +1303,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "开通后显示今天的花费和下一站"
+          }
+        }
+      }
+    },
+    "Up next · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の予定 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下来 · %@"
           }
         }
       }

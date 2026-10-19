@@ -2173,6 +2173,22 @@
         }
       }
     },
+    "%lld min before": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld分前"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前 %lld 分钟"
+          }
+        }
+      }
+    },
     "%lld new": {
       "localizations": {
         "ja": {
@@ -9294,6 +9310,22 @@
         }
       }
     },
+    "Content": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容"
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "ja": {
@@ -11936,6 +11968,38 @@
         }
       }
     },
+    "Departed · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発済み · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已出发 · %@"
+          }
+        }
+      }
+    },
+    "Departs at %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 発"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 出发"
+          }
+        }
+      }
+    },
     "Departure": {
       "localizations": {
         "ja": {
@@ -11952,6 +12016,22 @@
         }
       }
     },
+    "Departure Reminder": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発前のお知らせ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出发前提醒"
+          }
+        }
+      }
+    },
     "Departure Time Zone": {
       "localizations": {
         "ja": {
@@ -11964,6 +12044,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "出发时区"
+          }
+        }
+      }
+    },
+    "Departure time passed · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発時刻を過ぎました · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已过出发时间 · %@"
           }
         }
       }
@@ -13587,6 +13683,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已展开"
+          }
+        }
+      }
+    },
+    "Expands the Dynamic Island once before a flight, train or bus leaves, without a sound.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "飛行機・電車・バスの出発前に Dynamic Island を一度だけ広げます。音は鳴りません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "飞机、火车或巴士出发前展开一次灵动岛，不响铃。"
           }
         }
       }
@@ -17884,6 +17996,28 @@
         }
       }
     },
+    "Later · %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Later · %1$@ %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このあと · %1$@ %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后 · %1$@ %2$@"
+          }
+        }
+      }
+    },
     "Latest": {
       "localizations": {
         "ja": {
@@ -18638,6 +18772,54 @@
         }
       }
     },
+    "Live Activities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时活动"
+          }
+        }
+      }
+    },
+    "Live Activities are turned off for Nyatabi in iOS Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS の設定で、にゃ旅のライブアクティビティがオフになっています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在 iOS 设置中关闭喵旅的实时活动。"
+          }
+        }
+      }
+    },
+    "Live Activity": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアクティビティ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时活动"
+          }
+        }
+      }
+    },
     "Live Banner": {
       "localizations": {
         "ja": {
@@ -18650,6 +18832,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "实时位置横条"
+          }
+        }
+      }
+    },
+    "Live Distance to Arrival": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到着までの距離を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时到站距离"
           }
         }
       }
@@ -19795,6 +19993,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已标记为%@"
+          }
+        }
+      }
+    },
+    "May be out of date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新ではない可能性があります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能不是最新"
           }
         }
       }
@@ -23667,6 +23881,22 @@
         }
       }
     },
+    "On Board": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乗車中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乘车中"
+          }
+        }
+      }
+    },
     "On This iPhone": {
       "localizations": {
         "ja": {
@@ -23679,6 +23909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本机占用"
+          }
+        }
+      }
+    },
+    "On board · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乗車中 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乘车中 · %@"
           }
         }
       }
@@ -28097,6 +28343,38 @@
         }
       }
     },
+    "Remind Me": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知のタイミング"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前"
+          }
+        }
+      }
+    },
+    "Reminder": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お知らせ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
+          }
+        }
+      }
+    },
     "Remote Invite": {
       "localizations": {
         "ja": {
@@ -31464,6 +31742,22 @@
         }
       }
     },
+    "Show During Trips": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中に表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中显示"
+          }
+        }
+      }
+    },
     "Show Live Banners": {
       "localizations": {
         "ja": {
@@ -31508,6 +31802,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示我的位置"
+          }
+        }
+      }
+    },
+    "Show Today's Spend": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の支出を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示今日花费"
           }
         }
       }
@@ -36084,6 +36394,38 @@
         }
       }
     },
+    "Today's done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日はおしまい"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天结束"
+          }
+        }
+      }
+    },
+    "Today's trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の旅程"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的行程"
+          }
+        }
+      }
+    },
     "Today’s total spending": {
       "localizations": {
         "ja": {
@@ -38244,6 +38586,22 @@
         }
       }
     },
+    "Uses your location during a flight, train or bus plan to show how far you are from arriving, and stops when you get off. Uses more battery.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "飛行機・電車・バスの予定の間だけ位置情報を使って到着までの距離を表示し、降りると止まります。バッテリーの消費が増えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在飞机、火车或巴士行程期间使用定位，显示还有多远到站，下车后自动停止。会更耗电。"
+          }
+        }
+      }
+    },
     "Valid for 7 days; anyone in the group chat can join": {
       "localizations": {
         "ja": {
@@ -39483,6 +39841,22 @@
         }
       }
     },
+    "Whether amounts are hidden follows Widgets › Show Amounts on Lock Screen.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額を隠すかどうかは「ウィジェット › ロック画面に金額を表示」に従います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是否隐藏金额跟随「小组件 › 在锁屏显示金额」。"
+          }
+        }
+      }
+    },
     "Whether you're traveling or just living, your spending gets recorded and split.": {
       "localizations": {
         "ja": {
@@ -39527,6 +39901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用期间"
+          }
+        }
+      }
+    },
+    "While a trip is in progress and today has timed plans, the Lock Screen and Dynamic Island show your next stop. Without Always location access, it appears only after you open the app.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行中で、今日に時刻つきの予定があるとき、ロック画面と Dynamic Island に次の予定を表示します。位置情報が「常に」でない場合は、アプリを開いたあとにだけ表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行进行中、当天有带时间的行程时，在锁屏和灵动岛显示下一站。没有「始终」定位权限时，只在打开 App 后出现。"
           }
         }
       }

@@ -33,6 +33,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             SpokenExpenses.shared.resume()
             FootprintRecorder.shared.start()
             FootprintSorting.shared.start()
+            TransitTracker.shared.start()
+            if !AppServices.needsDataRecovery { WidgetSnapshotWriter.shared.start() }
             BillingModel.shared.start()
         }
         return true

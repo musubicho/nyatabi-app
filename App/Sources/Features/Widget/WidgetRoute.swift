@@ -56,6 +56,10 @@ import UIKit
             let controller = show(ledger, home: home, in: navigation)
             guard let expenseId = link.expenseId else { return }
             controller.editExpense(id: expenseId)
+        case .stats:
+            let controller = show(ledger, home: home, in: navigation)
+            controller.loadViewIfNeeded()
+            controller.openStats()
         case .open, .home, .pro:
             show(ledger, home: home, in: navigation)
         }

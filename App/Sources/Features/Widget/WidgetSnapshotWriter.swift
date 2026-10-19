@@ -14,6 +14,7 @@ import WidgetKit
     private var pending: Task<Void, Never>?
 
     func start() {
+        TripActivityController.shared.start()
         guard observation == nil else { return refresh() }
         observation = DatabaseRegionObservation(tracking: .fullDatabase).start(
             in: AppServices.store.writer,
@@ -39,8 +40,13 @@ import WidgetKit
             if delay > .zero { try? await Task.sleep(for: delay) }
             guard !Task.isCancelled else { return }
             do {
-                let snapshot = try await writer.read { db in try Self.build(db, actorId: actorId, pro: pro, protected: protected, now: Date()) }
+                let (snapshot, trip) = try await writer.read { db in
+                    let now = Date()
+                    let snapshot = try Self.build(db, actorId: actorId, pro: pro, protected: protected, now: now)
+                    return (snapshot, try TripActivitySource.build(db, snapshot: snapshot, now: now))
+                }
                 if try WidgetStore.write(snapshot) { WidgetCenter.shared.reloadAllTimelines() }
+                TripActivityController.shared.apply(trip)
             } catch {
                 Self.log.error("snapshot failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
                 Task { await NetworkDiagnostics.shared.record(.init("widget.snapshot"), phase: "failed", error: error) }

@@ -91,6 +91,7 @@ targetTemplates:
         NSMotionUsageDescription: Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. Motion data stays on this iPhone.
         NSLocationWhenInUseUsageDescription: During a trip, Nyatabi records the cities you reach and the route you take while the app is open. When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.
         UIBackgroundModes: [location]
+        NSSupportsLiveActivities: true
         BGTaskSchedulerPermittedIdentifiers: [dev.innei.musubicho.reply.*, dev.innei.musubicho.import.*]
         UILaunchScreen: {}
         UIApplicationSceneManifest:
