@@ -1,4 +1,12 @@
-# Current App Store submission — 2026-10-19
+# Current release — 2026-10-20
+
+Nyatabi **1.2.0 (2)** was manually released under the user's instruction. ASC reports **Ready for Distribution** and submission `c174886c-e3a7-4f3e-8b79-9ad1ff8f7873` is Complete. The first US, China and Japan public lookups still returned 1.1.0, so public propagation is tracked separately in [the release evidence](review/2026-10-20-1.2.0-release/state.json).
+
+**1.2.1** is the next release draft, with **automatic release after approval**. Its saved English name is **Nyatabi: AI Travel Planner**, subtitle **Group trips & split expenses**, and the approved keyword list uses **97/100 bytes**. Three localized release notes cover trip Live Activities, clearer Footprint Insights and historical dates, and the Siri guide. All six localization files were read back from ASC and matched the intended values. [Preparation packet](releases/1.2.1/2026-10-20/) and [verification](review/2026-10-20-1.2.1/metadata-checks.json) accompany the new TestFlight build; this paragraph does not claim that 1.2.1 has been submitted or released.
+
+---
+
+# Previous App Store submission — 2026-10-19
 
 Nyatabi **1.2.0 (2)**, source `bdf3ed8508ad459010a2b17a6224479cd47f670f`, was resubmitted at **15:03 Singapore** and is **Waiting for Review**. Submission `c174886c-e3a7-4f3e-8b79-9ad1ff8f7873` contains the iOS App; release remains **manual**. The Xcode 27.1 build includes Duo support and six Duo screenshots in each of English, Simplified Chinese and Japanese. The final deck fixes the empty right chat on slide 03 in all three locales. Initial submission `1b492068-4af6-475d-9ad7-473bc4e967a5` was explicitly withdrawn to replace those images; it is Removed. [Submission evidence and acceptance limits](review/2026-10-19-1.2.0/README.md) and [source index](release-index.json) record both submissions and the exact build/CI identities. Public 1.1.0 is the changelog baseline.
 

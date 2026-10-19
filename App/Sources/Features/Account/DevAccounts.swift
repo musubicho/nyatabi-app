@@ -12,8 +12,8 @@ enum DevAccounts {
     static let password = "nyatabi-local-dev-password"
     static let all = [
         Account(id: "dev-neko", name: "neko", email: "neko@dev.nyatabi.local"),
-        Account(id: "dev-xiaowang", name: "小王", email: "xiaowang@dev.nyatabi.local"),
-        Account(id: "dev-xiaoli", name: "小李", email: "xiaoli@dev.nyatabi.local"),
+        Account(id: "dev-xiaowang", name: "Xiao Wang", email: "xiaowang@dev.nyatabi.local"),
+        Account(id: "dev-xiaoli", name: "Xiao Li", email: "xiaoli@dev.nyatabi.local"),
     ]
 }
 

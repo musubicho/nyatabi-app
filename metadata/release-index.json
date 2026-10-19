@@ -77,18 +77,21 @@
       "sourceCommit": "bdf3ed8508ad459010a2b17a6224479cd47f670f",
       "buildId": "249c39a2-89c9-4a2a-b8c2-1fe4226fdfbc",
       "appStoreVersionId": "a1762c99-405d-4c3f-842c-2ac6fd97f1a3",
-      "appStoreVersionState": "WAITING_FOR_REVIEW",
+      "appStoreVersionState": "READY_FOR_DISTRIBUTION",
       "submissionId": "c174886c-e3a7-4f3e-8b79-9ad1ff8f7873",
       "submittedAt": "2026-10-19T15:03+08:00",
-      "submissionState": "WAITING_FOR_REVIEW",
-      "verifiedAt": "2026-10-19T07:04:17.707568+00:00",
-      "stage": "submitted",
+      "submissionState": "COMPLETE",
+      "verifiedAt": "2026-10-19T19:16:30.808320+00:00",
+      "stage": "release-requested",
       "evidencePath": "metadata/review/2026-10-19-1.2.0/README.md",
       "metadataEvidencePath": "metadata/review/2026-10-19-1.2.0/metadata",
       "preparationEvidencePath": "metadata/releases/1.2.0/2026-10-19/README.md",
       "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/39209354317",
       "replacesSubmissionId": "1b492068-4af6-475d-9ad7-473bc4e967a5",
-      "screenshotEvidencePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/README.md"
+      "screenshotEvidencePath": "metadata/screenshots/1.2.0/2026-10-19-duo-chat/README.md",
+      "releaseRequestId": "a1762c99-405d-4c3f-842c-2ac6fd97f1a3",
+      "releaseEvidencePath": "metadata/review/2026-10-20-1.2.0-release/state.json",
+      "publicListingPropagationPending": true
     }
   ]
 }
