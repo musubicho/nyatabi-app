@@ -45,6 +45,7 @@ xcrun simctl launch $UDID dev.innei.musubicho -debug-open                    # l
 xcrun simctl launch $UDID dev.innei.musubicho -debug-open gallery-proposal   # jump straight to one row
 xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-trail-lab:share-card=all+seed+everyday+dots+post"   # share card: kyoto|all|year + seed, everyday, post, coastline|contours|dots|regions
 xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-footprint-map:seed:range=24h"   # footprint map: range=24h|today|7d|30d|year|all, seed (Kyoto sample shifted to end today), custom (opens the date sheet), style=coastline|standard|contours|dots|regions
+xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-footprint-insights:seed:range=1"   # footprint Insights: seed (Kyoto sample this year and one year back), range=0 All Time | N = Nth year chip (1 = this year)
 sim-use tap --device $UDID --id debug-open; sim-use tap --device $UDID --label Debug   # avatar menu on the ledger list
 ```
 

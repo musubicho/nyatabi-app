@@ -2,20 +2,22 @@ import LedgerDomain
 import SwiftUI
 import UIKit
 
-final class FootprintInsightsViewController: UIViewController {
+final class FootprintInsightsViewController: UIViewController, UICollectionViewDelegate {
     enum Section: Hashable { case stats, calendar, time, firsts, edges }
     enum Edge: Hashable { case north, south, farthest, longest }
-    enum Item: Hashable { case stats, calendar(Int), time, first(String), edge(Edge) }
+    enum Item: Hashable { case stats, year(Int), calendar(Int), time, placeTypes, country(String), first(String), allFirsts, edge(Edge) }
 
-    private let recorder = FootprintRecorder.shared
-    private let year = Calendar.current.component(.year, from: .now)
-    private var years = [Calendar.current.component(.year, from: Date())]
+    let recorder = FootprintRecorder.shared
+    private let year = InsightsYear.of(.now)
+    private var years = [InsightsYear.of(.now)]
     private var rangeTitles: [String] { [String(localized: "All Time")] + years.map(String.init) }
     private let rangeScroll = UIScrollView()
     private let rangeStack = UIStackView()
-    private var range = 0
-    private var insights = FootprintInsights()
-    private var cities: [LifetimeCity] = []
+    var range = 0
+    private var since: Date?
+    var selectedYear: Int? { range == 0 ? nil : years.indices.contains(range - 1) ? years[range - 1] : year }
+    var insights = FootprintInsights()
+    var cities: [LifetimeCity] = []
     private var gate = LifetimeReloadGate()
     private var retry: Task<Void, Never>?
     private var loadToken = 0
@@ -43,7 +45,8 @@ final class FootprintInsightsViewController: UIViewController {
         Task { [weak self, recorder] in
             let storage = await recorder.storage()
             guard let self, let first = storage.stats.first else { return }
-            let start = Calendar.current.component(.year, from: first)
+            since = first
+            let start = InsightsYear.of(first)
             years = Array(min(start, year)...year).reversed()
             updateRangeBar()
             reload()
@@ -135,8 +138,8 @@ final class FootprintInsightsViewController: UIViewController {
         FootprintShareViewController.present(.range(interval(for: range), title: title), from: self)
     }
 
-    private func interval(for range: Int) -> DateInterval {
-        guard range > 0, let interval = Calendar.current.dateInterval(of: .year, for: Calendar.current.date(from: DateComponents(year: years.indices.contains(range - 1) ? years[range - 1] : year)) ?? .now)
+    func interval(for range: Int) -> DateInterval {
+        guard range > 0, let interval = InsightsYear.interval(years.indices.contains(range - 1) ? years[range - 1] : year)
         else { return DateInterval(start: .distantPast, end: .distantFuture) }
         return interval
     }
@@ -154,7 +157,7 @@ final class FootprintInsightsViewController: UIViewController {
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .pageBackground
-        collectionView.allowsSelection = false
+        collectionView.delegate = self
         view.addSubview(collectionView)
         let plain = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, item in configure(cell, item) }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { view, indexPath, item in
@@ -176,12 +179,15 @@ final class FootprintInsightsViewController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.stats, .calendar, .time])
         snapshot.appendItems([.stats], toSection: .stats)
-        let shownYears = range == 0 ? years : [years.indices.contains(range - 1) ? years[range - 1] : year]
-        snapshot.appendItems(shownYears.map(Item.calendar), toSection: .calendar)
-        snapshot.appendItems([.time], toSection: .time)
+        snapshot.appendItems(selectedYear.map { [.calendar($0)] } ?? years.map(Item.year), toSection: .calendar)
+        snapshot.appendItems(insights.roleTime.values.contains { $0 > 0 } ? [.time, .placeTypes] : [.time], toSection: .time)
         if !insights.firsts.isEmpty {
             snapshot.appendSections([.firsts])
-            snapshot.appendItems(insights.firsts.map { .first("\($0.countryCode)/\($0.city)") }, toSection: .firsts)
+            let rows: [Item] = selectedYear == nil
+                ? insights.firsts.countries.map { .country($0.countryCode) }
+                : insights.firsts.prefix(5).map { .first(Self.key($0)) }
+            let more = selectedYear == nil || insights.firsts.count > 5
+            snapshot.appendItems(rows + (more ? [.allFirsts] : []), toSection: .firsts)
         }
         let edges: [Edge] = [insights.northernmost.map { _ in .north }, insights.southernmost.map { _ in .south },
                              insights.farthest.map { _ in .farthest }, insights.longestDay.map { _ in .longest }].compactMap(\.self)
@@ -192,6 +198,8 @@ final class FootprintInsightsViewController: UIViewController {
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { dataSource.snapshot().itemIdentifiers.contains($0) })
         dataSource.apply(snapshot, animatingDifferences: false)
     }
+
+    static func key(_ city: LifetimeCity) -> String { "\(city.countryCode)/\(city.city)" }
 
     private func header(_ section: Section) -> String? {
         switch section {
@@ -207,25 +215,52 @@ final class FootprintInsightsViewController: UIViewController {
         var background = UIBackgroundConfiguration.listCell()
         background.backgroundColor = .cardBackground
         cell.backgroundConfiguration = background
-        let insights = insights
+        cell.accessories = target(of: item) == nil ? [] : [.disclosureIndicator()]
+        let insights = insights, scope = selectedYear
         switch item {
         case .stats:
             cell.backgroundConfiguration = .clear()
-            cell.contentConfiguration = UIHostingConfiguration { InsightsStatGrid(insights: insights) }.margins(.all, 0)
+            cell.contentConfiguration = UIHostingConfiguration {
+                InsightsHero(insights: insights, since: scope == nil ? since : nil, showsNew: scope != nil,
+                             openCities: { [weak self] in self?.push(self?.citiesList()) },
+                             openCountries: { [weak self] in self?.push(self?.countriesList()) })
+            }
+            .margins(.all, 0)
+        case .year(let year):
+            let counts = insights.yearCounts(for: [year]).first ?? InsightsYear(year: year)
+            cell.contentConfiguration = UIHostingConfiguration { InsightsYearRow(counts: counts) }
         case .calendar(let year):
             let days = insights.days.filter { $0.key.hasPrefix(String(year)) }
-            cell.contentConfiguration = UIHostingConfiguration { InsightsCalendar(year: year, days: days) }
-        case .time:
             cell.contentConfiguration = UIHostingConfiguration {
-                FootprintClassificationSummary(insights: insights)
+                InsightsCalendar(year: year, days: days) { [weak self] day in self?.push(FootprintBrowserViewController.day(day)) }
+            }
+        case .time:
+            cell.contentConfiguration = UIHostingConfiguration { FootprintClassificationSummary(insights: insights) }
+        case .placeTypes:
+            var content = UIListContentConfiguration.cell()
+            content.text = String(localized: "By Place Type")
+            cell.contentConfiguration = content
+        case .country(let code):
+            guard let country = insights.firsts.countries.first(where: { $0.countryCode == code }) else { return }
+            let date = FootprintFormat.date(country.first.firstAt)
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(Self.country(code), subtitle: FootprintPlaceNames.shared.name(country.first), symbol: "globe.asia.australia", color: .accentColor) {
+                    Text(date).monospacedDigit()
+                }
             }
         case .first(let key):
-            guard let city = insights.firsts.first(where: { "\($0.countryCode)/\($0.city)" == key }) else { return }
-            let country = Locale.current.localizedString(forRegionCode: city.countryCode) ?? city.countryCode
-            let date = city.firstAt.formatted(.dateTime.month(.abbreviated).day())
+            guard let city = insights.firsts.first(where: { Self.key($0) == key }) else { return }
+            let date = FootprintFormat.date(city.firstAt, scope: scope)
             cell.contentConfiguration = UIHostingConfiguration {
-                TileRow(city.city, subtitle: country, symbol: "mappin", color: .accentColor) { Text(date).monospacedDigit() }
+                TileRow(FootprintPlaceNames.shared.name(city), subtitle: Self.country(city.countryCode), symbol: "mappin", color: .accentColor) {
+                    Text(date).monospacedDigit()
+                }
             }
+        case .allFirsts:
+            var content = UIListContentConfiguration.cell()
+            content.text = scope == nil ? String(localized: "All \(insights.firsts.count) Cities") : String(localized: "All \(insights.firsts.count) New Cities")
+            content.textProperties.color = .accent
+            cell.contentConfiguration = content
         case .edge(let edge):
             let (title, place, value, symbol) = describe(edge)
             cell.contentConfiguration = UIHostingConfiguration {
@@ -234,32 +269,24 @@ final class FootprintInsightsViewController: UIViewController {
         }
     }
 
-    private func describe(_ edge: Edge) -> (String, String, String, String) {
-        switch edge {
-        case .north:
-            let point = insights.northernmost?.point
-            return (String(localized: "Northernmost"), name(point), latitude(point), "location")
-        case .south:
-            let point = insights.southernmost?.point
-            return (String(localized: "Southernmost"), name(point), latitude(point), "location")
-        case .farthest:
-            return (String(localized: "Farthest from Home"), name(insights.farthest?.point), TrailTrip.distance(insights.farthest?.value ?? 0), "house")
-        case .longest:
-            let day = insights.longestDay
-            let date = day.flatMap { LocalClock.instant($0.date, "12:00", TimeZone.current.identifier) }?.formatted(.dateTime.year().month(.abbreviated).day()) ?? ""
-            return (String(localized: "Longest Day"), date, TrailTrip.distance(day?.meters ?? 0), "figure.walk")
+    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        dataSource.itemIdentifier(for: indexPath).flatMap(target) != nil
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        collectionView.deselectItem(at: indexPath, animated: true)
+        guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
+        if case .year(let year) = item, let index = years.firstIndex(of: year) {
+            range = index + 1
+            setNeedsUpdateProperties()
+            collectionView.setContentOffset(CGPoint(x: 0, y: -collectionView.adjustedContentInset.top), animated: true)
+            return
         }
+        push(target(of: item)?())
     }
 
-    private func name(_ point: GeoPoint?) -> String {
-        guard let point, let city = cities.min(by: { $0.center.meters(to: point) < $1.center.meters(to: point) }), city.center.meters(to: point) < 50_000
-        else { return point.map { String(format: "%.3f, %.3f", $0.latitude, $0.longitude) } ?? "" }
-        return city.city
-    }
-
-    private func latitude(_ point: GeoPoint?) -> String {
-        guard let point else { return "" }
-        let value = abs(point.latitude).formatted(.number.precision(.fractionLength(2)))
-        return point.latitude >= 0 ? String(localized: "\(value)° N") : String(localized: "\(value)° S")
+    private func push(_ controller: UIViewController?) {
+        guard let controller else { return }
+        navigationController?.pushViewController(controller, animated: true)
     }
 }

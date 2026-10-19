@@ -107,8 +107,18 @@ struct LifetimeReloadGate {
 }
 
 extension FootprintFormat {
+    static func date(_ date: Date, scope year: Int? = nil) -> String {
+        guard let year, InsightsYear.of(date) == year else { return ExpenseDates.day(date) }
+        return date.formatted(.dateTime.month().day())
+    }
+
+    static func span(from start: Date, to end: Date) -> String {
+        guard !Calendar.current.isDate(start, inSameDayAs: end) else { return start.formatted(.dateTime.month().day()) }
+        return (min(start, end)..<max(start, end)).formatted(.interval.month().day())
+    }
+
     static func day(_ date: String) -> String {
-        LocalClock.instant(date, "12:00", TimeZone.current.identifier)?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? date
+        LocalClock.instant(date, "12:00", TimeZone.current.identifier).map { ExpenseDates.day($0, weekday: true) } ?? date
     }
 
     static func days(_ dates: [String]) -> String {
@@ -116,7 +126,7 @@ extension FootprintFormat {
               let last = dates.last.flatMap({ LocalClock.instant($0, "12:00", TimeZone.current.identifier) }), dates.count > 1 else {
             return dates.first.map(day) ?? ""
         }
-        return (first..<last).formatted(.interval.month(.abbreviated).day())
+        return ExpenseDates.range(first, last)
     }
 
     static func dayDetail(_ day: FootprintDay) -> String {

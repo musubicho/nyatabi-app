@@ -304,8 +304,7 @@ final class JourneyMapPanelController: UIViewController {
     private var range: String? {
         func date(_ value: String?) -> Date? { value.flatMap(LocalClock.day).flatMap(Calendar.current.date(from:)) }
         guard let start = date(model.ledger.startsOn), let end = date(model.ledger.endsOn) else { return nil }
-        let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
-        return "\(start.formatted(style)) – \(end.formatted(style))"
+        return FootprintFormat.span(from: start, to: end)
     }
 
     private func perform(_ action: () throws -> Void) {

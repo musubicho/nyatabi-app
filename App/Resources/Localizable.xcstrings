@@ -4942,6 +4942,38 @@
         }
       }
     },
+    "All %lld Cities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 都市をすべて表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部 %lld 座城市"
+          }
+        }
+      }
+    },
+    "All %lld New Cities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい %lld 都市をすべて表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部 %lld 座新城市"
+          }
+        }
+      }
+    },
     "All Chats": {
       "localizations": {
         "ja": {
@@ -6950,6 +6982,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "按天回看"
+          }
+        }
+      }
+    },
+    "By Place Type": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所の種類別"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按地点类型看"
           }
         }
       }
@@ -10678,6 +10726,22 @@
         }
       }
     },
+    "Countries & Regions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国と地域"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国家和地区"
+          }
+        }
+      }
+    },
     "Counts toward this trip": {
       "localizations": {
         "ja": {
@@ -11218,6 +11282,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "日期"
+          }
+        }
+      }
+    },
+    "Dates show the first visit.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付は初めて訪れた日です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期为第一次到访的日子。"
           }
         }
       }
@@ -15933,22 +16013,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@的参与方式"
-          }
-        }
-      }
-    },
-    "Identified Stay Time": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "判定済みの滞在時間"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已识别的停留时长"
           }
         }
       }
@@ -21102,6 +21166,22 @@
         }
       }
     },
+    "New Cities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい都市"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新城市"
+          }
+        }
+      }
+    },
     "New Ledger": {
       "localizations": {
         "ja": {
@@ -22760,22 +22840,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没安排"
-          }
-        }
-      }
-    },
-    "Not recorded": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録なし"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未记录"
           }
         }
       }
@@ -25568,22 +25632,6 @@
         }
       }
     },
-    "Place Roles": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所の役割"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地点角色"
-          }
-        }
-      }
-    },
     "Place awaiting identification": {
       "localizations": {
         "ja": {
@@ -27901,22 +27949,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "制霸"
-          }
-        }
-      }
-    },
-    "Regular Activity": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日常の活動"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日常活动"
           }
         }
       }
@@ -31144,6 +31176,22 @@
         }
       }
     },
+    "Short Stay": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短期滞在"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短住"
+          }
+        }
+      }
+    },
     "Short Visit": {
       "localizations": {
         "ja": {
@@ -34162,22 +34210,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "说去哪、几天、和谁，我帮你把每天排好。路上拍张小票，钱就记好、分好。"
-          }
-        }
-      }
-    },
-    "Temporary Stay": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一時的な滞在"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "短期驻留"
           }
         }
       }
@@ -38020,22 +38052,6 @@
         }
       }
     },
-    "Usual Residence": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "普段の居住地"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日常居住"
-          }
-        }
-      }
-    },
     "Valid for 7 days; anyone in the group chat can join": {
       "localizations": {
         "ja": {
@@ -40938,6 +40954,28 @@
         }
       }
     },
+    "^[%lld day](inflect: true) · %lld on trips": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "^[%1$lld day](inflect: true) · %2$lld on trips"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 日 · 旅行 %lld 日"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天 · 旅行 %lld 天"
+          }
+        }
+      }
+    },
     "^[%lld day](inflect: true) · ^[%lld visit](inflect: true)": {
       "localizations": {
         "en": {
@@ -41148,6 +41186,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他成员"
+          }
+        }
+      }
+    },
+    "cities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都市"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "座城市"
           }
         }
       }

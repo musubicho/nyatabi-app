@@ -113,6 +113,12 @@ private func city(_ name: String, _ country: String, first: Double, last: Double
     #expect(Int(insights.longestDay?.meters ?? 0) == Int(GeoPoint(latitude: 31, longitude: 121).meters(to: GeoPoint(latitude: 31.1, longitude: 121))))
 }
 
+@Test func theLongestDayRemembersWhereItsDistanceStarted() {
+    let points = [point(1, 31), point(2, 31.01), point(25, 32), point(26, 32.1)]
+    let insights = FootprintInsights.make(points: points, trips: [], places: [], cities: [], range: everything, timeZone: zone)
+    #expect(insights.longestDay?.center == GeoPoint(latitude: 32, longitude: 121))
+}
+
 @Test func pointsOutsideTheRangeAreIgnored() {
     let points = [point(1, 31), point(2, 31.01), point(30, 40)]
     let insights = FootprintInsights.make(points: points, trips: [], places: [], cities: [], range: hours(0, 24), timeZone: zone)

@@ -119,16 +119,29 @@ final class DebugViewController: UIHostingController<DebugView> {
         navigationController?.pushViewController(LedgerViewController(ledger: ledger), animated: false)
     }
 
-    private static func footprintMap(_ options: [String]) -> UIViewController {
+    private static func seedKyoto(yearsBack: Int = 0) {
+        let points = KyotoTrailSample.trip.points
+        guard let last = points.last?.at, let end = Calendar.current.date(byAdding: .year, value: -yearsBack, to: .now) else { return }
+        let shift = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: last), to: Calendar.current.startOfDay(for: end)).day ?? 0
+        try? FootprintRecorder.shared.debugSeed(points.map {
+            TrackPoint(at: $0.at.addingTimeInterval(Double(shift) * 86_400), latitude: $0.latitude, longitude: $0.longitude, accuracy: $0.accuracy, source: $0.source)
+        })
+    }
+
+    private static func footprintInsights(_ options: [String]) -> UIViewController {
         if options.contains("seed") {
-            let points = KyotoTrailSample.trip.points
-            if let last = points.last?.at {
-                let shift = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: last), to: Calendar.current.startOfDay(for: .now)).day ?? 0
-                try? FootprintRecorder.shared.debugSeed(points.map {
-                    TrackPoint(at: $0.at.addingTimeInterval(Double(shift) * 86_400), latitude: $0.latitude, longitude: $0.longitude, accuracy: $0.accuracy, source: $0.source)
-                })
-            }
+            seedKyoto(yearsBack: 1)
+            seedKyoto()
         }
+        let insights = FootprintInsightsViewController()
+        if let range = options.first(where: { $0.hasPrefix("range=") }).flatMap({ Int($0.dropFirst("range=".count)) }) {
+            insights.range = range
+        }
+        return insights
+    }
+
+    private static func footprintMap(_ options: [String]) -> UIViewController {
+        if options.contains("seed") { seedKyoto() }
         if let style = options.first(where: { $0.hasPrefix("style=") }).flatMap({ FootprintMapStyle(rawValue: String($0.dropFirst("style=".count))) }) {
             FootprintMapStyle.stored = style
         }
@@ -144,6 +157,8 @@ final class DebugViewController: UIHostingController<DebugView> {
         case "open-footprint-review": return FootprintReviewViewController()
         case "open-add-home": return AddHomeViewController()
         case "open-footprint-settings": return FootprintSettingsViewController()
+        case let route where route == "open-footprint-insights" || route.hasPrefix("open-footprint-insights:"):
+            return Self.footprintInsights(route.split(separator: ":").dropFirst().map(String.init))
         case let route where route == "open-footprint-map" || route.hasPrefix("open-footprint-map:"):
             return Self.footprintMap(route.split(separator: ":").dropFirst().map(String.init))
         case let route where route.hasPrefix("import-footprint:"):

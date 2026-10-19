@@ -13,6 +13,7 @@ public struct FootprintInsights: Hashable, Sendable {
     public struct LongestDay: Hashable, Sendable {
         public var date: String
         public var meters: Double
+        public var center: GeoPoint?
     }
 
     public static let gapCap: TimeInterval = 12 * 3_600
@@ -46,6 +47,7 @@ public struct FootprintInsights: Hashable, Sendable {
             insights.record(assessment, range: range, timeZone: timeZone)
         }
         var dayMeters: [String: Double] = [:]
+        var dayStart: [String: GeoPoint] = [:]
         for (index, point) in points.enumerated() {
             let date = LocalClock.string(point.at, in: timeZone)
             let assessment = classified[FootprintFix(point)]
@@ -62,10 +64,13 @@ public struct FootprintInsights: Hashable, Sendable {
             guard gap <= LifetimeTrack.gap, point.segmentID == next.segmentID else { continue }
             let meters = point.point.meters(to: next.point)
             insights.meters += meters
-            if LocalClock.string(next.at, in: timeZone) == date { dayMeters[date, default: 0] += meters }
+            if LocalClock.string(next.at, in: timeZone) == date {
+                dayMeters[date, default: 0] += meters
+                if dayStart[date] == nil { dayStart[date] = point.point }
+            }
         }
         if let (date, meters) = dayMeters.max(by: { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }) {
-            insights.longestDay = LongestDay(date: date, meters: meters)
+            insights.longestDay = LongestDay(date: date, meters: meters, center: dayStart[date])
         }
         let visited = cities.filter { $0.overlaps(range) }
         insights.cities = visited.count

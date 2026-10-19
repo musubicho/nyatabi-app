@@ -1,64 +1,29 @@
 import LedgerDomain
 import SwiftUI
 
-struct InsightsStatGrid: View {
-    var insights: FootprintInsights
-
-    private var earth: String {
-        let laps = insights.meters / 40_075_000
-        if laps >= 1 { return String(localized: "≈ \(laps.formatted(.number.precision(.fractionLength(1))))× around the Earth") }
-        if laps >= 0.01 { return String(localized: "≈ \(laps.formatted(.percent.precision(.fractionLength(0)))) of the way around the Earth") }
-        let marathons = insights.meters / 42_195
-        return String(localized: "≈ \(marathons.formatted(.number.precision(.fractionLength(marathons < 10 ? 1 : 0)))) marathons")
-    }
-
-    var body: some View {
-        Grid(horizontalSpacing: Spacing.s, verticalSpacing: Spacing.s) {
-            GridRow {
-                tile((insights.meters / 1_000).formatted(.number.precision(.fractionLength(0))), unit: String(localized: "km"), caption: earth, accent: true)
-                tile(insights.cities.formatted(), caption: String(localized: "cities · \(insights.firsts.count) new"))
-            }
-            GridRow {
-                tile(insights.countries.formatted(), caption: String(localized: "countries & regions"))
-                tile(insights.days.count.formatted(), caption: String(localized: "days on the map"))
-            }
-        }
-    }
-
-    private func tile(_ value: String, unit: String? = nil, caption: String, accent: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value).font(.system(.title, design: .rounded, weight: .semibold)).monospacedDigit()
-                if let unit { Text(unit).font(.system(.callout, design: .rounded, weight: .semibold)) }
-            }
-            .foregroundStyle(accent ? Color.accentColor : .primary)
-            Text(caption).font(.footnote).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
-        }
-        .padding(Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: Spacing.radius, style: .continuous))
-    }
-}
-
 struct InsightsCalendar: View {
     var year: Int
     var days: [String: FootprintInsights.DayKind]
+    var open: (String) -> Void
+    @State private var size = CGSize.zero
 
-    private static let months = Calendar.current.veryShortStandaloneMonthSymbols
+    private static let label: CGFloat = 18
+    private static let gap: CGFloat = 2
+
+    private var side: CGFloat { min((size.width - Self.label) / 31 - Self.gap, size.height / 12 - Self.gap) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            Text(verbatim: String(year)).font(.headline)
             Canvas { context, size in
-                let label: CGFloat = 16, gap: CGFloat = 2
-                let side = min((size.width - label) / 31 - gap, (size.height / 12) - gap)
+                let side = min((size.width - Self.label) / 31 - Self.gap, (size.height / 12) - Self.gap)
                 let today = LocalClock.string(.now, in: .current)
                 for month in 0..<12 {
-                    let y = CGFloat(month) * (side + gap)
-                    context.draw(Text(Self.months[month]).font(.system(size: 9)).foregroundStyle(.secondary), at: CGPoint(x: 5, y: y + side / 2))
+                    let y = CGFloat(month) * (side + Self.gap)
+                    context.draw(Text(verbatim: String(month + 1)).font(.system(size: 9)).monospacedDigit().foregroundStyle(.secondary),
+                                 at: CGPoint(x: 7, y: y + side / 2))
                     for day in 1...Self.length(year, month + 1) {
-                        let key = String(format: "%04d-%02d-%02d", year, month + 1, day)
-                        let rect = CGRect(x: label + CGFloat(day - 1) * (side + gap), y: y, width: side, height: side)
+                        let key = Self.key(year, month + 1, day)
+                        let rect = CGRect(x: Self.label + CGFloat(day - 1) * (side + Self.gap), y: y, width: side, height: side)
                         let path = Path(roundedRect: rect, cornerRadius: 2)
                         switch days[key] {
                         case .trip: context.fill(path, with: .color(.accentColor))
@@ -70,12 +35,13 @@ struct InsightsCalendar: View {
                 }
             }
             .frame(height: 12 * 11)
+            .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+            .gesture(SpatialTapGesture().onEnded { tap(at: $0.location) })
             .accessibilityLabel(Text("\(days.count) days on the map in \(String(year))"))
             HStack(spacing: Spacing.l) {
-                legend(.accentColor, String(localized: "Trip"))
-                legend(Color.kin.opacity(0.45), String(localized: "Everyday"))
-                legend(.secondary, String(localized: "Not Yet Determined"))
-                legend(.primary.opacity(0.07), String(localized: "Not recorded"))
+                if count(.trip) > 0 { legend(.accentColor, count(.trip), String(localized: "Trip")) }
+                if count(.everyday) > 0 { legend(Color.kin.opacity(0.45), count(.everyday), String(localized: "Everyday")) }
+                if count(.uncertain) > 0 { legend(.secondary, count(.uncertain), String(localized: "Not Yet Determined")) }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -83,17 +49,114 @@ struct InsightsCalendar: View {
         .padding(.vertical, Spacing.s)
     }
 
-    private func legend(_ color: Color, _ title: String) -> some View {
+    private func count(_ kind: FootprintInsights.DayKind) -> Int { days.values.filter { $0 == kind }.count }
+
+    private func tap(at point: CGPoint) {
+        guard side > 0 else { return }
+        let month = Int(point.y / (side + Self.gap)) + 1
+        let day = Int((point.x - Self.label) / (side + Self.gap)) + 1
+        guard point.x >= Self.label, (1...12).contains(month), (1...Self.length(year, month)).contains(day) else { return }
+        let key = Self.key(year, month, day)
+        if days[key] != nil { open(key) }
+    }
+
+    private func legend(_ color: Color, _ count: Int, _ title: String) -> some View {
         HStack(spacing: Spacing.xs) {
             RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 8, height: 8)
             Text(title)
+            Text(count.formatted()).monospacedDigit()
         }
     }
+
+    private static func key(_ year: Int, _ month: Int, _ day: Int) -> String { String(format: "%04d-%02d-%02d", year, month, day) }
 
     private static func length(_ year: Int, _ month: Int) -> Int {
         let calendar = Calendar(identifier: .gregorian)
         guard let date = calendar.date(from: DateComponents(year: year, month: month)) else { return 31 }
         return calendar.range(of: .day, in: .month, for: date)?.count ?? 31
+    }
+}
+
+struct InsightsYearRow: View {
+    var counts: InsightsYear
+
+    private var length: Double {
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = calendar.date(from: DateComponents(year: counts.year)) else { return 365 }
+        return Double(calendar.range(of: .day, in: .year, for: date)?.count ?? 365)
+    }
+
+    private var detail: String {
+        String(AttributedString(localized: "^[\(counts.total) day](inflect: true) · \(counts.trip) on trips").characters)
+    }
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Text(verbatim: String(counts.year)).font(.body.weight(.semibold)).monospacedDigit()
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Canvas { context, size in
+                    var x: CGFloat = 0
+                    for (value, color) in [(counts.trip, Color.accentColor), (counts.everyday, Color.kin.opacity(0.45)), (counts.uncertain, Color.secondary.opacity(0.5))] {
+                        let width = size.width * CGFloat(Double(value) / length)
+                        context.fill(Path(CGRect(x: x, y: 0, width: width, height: size.height)), with: .color(color))
+                        x += width
+                    }
+                }
+                .frame(height: 10)
+                .background(Color.primary.opacity(0.07))
+                .clipShape(Capsule())
+                .accessibilityHidden(true)
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct InsightsSceneBar: View {
+    var shares: [InsightsShare]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Canvas { context, size in
+                let width = size.width - CGFloat(max(0, shares.count - 1)) * 2
+                var x: CGFloat = 0
+                for share in shares {
+                    let span = max(2, width * share.fraction)
+                    context.fill(Path(CGRect(x: x, y: 0, width: span, height: size.height)), with: .color(share.scene.barColor))
+                    x += span + 2
+                }
+            }
+            .frame(height: 14)
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
+            ForEach(shares, id: \.scene) { share in
+                HStack(spacing: Spacing.s) {
+                    Circle().fill(share.scene.barColor).frame(width: 8, height: 8)
+                    Text(share.scene.title)
+                    Spacer(minLength: Spacing.s)
+                    Text(Self.detail(fraction: share.fraction, seconds: share.seconds)).monospacedDigit().foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Text("Only supported stops are counted. Movement and gaps are excluded.").font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, Spacing.s)
+    }
+
+    static func detail(fraction: Double, seconds: TimeInterval) -> String {
+        let hours = Duration.seconds((seconds / 3_600).rounded() * 3_600).formatted(.units(allowed: [.hours], width: .abbreviated))
+        return fraction.formatted(.percent.precision(.fractionLength(0))) + " · " + hours
+    }
+}
+
+extension FootprintScene {
+    var barColor: Color {
+        switch self {
+        case .everyday: Color.kin.opacity(0.75)
+        case .trip: .accentColor
+        case .uncertain: Color.secondary.opacity(0.5)
+        }
     }
 }
 

@@ -15,9 +15,9 @@ extension FootprintScene {
 extension FootprintRole {
     var title: String {
         switch self {
-        case .residence: String(localized: "Usual Residence")
-        case .routine: String(localized: "Regular Activity")
-        case .temporary: String(localized: "Temporary Stay")
+        case .residence: String(localized: "place.kind.home", defaultValue: "Home")
+        case .routine: String(localized: "Regular Place")
+        case .temporary: String(localized: "Short Stay")
         case .visit: String(localized: "Short Visit")
         case .transit: String(localized: "Passing Through")
         case .uncertain: String(localized: "Not Yet Determined")
