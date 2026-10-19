@@ -1,6 +1,30 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ASSISTANT_APP_NAME_SYNONYM": {
+      "comment": "Siri alternative app name: the assistant's name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musubi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "むすび"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "饭团"
+          }
+        }
+      }
+    },
     "CFBundleDisplayName": {
       "comment": "Bundle display name",
       "extractionState": "extracted_with_value",

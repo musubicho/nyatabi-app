@@ -136,6 +136,8 @@ targets:
     info:
       properties:
         CFBundleDisplayName: Nyatabi
+        INAlternativeAppNames:
+          - INAlternativeAppName: ASSISTANT_APP_NAME_SYNONYM
         NyatabiICloudContainer: iCloud.dev.innei.musubicho
         CFBundleURLTypes:
           - CFBundleURLName: dev.innei.musubicho.join
