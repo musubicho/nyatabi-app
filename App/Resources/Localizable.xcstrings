@@ -6081,6 +6081,22 @@
         }
       }
     },
+    "Asks the group chat where to meet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットで集合場所を聞きます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在群聊里问大家在哪碰头"
+          }
+        }
+      }
+    },
     "Assistant": {
       "localizations": {
         "ja": {
@@ -8938,6 +8954,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "同行人"
+          }
+        }
+      }
+    },
+    "Companions · In Group Trips": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行 · グループ旅行で使えます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行 · 同行旅行里可用"
           }
         }
       }
@@ -15777,6 +15809,22 @@
         }
       }
     },
+    "Hey Siri, how much did I spend today in Musubi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey Siri、むすびで今日いくら使った"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嘿 Siri，饭团今天花了多少"
+          }
+        }
+      }
+    },
     "Hide Ping": {
       "localizations": {
         "ja": {
@@ -16013,6 +16061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@的参与方式"
+          }
+        }
+      }
+    },
+    "How far you moved today": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の移動距離"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的移动距离"
           }
         }
       }
@@ -25952,6 +26016,22 @@
         }
       }
     },
+    "Plans": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程"
+          }
+        }
+      }
+    },
     "Plans are hidden once it's a ledger. Adding dates back restores them.": {
       "localizations": {
         "ja": {
@@ -27135,6 +27215,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在识别…"
+          }
+        }
+      }
+    },
+    "Reads out today’s plans": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の予定を読み上げます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读出今天的行程"
           }
         }
       }
@@ -29851,6 +29947,38 @@
         }
       }
     },
+    "Say the amount and what it was for. It goes into your current trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金額と内容を話すと、今の旅行に記録します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说出金额和内容，记到当前旅行"
+          }
+        }
+      }
+    },
+    "Say “Hey Siri”, then Musubi and what you need. You don’t have to open the app.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「Hey Siri」のあとに「むすび」と、やりたいことを話してください。アプリを開く必要はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先说「嘿 Siri」，再说「饭团」和要做的事，不用打开 App。"
+          }
+        }
+      }
+    },
     "Scan Receipt": {
       "localizations": {
         "ja": {
@@ -30424,6 +30552,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发送中…"
+          }
+        }
+      }
+    },
+    "Sends a message to the group chat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットにメッセージを送ります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "往群聊里发一句话"
           }
         }
       }
@@ -32022,6 +32166,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "单笔"
+          }
+        }
+      }
+    },
+    "Siri": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri"
           }
         }
       }
@@ -35724,6 +35884,22 @@
         }
       }
     },
+    "To use your own words, make a shortcut there. Its name is what you say.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分の言い方にしたいときは、そこでショートカットを作ってください。名前がそのまま話す言葉になります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想用自己的说法，可以在那里新建一条快捷指令，名字就是你要说的话。"
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "ja": {
@@ -35904,6 +36080,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地图菜单里的今天设置优先，其次是这趟旅行，最后是 设置 › 足迹。只影响这台 iPhone。"
+          }
+        }
+      }
+    },
+    "Today’s total spending": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の支出の合計"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的消费合计"
           }
         }
       }
@@ -39147,6 +39339,38 @@
         }
       }
     },
+    "Where and when your next plan is": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の予定の場所と時間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一个行程的地点和时间"
+          }
+        }
+      }
+    },
+    "Where one companion is": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行者ひとりの居場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "某一位同伴的位置"
+          }
+        }
+      }
+    },
     "Where should we meet up?": {
       "localizations": {
         "ja": {
@@ -39239,6 +39463,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "去过哪里，花在哪里"
+          }
+        }
+      }
+    },
+    "Where your companions are now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行者の今の居場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同行的人现在的位置"
           }
         }
       }
@@ -39911,6 +40151,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不登录也能手动记账，账本只保存在这台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "You can say Nyatabi instead of Musubi. Speak in the language Siri is set to.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすび」の代わりに「にゃ旅」と言っても使えます。Siri に設定した言語で話してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把「饭团」换成「喵旅」也行。Siri 设成哪种语言，就用哪种语言说。"
           }
         }
       }
@@ -42260,6 +42516,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%1$@」还没结清：%2$@。仍要标记为已完成吗？"
+          }
+        }
+      }
+    },
+    "“How far did I go today in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびで今日どれだけ移動した」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团今天走了多远」"
+          }
+        }
+      }
+    },
+    "“How much did I spend today in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびで今日いくら使った」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团今天花了多少」"
+          }
+        }
+      }
+    },
+    "“Log an expense in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびで記録」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团记一笔」"
+          }
+        }
+      }
+    },
+    "“Tell everyone in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびでみんなに伝える」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团跟大家说」"
+          }
+        }
+      }
+    },
+    "“What’s next in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびで次の予定」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团下一站去哪」"
+          }
+        }
+      }
+    },
+    "“What’s on today in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびの今日の予定は」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团今天有什么安排」"
+          }
+        }
+      }
+    },
+    "“Where do we meet in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびでどこに集合」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团在哪集合」"
+          }
+        }
+      }
+    },
+    "“Where is everyone in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびでみんなはどこ」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团大家在哪」"
+          }
+        }
+      }
+    },
+    "“Where’s Alex in Musubi”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「むすびでゆきはどこ」"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「饭团小王在哪」"
           }
         }
       }

@@ -157,6 +157,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         case "open-footprint-review": return FootprintReviewViewController()
         case "open-add-home": return AddHomeViewController()
         case "open-footprint-settings": return FootprintSettingsViewController()
+        case "open-siri-settings": return SiriSettingsViewController()
         case let route where route == "open-footprint-insights" || route.hasPrefix("open-footprint-insights:"):
             return Self.footprintInsights(route.split(separator: ":").dropFirst().map(String.init))
         case let route where route == "open-footprint-map" || route.hasPrefix("open-footprint-map:"):

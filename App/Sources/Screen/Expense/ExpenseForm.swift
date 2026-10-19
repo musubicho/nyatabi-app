@@ -68,8 +68,11 @@ enum ExpenseForm {
                         try await save(draft)
                     } else if let expenseId, let editable {
                         try store.updateExpense(id: expenseId, draft, expectedVersion: editable.version)
-                    } else if try scan?.save(draft) != true {
-                        try store.createExpense(draft)
+                    } else {
+                        if try scan?.save(draft) != true {
+                            try store.createExpense(draft)
+                        }
+                        SiriTip.recordManualExpense()
                     }
                     controller.dismiss(animated: true)
                     onSaved(editable)

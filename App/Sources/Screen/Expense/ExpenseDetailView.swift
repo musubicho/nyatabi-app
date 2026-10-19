@@ -66,6 +66,9 @@ struct ExpenseDetailView: View {
                 header(detail)
                     .listCaptionRow()
             }
+            if !detail.isReadOnly {
+                LogExpenseSiriTipSection(source: detail.expense.source)
+            }
             ExpenseOverwrittenSection(expenseId: detail.expense.id, version: detail.expense.version, store: store)
                 .disabled(detail.isReadOnly)
             balancesSection(detail)

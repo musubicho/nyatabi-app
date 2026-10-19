@@ -49,6 +49,22 @@
         }
       }
     },
+    "Help me log an expense in ${applicationName}": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で支出をつけて"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}帮我记一笔"
+          }
+        }
+      }
+    },
     "How far did I go today in ${applicationName}": {
       "localizations": {
         "ja": {
@@ -81,6 +97,38 @@
         }
       }
     },
+    "Jot down an expense in ${applicationName}": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で記録して"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}记一笔"
+          }
+        }
+      }
+    },
+    "Let everyone know in ${applicationName}": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でみんなに知らせて"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}告诉大家"
+          }
+        }
+      }
+    },
     "Log an expense in ${applicationName}": {
       "localizations": {
         "ja": {
@@ -97,6 +145,38 @@
         }
       }
     },
+    "Look for a companion in ${applicationName}": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で仲間を探して"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}找同伴"
+          }
+        }
+      }
+    },
+    "Message everyone in ${applicationName}": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でみんなにメッセージ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}跟大家说"
+          }
+        }
+      }
+    },
     "Plan a meetup in ${applicationName}": {
       "localizations": {
         "ja": {
@@ -109,6 +189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "用${applicationName}约集合"
+          }
+        }
+      }
+    },
+    "Set up a meetup in ${applicationName}": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で集合しよう"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}约个集合"
           }
         }
       }
