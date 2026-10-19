@@ -21,6 +21,7 @@
 - Journey Row Layout: https://claude.ai/artifact/461x3Lp7qRrXJMwas9QfWX
 - Itinerary Route Map: https://claude.ai/artifact/T2eV19DLY68ZjnWogNQr1w
 - Nyatabi 足迹与找人: https://claude.ai/artifact/T1JtcQpdVWPJBmNCgDCCdx
+- 足迹统计 UX: https://claude.ai/artifact/BryT44WHaReDxmaMKoa26e
 - Open in Maps: https://claude.ai/artifact/54ajtfHs63uZpZgmNZmqw2
 - Place Picker Sheet: https://claude.ai/artifact/7BDBYaoVDmXs4dfuFZ3SjH
 - Receipt Page Redesign: https://claude.ai/artifact/Ht72FUQNphnYCJvsQARN2g
