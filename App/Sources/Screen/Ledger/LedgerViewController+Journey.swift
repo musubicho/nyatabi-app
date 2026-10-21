@@ -11,11 +11,13 @@ extension LedgerViewController {
             // Keep the EntityID key: with ledger.id.description GRDB tracks no ledger rows and date changes never arrive.
             (try Ledger.fetchOne(db, key: ledger.id),
              try LedgerStore.fetchPlans(db, ledgerId: ledger.id),
-             try Place.filter(Column("ledgerId") == ledger.id.description).fetchAll(db))
-        }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] ledger, plans, places in
+             try Place.filter(Column("ledgerId") == ledger.id.description).fetchAll(db),
+             try LedgerStore.fetchPlanAlternatives(db, ledgerId: ledger.id))
+        }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] ledger, plans, places, alternatives in
             guard let self else { return }
             if let ledger { ledgerDidChange(to: ledger) }
             self.plans = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
+            self.alternatives = Dictionary(grouping: alternatives, by: \.planId)
             self.places = Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) })
             applyFilter()
             reloadBalance()
@@ -77,6 +79,7 @@ extension LedgerViewController {
             case .plan(let id, let linked):
                 if shows(id) {
                     items.append(.plan(id))
+                    items += alternativeItems(for: id)
                     if spending { items += linked.map { .linked($0) } }
                 } else if spending {
                     items += linked.map(expense)
@@ -142,6 +145,7 @@ extension LedgerViewController {
         case .checkout(let id): planRow(id, .checkout)
         case .arrival(let id): planRow(id, .arrival)
         case .idea(let id): planRow(id, .idea)
+        case .alternatives, .alternative: configureAlternativeCell(cell, item)
         case .night(let id, let index):
             let count = plans[id].flatMap { plan in plan.startDate.flatMap { start in plan.endDate.flatMap { LocalClock.days(from: start, to: $0) } } } ?? index
             planRow(id, .night(index: index, count: count))
@@ -180,6 +184,10 @@ extension LedgerViewController {
             openPlan(id)
         case .emptyDay(let date):
             addPlan(on: date)
+        case .alternatives(let planId):
+            toggleAlternatives(planId)
+        case .alternative(let id):
+            openAlternative(id)
         case .blankRun(let date):
             expandedBlankRuns.formUnion(blankRun(startingOn: date)?.map(\.date) ?? [date])
             applyFilter()

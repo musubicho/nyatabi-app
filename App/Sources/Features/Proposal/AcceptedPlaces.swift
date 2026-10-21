@@ -28,6 +28,12 @@ import LedgerPersistence
             for relocation in relocations {
                 let found = await PlaceSearch.search(hint: PlaceHint(name: relocation.location), ledgerId: ledgerId, occurredAt: Date())
                 guard let match = PlaceMatching.confident(found) else { missed += 1; continue }
+                if let alternativeId = relocation.alternativeId {
+                    guard let current = try? await store.writer.read({ try PlanAlternative.fetchOne($0, key: alternativeId.description) }),
+                          current.deletedAt == nil else { continue }
+                    _ = try? store.updatePlanAlternative(id: current.id, current.draft, place: match, endPlace: nil)
+                    continue
+                }
                 guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: relocation.planId.description) }),
                       current.deletedAt == nil else { continue }
                 _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)

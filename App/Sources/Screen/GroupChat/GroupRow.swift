@@ -76,6 +76,7 @@ struct GroupRow: Hashable {
     var card: GroupAgentCard?
     var cardState: GroupCardState?
     var poll: GroupPoll?
+    var weather: WeatherNotice?
 
     static let emoji = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
@@ -119,6 +120,8 @@ struct GroupRow: Hashable {
             return message.card?.kind.preview ?? String(localized: "[Card]")
         case .poll:
             return String(localized: "[Poll] \(message.poll?.question ?? message.body)")
+        case .weatherCard:
+            return WeatherCardText.preview(message.weather)
         case .unsupported:
             return String(localized: "This message needs a newer version of Nyatabi")
         case .text, .image:
@@ -153,6 +156,7 @@ struct GroupRow: Hashable {
         card = message.card
         cardState = message.cardState
         poll = message.isRecalled ? nil : message.poll
+        weather = message.isRecalled ? nil : message.weather
     }
 
     init(draft: GroupDraft, people: GroupPeople, me: GroupIdentity, directory: URL, quoted: GroupMessage?) {

@@ -14,6 +14,7 @@ enum Migrations {
         registerReceiptBlobs(&migrator, receiptDirectory: receiptDirectory, blobDirectory: blobDirectory)
         registerSyncMigrations(&migrator)
         registerGroupPhotos(&migrator)
+        registerPlanAlternatives(&migrator)
         return migrator
     }
 

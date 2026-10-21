@@ -5,6 +5,7 @@ import LedgerDomain
 public struct PlanRelocation: Hashable, Sendable {
     public var planId: EntityID
     public var location: String
+    public var alternativeId: EntityID?
 }
 
 extension LedgerStore {
@@ -22,6 +23,7 @@ extension LedgerStore {
             draft = try Self.validated(db, draft)
             guard let id else { return try Self.insertPlan(db, draft, actorId: actorId) }
             guard var plan = try Plan.fetchOne(db, key: id.description), plan.deletedAt == nil else { throw PlanError.notFound(.update) }
+            try Self.moveAlternatives(db, planId: id, from: plan.startDate, to: draft.startDate, actorId: actorId)
             plan.draft = draft
             plan.updatedAt = Date()
             plan.updatedBy = actorId
@@ -52,11 +54,14 @@ extension LedgerStore {
     }
 
     public func deletePlan(id: EntityID) throws {
-        try changePlan(id: id) { plan in plan.deletedAt = Date() }
+        let now = Date()
+        try changePlan(id: id, alongside: { db, _ in try Self.retireAlternatives(db, planId: id, at: now, actorId: self.actorId) }) { plan in plan.deletedAt = now }
     }
 
     public func restorePlan(id: EntityID) throws {
-        try changePlan(id: id, deleted: true) { plan in plan.deletedAt = nil }
+        try changePlan(id: id, deleted: true, alongside: { db, old in
+            try Self.reviveAlternatives(db, planId: id, deletedAt: old.deletedAt, actorId: self.actorId)
+        }) { plan in plan.deletedAt = nil }
     }
 
     public func setExpensePlan(expenseId: EntityID, planId: EntityID?) throws {
@@ -81,19 +86,34 @@ extension LedgerStore {
         }
     }
 
-    func applyPlanChanges(_ db: Database, payload: String, ledgerId: EntityID, selected: [Int]) throws -> [PlanRelocation] {
+    func applyPlanChanges(_ db: Database, payload: String, ledgerId: EntityID, selected: [Int], ids: CardIDs = .fresh) throws -> [PlanRelocation] {
         let changes = try PlanChangeProposal.decode(payload).changes
         let plans = try Self.fetchPlans(db, ledgerId: ledgerId)
+        let alternatives = try Self.fetchPlanAlternatives(db, ledgerId: ledgerId)
         var relocations: [PlanRelocation] = []
-        for change in Set(selected).sorted().filter(changes.indices.contains).map({ changes[$0] }) {
+        for index in Set(selected).sorted().filter(changes.indices.contains) {
+            let change = changes[index]
             guard var plan = change.match(in: plans) else { throw PlanError.notFound(.planChange) }
             switch change.action {
             case .relocate:
                 relocations.append(PlanRelocation(planId: plan.id, location: change.location ?? ""))
                 continue
+            case .addAlternative:
+                let added = try Self.insertAlternative(db, planId: plan.id, change.applied(to: plan), actorId: actorId, id: ids.id(index))
+                if let location = change.location?.trimmingCharacters(in: .whitespacesAndNewlines), !location.isEmpty {
+                    relocations.append(PlanRelocation(planId: plan.id, location: location, alternativeId: added.id))
+                }
+                continue
+            case .swapAlternative:
+                guard let alternative = change.matchAlternative(in: alternatives, of: plan) else { throw PlanError.notFound(.alternative) }
+                try Self.swapAlternative(db, id: alternative.id, reason: nil, actorId: actorId)
+                continue
             case .cancel: plan.canceledAt = Date()
             case .restore: plan.canceledAt = nil
-            case .reschedule, .editNote: plan.draft = try Self.validated(db, change.applied(to: plan))
+            case .reschedule, .editNote:
+                let draft = try Self.validated(db, change.applied(to: plan))
+                try Self.moveAlternatives(db, planId: plan.id, from: plan.startDate, to: draft.startDate, actorId: actorId)
+                plan.draft = draft
             }
             plan.updatedAt = Date()
             plan.updatedBy = actorId
@@ -152,15 +172,18 @@ extension LedgerStore {
     }
 
     @discardableResult
-    private func changePlan(id: EntityID, deleted: Bool = false, _ change: (inout Plan) -> Void) throws -> Plan {
+    private func changePlan(id: EntityID, deleted: Bool = false, alongside: (Database, Plan) throws -> Void = { _, _ in },
+                            _ change: (inout Plan) -> Void) throws -> Plan {
         try syncWrite { db in
             guard var plan = try Plan.fetchOne(db, key: id.description), (plan.deletedAt != nil) == deleted else { throw PlanError.notFound(.changePlan) }
+            let old = plan
             change(&plan)
             plan.updatedAt = Date()
             plan.updatedBy = actorId
             plan.version += 1
             try plan.update(db)
             try SyncLog.touch(db, .plan, id)
+            try alongside(db, old)
             return plan
         }
     }

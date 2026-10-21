@@ -39,6 +39,11 @@ extension AgentSettingsViewController {
         return snapshot
     }
 
+    private var weatherRemindersValue: String {
+        guard BillingModel.shared.isPro else { return Brand.pro }
+        return WeatherReminders.shared.enabled ? String(localized: "On") : String(localized: "Off")
+    }
+
     private var dataUpdatesRow: [(Item, Row)] {
         guard let value = DataUpdateText.summary(AppMigrationCoordinator.shared.states) else { return [] }
         return [(.dataUpdates, Row(title: String(localized: "Data Updates"), symbol: "arrow.triangle.2.circlepath", value: value, identifier: "settings-data-updates"))]
@@ -79,6 +84,7 @@ extension AgentSettingsViewController {
             (.tripView, Row(title: String(localized: "Trip Home"), symbol: "suitcase", value: TripView.defaultTitle(selected), identifier: "settings-trip-view", menu: menu)),
             (.widgets, Row(title: String(localized: "Widgets"), symbol: "rectangle.grid.2x2", identifier: "settings-widgets")),
             (.liveActivities, Row(title: String(localized: "Live Activities"), symbol: "platter.filled.top.iphone", identifier: "settings-live-activities")),
+            (.weatherReminders, Row(title: String(localized: "Weather Reminders"), symbol: "cloud.rain", value: weatherRemindersValue, identifier: "settings-weather-reminders")),
             (.siri, Row(title: String(localized: "Siri"), symbol: "siri", identifier: "settings-siri")),
             (.language, Row(title: String(localized: "Language"), symbol: "globe", value: Locale(identifier: identifier).localizedString(forIdentifier: identifier) ?? identifier,
                            identifier: "settings-language")),
@@ -97,6 +103,7 @@ extension AgentSettingsViewController {
         case .footprint: controller = FootprintSettingsViewController()
         case .widgets: controller = WidgetSettingsViewController()
         case .liveActivities: controller = LiveActivitySettingsViewController()
+        case .weatherReminders: controller = WeatherReminderSettingsViewController()
         case .siri: controller = SiriSettingsViewController()
         case .experiments: controller = ExperimentalFeaturesViewController()
         case .privacy: controller = AIPrivacyViewController()

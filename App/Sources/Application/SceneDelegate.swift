@@ -148,6 +148,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             WidgetRoute.runPending(in: window?.rootViewController as? UINavigationController)
             CompanionRoute.run(in: window?.rootViewController as? UINavigationController)
             GroupRoute.run(in: window?.rootViewController as? UINavigationController)
+            WeatherRoute.run(in: window?.rootViewController as? UINavigationController)
             Task { await BackupModel.shared.start() }
             AppMigrationCoordinator.shared.resume()
             await ServerUpgradeNotice.check()
@@ -158,6 +159,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             await AccountModel.resume()
             await AppServices.group.setForeground(true)
             CloudCapsules.resume()
+            WeatherNotices.pull()
             await PushNotifications.shared.refresh()
         }
     }

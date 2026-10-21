@@ -6,7 +6,8 @@ import { text } from './support/schema.ts';
 import type { SceneTool } from './support/sceneTool.ts';
 import { type Json, TIME, fail, findPlan, malformed, object, optionalString, planNotFound, string } from './support/parse.ts';
 
-export const PLAN_CHANGE_ACTIONS = ['reschedule', 'cancel', 'restore', 'edit_note', 'relocate'];
+export const PLAN_CHANGE_ACTIONS = ['reschedule', 'cancel', 'restore', 'edit_note', 'relocate', 'add_alternative', 'swap_alternative'];
+const ALTERNATIVE_LIMIT = 3;
 
 export const planChangesSchema = {
   type: 'object',
@@ -30,15 +31,18 @@ export const planChangesSchema = {
           startTime: text('New start time HH:mm, local time (reschedule).'),
           endDate: text('New end date yyyy-MM-dd (reschedule).'),
           endTime: text('New end time HH:mm, local time (reschedule).'),
-          note: text('New note; an empty string clears it (edit_note).'),
-          location: text('Place name and city, e.g. "Nijo Castle, Kyoto" (relocate).'),
+          note: text('New note; an empty string clears it (edit_note). For add_alternative, when to use the backup, e.g. "if it rains".'),
+          location: text('Place name and city, e.g. "Nijo Castle, Kyoto" (relocate, add_alternative).'),
+          title: text('Title of the backup (add_alternative).'),
+          kind: { type: 'string', enum: ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'], description: 'Kind of the backup; defaults to the plan\'s kind (add_alternative).' },
+          alternative: text('Title of an existing backup listed under the plan in <plans> (swap_alternative).'),
         },
       },
     },
   },
 } as const;
 
-const planChangesInstructions = `Combine requested changes into one card. relocate is the only way to set or fix a plan's place; never use edit_note for it. Copy each plan title from <plans>, adding date for duplicate titles. For rescheduling, supply changed fields only; moving just the start date preserves a multi-day plan's length.`;
+const planChangesInstructions = `Combine requested changes into one card. relocate is the only way to set or fix a plan's place; never use edit_note for it. Copy each plan title from <plans>, adding date for duplicate titles. For rescheduling, supply changed fields only; moving just the start date preserves a multi-day plan's length. add_alternative attaches a backup to a plan without changing it (startTime/endTime only when the backup runs at a different time); swap_alternative puts a backup listed under the plan in its place, and the old plan stays as a backup.`;
 
 export const proposePlanChangesDefinition: ToolDefinition = {
   name: 'propose_plan_changes',
@@ -73,6 +77,18 @@ function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
     seen.add(plan.id as string);
     if (action === 'edit_note') string(change, 'note');
     if (action === 'relocate' && !trimSwift(string(change, 'location'), 'whitespacesAndNewlines')) fail(`「${title}」的新地点不能为空`);
+    const backups = (facts?.alternatives ?? []).filter(row => row.planId === plan.id && row.deletedAt == null);
+    if (action === 'add_alternative') {
+      if (!trimSwift(optionalString(change, 'title') ?? '', 'whitespacesAndNewlines')) fail(`「${title}」的备选要写标题`);
+      if (backups.length >= ALTERNATIVE_LIMIT) fail(`「${title}」已经有 ${ALTERNATIVE_LIMIT} 个备选了`);
+      for (const time of [optionalString(change, 'startTime'), optionalString(change, 'endTime')]) if (time !== undefined && !TIME.test(time)) fail(`时刻无效：${time}`);
+      continue;
+    }
+    if (action === 'swap_alternative') {
+      const wanted = trimSwift(optionalString(change, 'alternative') ?? '', 'whitespacesAndNewlines');
+      if (!backups.some(row => String(row.title).trim().toLowerCase() === wanted.toLowerCase())) fail(`「${title}」没有叫「${wanted}」的备选`);
+      continue;
+    }
     if (action !== 'reschedule') continue;
     const fields = ['startDate', 'startTime', 'endDate', 'endTime'].map(field => optionalString(change, field));
     const [startDate, startTime, endDate, endTime] = fields;

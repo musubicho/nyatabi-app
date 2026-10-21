@@ -67,6 +67,24 @@ test('after the trip plans collapse to per-day counts', () => {
   ].join('\n'));
 });
 
+test('backups are listed under their plan, swapped ones with the reason', () => {
+  const alternatives: Row[] = [
+    { id: 'A1', planId: '美ら海水族馆', title: '国际通', startTime: '13:00', endTime: '17:00', kind: 'sight', note: '下雨时', swapReason: null, deletedAt: null, sortIndex: 0 },
+    { id: 'A2', planId: '美ら海水族馆', title: '古宇利岛', startTime: '13:00', endTime: null, kind: 'sight', note: null, swapReason: 'rain', deletedAt: null, sortIndex: 1 },
+    { id: 'A3', planId: '美ら海水族馆', title: '已删', kind: 'sight', note: null, swapReason: null, deletedAt: '2026-10-01 00:00:00.000', sortIndex: 2 },
+  ];
+  assert.equal(plansText({ ...facts(), alternatives }, env(tokyo('2027-01-10T09:00:00'))), [
+    '<plans timezone="Asia/Tokyo">',
+    '- 1/8–1/10 那霸住宿 (lodging · not booked)',
+    '- 1/9 Sat 浅草寺 (sight) [canceled]',
+    '- 1/10 Sun 13:00 美ら海水族馆 (sight · 美ら海水族館; 最后入馆 17:30)',
+    '  - Backup: 国际通 13:00–17:00 (sight; 下雨时)',
+    '  - Backup: 古宇利岛 13:00 (sight) [swapped out: rain]',
+    '- Idea: 古宇利岛',
+    '</plans>',
+  ].join('\n'));
+});
+
 test('a ledger without dates has no plans section', () => {
   assert.equal(plansText({ ...facts(), ledger: { ...ledger, startsOn: null, endsOn: null } }, env(tokyo('2026-09-30T12:00:00'))), null);
 });

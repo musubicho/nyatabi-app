@@ -4,6 +4,8 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
     public enum Action: String, Hashable, Sendable, Codable {
         case reschedule, cancel, restore, relocate
         case editNote = "edit_note"
+        case addAlternative = "add_alternative"
+        case swapAlternative = "swap_alternative"
     }
 
     public struct Change: Hashable, Sendable, Codable {
@@ -16,9 +18,13 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
         public var endTime: String?
         public var note: String?
         public var location: String?
+        public var title: String?
+        public var kind: PlanKind?
+        public var alternative: String?
 
         public init(plan: String, date: String? = nil, action: Action, startDate: String? = nil, startTime: String? = nil,
-                    endDate: String? = nil, endTime: String? = nil, note: String? = nil, location: String? = nil) {
+                    endDate: String? = nil, endTime: String? = nil, note: String? = nil, location: String? = nil,
+                    title: String? = nil, kind: PlanKind? = nil, alternative: String? = nil) {
             self.plan = plan
             self.date = date
             self.action = action
@@ -28,6 +34,9 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
             self.endTime = endTime
             self.note = note
             self.location = location
+            self.title = title
+            self.kind = kind
+            self.alternative = alternative
         }
 
         public func match(in plans: [Plan]) -> Plan? {
@@ -54,10 +63,25 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
             case .editNote:
                 let note = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 draft.note = note.isEmpty ? nil : note
-            case .cancel, .restore, .relocate:
+            case .addAlternative:
+                draft.title = (title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                draft.kind = kind ?? plan.kind
+                draft.placeId = nil
+                draft.endPlaceId = nil
+                draft.confirmation = nil
+                if let startTime { draft.startTime = startTime }
+                if let endTime { draft.endTime = endTime }
+                let note = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                draft.note = note.isEmpty ? nil : note
+            case .cancel, .restore, .relocate, .swapAlternative:
                 break
             }
             return draft
+        }
+
+        public func matchAlternative(in alternatives: [PlanAlternative], of plan: Plan) -> PlanAlternative? {
+            let key = Self.key(alternative ?? "")
+            return alternatives.first { $0.planId == plan.id && $0.deletedAt == nil && Self.key($0.title) == key }
         }
 
         static func key(_ title: String) -> String {

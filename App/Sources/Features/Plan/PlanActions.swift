@@ -42,6 +42,56 @@ enum PlanForm {
     }
 
     @MainActor
+    static func presentAlternative(from presenter: UIViewController, ledger: Ledger, plan: Plan, alternative: PlanAlternative?) {
+        let store = AppServices.store
+        do {
+            let places = try store.writer.read { try Place.filter(Column("ledgerId") == ledger.id.description).fetchAll($0) }
+            let zone = ledger.timeZone ?? TimeZone.current.identifier
+            var base = plan.draft
+            base.title = ""
+            base.placeId = nil
+            base.endPlaceId = nil
+            base.confirmation = nil
+            base.note = nil
+            var controller: UIViewController?
+            let form = PlanFormView(
+                base: alternative?.draft ?? base, existing: nil, ledgerTimeZone: zone,
+                places: Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) }), linked: [],
+                trip: ["startsOn": ledger.startsOn, "endsOn": ledger.endsOn, "timeZone": zone].compactMapValues { $0 },
+                heading: alternative == nil ? String(localized: "Add Backup") : String(localized: "Edit Backup"),
+                onCancel: { controller?.dismiss(animated: true) },
+                onSave: { draft, place, endPlace in
+                    if let alternative {
+                        try store.updatePlanAlternative(id: alternative.id, draft, place: place, endPlace: endPlace)
+                    } else {
+                        try store.addPlanAlternative(planId: plan.id, draft, place: place, endPlace: endPlace)
+                    }
+                    controller?.dismiss(animated: true)
+                },
+                onDelete: alternative.map { alternative in {
+                    controller?.dismiss(animated: true) { PlanForm.confirmDeleteAlternative(alternative, on: presenter) }
+                } }
+            )
+            let hosting = UIHostingController(rootView: form)
+            controller = hosting
+            presenter.present(hosting, animated: true)
+        } catch {
+            fail(error, on: presenter)
+        }
+    }
+
+    @MainActor
+    static func confirmDeleteAlternative(_ alternative: PlanAlternative, on presenter: UIViewController) {
+        let alert = UIAlertController(title: String(localized: "Delete the backup “\(alternative.title)”?"),
+                                      message: String(localized: "The plan it belongs to stays."), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Delete"), style: .destructive) { _ in
+            do { try AppServices.store.deletePlanAlternative(id: alternative.id) } catch { Toast.show(NetworkFailure.message(error)) }
+        })
+        presenter.present(alert, animated: true)
+    }
+
+    @MainActor
     static func delete(_ plan: Plan) {
         do {
             try AppServices.store.deletePlan(id: plan.id)
@@ -101,6 +151,9 @@ extension LedgerViewController {
             schedule.append(UIAction(title: String(localized: "Change Time…"), musubi: "calendar.badge.clock") { [weak self] _ in self?.openPlan(id) })
             schedule.append(UIMenu(title: String(localized: "Move to Another Day…"), image: MusubiIcon.uiImage(for: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
             schedule.append(UIAction(title: String(localized: "Move Back to Want to Go"), musubi: "star") { [weak self] _ in self?.update(id, plan.draft.asIdea()) })
+            if (alternatives[id]?.count ?? 0) < PlanAlternative.limit {
+                schedule.append(UIAction(title: String(localized: "Add Backup"), musubi: "arrow.2.squarepath") { [weak self] _ in self?.addAlternative(to: id) })
+            }
         } else {
             schedule.append(UIMenu(title: String(localized: "Schedule for a Day…"), image: MusubiIcon.uiImage(for: "calendar"), children: dayActions(id) { plan.draft.moved(to: $0) }))
         }

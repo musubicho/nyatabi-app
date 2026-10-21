@@ -20,13 +20,14 @@ public struct GroupAgentSettings: Hashable, Sendable, Decodable {
 }
 
 extension RelayAccount {
-    private enum CodingKeys: String, CodingKey { case userId, deviceIds, ledgerIds, cloudSync, groupSuggestions, cloudAI }
+    private enum CodingKeys: String, CodingKey { case userId, deviceIds, ledgerIds, cloudSync, groupSuggestions, cloudAI, weatherReminders }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(userId: try container.decode(String.self, forKey: .userId), deviceIds: try container.decode([EntityID].self, forKey: .deviceIds),
                   ledgerIds: try container.decode([EntityID].self, forKey: .ledgerIds), cloudSync: try container.decode(Bool.self, forKey: .cloudSync),
-                  groupSuggestions: try container.decode(Bool?.self, forKey: .groupSuggestions), cloudAI: try container.decode(Bool.self, forKey: .cloudAI))
+                  groupSuggestions: try container.decode(Bool?.self, forKey: .groupSuggestions), cloudAI: try container.decode(Bool.self, forKey: .cloudAI),
+                  weatherReminders: try container.decodeIfPresent(Bool.self, forKey: .weatherReminders) ?? true)
     }
 }
 

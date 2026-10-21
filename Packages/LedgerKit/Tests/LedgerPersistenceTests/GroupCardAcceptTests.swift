@@ -42,7 +42,7 @@ private struct Twins {
                 return Dictionary(uniqueKeysWithValues: dictionary.keys.sorted().map { ($0, mask(dictionary[$0]!, key: $0)) })
             }
             if let array = value as? [Any] { return array.map { mask($0) } }
-            if let key, ["createdAt", "updatedAt", "canceledAt"].contains(key), !(value is NSNull) { return "<time>" }
+            if let key, ["createdAt", "updatedAt", "canceledAt", "swappedAt"].contains(key), !(value is NSNull) { return "<time>" }
             if let text = value as? String, let id = Int64(text), id > fence.rawValue {
                 if aliases[text] == nil { aliases[text] = "new-\(aliases.count)" }
                 return aliases[text]!
@@ -121,6 +121,31 @@ private func expectSameActions(_ twins: Twins) throws {
     let solo = try twins.solo.acceptBooking(messageId: twins.card.id, ledgerId: twins.ledger)
     let group = try twins.group.acceptGroupBooking(try twins.groupCard(.booking, tool: "propose_booking"), userId: "u1")
     #expect(solo.plan.id == group.plan.id && solo.expense?.merchant == group.expense?.merchant)
+    try expectSameActions(twins)
+}
+
+@Test func aGroupBackupCardWritesTheSameActionsAsTheOneToOneCard() throws {
+    let payload = #"{"changes":[{"plan":"Market","action":"add_alternative","title":"Shuri Castle","kind":"sight","note":"if it rains","location":"Shuri Castle, Naha"},{"plan":"Island","action":"swap_alternative","alternative":"aquarium "}]}"#
+    let twins = try twins(.planChanges, payload: payload) { store, ledger in
+        let island = try store.createPlan(PlanDraft(ledgerId: ledger, kind: .sight, title: "Island", startDate: "2026-11-03", startTime: "14:00"))
+        try store.createPlan(PlanDraft(ledgerId: ledger, kind: .meal, title: "Market", startDate: "2026-11-04", startTime: "11:00"))
+        var aquarium = island.draft
+        aquarium.title = "Aquarium"
+        try store.addPlanAlternative(planId: island.id, aquarium, place: nil, endPlace: nil)
+    }
+    let solo = try twins.solo.acceptPlanChanges(messageId: twins.card.id, ledgerId: twins.ledger, selected: [0, 1])
+    let group = try twins.group.acceptGroupPlanChanges(try twins.groupCard(.planChanges, tool: "propose_plan_changes"), userId: "u1", selected: [0, 1])
+    let plans = try twins.solo.writer.read { try LedgerStore.fetchPlans($0, ledgerId: twins.ledger) }
+    let alternatives = try twins.solo.writer.read { try LedgerStore.fetchPlanAlternatives($0, ledgerId: twins.ledger) }
+    let island = try #require(plans.first { $0.startDate == "2026-11-03" })
+    let market = try #require(plans.first { $0.title == "Market" })
+    #expect(island.title == "Aquarium")
+    #expect(alternatives.first { $0.planId == island.id }?.title == "Island")
+    #expect(alternatives.first { $0.planId == island.id }?.swapReason == nil)
+    let added = try #require(alternatives.first { $0.planId == market.id })
+    #expect(added.title == "Shuri Castle" && added.kind == .sight && added.note == "if it rains" && added.startTime == "11:00")
+    #expect(solo == [PlanRelocation(planId: market.id, location: "Shuri Castle, Naha", alternativeId: added.id)])
+    #expect(group.map(\.location) == ["Shuri Castle, Naha"])
     try expectSameActions(twins)
 }
 

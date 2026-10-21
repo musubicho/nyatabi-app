@@ -26,6 +26,9 @@ final class FakeRelay: @unchecked Sendable {
     var owners: [String: String] = [:]
     var cloudSync: Set<String> = []
     var groupAgent: [String: (suggestions: Bool?, cloudAI: Bool)] = [:]
+    var weatherOff: Set<String> = []
+    var notices: [WeatherNotice] = []
+    var extraNoticeRows: [[String: Any]] = []
     var shared: Set<String> = []
     var subscriptions: [String: String] = [:]
     var sandboxPurchaseSkipped = false
@@ -178,7 +181,20 @@ final class FakeRelay: @unchecked Sendable {
                 guard let cloudAI = body["cloudAI"] as? Bool, body.keys.contains("suggestions") else { return error(422, "VALIDATION_FAILED") }
                 groupAgent[user] = (body["suggestions"] as? Bool, cloudAI)
                 return ok(200, ["groupSuggestions": body["suggestions"]!, "cloudAI": cloudAI])
+            case ("PUT", ["api", "account", "weather-reminders"]):
+                guard let user = owners[device], let enabled = body["enabled"] as? Bool else { return error(422, "VALIDATION_FAILED") }
+                if enabled { weatherOff.remove(user) } else { weatherOff.insert(user) }
+                return ok(200, ["weatherReminders": enabled])
+            case ("GET", ["api", "proactive", "notices"]):
+                let rows = try notices.map { try JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }
+                return ok(200, ["notices": rows + extraNoticeRows])
             default: break
+            }
+            if method == "POST", parts.count == 5, parts[1] == "proactive", parts[4] == "resolve",
+               let index = notices.firstIndex(where: { $0.id == parts[3] }), let resolution = body["resolution"] as? String {
+                let won = notices[index].resolution == nil
+                if won { notices[index].resolution = resolution }
+                return ok(200, ["id": parts[3], "resolution": notices[index].resolution!, "won": won])
             }
             if parts.count >= 3, parts[1] == "chat" { return try handleChat(method, parts, body, request, device: device) }
             if method == "POST", parts.count == 4, parts[1] == "invites", parts[3] == "redeem" {
@@ -415,7 +431,8 @@ final class FakeRelay: @unchecked Sendable {
     private func account(_ user: String) -> [String: Any] {
         ["userId": user, "deviceIds": owners.filter { $0.value == user }.map(\.key).sorted(),
          "ledgerIds": members.keys.filter { members[$0]?["user:\(user)"] == true }.sorted(), "cloudSync": cloudSync.contains(user),
-         "groupSuggestions": groupAgent[user]?.suggestions as Any? ?? NSNull(), "cloudAI": groupAgent[user]?.cloudAI ?? false]
+         "groupSuggestions": groupAgent[user]?.suggestions as Any? ?? NSNull(), "cloudAI": groupAgent[user]?.cloudAI ?? false,
+         "weatherReminders": !weatherOff.contains(user)]
     }
 
     private func ok(_ status: Int, _ data: Any) -> (Int, Data, [String: String]) {

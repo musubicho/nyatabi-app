@@ -54,7 +54,7 @@ private let samplePoll = GroupPoll(
 
 @Test func announcesPollsInTheHello() throws {
     let hello = try object(.hello(ledgers: [], chatCursor: 0))
-    #expect(hello["features"] as? [String] == ["groupPoll"])
+    #expect(hello["features"] as? [String] == ["groupPoll", "weatherCard"])
 }
 
 @Test func encodesAPollSendWithItsOptions() throws {

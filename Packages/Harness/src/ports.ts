@@ -2,6 +2,13 @@ import type { Row } from './journal.ts';
 
 export type { Row };
 
+export interface ApplePlaceSearch {
+  query: string;
+  latitude: number;
+  longitude: number;
+  language: string;
+}
+
 export interface Env {
   now: number;
   locale: string;
@@ -45,6 +52,7 @@ export interface LedgerFacts {
   expenses: ExpenseRows[];
   transfers: Row[];
   plans: Row[];
+  alternatives?: Row[];
 }
 
 export interface ProposalCard {

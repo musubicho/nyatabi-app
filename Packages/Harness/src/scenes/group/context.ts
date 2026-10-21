@@ -70,6 +70,7 @@ export function groupMessageText(message: GroupMessage, names: Map<string, strin
       return `[Card: ${CARD_KIND[card.kind] ?? card.kind}, ${card.state ?? 'pending'}]${summary ? ` ${summary}` : ''}`;
     }
     case 'poll': return message.poll ? pollText(message.id, message.poll, names) : '[Poll]';
+    case 'weatherCard': return `[Weather notice${message.card?.state ? `, ${message.card.state}` : ''}] ${body}`;
     default: return body;
   }
 }

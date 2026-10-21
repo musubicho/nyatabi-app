@@ -41,6 +41,7 @@ public struct RelayAccount: Hashable, Sendable, Decodable {
     public var cloudSync = false
     public var groupSuggestions: Bool?
     public var cloudAI = false
+    public var weatherReminders = true
 }
 
 public struct BillingTransactionResult: Sendable, Equatable, Decodable {

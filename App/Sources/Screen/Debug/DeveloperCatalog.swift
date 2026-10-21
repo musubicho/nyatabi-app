@@ -166,6 +166,7 @@ enum DeveloperCatalog {
             return lab
         }
         if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
+        if id == "open-weather-cards" { return try? DebugWeatherCards.make() }
         if let nearby = nearbyPushed(id) { return nearby }
         if id == "open-journey-map" { return try? DebugJourneyMap.make() }
         if id == "open-journey-map-cache" { return try? DebugJourneyMap.make(cachedEstimates: true) }
@@ -298,6 +299,7 @@ struct DeveloperCatalogView: View {
                 row("open-chat-regression", "Chat Regression", "checklist")
                 row("open-card-drafts", "Card Drafts", "text.cursor", subtitle: "Stream a proposal card into the chat")
                 row("open-card-drafts:nearby", "Card Drafts · Nearby", "mappin.and.ellipse", subtitle: "Place cards from invented sample places")
+                row("open-weather-cards", "Weather Cards", "cloud.rain", subtitle: "Rain reminders with and without a backup")
                 row("open-poll-composer", "Poll Composer", "chart.bar.xaxis", subtitle: "New poll sheet on a placeholder ledger")
                 Menu {
                     ForEach(DeveloperCatalog.scrollScenarios, id: \.self) { scenario in

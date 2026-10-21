@@ -45,6 +45,28 @@
       },
       "shouldTranslate": false
     },
+    "%@ %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ %2$lld%%"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld%%"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld%%"
+          }
+        }
+      }
+    },
     "%@ (me)": {
       "localizations": {
         "ja": {
@@ -4269,6 +4291,22 @@
         }
       }
     },
+    "Add Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加备选"
+          }
+        }
+      }
+    },
     "Add Cashback": {
       "localizations": {
         "ja": {
@@ -4649,6 +4687,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "加为同行"
+          }
+        }
+      }
+    },
+    "Add backup: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案を追加：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加备选：%@"
           }
         }
       }
@@ -5825,6 +5879,22 @@
         }
       }
     },
+    "Apple Weather": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 天気"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 天气"
+          }
+        }
+      }
+    },
     "Apple can't finish deleting the account right now. Please try again later.": {
       "localizations": {
         "ja": {
@@ -6077,6 +6147,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "请对方打开喵旅，点首屏右上角「+」里的「加入附近的旅行或账本」。两台 iPhone 碰一下会自动发送邀请。"
+          }
+        }
+      }
+    },
+    "Asked %@ for a backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に代替案を頼みました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已请%@找备选"
           }
         }
       }
@@ -6381,6 +6467,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "备份没有完成"
+          }
+        }
+      }
+    },
+    "Backup · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备选 · %@"
+          }
+        }
+      }
+    },
+    "Backup · %@ and %lld more": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案 · %1$@ ほか%2$lld件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备选 · %1$@ 等 %2$lld 个"
           }
         }
       }
@@ -6982,6 +7100,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "购买点数即可继续使用 AI，或订阅定期补充点数的套餐。已保存的内容不会丢失，也仍可手动记账。"
+          }
+        }
+      }
+    },
+    "By %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@が対応"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 处理"
           }
         }
       }
@@ -7673,6 +7807,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "分类 · %lld"
+          }
+        }
+      }
+    },
+    "Chance of rain. The red line marks your plan.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降水確率。赤い線が予定の時間帯です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降水概率，红线是你的行程时段。"
+          }
+        }
+      }
+    },
+    "Chance of rain: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降水確率：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降水概率：%@"
           }
         }
       }
@@ -10630,6 +10796,22 @@
         }
       }
     },
+    "Couldn't switch the plan": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定を切り替えられませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能切换行程"
+          }
+        }
+      }
+    },
     "Couldn't take the photo. Try again.": {
       "localizations": {
         "ja": {
@@ -11712,6 +11894,22 @@
         }
       }
     },
+    "Delete Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除备选"
+          }
+        }
+      }
+    },
     "Delete Ledger": {
       "localizations": {
         "ja": {
@@ -11820,6 +12018,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除旅行"
+          }
+        }
+      }
+    },
+    "Delete the backup “%@”?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案「%@」を削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除备选「%@」？"
           }
         }
       }
@@ -12979,6 +13193,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑"
+          }
+        }
+      }
+    },
+    "Edit Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案を編集"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑备选"
           }
         }
       }
@@ -14323,6 +14553,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "找同伴"
+          }
+        }
+      }
+    },
+    "Find One": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探して"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮我找一个"
           }
         }
       }
@@ -15889,6 +16135,22 @@
         }
       }
     },
+    "Heavy rain likely at %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で大雨の予報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@可能有大雨"
+          }
+        }
+      }
+    },
     "Help & Support": {
       "localizations": {
         "ja": {
@@ -15981,6 +16243,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "隐藏隐私区域"
+          }
+        }
+      }
+    },
+    "Hides the backups": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案を隠します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起备选"
           }
         }
       }
@@ -17051,6 +17329,28 @@
         }
       }
     },
+    "It may rain at %@ on %@. Find me an indoor backup nearby.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "It may rain at %1$@ on %2$@. Find me an indoor backup nearby."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@に%1$@で雨が降るかもしれません。近くの屋内の代替案を探して。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ %1$@ 可能下雨，帮我在附近找一个室内的备选。"
+          }
+        }
+      }
+    },
     "Item Splits · %lld": {
       "localizations": {
         "ja": {
@@ -17607,6 +17907,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "在这台 iPhone 上保留 7 天，最多 5 MB，不会自动上传。"
+          }
+        }
+      }
+    },
+    "Kept the plan": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定はそのまま"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持原行程"
+          }
+        }
+      }
+    },
+    "Kept the plan · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定はそのまま · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持原行程 · %@"
           }
         }
       }
@@ -21916,6 +22248,22 @@
         }
       }
     },
+    "No Thanks": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大丈夫"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用了"
+          }
+        }
+      }
+    },
     "No chats yet": {
       "localizations": {
         "ja": {
@@ -24769,6 +25117,22 @@
         }
       }
     },
+    "Original": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原来"
+          }
+        }
+      }
+    },
     "Osaka": {
       "localizations": {
         "ja": {
@@ -27129,6 +27493,22 @@
         }
       }
     },
+    "QWeather": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QWeather"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和风天气"
+          }
+        }
+      }
+    },
     "Question": {
       "localizations": {
         "ja": {
@@ -27189,6 +27569,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "引用首页对话%@ ›"
+          }
+        }
+      }
+    },
+    "Rain likely at %1$@ around %2$@. Switch to your backup %3$@?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ごろ、%1$@で雨の予報です。用意していた%3$@に切り替えますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@左右，%1$@那边可能下雨。你准备的%3$@，要切过去吗？"
+          }
+        }
+      }
+    },
+    "Rain likely at %1$@ around %2$@. Want an indoor backup?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ごろ、%1$@で雨の予報です。屋内の代替案を探しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@左右，%1$@那边可能下雨。要不要找个室内的备选？"
+          }
+        }
+      }
+    },
+    "Rain likely at %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で雨の予報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@可能遇雨"
           }
         }
       }
@@ -31934,6 +32362,22 @@
         }
       }
     },
+    "Shows the backups": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代替案を表示します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开备选"
+          }
+        }
+      }
+    },
     "Shrine": {
       "localizations": {
         "ja": {
@@ -34188,6 +34632,54 @@
         }
       }
     },
+    "Swapped out for rain": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨のため入れ替え"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "因下雨换下"
+          }
+        }
+      }
+    },
+    "Switch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切り替える"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切过去"
+          }
+        }
+      }
+    },
+    "Switch Back": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换回"
+          }
+        }
+      }
+    },
     "Switch Trip": {
       "localizations": {
         "ja": {
@@ -34200,6 +34692,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换旅行"
+          }
+        }
+      }
+    },
+    "Switch to": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切り替え先"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换成"
+          }
+        }
+      }
+    },
+    "Switch to %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に切り替え"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换成 %@"
           }
         }
       }
@@ -34232,6 +34756,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换到喵旅 Cloud 后，聊天里说过的偏好会被记住。"
+          }
+        }
+      }
+    },
+    "Switch to This Backup": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この代替案に切り替え"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换成这个备选"
+          }
+        }
+      }
+    },
+    "Switched to %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に切り替えました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已换成 %@"
+          }
+        }
+      }
+    },
+    "Switched to “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」に切り替えました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已换成「%@」"
           }
         }
       }
@@ -35070,6 +35642,22 @@
         }
       }
     },
+    "The night before and during the day, Musubi tells you when rain may hit an outdoor plan, and offers to switch to its backup.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前日の夜と当日、屋外の予定に雨が降りそうなときにむすびが知らせて、代替案への切り替えを提案します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前一晚和当天，户外行程可能遇雨时饭团会提醒你，并提议切到备选。"
+          }
+        }
+      }
+    },
     "The note is shared with Musubi to help it pick places, categories, and default splits.": {
       "localizations": {
         "ja": {
@@ -35130,6 +35718,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地点查询没有成功"
+          }
+        }
+      }
+    },
+    "The plan it belongs to stays.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の予定はそのまま残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对应的行程会保留。"
           }
         }
       }
@@ -35788,6 +36392,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "此记录已标记为旅行"
+          }
+        }
+      }
+    },
+    "This reminder can't be shown.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このリマインダーは表示できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条提醒无法显示。"
           }
         }
       }
@@ -39344,6 +39964,54 @@
         }
       }
     },
+    "Weather": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天気"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天气"
+          }
+        }
+      }
+    },
+    "Weather Reminders": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天気リマインダー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天气提醒"
+          }
+        }
+      }
+    },
+    "Weather reminders come with Pro.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天気リマインダーはProの機能です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天气提醒是 Pro 功能。"
+          }
+        }
+      }
+    },
     "Wedding": {
       "localizations": {
         "ja": {
@@ -41478,6 +42146,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "[还款]"
+          }
+        }
+      }
+    },
+    "[Weather]": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[天気]"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[天气]"
+          }
+        }
+      }
+    },
+    "[Weather] Rain likely at %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[天気] %@で雨の予報"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[天气] %@ 可能下雨"
           }
         }
       }

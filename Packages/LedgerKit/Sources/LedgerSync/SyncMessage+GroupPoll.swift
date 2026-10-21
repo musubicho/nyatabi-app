@@ -3,7 +3,7 @@ import LedgerDomain
 import LedgerPersistence
 
 extension SyncOutbound {
-    static let features = ["groupPoll"]
+    static let features = ["groupPoll", "weatherCard"]
 
     var pollFields: [String: Any] {
         switch self {

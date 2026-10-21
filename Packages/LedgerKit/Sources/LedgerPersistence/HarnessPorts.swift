@@ -58,6 +58,7 @@ extension LedgerStore {
             },
             "transfers": try HarnessJSON.rows(db, "SELECT * FROM transfer WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId]),
             "plans": try HarnessJSON.rows(db, "SELECT * FROM plan WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY startDate, startTime, rowid", [ledgerId]),
+            "alternatives": try HarnessJSON.rows(db, "SELECT * FROM planAlternative WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY planId, sortIndex, rowid", [ledgerId]),
         ]
     }
 

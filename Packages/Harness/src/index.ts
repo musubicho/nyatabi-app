@@ -15,6 +15,7 @@ export { formToolDefinitions, toolDefinitions as chatToolDefinitions } from './s
 export type { ChatScope } from './context/middlewares.ts';
 export { dimensionOf, FEATURES, feature } from './memory/catalog.ts';
 export { askJev, type JevAnswer, type JevCall, type JevConfig, JevError, type JevQuestion } from './jev.ts';
+export { OUTDOOR_MIN_CONFIDENCE, OUTDOOR_QUESTION, type OutdoorPlan, outdoorState } from './prompts/outdoor.ts';
 export type { MemoryUse } from './memory/inject.ts';
 export { assistLedgerForm, processMemoryJobs, runTurn, type Credentials, type HarnessHost, type LedgerFormRequest, type Running, type TurnRequest, type UsageKind, type UsageRecord, usageLine } from './turn.ts';
 export { READ_TOOLS } from './tools/support/reference.ts';
@@ -24,3 +25,4 @@ export type { RunResult } from './agent/session.ts';
 export { groupCapsule, type GroupCapsuleInput, groupCards, type GroupMessage, groupMessageText, type GroupPollSummary, groupTranscript, type GroupTranscriptOptions, GROUP_HISTORY_LIMIT, isMessageLabel } from './scenes/group/context.ts';
 export { FIND_POLL_PLACES, POLL_LIMITS, pollPlacesOf, validatePoll } from './scenes/group/tools/poll.ts';
 export { type GroupIntent, INTERVENTION, type InterveneContext, interventionQuestions, isAcknowledgement, pickIntent, shouldConsider } from './scenes/group/intervene.ts';
+export { parseExpenseDate } from './tools/support/dates.ts';

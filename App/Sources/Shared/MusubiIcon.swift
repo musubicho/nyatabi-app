@@ -36,6 +36,7 @@ struct MusubiIcon: View {
         "photo": "musubi-photo",
         "cylinder.split.1x2": "musubi-database",
         "icloud": "musubi-cloud",
+        "cloud.rain": "musubi-rain",
         "icloud.and.arrow.up": "musubi-backup",
         "fork.knife": "musubi-ramen",
         "cup.and.saucer.fill": "musubi-matcha",

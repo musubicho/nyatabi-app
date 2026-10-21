@@ -38,6 +38,8 @@ final class LedgerViewController: UIViewController {
         case pastDays
         case checklist(TripChecklistItem)
         case idea(EntityID)
+        case alternatives(EntityID)
+        case alternative(EntityID)
     }
 
     var exportController: LedgerExportController?
@@ -48,6 +50,8 @@ final class LedgerViewController: UIViewController {
     private var opensSettlement: Bool
     private(set) var ledger: Ledger
     var plans: [EntityID: Plan] = [:]
+    var alternatives: [EntityID: [PlanAlternative]] = [:]
+    var expandedAlternatives: Set<EntityID> = []
     var places: [EntityID: Place] = [:]
     var journey: Journey?
     var didPositionJourney = false
@@ -263,6 +267,7 @@ final class LedgerViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         syncChrome.claimIfNeeded()
+        if ledger.isTrip { WeatherNotices.pull() }
         if let source = receiptSource {
             receiptSource = nil
             scanReceipt(source: source)
@@ -324,6 +329,8 @@ extension LedgerViewController: UICollectionViewDelegate {
                                               actionProvider: { [weak self] _ in self?.expenseMenu(id: id) })
         case .plan(let id), .idea(let id):
             return isReadOnly ? nil : UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.planMenu(id: id) })
+        case .alternative(let id):
+            return isReadOnly ? nil : UIContextMenuConfiguration(actionProvider: { [weak self] _ in self?.alternativeMenu(id: id) })
         case .checklist(let item):
             return checklistMenu(item)
         case .receipt(let id):
@@ -335,7 +342,7 @@ extension LedgerViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         if case .receipt = dataSource.itemIdentifier(for: indexPath) { return true }
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .expense, .linked, .plan, .idea, .emptyDay, .blankRun, .pastDays, .checklist: return true
+        case .expense, .linked, .plan, .idea, .emptyDay, .blankRun, .pastDays, .checklist, .alternatives, .alternative: return true
         default: return false
         }
     }

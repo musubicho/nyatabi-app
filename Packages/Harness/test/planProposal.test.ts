@@ -10,10 +10,10 @@ const ledger: Row = {
   startsOn: '2027-01-08', endsOn: '2027-01-12', timeZone: 'Asia/Tokyo',
 };
 
-function reader(plans: Row[] = [], scope = 'ledger', dates = true): LedgerReader {
+function reader(plans: Row[] = [], scope = 'ledger', dates = true, alternatives: Row[] = []): LedgerReader {
   const current = dates ? ledger : { ...ledger, startsOn: null, endsOn: null };
   return {
-    ledgerFacts: async () => ({ ledger: current, exchangeRates: [], participants: [], members: [], places: [], expenses: [], transfers: [], plans }),
+    ledgerFacts: async () => ({ ledger: current, exchangeRates: [], participants: [], members: [], places: [], expenses: [], transfers: [], plans, alternatives }),
     activeLedgers: async () => [current], ledger: async () => current, profile: async () => null,
     conversation: async id => ({ id, scope, ledgerId: scope === 'ledger' ? 'L1' : null, referenceConversationId: null, referenceUntil: null }),
     chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
@@ -115,4 +115,26 @@ test('plan changes are refused when the plan cannot be pinned down or the change
   assert.equal(await refused({ plan: '古宇利岛', action: 'fly' }), '改动类型无效：fly');
   assert.deepEqual(await change({ changes: [{ plan: '古宇利岛', action: 'cancel' }, { plan: '古宇利岛 ', action: 'relocate', location: '万座毛' }] }),
     { error: '「古宇利岛」在卡片里重复了' });
+});
+
+const backup = (title: string, planId = '古宇利岛2027-01-11', extra: Row = {}): Row => ({ id: `B-${title}`, planId, title, kind: 'sight', deletedAt: null, sortIndex: 0, ...extra });
+const withBackups = (alternatives: Row[]) => (args: unknown) =>
+  validateTool('propose_plan_changes', args, { reader: reader(trip, 'ledger', true, alternatives), env, conversationId: 'C1' });
+
+test('backups can be added to a plan and swapped in on the same plan-changes card', async () => {
+  const card = withBackups([backup('美ら海水族馆')]);
+  assert.deepEqual(await card({ changes: [
+    { plan: '国际通', date: '2027-01-12', action: 'add_alternative', title: '首里城', location: '首里城, 那覇', note: '下雨时' },
+    { plan: '古宇利岛', action: 'swap_alternative', alternative: '美ら海水族馆 ' },
+  ] }), { kind: 'planChanges', targetLedgerId: null });
+});
+
+test('backup changes are refused when they cannot be applied', async () => {
+  const refused = async (item: Record<string, unknown>, alternatives: Row[] = []) =>
+    ((await withBackups(alternatives)({ changes: [item] })) as { error: string }).error;
+  assert.equal(await refused({ plan: '古宇利岛', action: 'add_alternative', title: ' ' }), '「古宇利岛」的备选要写标题');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'add_alternative', title: 'x' }, [backup('a'), backup('b'), backup('c')]), '「古宇利岛」已经有 3 个备选了');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'swap_alternative', alternative: '首里城' }, [backup('美ら海水族馆')]), '「古宇利岛」没有叫「首里城」的备选');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'swap_alternative', alternative: '美ら海水族馆' }, [backup('美ら海水族馆', '古宇利岛2027-01-11', { deletedAt: '2026-10-01 00:00:00.000' })]),
+    '「古宇利岛」没有叫「美ら海水族馆」的备选');
 });

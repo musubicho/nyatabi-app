@@ -89,7 +89,7 @@ extension SyncInbound {
             return .groupPage(ledgerId: ledgerId, messages: try groupMessages(frame, ledgerId, type), more: frame["more"] as? Bool ?? false)
         case "group.ack":
             guard let msgId = frame["msgId"] as? String, let id = entityID(frame["id"]), let seq = int64(frame["seq"]), let ordinal = int64(frame["ordinal"]) else { throw SyncFrameError(type, .groupAck) }
-            return .groupAck(msgId: msgId, id: id, seq: seq, ordinal: ordinal)
+            return .groupAck(msgId: msgId, id: id, seq: seq, ordinal: ordinal, changed: frame["changed"] as? Bool ?? true)
         case "group.member":
             guard let ledgerId = entityID(frame["ledgerId"]), let read = int64(frame["readOrdinal"]), let unread = int64(frame["unread"]),
                   let asOf = int64(frame["asOfOrdinal"]) else { throw SyncFrameError(type, .groupMember) }
@@ -127,7 +127,7 @@ extension SyncInbound {
     private static func groupLocation(_ value: Any?, kind: GroupMessage.Kind, recalled: Bool, _ type: String) throws -> GroupLocation? {
         let fields = value as? [String: Any]
         switch kind {
-        case .text, .image, .agentCard, .poll, .unsupported:
+        case .text, .image, .agentCard, .poll, .weatherCard, .unsupported:
             return nil
         case .location:
             if fields == nil, recalled { return nil }

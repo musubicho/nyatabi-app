@@ -269,6 +269,9 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let island = try store.createPlan(PlanDraft(ledgerId: ledger, kind: .sight, title: "古宇利岛", startDate: "2027-01-11"))
     let castle = try store.createPlan(PlanDraft(ledgerId: ledger, kind: .sight, title: "首里城", startDate: "2027-01-09", note: "早上人少"))
     try store.setPlanCanceled(id: castle.id, true)
+    var cafe = aquarium.draft
+    cafe.title = "海景咖啡"
+    let backup = try store.addPlanAlternative(planId: aquarium.id, cafe, place: nil, endPlace: nil)
     let args = #"{"changes":[{"plan":"美ら海水族馆","action":"reschedule","startDate":"2027-01-11","startTime":"10:00"},{"plan":"恩纳住宿","action":"reschedule","startDate":"2027-01-09"},{"plan":"古宇利岛","action":"cancel"},{"plan":"首里城","action":"restore"},{"plan":"首里城","action":"edit_note","note":" "},{"plan":"古宇利岛","action":"relocate","location":"万座毛"}]}"#
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
                                     id: prepared.run.id.description + ":1", payload: assistant([args], tool: "propose_plan_changes"))
@@ -278,6 +281,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     let relocations = try store.acceptPlanChanges(messageId: card, ledgerId: ledger, selected: [0, 1, 3, 5])
     let plans = Dictionary(uniqueKeysWithValues: try store.writer.read { try LedgerStore.fetchPlans($0, ledgerId: ledger) }.map { ($0.id, $0) })
     #expect(plans[aquarium.id]?.startDate == "2027-01-11" && plans[aquarium.id]?.startTime == "10:00")
+    #expect(try store.writer.read { try PlanAlternative.fetchOne($0, key: backup.id.description)?.startDate } == "2027-01-11")
     #expect(plans[stay.id]?.startDate == "2027-01-09" && plans[stay.id]?.endDate == "2027-01-11")
     #expect(plans[island.id]?.canceledAt == nil)
     #expect(plans[castle.id]?.canceledAt == nil && plans[castle.id]?.note == "早上人少")

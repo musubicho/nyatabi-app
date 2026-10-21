@@ -59,6 +59,10 @@ extension GroupSync {
         try await request { .groupAgentResolve(msgId: $0, ledgerId: ledgerId, id: id, state: state) }
     }
 
+    public func resolveWeather(ledgerId: EntityID, id: EntityID, participantId: String, state: GroupCardResolution) async throws -> Bool {
+        try await request { .groupWeatherResolve(msgId: $0, ledgerId: ledgerId, id: id, participantId: participantId, state: state) }
+    }
+
     func receiveAgent(_ message: SyncInbound) {
         switch message {
         case let .groupAgentSuggest(suggestion):

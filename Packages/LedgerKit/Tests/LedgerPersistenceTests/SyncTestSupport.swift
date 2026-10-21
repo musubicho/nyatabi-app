@@ -6,7 +6,7 @@ import LedgerPersistence
 private let syncTableOrder: [(String, String)] = [
     ("ledger", "id"), ("participant", "id"), ("member", "id"), ("expense", "id"), ("expenseLine", "id"),
     ("lineConsumer", "lineId, participantId"), ("expensePayment", "expenseId, participantId"),
-    ("transfer", "id"), ("place", "id"), ("plan", "id"), ("visit", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
+    ("transfer", "id"), ("place", "id"), ("plan", "id"), ("planAlternative", "id"), ("visit", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
 ]
 
 func syncState(_ store: LedgerStore) throws -> [String: [Row]] {
@@ -73,6 +73,10 @@ func exerciseEveryWrite(_ store: LedgerStore) throws -> EntityID {
     try store.updatePlan(id: hotel.id, hotel.draft.moved(to: "2026-12-16"))
     let booking = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .meal, title: "焼肉", startDate: "2026-12-16", startTime: "18:00"))
     try store.setPlanCanceled(id: booking.id, true)
+    var rainy = hotel.draft
+    rainy.title = "Hyatt"
+    let backup = try store.addPlanAlternative(planId: hotel.id, rainy, place: nil, endPlace: nil)
+    try store.updatePlanAlternative(id: backup.id, rainy, place: Candidate(name: "Hyatt Naha", latitude: 26.21, longitude: 127.68, providerId: "p3"), endPlace: nil)
     let idea = try store.createPlan(PlanDraft(ledgerId: ledger.id, kind: .sight, title: "teamLab"))
     try store.deletePlan(id: idea.id)
     try store.recordVisit(VisitDraft(ledgerId: ledger.id, countryCode: "JP", region: "沖縄県", city: "那覇市", latitude: 26.21, longitude: 127.68, arrivedAt: Date(), timeZone: "Asia/Tokyo"))

@@ -32,6 +32,7 @@ public enum SyncOutbound: Sendable {
     case groupAgentAsk(msgId: String, ledgerId: EntityID, suggestionId: EntityID, context: GroupRequestContext)
     case groupAgentDismiss(ledgerId: EntityID, suggestionId: EntityID)
     case groupAgentResolve(msgId: String, ledgerId: EntityID, id: EntityID, state: GroupCardResolution)
+    case groupWeatherResolve(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, state: GroupCardResolution)
     case groupReact(msgId: String, ledgerId: EntityID, id: EntityID, emoji: String, on: Bool, participantId: String)
     case groupPollVote(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, optionIds: [String], as: String?)
     case groupPollAddOption(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, text: String)
@@ -61,6 +62,7 @@ public enum SyncOutbound: Sendable {
         case .groupAgentAsk: "group.agent.ask"
         case .groupAgentDismiss: "group.agent.dismiss"
         case .groupAgentResolve: "group.agent.resolve"
+        case .groupWeatherResolve: "group.weather.resolve"
         case .groupReact: "group.react"
         case .groupPollVote: "group.poll.vote"
         case .groupPollAddOption: "group.poll.addOption"
@@ -209,7 +211,7 @@ public enum SyncInbound: Sendable {
     case group(ledgerId: EntityID, prevSeq: Int64, messages: [GroupMessage], hasMore: Bool)
     case groupReset(ledgerId: EntityID, lastSeq: Int64, messages: [GroupMessage], more: Bool)
     case groupPage(ledgerId: EntityID, messages: [GroupMessage], more: Bool)
-    case groupAck(msgId: String, id: EntityID, seq: Int64, ordinal: Int64)
+    case groupAck(msgId: String, id: EntityID, seq: Int64, ordinal: Int64, changed: Bool = true)
     case groupMember(GroupMemberUpdate)
     case groupAgentSuggest(GroupSuggestion)
     case groupAgentTyping(ledgerId: EntityID, invokedBy: String, on: Bool)
@@ -223,7 +225,7 @@ struct SyncFrameError: Error, Equatable, CustomNSError {
         case group, groupReset, groupPage, groupAck, groupMember, groupMessage, groupPoint, groupLive
         case agentSuggest, agentTyping, agentErrorFields, agentErrorTrigger
         case messageAgent, messageResolvedBy, messageAgentMissing, messageCardUnexpected, messageCard, messageCardTarget
-        case groupPoll
+        case groupPoll, messageWeather
     }
 
     var type: String

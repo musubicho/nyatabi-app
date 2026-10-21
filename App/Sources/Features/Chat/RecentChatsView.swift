@@ -139,6 +139,7 @@ extension RecentConversation {
         case .booking: String(localized: "Booking")
         case .ledgerProposal: String(localized: "New Trip")
         case .planProposal, .planChanges: String(localized: "Plan")
+        case .weatherNotice: String(localized: "Weather")
         default: String(localized: "Photo")
         }
     }

@@ -241,6 +241,32 @@ private func decodeRows(_ rows: String) throws -> [GroupMessage] {
     await #expect(throws: GroupSyncError.rejected("FORBIDDEN")) { try await refused.value }
 }
 
+@Test func resolveWeatherTellsWhetherThisTapSettledTheCard() async throws {
+    let (sync, wire) = makeSync()
+    let card = EntityID(rawValue: 701)
+    await online(sync, wire)
+    let first = Task { try await sync.resolveWeather(ledgerId: ledger, id: card, participantId: "p1", state: .accepted) }
+    _ = await eventually { wire.frames.count == 1 }
+    guard case let .groupWeatherResolve(msgId, _, id, participant, state)? = wire.frames.last else { Issue.record("no resolve"); return }
+    #expect(id == card && participant == "p1" && state == .accepted)
+    try await sync.receive(.groupAck(msgId: msgId, id: card, seq: 5, ordinal: 3, changed: true))
+    #expect(try await first.value)
+
+    let late = Task { try await sync.resolveWeather(ledgerId: ledger, id: card, participantId: "p2", state: .dismissed) }
+    _ = await eventually { wire.frames.count == 2 }
+    guard case let .groupWeatherResolve(lateId, _, _, _, _)? = wire.frames.last else { Issue.record("no resolve"); return }
+    try await sync.receive(.groupAck(msgId: lateId, id: card, seq: 5, ordinal: 3, changed: false))
+    #expect(try await late.value == false)
+}
+
+@Test func anAckFromAnOlderServerCountsAsAChange() throws {
+    let frame = try SyncInbound.decode(#"{"type":"group.ack","msgId":"m","id":"701","seq":5,"ordinal":3}"#)
+    guard case let .groupAck(_, _, _, _, changed)? = frame else { Issue.record("no ack"); return }
+    #expect(changed)
+    guard case let .groupAck(_, _, _, _, unchanged)? = try SyncInbound.decode(#"{"type":"group.ack","msgId":"m","id":"701","seq":5,"ordinal":3,"changed":false}"#) else { Issue.record("no ack"); return }
+    #expect(!unchanged)
+}
+
 @Test func typingFollowsTheFramesAndClearsOnReconnect() async throws {
     let (sync, wire) = makeSync()
     var typing = sync.agentTyping(ledgerId: ledger).makeAsyncIterator()

@@ -28,6 +28,7 @@
 - Receipt Page Redesign: https://claude.ai/artifact/Ht72FUQNphnYCJvsQARN2g
 - Nyatabi Share Extension: https://claude.ai/artifact/YbvCzHH3MUfndVkYeRYdWc
 - Shared Itinerary Clip Polish: https://claude.ai/artifact/25JSEAYz5qZTWmKDNUThxy
+- 行程备选与天气提醒: https://claude.ai/artifact/5uMjqwjruVKpPs7WgvNDMY
 
 ## AI 对话
 

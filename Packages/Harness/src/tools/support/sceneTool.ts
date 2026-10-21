@@ -1,5 +1,5 @@
 import type { UserLocation } from '../../context/location.ts';
-import type { Env, LedgerReader, ToolOutcome } from '../../ports.ts';
+import type { ApplePlaceSearch, Env, LedgerReader, ToolOutcome } from '../../ports.ts';
 import type { NearbyRequest } from '../nearby.ts';
 import type { ToolDefinition } from './types.ts';
 
@@ -21,6 +21,7 @@ export interface ToolContext {
   host: {
     requestLocation?(toolCallId: string, signal: AbortSignal): Promise<UserLocation>;
     searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
+    searchApplePlaces?(request: ApplePlaceSearch, toolCallId: string, signal: AbortSignal): Promise<unknown>;
   };
   turn: TurnState;
 }

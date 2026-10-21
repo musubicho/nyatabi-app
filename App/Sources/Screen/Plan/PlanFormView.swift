@@ -11,6 +11,7 @@ struct PlanFormView: View {
     let places: [EntityID: Place]
     let linked: [LedgerRow]
     var trip: [String: String] = [:]
+    var heading: String?
     var onCancel: () -> Void
     var onSave: (PlanDraft, Candidate?, Candidate?) async throws -> Void
     var onDelete: (() -> Void)?
@@ -38,7 +39,7 @@ struct PlanFormView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     init(base: PlanDraft, existing: Plan?, ledgerTimeZone: String, places: [EntityID: Place], linked: [LedgerRow], trip: [String: String] = [:],
-         onCancel: @escaping () -> Void, onSave: @escaping (PlanDraft, Candidate?, Candidate?) async throws -> Void,
+         heading: String? = nil, onCancel: @escaping () -> Void, onSave: @escaping (PlanDraft, Candidate?, Candidate?) async throws -> Void,
          onDelete: (() -> Void)? = nil, onAddExpense: (() -> Void)? = nil) {
         self.base = base
         self.existing = existing
@@ -46,6 +47,7 @@ struct PlanFormView: View {
         self.places = places
         self.linked = linked
         self.trip = trip
+        self.heading = heading
         self.onCancel = onCancel
         self.onSave = onSave
         self.onDelete = onDelete
@@ -86,7 +88,7 @@ struct PlanFormView: View {
                         if existing != nil { linkedCard }
                         if let onDelete {
                             Button(action: onDelete) {
-                                FormCard { actionRow(String(localized: "Delete Plan"), symbol: "trash", color: .red) }
+                                FormCard { actionRow(heading == nil ? String(localized: "Delete Plan") : String(localized: "Delete Backup"), symbol: "trash", color: .red) }
                             }
                             .buttonStyle(.plain)
                         }
@@ -118,11 +120,11 @@ struct PlanFormView: View {
                 end = LocalClock.adding(days: 1, to: LocalClock.string(start, in: zone)).flatMap { LocalClock.instant($0, "11:00", self.zone) } ?? end
             }
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle(existing == nil ? String(localized: "New Plan") : PlanStyle.label(for: kind))
+            .navigationTitle(heading ?? (existing == nil ? String(localized: "New Plan") : PlanStyle.label(for: kind)))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark", action: onCancel).disabled(saving) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(existing == nil ? "Add" : "Done", systemImage: "checkmark", action: save)
+                    Button(onDelete == nil ? "Add" : "Done", systemImage: "checkmark", action: save)
                         .disabled(saving || title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }

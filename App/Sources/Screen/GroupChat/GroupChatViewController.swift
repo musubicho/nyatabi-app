@@ -188,12 +188,15 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         }
         let card = cardRegistration()
         let poll = pollRegistration()
+        let weather = weatherRegistration()
         let suggestion = suggestionRegistration()
         let typing = typingRegistration()
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
             switch item {
             case let .message(id) where self?.rows[id]?.poll != nil:
                 collectionView.dequeueConfiguredReusableCell(using: poll, for: indexPath, item: id)
+            case let .message(id) where self?.rows[id]?.weather != nil:
+                collectionView.dequeueConfiguredReusableCell(using: weather, for: indexPath, item: id)
             case let .message(id) where self?.rows[id]?.card != nil:
                 collectionView.dequeueConfiguredReusableCell(using: card, for: indexPath, item: id)
             case let .message(id):

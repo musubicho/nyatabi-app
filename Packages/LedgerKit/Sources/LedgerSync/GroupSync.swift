@@ -51,6 +51,7 @@ public actor GroupSync {
     var draining = false
     var drainAgain = false
     var pending: [String: CheckedContinuation<Void, Error>] = [:]
+    private var changes: [String: Bool] = [:]
     var reactions: [String: Bool] = [:]
     var reads: [EntityID: Task<Void, Never>] = [:]
     var unconfirmedReads: Set<EntityID> = []
@@ -215,7 +216,8 @@ public actor GroupSync {
             try store.reset(ledgerId: ledgerId, lastSeq: lastSeq, messages: messages, more: more)
         case let .groupPage(ledgerId, messages, more):
             try store.page(ledgerId: ledgerId, messages: messages, more: more)
-        case let .groupAck(msgId, _, _, _):
+        case let .groupAck(msgId, _, _, _, changed):
+            if pending[msgId] != nil { changes[msgId] = changed }
             acknowledged(msgId)
         case let .groupMember(update):
             try member(update)
@@ -287,7 +289,8 @@ public actor GroupSync {
         Task { try? await transmit(message) }
     }
 
-    func request(_ make: (String) -> SyncOutbound) async throws {
+    @discardableResult
+    func request(_ make: (String) -> SyncOutbound) async throws -> Bool {
         guard isOnline else { throw RelayError.offline }
         let msgId = "group-op-\(EntityID().description)"
         let message = make(msgId)
@@ -300,6 +303,7 @@ public actor GroupSync {
                 await self.finish(msgId, GroupSyncError.timeout)
             }
         }
+        return changes.removeValue(forKey: msgId) ?? true
     }
 
     func finish(_ msgId: String, _ error: Error?) {

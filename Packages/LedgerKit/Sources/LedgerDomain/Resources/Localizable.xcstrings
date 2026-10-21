@@ -69,6 +69,22 @@
         }
       }
     },
+    "A plan can have up to 3 backups": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つの予定に代替案は3つまでです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每项行程最多 3 个备选"
+          }
+        }
+      }
+    },
     "Alcohol": {
       "localizations": {
         "ja": {

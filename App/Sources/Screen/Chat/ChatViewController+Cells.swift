@@ -197,6 +197,7 @@ extension ChatViewController {
         if message.kind == .planChanges { return 7 }
         if message.kind == .booking { return 11 }
         if message.kind == .nearbyResult { return 12 }
+        if message.kind == .weatherNotice { return 13 }
         if message.kind == .compaction { return 8 }
         if message.kind == .memoryWritten { return 9 }
         if message.kind == .memoryUsed { return 10 }

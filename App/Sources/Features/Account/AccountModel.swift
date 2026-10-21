@@ -232,6 +232,7 @@ final class AccountModel {
         await MainActor.run {
             shared.cloudSync = account.cloudSync
             GroupAgentSync.shared.adopt(account)
+            WeatherReminders.shared.adopt(account)
         }
         guard !DeveloperMode.isSandbox else { return }
         if AppServices.needsDataRecovery { await BillingModel.shared.refresh(); return }

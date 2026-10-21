@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
-import { chatToolDefinitions, groupCapsule, groupCards, type GroupMessage, groupTranscript, type InterveneContext, interventionQuestions, isAcknowledgement, isMessageLabel, pickIntent,
+import { chatToolDefinitions, groupCapsule, groupCards, type GroupMessage, groupMessageText, groupTranscript, type InterveneContext, interventionQuestions, isAcknowledgement, isMessageLabel, pickIntent,
   shouldConsider } from '../src/index.ts';
 import type { LedgerFacts, Memory } from '../src/ports.ts';
 import { chatSystemPrompt } from '../src/scenes/index.ts';
@@ -149,8 +149,8 @@ test('a group capsule carries only participant memories of its ledger and a refe
 test('the group scene offers trip and poll tools without location, nearby search, chat history or new ledgers', () => {
   const names = (readOnly: boolean, cloud: boolean) => chatToolDefinitions('group', false, readOnly, cloud).map(tool => tool.name);
   assert.deepEqual(names(false, true), ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes',
-    'propose_booking', 'query_expenses', 'get_expense', 'calculate', 'find_poll_places', 'propose_poll', 'add_poll_places']);
-  assert.deepEqual(names(true, true), ['query_expenses', 'get_expense', 'calculate', 'find_poll_places']);
+    'propose_booking', 'query_expenses', 'get_expense', 'calculate', 'find_poll_places', 'propose_poll', 'add_poll_places', 'find_backup_places']);
+  assert.deepEqual(names(true, true), ['query_expenses', 'get_expense', 'calculate', 'find_poll_places', 'find_backup_places']);
   assert.ok(!names(false, true).some(name => ['get_current_location', 'search_nearby_places', 'search_chat_history', 'read_chat_history', 'propose_ledger']
     .includes(name)));
   assert.ok(chatToolDefinitions('group', false, false, true).every(tool => tool.execution !== 'client'));
@@ -261,4 +261,9 @@ test('pickIntent applies the 0.8 confidence threshold and ignores none or unknow
   assert.equal(pickIntent({ type: 'choice', choice: 'none', confidence: 0.99 }), null);
   assert.equal(pickIntent({ type: 'choice', choice: 'toString', confidence: 0.99 }), null);
   assert.equal(pickIntent(undefined), null);
+});
+
+test('a weather notice shows in the transcript with whether the group switched', () => {
+  assert.equal(groupMessageText(agent({ kind: 'weatherCard', body: 'Rain likely at 古宇利岛 around 14:00.', card: { kind: 'undefined', state: 'accepted', payload: null } })),
+    '[Weather notice, accepted] Rain likely at 古宇利岛 around 14:00.');
 });

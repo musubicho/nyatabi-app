@@ -70,6 +70,8 @@ extension SyncOutbound {
             ["ledgerId": ledgerId.description, "suggestionId": suggestionId.description]
         case let .groupAgentResolve(msgId, ledgerId, id, state):
             ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "state": state.rawValue]
+        case let .groupWeatherResolve(msgId, ledgerId, id, participantId, state):
+            ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "participantId": participantId, "state": state.rawValue]
         default:
             pollFields
         }
@@ -100,6 +102,7 @@ extension SyncInbound {
     static func decodeAgentFields(_ item: [String: Any], into message: inout GroupMessage, _ type: String) throws {
         message.agent = try nullable(item["agent"], SyncFrameError(type, .messageAgent)) { try groupAgent($0, type) }
         message.resolvedBy = try nullable(item["resolvedBy"], SyncFrameError(type, .messageResolvedBy)) { $0 as? String }
+        if message.kind == .weatherCard { return decodeWeather(item, into: &message) }
         if message.isAgent, message.agent == nil { throw SyncFrameError(type, .messageAgentMissing) }
         guard message.kind == .agentCard else {
             guard isNull(item["card"]), isNull(item["cardState"]) else { throw SyncFrameError(type, .messageCardUnexpected) }
@@ -111,6 +114,14 @@ extension SyncInbound {
         let target = try nullable(fields["targetLedgerId"], SyncFrameError(type, .messageCardTarget)) { entityID($0) }
         message.card = GroupAgentCard(kind: kind, tool: tool, payload: payload, targetLedgerId: target)
         message.cardState = state
+    }
+
+    private static func decodeWeather(_ item: [String: Any], into message: inout GroupMessage) {
+        message.cardState = (item["cardState"] as? String).flatMap(GroupCardState.init(rawValue:))
+        guard var fields = item["card"] as? [String: Any] else { return }
+        fields["id"] = fields["noticeId"]
+        fields["ledgerId"] = message.ledgerId.description
+        message.weather = (try? JSONSerialization.data(withJSONObject: fields)).flatMap { try? JSONDecoder().decode(WeatherNotice.self, from: $0) }
     }
 
     private static func groupAgent(_ value: Any, _ type: String) throws -> GroupAgentInfo {

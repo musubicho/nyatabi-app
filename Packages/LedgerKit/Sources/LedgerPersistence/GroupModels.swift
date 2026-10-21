@@ -116,7 +116,7 @@ public enum GroupCardState: String, Sendable, Codable {
 
 public struct GroupMessage: Hashable, Sendable, Identifiable {
     public enum Kind: String, Sendable, Codable {
-        case text, image, location, liveLocation, agentCard, poll, unsupported
+        case text, image, location, liveLocation, agentCard, poll, weatherCard, unsupported
     }
 
     public static let agentParticipantId = "agent"
@@ -145,12 +145,14 @@ public struct GroupMessage: Hashable, Sendable, Identifiable {
     public var cardState: GroupCardState?
     public var resolvedBy: String?
     public var poll: GroupPoll?
+    public var weather: WeatherNotice?
 
     public init(id: EntityID, ledgerId: EntityID, ordinal: Int64, seq: Int64, senderUserId: String?, senderDeviceId: EntityID, senderParticipantId: String,
                 senderName: String, kind: Kind, body: String, mentions: [String], replyTo: EntityID?, images: [GroupImage], reactions: [String: [String]],
                 createdAt: Date, editedAt: Date?, deletedAt: Date?, location: GroupLocation? = nil, agent: GroupAgentInfo? = nil, card: GroupAgentCard? = nil,
-                cardState: GroupCardState? = nil, resolvedBy: String? = nil, poll: GroupPoll? = nil) {
+                cardState: GroupCardState? = nil, resolvedBy: String? = nil, poll: GroupPoll? = nil, weather: WeatherNotice? = nil) {
         self.poll = poll
+        self.weather = weather
         self.agent = agent
         self.card = card
         self.cardState = cardState

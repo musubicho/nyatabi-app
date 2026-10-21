@@ -106,7 +106,7 @@ enum BackupRows {
             "agentToolExecution": ("t.conversationId || '/' || substr(t.completedAt, 1, 7)", ""),
             "action": ("t.ledgerId || '/' || (t.rowid / 1000)", ""),
         ]
-        for table in ["participant", "member", "place", "plan", "exchangeRate", "syncLedger", "syncParked", "journeyMapCache", "groupCardAccept"] {
+        for table in ["participant", "member", "place", "plan", "planAlternative", "exchangeRate", "syncLedger", "syncParked", "journeyMapCache", "groupCardAccept"] {
             rules[table] = ("t.ledgerId", "")
         }
         for table in ["messageImage", "planRoute", "chatTurn", "chatHistoryText"] {

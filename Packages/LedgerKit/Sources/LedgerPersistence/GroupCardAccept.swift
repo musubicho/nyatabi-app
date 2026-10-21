@@ -62,7 +62,9 @@ extension LedgerStore {
 
     public func acceptGroupPlanChanges(_ message: GroupMessage, userId: String, selected: [Int]) throws -> [PlanRelocation] {
         let payload = try Self.pendingPayload(message, .planChanges, userId: userId)
-        return try acceptingCard(message) { db, _ in try applyPlanChanges(db, payload: payload, ledgerId: message.ledgerId, selected: selected) }
+        return try acceptingCard(message, slots: Array(0..<8)) { db, ids in
+            try applyPlanChanges(db, payload: payload, ledgerId: message.ledgerId, selected: selected, ids: ids)
+        }
     }
 
     public func acceptGroupBooking(_ message: GroupMessage, userId: String, timeZone: TimeZone = .current) throws -> (plan: Plan, expense: Expense?) {
@@ -105,8 +107,9 @@ extension LedgerStore {
         let values = ids.map(\.rawValue)
         guard !values.isEmpty else { return false }
         let marks = Array(repeating: "?", count: values.count).joined(separator: ", ")
-        let tables = ["expense", "transfer", "plan"].map { "SELECT 1 FROM \($0) WHERE id IN (\(marks))" }.joined(separator: " UNION ALL ")
-        return try Bool.fetchOne(db, sql: "SELECT EXISTS (\(tables))", arguments: StatementArguments(values + values + values)) ?? false
+        let names = ["expense", "transfer", "plan", "planAlternative"]
+        let tables = names.map { "SELECT 1 FROM \($0) WHERE id IN (\(marks))" }.joined(separator: " UNION ALL ")
+        return try Bool.fetchOne(db, sql: "SELECT EXISTS (\(tables))", arguments: StatementArguments(Array(repeating: values, count: names.count).flatMap { $0 })) ?? false
     }
 
     private static func cardAccepted(_ db: Database, _ id: EntityID) throws -> Bool {

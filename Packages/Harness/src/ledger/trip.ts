@@ -79,6 +79,17 @@ function planLine(plan: Row, facts: LedgerFacts, places: Map<string, Row>, withN
   return esc(`- ${when}${time} ${plan.title}${details(plan, facts, places, withNote)}${plan.canceledAt != null ? ' [canceled]' : ''}`);
 }
 
+function backupLines(plan: Row, facts: LedgerFacts, places: Map<string, Row>): string[] {
+  return (facts.alternatives ?? [])
+    .filter(row => row.planId === plan.id && row.deletedAt == null)
+    .sort((a, b) => Number(a.sortIndex ?? 0) - Number(b.sortIndex ?? 0))
+    .map(row => {
+      const time = row.startTime == null ? '' : ` ${row.startTime}${row.endTime != null ? `–${row.endTime}` : ''}`;
+      const swapped = row.swapReason == null ? '' : ` [swapped out: ${row.swapReason}]`;
+      return esc(`  - Backup: ${row.title}${time}${details(row, facts, places, true)}${swapped}`);
+    });
+}
+
 function countLine(date: string, plans: Row[]): string | null {
   const live = plans.filter(plan => plan.canceledAt == null).length;
   return live ? `- ${dayLabel(date)}: ${live} plans` : null;
@@ -123,7 +134,7 @@ export function plansText(facts: LedgerFacts, env: Env): string | null {
   const today = localDate(env.now, zone);
   const tomorrow = new Date((dayNumber(today) + 1) * 86_400_000).toISOString().slice(0, 10);
   const noted = (date: string) => phase.kind === 'before' || date === today || date === tomorrow;
-  const blocks = [...days].map(([date, list]) => ({ date, full: list.map(plan => planLine(plan, facts, places, noted(date))), count: countLine(date, list) }));
+  const blocks = [...days].map(([date, list]) => ({ date, full: list.flatMap(plan => [planLine(plan, facts, places, noted(date)), ...backupLines(plan, facts, places)]), count: countLine(date, list) }));
   const collapsed = new Set<string>();
   const ideaLines = ideas.slice(0, MAX_IDEAS)
     .map(plan => esc(phase.kind === 'before' ? `- Idea: ${plan.title}${details(plan, facts, places, true)}` : `- Idea: ${plan.title}`));

@@ -8,7 +8,7 @@ public enum PlanKind: String, Sendable, Codable, CaseIterable {
 
 public enum PlanError: Error, Equatable, Sendable, LocalizedError, CustomNSError {
     // Codes reach exported diagnostics. Append new reasons; never renumber.
-    public enum Reason: Int, Sendable { case update = 1, planChange, bookingPlan, changePlan, linkedPlan }
+    public enum Reason: Int, Sendable { case update = 1, planChange, bookingPlan, changePlan, linkedPlan, alternativePlan, alternative }
 
     case emptyTitle
     case invalidDate
@@ -16,6 +16,7 @@ public enum PlanError: Error, Equatable, Sendable, LocalizedError, CustomNSError
     case invalidTimeZone
     case missingStartDate
     case endBeforeStart
+    case tooManyAlternatives
     case notFound(Reason)
 
     public static var errorDomain: String { "LedgerDomain.PlanError" }
@@ -28,6 +29,7 @@ public enum PlanError: Error, Equatable, Sendable, LocalizedError, CustomNSError
         case .invalidTimeZone: 4
         case .missingStartDate: 5
         case .endBeforeStart: 6
+        case .tooManyAlternatives: 7
         case .notFound(let reason): 1000 + reason.rawValue
         }
     }
@@ -40,6 +42,7 @@ public enum PlanError: Error, Equatable, Sendable, LocalizedError, CustomNSError
         case .invalidTimeZone: String(localized: "Invalid time zone", bundle: .module)
         case .missingStartDate: String(localized: "Choose a start date first", bundle: .module)
         case .endBeforeStart: String(localized: "The end is before the start", bundle: .module)
+        case .tooManyAlternatives: String(localized: "A plan can have up to 3 backups", bundle: .module)
         case .notFound: String(localized: "This plan can't be found", bundle: .module)
         }
     }
