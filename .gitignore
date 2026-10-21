@@ -40,3 +40,4 @@ metadata/**/*.png
 metadata/**/*.jpg
 metadata/**/*.jpeg
 metadata/**/*.mp4
+.ryugi/config.json
