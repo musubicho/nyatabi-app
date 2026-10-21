@@ -6,15 +6,19 @@ export interface OutdoorPlan {
   place: string | null;
 }
 
-export const OUTDOOR_QUESTION: JevQuestion = {
-  type: 'choice',
-  instructions: 'Would rain spoil this travel plan because it mostly happens outdoors?',
-  criteria: {
-    outdoor: 'Mostly outdoors: beaches, islands, parks, hikes, viewpoints, open-air markets, outdoor seating, walking a district.',
-    indoor: 'Mostly indoors: museums, aquariums, malls, restaurants and cafes with indoor seating, shows, spas.',
-    unsure: 'Not enough information to tell.',
-  },
+const CRITERIA = {
+  outdoor: 'Mostly outdoors: beaches, islands, parks, hikes, viewpoints, open-air markets, outdoor seating, walking a district.',
+  indoor: 'Mostly indoors: museums, aquariums, malls, restaurants and cafes with indoor seating, shows, spas.',
+  unsure: 'Not enough information to tell.',
 };
+
+export function outdoorQuestions(plans: OutdoorPlan[]): Record<string, JevQuestion> {
+  return Object.fromEntries(plans.map((plan, index) => [`p${index}`, {
+    type: 'choice',
+    instructions: `Would rain spoil plan p${index} ("${plan.title}") because it mostly happens outdoors?`,
+    criteria: CRITERIA,
+  } satisfies JevQuestion]));
+}
 
 export const OUTDOOR_MIN_CONFIDENCE = 0.7;
 

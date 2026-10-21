@@ -1,12 +1,12 @@
 import { askJev, type JevAnswer } from '../src/jev.ts';
-import { OUTDOOR_MIN_CONFIDENCE, OUTDOOR_QUESTION, type OutdoorPlan, outdoorState } from '../src/prompts/outdoor.ts';
+import { OUTDOOR_MIN_CONFIDENCE, type OutdoorPlan, outdoorQuestions, outdoorState } from '../src/prompts/outdoor.ts';
 import { save } from './support.ts';
 
 const KEY = process.env.JEV_API_KEY ?? '';
 if (!KEY) throw new Error('Set JEV_API_KEY to run the outdoor plan eval');
 const MODEL = process.env.JEV_MODEL ?? 'jev-latest';
 const BASE_URL = process.env.JEV_BASE_URL ?? 'https://api.typesafe.ai';
-const BATCH = 8;
+const BATCH = Number(process.env.OUTDOOR_BATCH ?? 8);
 
 type Sample = OutdoorPlan & { outdoor: boolean };
 
@@ -46,7 +46,7 @@ const latencies: number[] = [];
 for (let start = 0; start < SAMPLES.length; start += BATCH) {
   const batch = SAMPLES.slice(start, start + BATCH);
   const state = outdoorState(batch);
-  const questions = Object.fromEntries(batch.map((_, index) => [`p${index}`, OUTDOOR_QUESTION]));
+  const questions = outdoorQuestions(batch);
   const started = performance.now();
   const answers = await askJev({ fetch, config: { apiKey: KEY, model: MODEL, baseUrl: BASE_URL }, onTokens: (count) => { tokens += count; } },
     state, questions, AbortSignal.timeout(30_000));
