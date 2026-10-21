@@ -81,11 +81,11 @@ private func cards(_ trip: Trip) throws -> [Message] {
 }
 
 @Test func noticesDecodeFromTheServer() throws {
-    let json = #"{"id":"4f6c1d2e-0000-4000-8000-000000000001","ledgerId":"12","planId":"34","alternativeId":null,"kind":"weather","slot":"night","localDate":"2026-10-23","severity":2,"planTitle":"古宇利岛","alternativeTitle":null,"resolution":null,"source":"qweather","windowStart":1792731600000,"windowEnd":1792742400000,"sentAt":1792700000000}"#
+    let json = #"{"id":"4f6c1d2e-0000-4000-8000-000000000001","ledgerId":"12","planId":"34","alternativeId":null,"kind":"weather","slot":"night","localDate":"2026-10-23","severity":2,"planTitle":"古宇利岛","alternativeTitle":null,"resolution":null,"source":"another","windowStart":1792731600000,"windowEnd":1792742400000,"sentAt":1792700000000}"#
     let decoded = try JSONDecoder().decode(WeatherNotice.self, from: Data(json.utf8))
     #expect(decoded.ledgerId == EntityID(rawValue: 12) && decoded.planId == EntityID(rawValue: 34) && decoded.alternativeId == nil)
-    #expect(decoded.windowStart == Date(timeIntervalSince1970: 1_792_731_600) && decoded.severity == 2 && decoded.source == .qweather)
-    let older = json.replacingOccurrences(of: #","source":"qweather""#, with: "")
+    #expect(decoded.windowStart == Date(timeIntervalSince1970: 1_792_731_600) && decoded.severity == 2 && decoded.source == WeatherNotice.Source(rawValue: "another"))
+    let older = json.replacingOccurrences(of: #","source":"another""#, with: "")
     #expect(try JSONDecoder().decode(WeatherNotice.self, from: Data(older.utf8)).source == .weatherkit)
 }
 

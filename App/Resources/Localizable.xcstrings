@@ -27493,22 +27493,6 @@
         }
       }
     },
-    "QWeather": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "QWeather"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "和风天气"
-          }
-        }
-      }
-    },
     "Question": {
       "localizations": {
         "ja": {

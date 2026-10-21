@@ -27,7 +27,6 @@ public struct WeatherHour: Hashable, Sendable, Codable {
 public struct WeatherNotice: Hashable, Sendable, Codable {
     public struct Source: RawRepresentable, Hashable, Sendable, Codable {
         public static let weatherkit = Source(rawValue: "weatherkit")
-        public static let qweather = Source(rawValue: "qweather")
 
         public let rawValue: String
 

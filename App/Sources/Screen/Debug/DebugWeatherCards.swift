@@ -21,7 +21,7 @@ import UIKit
                           timeZone: "Asia/Tokyo", planStart: start, hours: hours(from: start.addingTimeInterval(-7200), [0.1, 0.3, 0.7, 0.8, 0.8, 0.4, 0.2])),
             WeatherNotice(id: UUID().uuidString.lowercased(), ledgerId: ledger.id, planId: market.id, alternativeId: nil, planTitle: market.title,
                           alternativeTitle: nil, localDate: "2026-10-24", windowStart: start.addingTimeInterval(72_000), windowEnd: start.addingTimeInterval(79_200),
-                          severity: 2, source: .qweather, timeZone: "Asia/Tokyo", planStart: start.addingTimeInterval(72_000),
+                          severity: 2, timeZone: "Asia/Tokyo", planStart: start.addingTimeInterval(72_000),
                           hours: hours(from: start.addingTimeInterval(64_800), [0.2, 0.5, 0.9, 0.85, 0.6, 0.3])),
         ])
         let session = ChatSession(fakeConversation: try store.openConversation(ledgerId: ledger.id), scope: .ledger(ledger), reply: "", store: store)

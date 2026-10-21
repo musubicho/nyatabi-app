@@ -156,7 +156,7 @@ final class WeatherCardContentView: ChatCardContentView<WeatherCardConfiguration
             original.show(notice.planTitle, kind: current.planKind, labelled: false)
             replacement.isHidden = true
         }
-        attribution.text = notice.source == .qweather ? String(localized: "QWeather") : String(localized: "Apple Weather")
+        attribution.text = String(localized: "Apple Weather")
         footerSlot.isHidden = false
         renderFooter(notice)
     }
@@ -195,8 +195,7 @@ final class WeatherCardContentView: ChatCardContentView<WeatherCardConfiguration
     }
 
     @objc private func openAttribution() {
-        let link = current.notice?.source == .qweather ? "https://www.qweather.com" : "https://weatherkit.apple.com/legal-attribution.html"
-        if let url = URL(string: link) { UIApplication.shared.open(url) }
+        if let url = URL(string: "https://weatherkit.apple.com/legal-attribution.html") { UIApplication.shared.open(url) }
     }
 }
 
