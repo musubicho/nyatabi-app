@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-final class FootprintInsightsListViewController: UIViewController, UICollectionViewDelegate {
+final class FootprintInsightsListViewController: UICollectionViewController {
     struct Row: Hashable {
         var id: String
         var title: String
@@ -20,14 +20,13 @@ final class FootprintInsightsListViewController: UIViewController, UICollectionV
     private let rows: [Row]
     private let footer: String?
     private let open: (Target) -> UIViewController?
-    private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Int, Row>!
 
     init(title: String, rows: [Row], footer: String? = nil, open: @escaping (Target) -> UIViewController? = { _ in nil }) {
         self.rows = rows
         self.footer = footer
         self.open = open
-        super.init(nibName: nil, bundle: nil)
+        super.init(collectionViewLayout: UICollectionViewFlowLayout())
         self.title = title
         navigationItem.largeTitleDisplayMode = .never
     }
@@ -41,15 +40,14 @@ final class FootprintInsightsListViewController: UIViewController, UICollectionV
         var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
         configuration.backgroundColor = .pageBackground
         configuration.footerMode = footer == nil ? .none : .supplementary
-        collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: UICollectionViewCompositionalLayout.list(using: configuration))
-        collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        collectionView.collectionViewLayout = UICollectionViewCompositionalLayout.list(using: configuration)
         collectionView.backgroundColor = .pageBackground
-        collectionView.delegate = self
-        view.addSubview(collectionView)
         let cell = UICollectionView.CellRegistration<UICollectionViewListCell, Row> { cell, _, row in
-            var background = UIBackgroundConfiguration.listCell()
-            background.backgroundColor = .cardBackground
-            cell.backgroundConfiguration = background
+            cell.configurationUpdateHandler = { cell, state in
+                var background = UIBackgroundConfiguration.listCell().updated(for: state)
+                if row.target == nil || (!state.isHighlighted && !state.isSelected) { background.backgroundColor = .cardBackground }
+                cell.backgroundConfiguration = background
+            }
             cell.contentConfiguration = UIHostingConfiguration {
                 if let symbol = row.symbol {
                     TileRow(row.title, subtitle: row.subtitle, symbol: symbol, color: row.color, chevron: row.target != nil) { Text(row.value).monospacedDigit() }
@@ -73,13 +71,15 @@ final class FootprintInsightsListViewController: UIViewController, UICollectionV
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+    override func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         dataSource.itemIdentifier(for: indexPath)?.target != nil
     }
 
-    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        collectionView.deselectItem(at: indexPath, animated: true)
-        guard let target = dataSource.itemIdentifier(for: indexPath)?.target, let next = open(target) else { return }
-        navigationController?.pushViewController(next, animated: true)
+    override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        guard let target = dataSource.itemIdentifier(for: indexPath)?.target, let next = open(target), let navigationController else {
+            collectionView.deselectItem(at: indexPath, animated: true)
+            return
+        }
+        navigationController.pushViewController(next, animated: true)
     }
 }

@@ -8,9 +8,11 @@ final class ChatsViewController: UICollectionViewController {
     private var observation: AnyDatabaseCancellable?
     private let cell = UICollectionView.CellRegistration<UICollectionViewListCell, RecentConversation> { cell, _, chat in
         cell.contentConfiguration = UIHostingConfiguration { ChatsRow(chat: chat) }
-        var background = UIBackgroundConfiguration.listCell()
-        background.backgroundColor = .cardBackground
-        cell.backgroundConfiguration = background
+        cell.configurationUpdateHandler = { cell, state in
+            var background = UIBackgroundConfiguration.listCell().updated(for: state)
+            if !state.isHighlighted && !state.isSelected { background.backgroundColor = .cardBackground }
+            cell.backgroundConfiguration = background
+        }
         cell.accessibilityIdentifier = "chats-row"
     }
     private let footer = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionFooter) { view, _, _ in
@@ -64,9 +66,11 @@ final class ChatsViewController: UICollectionViewController {
     }
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        collectionView.deselectItem(at: indexPath, animated: true)
-        guard let chat = try? ChatViewController(scope: chats[indexPath.item].scope) else { return }
-        navigationController?.pushViewController(chat, animated: true)
+        guard let chat = try? ChatViewController(scope: chats[indexPath.item].scope), let navigationController else {
+            collectionView.deselectItem(at: indexPath, animated: true)
+            return
+        }
+        navigationController.pushViewController(chat, animated: true)
     }
 }
 

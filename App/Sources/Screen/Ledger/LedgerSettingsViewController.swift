@@ -89,6 +89,26 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         Task { [memories] in await memories.load() }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        let selected = (collectionView.indexPathsForSelectedItems ?? []).compactMap(dataSource.itemIdentifier(for:))
+        guard !selected.isEmpty else { return }
+        let clear = { [weak self] in
+            guard let self else { return }
+            for item in selected {
+                if let path = dataSource.indexPath(for: item) { collectionView.deselectItem(at: path, animated: animated) }
+            }
+        }
+        guard animated, let coordinator = transitionCoordinator else { return clear() }
+        let scheduled = coordinator.animate(alongsideTransition: { _ in clear() }, completion: { [weak self] context in
+            guard context.isCancelled, let self else { return }
+            for item in selected {
+                if let path = dataSource.indexPath(for: item) { collectionView.selectItem(at: path, animated: false, scrollPosition: []) }
+            }
+        })
+        if !scheduled { clear() }
+    }
+
     override func updateProperties() {
         super.updateProperties()
         content = readContent()
@@ -329,7 +349,11 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        collectionView.deselectItem(at: indexPath, animated: true)
+        defer {
+            if navigationController?.topViewController === self || navigationController == nil {
+                collectionView.deselectItem(at: indexPath, animated: true)
+            }
+        }
         switch dataSource.itemIdentifier(for: indexPath) {
         case .icon: chooseCover()
         case .settlement: chooseSettlement()
