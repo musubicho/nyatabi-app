@@ -3,9 +3,9 @@ import UIKit
 enum ChatComposerActionMode {
     case send, loading, stop, dictate
 
-    var color: UIColor {
+    var plateColor: UIColor? {
         switch self {
-        case .dictate: .clear
+        case .dictate: nil
         case .send: .tintColor
         case .loading: .systemGray
         case .stop: .systemRed
@@ -20,10 +20,13 @@ enum ChatComposerActionMode {
         }
     }
 
-    var symbolConfiguration: UIImage.SymbolConfiguration {
-        self == .dictate ? UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
+    var symbolImage: UIImage? {
+        let size = self == .dictate ? UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
             : UIImage.SymbolConfiguration(pointSize: 14, weight: .bold, scale: .medium)
+        return UIImage(systemName: symbolName, withConfiguration: size)
     }
+
+    var symbolColor: UIColor { plateColor == nil ? .label : .white }
 }
 
 private final class ChatComposerProgressView: UIView {
@@ -54,7 +57,6 @@ private final class ChatComposerProgressView: UIView {
     }
 
     func startAnimating() {
-        isHidden = false
         guard layer.animation(forKey: "rotation") == nil else { return }
         let rotation = CABasicAnimation(keyPath: "transform.rotation.z")
         rotation.fromValue = 0
@@ -66,38 +68,31 @@ private final class ChatComposerProgressView: UIView {
     }
 
     func stopAnimating() {
-        isHidden = true
         layer.removeAnimation(forKey: "rotation")
     }
 }
 
+// Each glyph is its own view that keeps its color while it fades out, and the next glyph fades in
+// over it. Recoloring a single image view mid-transition is what made the glyph color jump.
 final class ChatComposerActionVisual: UIView {
-    private let content = UIView()
-    private let symbol = UIImageView()
+    private let plate = UIView()
     private let progress = ChatComposerProgressView()
+    private var glyph: UIImageView?
     private var mode: ChatComposerActionMode?
+    private var dimmed = false
+
+    private static let shrunk = CGAffineTransform(scaleX: 0.6, y: 0.6)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        layer.cornerCurve = .continuous
-        symbol.contentMode = .center
-        symbol.tintColor = .white
-        addSubview(content)
-        content.addSubview(symbol)
-        content.addSubview(progress)
-        for view in [content, symbol, progress] { view.translatesAutoresizingMaskIntoConstraints = false }
+        plate.layer.cornerCurve = .continuous
+        addSubview(plate)
+        progress.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(progress)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: topAnchor),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor),
-            content.leadingAnchor.constraint(equalTo: leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: trailingAnchor),
-            symbol.topAnchor.constraint(equalTo: content.topAnchor),
-            symbol.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            symbol.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            symbol.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            progress.centerXAnchor.constraint(equalTo: content.centerXAnchor),
-            progress.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            progress.centerXAnchor.constraint(equalTo: centerXAnchor),
+            progress.centerYAnchor.constraint(equalTo: centerYAnchor),
             progress.widthAnchor.constraint(equalToConstant: 15),
             progress.heightAnchor.constraint(equalToConstant: 15),
         ])
@@ -107,42 +102,89 @@ final class ChatComposerActionVisual: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    // Bounds and center, not frame or autoresizing: the plate and glyphs are often scaled when the size arrives.
     override func layoutSubviews() {
         super.layoutSubviews()
-        layer.cornerRadius = bounds.width / 2
+        for view in subviews where view !== progress {
+            place(view)
+        }
+        plate.layer.cornerRadius = bounds.width / 2
     }
 
-    func render(_ nextMode: ChatComposerActionMode) {
-        guard mode != nextMode else { return }
-        let shouldAnimate = mode != nil && window != nil
+    func render(_ nextMode: ChatComposerActionMode, dimmed nextDimmed: Bool = false) {
+        guard mode != nextMode || dimmed != nextDimmed else { return }
+        let previous = mode
         mode = nextMode
-        guard shouldAnimate else {
-            backgroundColor = nextMode.color
-            applyContent(nextMode)
+        dimmed = nextDimmed
+        let animated = previous != nil && window != nil
+        let hidden = UIAccessibility.isReduceMotionEnabled ? CGAffineTransform.identity : Self.shrunk
+        let loading = nextMode == .loading
+
+        var outgoing: UIImageView?
+        if previous != nextMode {
+            outgoing = glyph
+            glyph = loading ? nil : makeGlyph(nextMode, hidden: animated ? hidden : nil)
+            if loading { progress.startAnimating() }
+        }
+        if let color = nextMode.plateColor, isPlateGone {
+            // Coming back from no plate: take the new color at once and grow in, never fade from `.clear`.
+            plate.backgroundColor = color
+        }
+
+        let changes = {
+            self.alpha = nextDimmed && !loading ? 0.35 : 1
+            if let color = nextMode.plateColor {
+                self.plate.backgroundColor = color
+                self.plate.alpha = 1
+                self.plate.transform = .identity
+            } else {
+                self.plate.alpha = 0
+                self.plate.transform = hidden
+            }
+            self.glyph?.alpha = 1
+            self.glyph?.transform = .identity
+            outgoing?.alpha = 0
+            outgoing?.transform = hidden
+            self.progress.alpha = loading ? 1 : 0
+            self.progress.transform = loading ? .identity : hidden
+        }
+        let finished: (Bool) -> Void = { [weak self] _ in
+            outgoing?.removeFromSuperview()
+            guard let self, self.mode != .loading else { return }
+            self.progress.stopAnimating()
+        }
+        guard animated else {
+            changes()
+            finished(true)
             return
         }
-        let duration = UIAccessibility.isReduceMotionEnabled ? 0.18 : 0.2
-        UIView.transition(with: content, duration: duration, options: [.transitionCrossDissolve, .beginFromCurrentState, .allowAnimatedContent]) {
-            self.applyContent(nextMode)
-        }
-        UIView.animate(withDuration: duration, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
-            self.backgroundColor = nextMode.color
-        }
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
-        UIView.animateKeyframes(withDuration: duration, delay: 0, options: [.beginFromCurrentState, .calculationModeCubic]) {
-            UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.45) {
-                self.content.transform = CGAffineTransform(scaleX: 0.72, y: 0.72)
-            }
-            UIView.addKeyframe(withRelativeStartTime: 0.45, relativeDuration: 0.55) {
-                self.content.transform = .identity
-            }
+        let options: UIView.AnimationOptions = [.beginFromCurrentState, .allowUserInteraction]
+        if UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(withDuration: 0.2, delay: 0, options: options.union(.curveEaseInOut), animations: changes, completion: finished)
+        } else {
+            UIView.animate(springDuration: 0.32, bounce: 0.15, options: options, animations: changes, completion: finished)
         }
     }
 
-    private func applyContent(_ mode: ChatComposerActionMode) {
-        symbol.image = UIImage(systemName: mode.symbolName, withConfiguration: mode.symbolConfiguration)
-        symbol.tintColor = mode == .dictate ? .label : .white
-        symbol.isHidden = mode == .loading
-        if mode == .loading { progress.startAnimating() } else { progress.stopAnimating() }
+    private func makeGlyph(_ mode: ChatComposerActionMode, hidden: CGAffineTransform?) -> UIImageView {
+        let view = UIImageView(image: mode.symbolImage)
+        view.contentMode = .center
+        view.tintColor = mode.symbolColor
+        place(view)
+        if let hidden {
+            view.alpha = 0
+            view.transform = hidden
+        }
+        insertSubview(view, belowSubview: progress)
+        return view
+    }
+
+    private func place(_ view: UIView) {
+        view.bounds = CGRect(origin: .zero, size: bounds.size)
+        view.center = CGPoint(x: bounds.midX, y: bounds.midY)
+    }
+
+    private var isPlateGone: Bool {
+        (plate.layer.presentation()?.opacity ?? Float(plate.alpha)) < 0.01
     }
 }

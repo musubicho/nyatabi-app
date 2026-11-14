@@ -189,7 +189,6 @@ extension ChatComposerView {
         }
         send.isEnabled = enabled
         if enabled && mode == .send { sendFeedback.prepare() }
-        sendVisual.render(mode)
-        sendVisual.alpha = enabled || mode == .loading ? 1 : 0.35
+        sendVisual.render(mode, dimmed: !enabled)
     }
 }
