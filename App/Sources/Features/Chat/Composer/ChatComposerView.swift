@@ -19,7 +19,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     let floatingNotice = ComposerFloatingNotice()
     let send = UIButton(type: .system)
     let sendVisual = ChatComposerActionVisual()
-    private let sendFeedback = UIImpactFeedbackGenerator(style: .medium)
+    let sendFeedback = UIImpactFeedbackGenerator(style: .medium)
     let attach = UIButton(type: .system)
     let locationButton = UIButton(type: .system)
     let attachGlyph = UIImageView()
@@ -32,6 +32,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var chipRowHeight: NSLayoutConstraint!
     private lazy var photoPicker = ComposerPhotoPicker(composer: self)
     private(set) lazy var placesPicker = ComposerPlaces(composer: self)
+    private(set) lazy var dictator = ComposerDictator(composer: self)
     private(set) var attachments: [ComposerAttachment] = []
     var inputHeight: NSLayoutConstraint!
     var accessoryHeight: NSLayoutConstraint!
@@ -164,7 +165,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
     var showsAttachments = true { didSet { if showsAttachments != oldValue { update() } } }
     var isStreaming = false { didSet { update() } }
-    var isEnabled = true { didSet { update() } }
+    var isEnabled = true { didSet { if !isEnabled { dictator.cancel() }; update() } }
     var canSend = true { didSet { update() } }
     var notice: String? { didSet { update() } }
     var noticeFloats = true { didSet { if noticeFloats != oldValue { update() } } }
@@ -207,13 +208,18 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         }
     }
 
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        if newWindow == nil { dictator.cancel() }
+    }
+
     func attachScrollEdge(to scrollView: UIScrollView) {
         scrollView.addGestureRecognizer(dismissOnOutsideTouch)
         interactions.filter { $0 is UIScrollEdgeElementContainerInteraction }.forEach(removeInteraction)
         scrollView.bottomEdgeEffect.isHidden = true
     }
 
-    func textViewDidChange(_ textView: UITextView) { update(); onTextChange?(input.text) }
+    func textViewDidChange(_ textView: UITextView) { dictator.cancel(); update(); onTextChange?(input.text) }
     func textViewDidBeginEditing(_ textView: UITextView) { update(); onFocusChange?(true) }
     func textViewDidEndEditing(_ textView: UITextView) { update(); onFocusChange?(false) }
 
@@ -244,7 +250,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     func submit() {
         if isStreaming {
             onStop?()
-        } else {
+        } else if !dictator.submit() {
             let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !hasUnresolvedPlaces, !text.isEmpty || attachmentCount > 0 else { return }
             sendFeedback.impactOccurred()
@@ -280,13 +286,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         modelLeading.constant = showsLocation ? 98 : 54
         input.isEditable = isEnabled
         hint.isHidden = !input.text.isEmpty
-        let hasContent = !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        send.accessibilityLabel = isStreaming ? String(localized: "Stop") : sendLabel
-        send.isEnabled = isEnabled && (isStreaming || (canSend && !hasUnresolvedPlaces && (hasContent || attachmentCount > 0)))
-        if send.isEnabled && !isStreaming { sendFeedback.prepare() }
-        sendVisual.render(isStreaming ? .stop : .send)
-        sendVisual.alpha = send.isEnabled ? 1 : 0.35
-
+        updateSendButton()
 
         modelButton.configuration?.title = modelTitle
         modelButton.isHidden = !expanded || modelTitle.isEmpty
@@ -332,6 +332,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
 
 extension ChatComposerView {
     func clear() {
+        dictator.cancel()
         input.text = ""
         restoreAttachments([])
         input.undoManager?.removeAllActions()

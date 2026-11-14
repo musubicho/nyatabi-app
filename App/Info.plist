@@ -92,6 +92,8 @@
 	<string>During a trip, and every day if you turn on everyday footprints, Nyatabi records the cities you reach in the background, and the streets you walk if you turn on fine tracks. Tracks and your frequent places stay on this iPhone. To name the cities you reach, an approximate location (about 1 km) is looked up on the Nyatabi server, and only cities from a trip are shared with your trip companions.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>During a trip, Nyatabi records the cities you reach and the route you take while the app is open. When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate messages in chat. Your voice is turned into text on this iPhone and the recording is not saved or uploaded.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. Motion data stays on this iPhone.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
@@ -100,6 +102,8 @@
 	<string>Save trip recap videos to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To make a trip recap video, Nyatabi looks for photos you took at the places you stopped during the trip. Photos are picked and rendered on this iPhone and are never uploaded.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn what you dictate in chat into text. Recognition runs on this iPhone.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSUbiquitousContainers</key>

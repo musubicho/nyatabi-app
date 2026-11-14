@@ -5476,6 +5476,22 @@
         }
       }
     },
+    "Allow microphone access in Settings to dictate.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声入力を使うには、「設定」でマイクへのアクセスを許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置”中允许使用麦克风，才能语音输入。"
+          }
+        }
+      }
+    },
     "Allowed": {
       "localizations": {
         "ja": {
@@ -12466,6 +12482,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台 iPhone 上的诊断记录会被删除，已分享出去的文件不受影响。"
+          }
+        }
+      }
+    },
+    "Dictate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声入力"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音输入"
+          }
+        }
+      }
+    },
+    "Dictation couldn't start. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声入力を開始できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音输入没能开始，请再试一次。"
+          }
+        }
+      }
+    },
+    "Dictation isn't available in this keyboard language yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このキーボードの言語では、まだ音声入力を利用できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前键盘语言暂不支持语音输入。"
           }
         }
       }
@@ -34127,6 +34191,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止所有行程分享？"
+          }
+        }
+      }
+    },
+    "Stop Dictation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声入力を停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止语音输入"
           }
         }
       }

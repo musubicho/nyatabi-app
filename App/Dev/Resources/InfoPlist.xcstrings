@@ -187,6 +187,29 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription": {
+      "comment": "Privacy - Microphone Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictate messages in chat. Your voice is turned into text on this iPhone and the recording is not saved or uploaded."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットのメッセージを音声で入力できます。音声はこのiPhone上で文字に変換され、録音が保存・アップロードされることはありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在聊天中用语音输入消息。语音在这台 iPhone 上转成文字，录音不会保存或上传。"
+          }
+        }
+      }
+    },
     "NSMotionUsageDescription": {
       "comment": "Privacy - Motion Usage Description",
       "extractionState": "manual",
@@ -276,6 +299,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "生成旅行回顾视频时，喵旅会找出你在旅途中停留的地方拍的照片。挑选和合成都在这台 iPhone 上完成，照片不会上传。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "comment": "Privacy - Speech Recognition Usage Description",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn what you dictate in chat into text. Recognition runs on this iPhone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットで話した内容を文字に変換します。認識はこのiPhone上で行われます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把你在聊天中说的话转成文字。识别在这台 iPhone 上完成。"
           }
         }
       }

@@ -1,10 +1,11 @@
 import UIKit
 
 enum ChatComposerActionMode {
-    case send, loading, stop
+    case send, loading, stop, dictate
 
     var color: UIColor {
         switch self {
+        case .dictate: .clear
         case .send: .tintColor
         case .loading: .systemGray
         case .stop: .systemRed
@@ -15,7 +16,13 @@ enum ChatComposerActionMode {
         switch self {
         case .send, .loading: "arrow.up"
         case .stop: "stop.fill"
+        case .dictate: "mic"
         }
+    }
+
+    var symbolConfiguration: UIImage.SymbolConfiguration {
+        self == .dictate ? UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
+            : UIImage.SymbolConfiguration(pointSize: 14, weight: .bold, scale: .medium)
     }
 }
 
@@ -133,7 +140,8 @@ final class ChatComposerActionVisual: UIView {
     }
 
     private func applyContent(_ mode: ChatComposerActionMode) {
-        symbol.image = UIImage(systemName: mode.symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold, scale: .medium))
+        symbol.image = UIImage(systemName: mode.symbolName, withConfiguration: mode.symbolConfiguration)
+        symbol.tintColor = mode == .dictate ? .label : .white
         symbol.isHidden = mode == .loading
         if mode == .loading { progress.startAnimating() } else { progress.stopAnimating() }
     }
