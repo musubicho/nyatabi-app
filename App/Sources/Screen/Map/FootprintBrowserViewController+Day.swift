@@ -31,7 +31,10 @@ extension FootprintBrowserViewController {
                 daySegments = segments
                 renderDay()
                 renderDayMap()
-                if !fitted { fitDay(animated: false) }
+                if fittedDay != date {
+                    fittedDay = date
+                    fitDay(animated: false)
+                }
                 fitted = true
             } catch {
                 guard let self, dayRequest == token else { return }

@@ -32,7 +32,6 @@ extension FootprintBrowserViewController {
     func fitDay(animated: Bool) {
         guard isToday, selectedSegment == nil else { return fitMap(animated: animated) }
         let animated = animated && !UIAccessibility.isReduceMotionEnabled
-        if recorder.outing != nil, mapView.showsUserLocation { return mapView.setUserTrackingMode(.follow, animated: animated) }
         var rect = DayCamera.recent(dayPoints, now: Date()).reduce(MKMapRect.null) { rect, point in
             let mapPoint = MKMapPoint(CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude))
             return rect.union(MKMapRect(x: mapPoint.x, y: mapPoint.y, width: 1, height: 1))
@@ -46,6 +45,12 @@ extension FootprintBrowserViewController {
             rect = MKCircle(center: MKMapPoint(x: rect.midX, y: rect.midY).coordinate, radius: 400).boundingMapRect
         }
         mapView.setVisibleMapRect(rect, edgePadding: mapPadding, animated: animated)
+    }
+
+    func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
+        guard isToday, recorder.outing != nil, selectedSegment == nil, replay == nil, let coordinate = userLocation.location?.coordinate else { return }
+        guard !mapView.visibleMapRect.contains(MKMapPoint(coordinate)) else { return }
+        mapView.setCenter(coordinate, animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
     func selectSegment(_ index: Int, toggles: Bool = true) {

@@ -37,7 +37,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         present(panelNavigationController, animated: animated) { [weak self] in
             guard let self, !closing else { return }
             updateCoveredHeight()
-            fitMap(animated: false)
+            if case .day = scope { fitDay(animated: false) } else { fitMap(animated: false) }
             fitted = !data.visits.isEmpty
         }
     }
@@ -85,6 +85,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         dayPoints = []
         daySegments = []
         selectedSegment = nil
+        fittedDay = nil
         mapView.removeOverlays(mapView.overlays.filter { !($0 is FootprintTileOverlay) })
         highlightKey = nil
         removePlaceAnnotations(mapView.annotations.compactMap { $0 as? FootprintCityAnnotation })
