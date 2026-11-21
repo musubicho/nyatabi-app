@@ -1,4 +1,5 @@
 import CoreLocation
+import LedgerDomain
 import UIKit
 import WidgetKit
 
@@ -27,7 +28,10 @@ enum OutingIntentHandler {
         case .permission:
             recorder.requestPermission()
             recorder.startOuting()
-        case .start: recorder.startOuting()
+            navigation.pushViewController(FootprintBrowserViewController.day(LocalClock.string(Date(), in: .current)), animated: true)
+        case .start:
+            recorder.startOuting()
+            navigation.pushViewController(FootprintBrowserViewController.day(LocalClock.string(Date(), in: .current)), animated: true)
         case .stop: recorder.stopOuting()
         }
     }

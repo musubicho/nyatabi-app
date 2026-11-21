@@ -63,6 +63,8 @@ final class FootprintBrowserViewController: UIViewController {
     var dayRequest = UUID()
     var fitted = false
     var loadError = false
+    let dayTimelineView = FootprintDayTimelineView()
+    var selectedSegment: Int?
 
     init(scope: Scope = .overview, range: FootprintRange = .all, data: FootprintBrowserData = FootprintBrowserData()) {
         let panel = FootprintBrowserPanelController(scope: scope)
@@ -111,7 +113,10 @@ final class FootprintBrowserViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if presentedViewController == nil, !closing { presentPanel(animated: animated) }
-        if !hasAppeared { scrollToSelectedRange(animated: false) }
+        if !hasAppeared {
+            scrollToSelectedRange(animated: false)
+            WorkoutRouteImporter.shared.sync()
+        }
         hasAppeared = true
         setNeedsUpdateProperties()
     }

@@ -22,6 +22,7 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
     var onLayout: () -> Void = {}
     private let heading = UILabel()
     private let subtitle = UILabel()
+    private let column = UIStackView()
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<String, Row.ID>!
     private var rows: [Row.ID: Row] = [:]
@@ -44,7 +45,8 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         subtitle.textColor = .secondaryLabel
         subtitle.numberOfLines = 2
         heading.accessibilityIdentifier = "footprint-browser-summary"
-        let column = UIStackView(arrangedSubviews: [heading, subtitle])
+        column.addArrangedSubview(heading)
+        column.addArrangedSubview(subtitle)
         column.axis = .vertical
         column.spacing = 5
         setUpCollection()
@@ -90,6 +92,14 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
             cell.backgroundConfiguration = .clear()
         }
         dataSource.supplementaryViewProvider = { collection, _, path in collection.dequeueConfiguredReusableSupplementary(using: header, for: path) }
+    }
+
+    func setAccessory(_ accessory: UIView?) {
+        loadViewIfNeeded()
+        for view in column.arrangedSubviews.dropFirst(2) where view !== accessory { view.removeFromSuperview() }
+        guard let accessory, accessory.superview !== column else { return }
+        column.addArrangedSubview(accessory)
+        column.setCustomSpacing(Spacing.m, after: subtitle)
     }
 
     func apply(title: String, subtitle: String?, rows: [Row]) {

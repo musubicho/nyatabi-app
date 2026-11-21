@@ -15,7 +15,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
             let compact = UISheetPresentationController.Detent.custom(identifier: Self.compactDetent) { min(220, $0.maximumDetentValue * 0.35) }
             let medium = UISheetPresentationController.Detent.medium()
             sheet.detents = [compact, medium, .large()]
-            sheet.selectedDetentIdentifier = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .large : .medium
+            sheet.selectedDetentIdentifier = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .large : isDay ? Self.compactDetent : .medium
             sheet.largestUndimmedDetentIdentifier = .large
             sheet.prefersGrabberVisible = true
             sheet.prefersScrollingExpandsWhenScrolledToEdge = true
@@ -40,6 +40,11 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         }
     }
 
+    private var isDay: Bool {
+        if case .day = scope { return true }
+        return false
+    }
+
     func updateCoveredHeight() {
         guard panelNavigationController.viewIfLoaded?.window != nil, fitButtonBottom != nil else { return }
         let top = panelNavigationController.view.convert(panelNavigationController.view.bounds, to: view).minY
@@ -54,8 +59,11 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
     func pushScope(_ scope: Scope) {
         let next = FootprintBrowserPanelController(scope: scope)
         configurePanel(next)
-        if let sheet = panelNavigationController.sheetPresentationController, sheet.selectedDetentIdentifier == Self.compactDetent {
-            sheet.animateChanges { sheet.selectedDetentIdentifier = .medium }
+        if let sheet = panelNavigationController.sheetPresentationController {
+            let target: UISheetPresentationController.Detent.Identifier = if case .day = scope { Self.compactDetent } else { .medium }
+            if sheet.selectedDetentIdentifier != .large || target == Self.compactDetent {
+                sheet.animateChanges { sheet.selectedDetentIdentifier = target }
+            }
         }
         panelNavigationController.pushViewController(next, animated: true)
     }
@@ -68,6 +76,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         loadedDay = nil
         dayPoints = []
         daySegments = []
+        selectedSegment = nil
         mapView.removeOverlays(mapView.overlays.filter { !($0 is FootprintTileOverlay) })
         highlightKey = nil
         removePlaceAnnotations(mapView.annotations.compactMap { $0 as? FootprintCityAnnotation })

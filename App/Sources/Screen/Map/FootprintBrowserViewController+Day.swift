@@ -28,7 +28,7 @@ extension FootprintBrowserViewController {
                 daySegments = segments
                 renderDay()
                 renderDayMap()
-                fitMap(animated: fitted)
+                if !fitted { fitDay(animated: false) }
                 fitted = true
             } catch {
                 guard let self, dayRequest == token else { return }
@@ -84,6 +84,7 @@ extension FootprintBrowserViewController {
         let subtitle = distance.formatted(.number.precision(.fractionLength(distance < 10 ? 1 : 0))) + " " + String(localized: "km") + " · "
             + String(AttributedString(localized: "^[\(stays) stay](inflect: true)").characters)
         panel.apply(title: selectedCity.map(displayName) ?? dateTitle(date, zone: zone), subtitle: subtitle, rows: rows)
+        renderTimeline()
     }
 
     private func dayReason(_ timeline: [FootprintSegment]) -> String? {

@@ -128,7 +128,7 @@ extension FootprintBrowserViewController {
                 recognition.start(store: recorder.store)
                 setNeedsUpdateProperties()
             }
-        case .segment(let index): focusSegment(index)
+        case .segment(let index): selectSegment(index)
         case .dayKind, .empty: break
         }
     }

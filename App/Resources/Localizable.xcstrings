@@ -21227,6 +21227,22 @@
         }
       }
     },
+    "Moving": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动"
+          }
+        }
+      }
+    },
     "Moving · %@": {
       "localizations": {
         "ja": {
