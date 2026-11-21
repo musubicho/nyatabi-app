@@ -105,6 +105,13 @@ struct DebugView: View {
                 ("open-footprint-map:seed", "Seed Kyoto, Then Open"),
                 ("open-footprint-map:custom", "Custom Range"),
             ], identifier: "debug-footprint-map")
+            menu("Today Map", "figure.walk", detail: "Seed a walk", items: [
+                ("open-today-map", "Timeline"),
+                ("open-today-map:detail", "Stay Detail"),
+                ("open-today-map:replay", "Replay"),
+                ("open-home-footprint:card", "Home Card"),
+                ("open-home-footprint:recording", "Home Card, Recording"),
+            ], identifier: "debug-today-map")
         } header: {
             Text("Footprint")
         } footer: {
@@ -152,6 +159,7 @@ final class DebugViewController: UIHostingController<DebugView> {
     func open(_ id: String) {
         if DeveloperCatalog.open(id, from: self) { return }
         if DebugSpreadScenarios.open(id, from: self) { return }
+        if DebugTodayFootprint.open(id, from: self) { return }
         if id.hasPrefix("scan-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("scan-receipt:".count))) }
         if id.hasPrefix("remote-receipt:") { return scanSampleReceipt(ledgerName: String(id.dropFirst("remote-receipt:".count)), remote: true) }
         if id.hasPrefix("seed-booking-trip:") { return seedBookingTrip(name: String(id.dropFirst("seed-booking-trip:".count))) }
