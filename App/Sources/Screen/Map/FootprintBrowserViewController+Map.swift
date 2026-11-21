@@ -184,6 +184,14 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
         if let renderer = baseRenderer(for: overlay) { return renderer }
         guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
         let renderer = MKPolylineRenderer(polyline: line)
+        if line is FootprintReplayLine {
+            renderer.strokeColor = .accent
+            renderer.lineWidth = 5
+            renderer.lineCap = .round
+            renderer.lineJoin = .round
+            return renderer
+        }
+        if line is FootprintDayLine, replay != nil { renderer.alpha = 0.3 }
         let coarse = (line as? FootprintDayLine)?.fine == false
         renderer.strokeColor = coarse ? .secondaryLabel : .accent
         renderer.lineDashPattern = coarse ? [2, 7] : nil

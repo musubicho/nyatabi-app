@@ -74,6 +74,8 @@ final class FootprintBrowserViewController: UIViewController {
     var replay: TrailPlayback?
     var replayTask: Task<Void, Never>?
     var replayRecenterAfter = Date.distantPast
+    var replayLine: FootprintReplayLine?
+    var replayDrawnAt = Date.distantPast
 
     init(scope: Scope = .overview, range: FootprintRange = .all, data: FootprintBrowserData = FootprintBrowserData()) {
         let panel = FootprintBrowserPanelController(scope: scope)

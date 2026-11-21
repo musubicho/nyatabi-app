@@ -21,6 +21,10 @@ enum DayTimelineLayout {
         return todayWindow / span.duration
     }
 
+    static func isNewSpan(old: DateInterval, new: DateInterval) -> Bool {
+        old.start != new.start
+    }
+
     static func bars(_ segments: [DateInterval], span: DateInterval) -> [Bar] {
         guard span.duration > 0 else { return [] }
         return segments.enumerated().compactMap { index, range in
@@ -70,7 +74,7 @@ final class FootprintDayTimelineView: UIView {
     override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 48) }
 
     func update(_ segments: [FootprintSegment], span: DateInterval, visibleFraction: Double, now: Date?, selected: Int?) {
-        let changedSpan = span != self.span
+        let changedSpan = DayTimelineLayout.isNewSpan(old: self.span, new: span)
         self.span = span
         self.now = now
         visible = max(0.05, min(1, visibleFraction))

@@ -14,7 +14,7 @@ extension FootprintBrowserViewController {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         guard let start = LocalClock.instant(date, "00:00", zone.identifier), let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
-        panel.apply(title: String(localized: "Loading recorded day…"), subtitle: nil, rows: [])
+        if dayPoints.isEmpty { panel.apply(title: String(localized: "Loading recorded day…"), subtitle: nil, rows: []) }
         dayTask = Task { [weak self] in
             do {
                 let (points, assessments) = try await Task.detached(priority: .userInitiated) {
