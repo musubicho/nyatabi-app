@@ -13,7 +13,8 @@ struct HomeTodayFootprint: Equatable {
     static func make(points: [TrackPoint], stays: Int, outing: ManualSession?, budget: Int = 300) -> HomeTodayFootprint? {
         guard !points.isEmpty || outing != nil else { return nil }
         let segments = LifetimeTrack.simplify(LifetimeTrack.segments(points, trips: []), budget: budget)
-        return HomeTodayFootprint(meters: TrackPoint.distance(points), stays: stays, recordingSince: outing?.startsAt, segments: segments)
+        let counted = outing.map { outing in points.filter { $0.at >= outing.startsAt } } ?? points
+        return HomeTodayFootprint(meters: TrackPoint.distance(counted), stays: stays, recordingSince: outing?.startsAt, segments: segments)
     }
 
     var title: String {

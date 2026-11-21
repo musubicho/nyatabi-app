@@ -54,13 +54,14 @@ extension FootprintBrowserViewController {
         }
     }
 
-    func segmentSpan(_ segment: FootprintSegment) -> String {
+    func segmentSpan(_ segment: FootprintSegment, withLength: Bool = true) -> String {
         let formatter = DateFormatter()
         formatter.timeZone = dayZone
         formatter.timeStyle = .short
         formatter.dateStyle = .none
         let length = Duration.seconds(segment.range.duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
-        return formatter.string(from: segment.range.start) + "–" + formatter.string(from: segment.range.end) + " · " + length
+        let span = formatter.string(from: segment.range.start) + "–" + formatter.string(from: segment.range.end)
+        return withLength ? span + " · " + length : span
     }
 
     private var dayZone: TimeZone {
@@ -72,7 +73,7 @@ extension FootprintBrowserViewController {
         let segment = timeline[index]
         let length = Duration.seconds(segment.range.duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
         let neighbours = DayTimelineLayout.neighbours(of: index, in: timeline.map(\.kind))
-        var content = FootprintSegmentCard.Content(title: "", detail: segmentSpan(segment))
+        var content = FootprintSegmentCard.Content(title: "", detail: segmentSpan(segment, withLength: false))
         content.previous = neighbours.previous.map { previous in { [weak self] in self?.selectSegment(previous, toggles: false) } }
         content.next = neighbours.next.map { next in { [weak self] in self?.selectSegment(next, toggles: false) } }
         switch segment.kind {

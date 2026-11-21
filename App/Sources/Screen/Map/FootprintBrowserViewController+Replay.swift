@@ -72,6 +72,7 @@ extension FootprintBrowserViewController {
             return rect.union(MKMapRect(x: mapPoint.x, y: mapPoint.y, width: 1, height: 1))
         }
         mapView.setVisibleMapRect(rect, edgePadding: mapPadding, animated: !UIAccessibility.isReduceMotionEnabled)
+        replayRecenterAfter = Date().addingTimeInterval(1.2)
         playback.play()
         replayTask = Task { [weak self] in
             for await _ in Observations({ (playback.progress, playback.isPlaying, playback.speed) }) {
@@ -91,7 +92,10 @@ extension FootprintBrowserViewController {
         replayHead.coordinate = coordinate
         dayTimelineView.playhead = playback.headTime
         dayTimelineView.reveal(playback.headTime)
-        if !mapView.visibleMapRect.contains(MKMapPoint(coordinate)) { mapView.setCenter(coordinate, animated: true) }
+        if Date() > replayRecenterAfter, !mapView.visibleMapRect.contains(MKMapPoint(coordinate)) {
+            replayRecenterAfter = Date().addingTimeInterval(0.8)
+            mapView.setCenter(coordinate, animated: true)
+        }
         updateReplayControls()
     }
 

@@ -20,6 +20,13 @@ final class HomeTodayFootprintTests: XCTestCase {
         XCTAssertFalse(card.isRecording)
     }
 
+    func testWhileRecordingTheDistanceCountsOnlyTheOuting() throws {
+        let outing = ManualSession(id: EntityID(), ledgerId: nil, startsAt: start.addingTimeInterval(20 * 60), endsAt: nil)
+        let points = [point(0, 30.25), point(10, 30.26), point(25, 30.26), point(40, 30.27)]
+        let card = try XCTUnwrap(HomeTodayFootprint.make(points: points, stays: 0, outing: outing))
+        XCTAssertEqual(card.meters, 1_112, accuracy: 5)
+    }
+
     func testAnOutingShowsEvenBeforeTheFirstPoint() throws {
         let outing = ManualSession(id: EntityID(), ledgerId: nil, startsAt: start, endsAt: nil)
         let card = try XCTUnwrap(HomeTodayFootprint.make(points: [], stays: 0, outing: outing))
