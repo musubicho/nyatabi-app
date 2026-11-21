@@ -6,8 +6,9 @@ import UIKit
 
 final class HomeViewController: UICollectionViewController {
     enum Part { case all, hero, lists }
-    private enum Section: Hashable { case hero, trips, ledgers, done, empty }
-    private enum Item: Hashable { case empty, hero(EntityID), tripPrompt, ledger(EntityID), done }
+    private enum Section: Hashable { case footprint, hero, trips, ledgers, done, empty }
+    private enum Item: Hashable { case empty, footprint, hero(EntityID), tripPrompt, ledger(EntityID), done }
+    var todayFootprint: HomeTodayFootprint?
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     var rows: [HomeRow] = []
     var targetChoice: HomeTarget?
@@ -141,6 +142,7 @@ final class HomeViewController: UICollectionViewController {
         reclaimComposerUnlessBeside()
         recentChats.observe()
         refreshForClock()
+        reloadTodayFootprint()
     }
 
     @objc func refreshForClock() {
@@ -164,6 +166,7 @@ final class HomeViewController: UICollectionViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(refreshForClock), name: UIApplication.significantTimeChangeNotification, object: nil)
         observeRows()
         watchGroupChats()
+        observeTodayFootprint()
         let actorId = AppServices.actorId
         profileObservation = ValueObservation.tracking { try Profile.fetchOne($0, key: actorId) }.start(
             in: AppServices.store.writer, scheduling: .immediate, onError: { _ in }, onChange: { [weak self] _ in self?.refreshProfile() })
@@ -265,7 +268,7 @@ final class HomeViewController: UICollectionViewController {
         render(rows)
     }
 
-    private func confirmArchive(_ row: HomeRow) {
+    func confirmArchive(_ row: HomeRow) {
         if LedgerAccess.shared.isLocked(row.id) {
             withLedgerAccess(row.id) { [weak self] in self?.confirmArchive(row) }
             return
@@ -283,7 +286,7 @@ final class HomeViewController: UICollectionViewController {
         present(alert, animated: true)
     }
 
-    private func reload() {
+    func reload() {
         guard isViewLoaded else { return }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         if emptyMode == .restored {
@@ -295,6 +298,7 @@ final class HomeViewController: UICollectionViewController {
         let hero = hero
         let now = Date()
         let trips = HomePicker.otherTrips(active.map(\.ledger), featured: hero?.ledger, now: now)
+        if todayFootprint != nil { snapshot.appendSections([.footprint]); snapshot.appendItems([.footprint], toSection: .footprint) }
         if let hero {
             snapshot.appendSections([.hero])
             snapshot.appendItems([.hero(hero.id)], toSection: .hero)
@@ -318,8 +322,8 @@ final class HomeViewController: UICollectionViewController {
             snapshot.appendItems([.done], toSection: .done)
         }
         let shown: Set<Section> = switch part {
-        case .all: [.hero, .trips, .ledgers, .done, .empty]
-        case .hero: [.hero, .empty]
+        case .all: [.footprint, .hero, .trips, .ledgers, .done, .empty]
+        case .hero: [.footprint, .hero, .empty]
         case .lists: [.trips, .ledgers, .done]
         }
         snapshot.deleteSections(snapshot.sectionIdentifiers.filter { !shown.contains($0) })
@@ -328,7 +332,7 @@ final class HomeViewController: UICollectionViewController {
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    private func row(at indexPath: IndexPath) -> HomeRow? {
+    func row(at indexPath: IndexPath) -> HomeRow? {
         switch dataSource.itemIdentifier(for: indexPath) {
         case .ledger(let id), .hero(let id): rows.first { $0.id == id }
         default: nil
@@ -336,7 +340,7 @@ final class HomeViewController: UICollectionViewController {
     }
 
     override func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
-        row(at: indexPath) != nil || dataSource.itemIdentifier(for: indexPath) == .done
+        row(at: indexPath) != nil || [.done, .footprint].contains(dataSource.itemIdentifier(for: indexPath))
     }
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
@@ -344,28 +348,11 @@ final class HomeViewController: UICollectionViewController {
             navigationController?.pushViewController(DoneLedgersViewController(), animated: true)
             return
         }
+        if dataSource.itemIdentifier(for: indexPath) == .footprint { return openTodayFootprint() }
         guard let row = row(at: indexPath) else { return }
         openLedger(row.ledger)
     }
 
-    override func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath], point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isMembershipReadOnly else { return nil }
-        return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
-            guard let self else { return nil }
-            var actions: [UIMenuElement] = [
-                UIAction(title: String(localized: "Add Expense"), musubi: "square.and.pencil") { [weak self] _ in self?.writeManually(in: row.ledger) },
-            ]
-            if row.isOwner {
-                actions.append(UIAction(title: String(localized: "Mark as Done"), musubi: "checkmark.seal") { [weak self] _ in self?.confirmArchive(row) })
-            }
-            actions.append(UIAction(title: row.ledger.isTrip ? String(localized: "Trip Settings") : String(localized: "Ledger Settings"), musubi: "gearshape") { [weak self] _ in self?.navigationController?.pushViewController(LedgerSettingsViewController(ledgerId: row.id), animated: true) })
-            guard row.isOwner else { return UIMenu(children: actions) }
-            actions.append(UIMenu(options: .displayInline, children: [
-                UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), musubi: "trash", attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
-            ]))
-            return UIMenu(children: actions)
-        })
-    }
 }
 
 extension HomeViewController {
@@ -381,8 +368,9 @@ extension HomeViewController {
                     .accessibilityAddTraits(.isHeader)
             }.margins(.horizontal, Spacing.xs).margins(.top, Spacing.m).margins(.bottom, Spacing.s)
         }
+        let footprint = UICollectionView.CellRegistration<LifetimeCardCell, Item> { [unowned self] cell, _, _ in configureFootprintCell(cell) }
         dataSource = UICollectionViewDiffableDataSource<Section, Item>(collectionView: collectionView) { view, indexPath, id in
-            view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
+            id == .footprint ? view.dequeueConfiguredReusableCell(using: footprint, for: indexPath, item: id) : view.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: id)
         }
         dataSource.supplementaryViewProvider = { view, _, indexPath in
             view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
@@ -445,6 +433,8 @@ extension HomeViewController {
                 HomeTripPrompt(onAsk: showsAI ? { [weak self] in self?.askWhereTo() } : nil, onManual: { [weak self] in self?.create(.trip) })
             }.margins(.all, 0)
             cell.backgroundConfiguration = .clear()
+            return
+        case .footprint:
             return
         case .done:
             let count = rows.count { $0.ledger.archivedAt != nil }

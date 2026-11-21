@@ -45,6 +45,8 @@ final class LifetimeCardCell: UICollectionViewListCell {
     let thumbnail = FootprintMapThumbnailView()
     let title = UILabel()
     let subtitle = UILabel()
+    let action = UIButton.capsule(.neutral)
+    private let chevron = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)))
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -58,10 +60,11 @@ final class LifetimeCardCell: UICollectionViewListCell {
         let labels = UIStackView(arrangedSubviews: [title, subtitle])
         labels.axis = .vertical
         labels.spacing = 2
-        let chevron = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)))
         chevron.tintColor = .tertiaryLabel
         chevron.setContentHuggingPriority(.required, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [labels, chevron])
+        action.isHidden = true
+        action.setContentHuggingPriority(.required, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [labels, action, chevron])
         row.alignment = .center
         row.spacing = Spacing.m
         for view in [thumbnail, row] as [UIView] {
@@ -86,6 +89,17 @@ final class LifetimeCardCell: UICollectionViewListCell {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    func showAction(_ title: String?, handler: (() -> Void)?) {
+        action.isHidden = title == nil
+        chevron.isHidden = title != nil
+        action.setTitle(title, for: .normal)
+        action.removeTarget(nil, action: nil, for: .allEvents)
+        accessibilityCustomActions = nil
+        guard let title, let handler else { return }
+        action.addAction(UIAction { _ in handler() }, for: .primaryActionTriggered)
+        accessibilityCustomActions = [UIAccessibilityCustomAction(name: title) { _ in handler(); return true }]
+    }
 }
 
 private extension UIFont {

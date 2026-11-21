@@ -1380,6 +1380,22 @@
         }
       }
     },
+    "%@ · stops when you get home": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 帰宅で自動停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 到家自动停"
+          }
+        }
+      }
+    },
     "%@ · ↑%lld sent · ↓%lld received · %lld HTTP": {
       "localizations": {
         "ja": {
@@ -37072,6 +37088,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天有 %1$lld 项安排。下一项是 %2$@：%3$@。"
+          }
+        }
+      }
+    },
+    "Today · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 · %@"
           }
         }
       }
