@@ -32,6 +32,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             CompanionLocations.shared.start()
             SpokenExpenses.shared.resume()
             FootprintRecorder.shared.start()
+            WorkoutRouteImporter.shared.start()
             FootprintSorting.shared.start()
             TransitTracker.shared.start()
             if !AppServices.needsDataRecovery { WidgetSnapshotWriter.shared.start() }

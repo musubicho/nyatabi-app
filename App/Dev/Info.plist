@@ -81,6 +81,8 @@
 	<string>Take photos of receipts to attach to expenses or, with your permission, send to AI for recognition.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock protected ledgers on this device. You can also use your device passcode.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>If you turn on Apple Watch Workouts in Footprint settings, Nyatabi reads the routes of your outdoor walks, runs, hikes and rides to draw them on your footprint map. Routes stay on this iPhone and are never uploaded or backed up to iCloud.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -90,7 +92,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Dictate messages in chat. Your voice is turned into text on this iPhone and the recording is not saved or uploaded.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. Motion data stays on this iPhone.</string>
+	<string>Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. If you turn on Fine When Moving, it also notices when you walk or cycle and records that stretch precisely. Motion data stays on this iPhone.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>Measure the distance to the other iPhone and send the ledger invitation automatically when the two phones are close.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
