@@ -23,10 +23,12 @@ public struct FootprintSettings: Hashable, Sendable, Codable {
     public var suggestPlaces: Bool
     public var privacyZones: [PrivacyZone]
     public var simplifyAfter: TrackHistory
+    public var autoFine: Bool
+    public var readWorkouts: Bool
 
     public init(tripDefault: TrackPrecision = .saver, trips: [EntityID: TrackPrecision] = [:], today: [EntityID: DayOverride] = [:],
                 everyday: TrackPrecision? = nil, pauseWhenStill: Bool = true, suggestPlaces: Bool = true,
-                privacyZones: [PrivacyZone] = [], simplifyAfter: TrackHistory = .never) {
+                privacyZones: [PrivacyZone] = [], simplifyAfter: TrackHistory = .never, autoFine: Bool = false, readWorkouts: Bool = false) {
         self.tripDefault = tripDefault
         self.trips = trips
         self.today = today
@@ -35,6 +37,26 @@ public struct FootprintSettings: Hashable, Sendable, Codable {
         self.suggestPlaces = suggestPlaces
         self.privacyZones = privacyZones
         self.simplifyAfter = simplifyAfter
+        self.autoFine = autoFine
+        self.readWorkouts = readWorkouts
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case tripDefault, trips, today, everyday, pauseWhenStill, suggestPlaces, privacyZones, simplifyAfter, autoFine, readWorkouts
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        tripDefault = try container.decode(TrackPrecision.self, forKey: .tripDefault)
+        trips = try container.decode([EntityID: TrackPrecision].self, forKey: .trips)
+        today = try container.decode([EntityID: DayOverride].self, forKey: .today)
+        everyday = try container.decodeIfPresent(TrackPrecision.self, forKey: .everyday)
+        pauseWhenStill = try container.decode(Bool.self, forKey: .pauseWhenStill)
+        suggestPlaces = try container.decode(Bool.self, forKey: .suggestPlaces)
+        privacyZones = try container.decode([PrivacyZone].self, forKey: .privacyZones)
+        simplifyAfter = try container.decode(TrackHistory.self, forKey: .simplifyAfter)
+        autoFine = try container.decodeIfPresent(Bool.self, forKey: .autoFine) ?? false
+        readWorkouts = try container.decodeIfPresent(Bool.self, forKey: .readWorkouts) ?? false
     }
 
     public func precision(for ledger: Ledger, now: Date) -> TrackPrecision {
@@ -89,11 +111,12 @@ public enum FootprintPlan {
         }
     }
 
-    public static func everyday(trips: [FootprintWindow], settings: FootprintSettings, lowPower: Bool, outing: ManualSession? = nil) -> TrackPrecision? {
+    public static func everyday(trips: [FootprintWindow], settings: FootprintSettings, lowPower: Bool, outing: ManualSession? = nil, moving: Bool = false) -> TrackPrecision? {
         guard trips.isEmpty else { return nil }
         if outing != nil { return .fine }
         guard let precision = settings.everyday else { return nil }
-        return lowPower ? .saver : precision
+        if lowPower { return .saver }
+        return moving && settings.autoFine ? .fine : precision
     }
 
     public static let outingCap: TimeInterval = 4 * 60 * 60

@@ -92,6 +92,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     @ObservationIgnored private let stillness = FootprintStillness()
     @ObservationIgnored private var learnedAt = Date.distantPast
     @ObservationIgnored var outingLeftHome = false
+    @ObservationIgnored var autoFineMoving = false
+    @ObservationIgnored var autoFineCheckedAt = Date.distantPast
 
     override init() {
         settings = UserDefaults.standard.data(forKey: Self.settingsKey).flatMap { try? JSONDecoder().decode(FootprintSettings.self, from: $0) } ?? FootprintSettings()
@@ -244,7 +246,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
                                           lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, pro: isPro, now: now)
         windows = trips
         everyday = isPro ? FootprintPlan.everyday(trips: windows, settings: settings, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-                                                  outing: FootprintPlan.activeOuting(sessions: sessions, pro: isPro, now: now)) : nil
+                                                  outing: FootprintPlan.activeOuting(sessions: sessions, pro: isPro, now: now), moving: autoFineMoving) : nil
         let companions = CompanionLocations.shared
         let sharing = companions.refresh(windows: trips, authorizedAlways: authorization == .authorizedAlways)
         let precision = FootprintPlan.mode(windows) ?? everyday
@@ -431,6 +433,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         CompanionLocations.shared.report(latest)
         stillness.fix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude), accuracy: latest.horizontalAccuracy)
         outingFix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude))
+        checkAutoFine()
         guard !windows.isEmpty || everyday != nil, !stillness.isPaused else { return }
         let spaced = samples.filter { sample in
             guard lastStored.map({ sample.1 == .visit || $0.distance(from: sample.0) >= Self.trackSpacing }) ?? true else { return false }
