@@ -118,6 +118,30 @@
         }
       }
     },
+    "NSHealthShareUsageDescription": {
+      "comment": "Privacy - Health Share Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you turn on Apple Watch Workouts in Footprint settings, Nyatabi reads the routes of your outdoor walks, runs, hikes and rides to draw them on your footprint map. Routes stay on this iPhone and are never uploaded or backed up to iCloud."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとの設定で「Apple Watchのワークアウト」をオンにすると、にゃ旅は屋外のウォーキング、ランニング、ハイキング、サイクリングのルートを読み取り、足あとの地図に描きます。ルートはこのiPhoneにのみ保存され、アップロードやiCloudへのバックアップはされません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在足迹设置里打开“Apple Watch 体能训练”后，喵旅会读取你户外步行、跑步、徒步和骑行的路线，画在足迹地图上。路线只保存在这台 iPhone 上，不会上传，也不会备份到 iCloud。"
+          }
+        }
+      }
+    },
     "NSLocalNetworkUsageDescription": {
       "comment": "Privacy - Local Network Usage Description",
       "localizations": {
@@ -217,19 +241,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. Motion data stays on this iPhone."
+            "value": "Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. If you turn on Fine When Moving, it also notices when you walk or cycle and records that stretch precisely. Motion data stays on this iPhone."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "にゃ旅はモーションアクティビティで睡眠中など動いていない時間を判断し、足あとの記録を一時停止してバッテリーを節約します。モーションデータはこのiPhone上でのみ使われます。"
+            "value": "にゃ旅はモーションアクティビティで睡眠中など動いていない時間を判断し、足あとの記録を一時停止してバッテリーを節約します。「移動中は詳細に記録」をオンにすると、歩いたり自転車に乗ったりしている区間を詳細に記録します。モーションデータはこのiPhone上でのみ使われます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "喵旅用运动活动判断你何时静止（比如睡觉时），暂停足迹记录以省电。运动数据只在这台 iPhone 上使用。"
+            "value": "喵旅用运动活动判断你何时静止（比如睡觉时），暂停足迹记录以省电。打开“移动时精细记录”后，也会在你步行或骑行时把这一段记得更精细。运动数据只在这台 iPhone 上使用。"
           }
         }
       }

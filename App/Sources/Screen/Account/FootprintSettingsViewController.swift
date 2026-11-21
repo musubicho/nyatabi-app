@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 final class FootprintSettingsViewController: UIViewController, UICollectionViewDelegate, UIDocumentPickerDelegate {
     enum Section: Hashable { case hero, pro, lifetime, recording, saving, data, access, clear }
     enum Mode: Hashable { case trips, everyday }
-    enum Item: Hashable { case pro, map, insights, mode(Mode), places, pause, export, importFile, analyze, storage, location, motion, clear }
+    enum Item: Hashable { case pro, map, insights, mode(Mode), autoFine, workouts, places, pause, export, importFile, analyze, storage, location, motion, clear }
 
     private struct Content {
         var isPro = false
@@ -30,6 +30,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private let pauseSwitch = UISwitch()
+    private let autoFineSwitch = UISwitch()
+    private let workoutsSwitch = UISwitch()
     private let motionManager = CMMotionActivityManager()
 
     init() {
@@ -49,6 +51,10 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             guard let self else { return }
             recorder.settings.pauseWhenStill = pauseSwitch.isOn
         }, for: .valueChanged)
+        autoFineSwitch.accessibilityIdentifier = "footprint-auto-fine"
+        autoFineSwitch.addAction(UIAction { [weak self] _ in self?.toggleAutoFine() }, for: .valueChanged)
+        workoutsSwitch.accessibilityIdentifier = "footprint-workouts"
+        workoutsSwitch.addAction(UIAction { [weak self] _ in self?.toggleWorkouts() }, for: .valueChanged)
         setUpCollectionView()
         NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.setNeedsUpdateProperties() }
@@ -172,7 +178,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         if !content.isPro { snapshot.appendSections([.pro]); snapshot.appendItems([.pro]) }
         snapshot.appendSections([.lifetime, .recording, .saving, .data, .access, .clear])
         snapshot.appendItems([.insights], toSection: .lifetime)
-        snapshot.appendItems([.mode(.trips), .mode(.everyday)], toSection: .recording)
+        snapshot.appendItems([.mode(.trips), .mode(.everyday), .autoFine, .workouts], toSection: .recording)
         snapshot.appendItems([.places, .pause], toSection: .saving)
         snapshot.appendItems([.export, .importFile, .analyze, .storage], toSection: .data)
         snapshot.appendItems([.location, .motion], toSection: .access)
@@ -193,7 +199,7 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
 
     private func footer(_ section: Section) -> String? {
         switch section {
-        case .recording: String(localized: "Battery Saver keeps the route between places and uses almost no battery. Fine draws the streets you walk and shows the location indicator. Low Power Mode always drops to Battery Saver.")
+        case .recording: String(localized: "Battery Saver keeps the route between places and uses almost no battery. Fine draws the streets you walk and shows the location indicator. Low Power Mode always drops to Battery Saver. Apple Watch workout routes are read from Health and stay on this iPhone.")
         case .saving: String(localized: "Inside a frequent place, only arriving and leaving are saved. Pausing uses Motion & Fitness to notice when you start moving again.")
         case .clear: String(localized: "Tracks and places stay on this iPhone. Cities you checked in to stay in each trip.")
         default: nil
@@ -253,6 +259,8 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
             cell.accessories = [.customView(configuration: .init(customView: recordingMenuButton(mode), placement: .trailing()))]
         case .map:
             break
+        case .autoFine, .workouts:
+            configureToggle(cell, item)
         case .places:
             let summary = FootprintFormat.places(content.places)
             cell.contentConfiguration = UIHostingConfiguration {
@@ -322,6 +330,39 @@ final class FootprintSettingsViewController: UIViewController, UICollectionViewD
         var background = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
         if !state.isSelected && !state.isHighlighted { background.backgroundColor = .cardBackground }
         cell.backgroundConfiguration = background
+    }
+
+    private func configureToggle(_ cell: UICollectionViewListCell, _ item: Item) {
+        let auto = item == .autoFine
+        let toggle = auto ? autoFineSwitch : workoutsSwitch
+        toggle.isOn = content.isPro && (auto ? content.settings.autoFine : content.settings.readWorkouts)
+        cell.contentConfiguration = UIHostingConfiguration {
+            auto
+                ? TileRow(String(localized: "Fine When Moving"), subtitle: String(localized: "Everyday walks and rides switch to Fine"), symbol: "record.circle", color: .accentColor)
+                : TileRow(String(localized: "Apple Watch Workouts"), subtitle: String(localized: "Outdoor walks, runs, hikes and rides"), symbol: "figure.walk", color: .accentColor)
+        }
+        cell.accessories = [.customView(configuration: .init(customView: toggle, placement: .trailing()))]
+    }
+
+    private func toggleAutoFine() {
+        guard content.isPro else {
+            autoFineSwitch.setOn(false, animated: true)
+            return present(PaywallViewController(context: .settings(.pro)), animated: true)
+        }
+        recorder.settings.autoFine = autoFineSwitch.isOn
+        if autoFineSwitch.isOn, CMMotionActivityManager.authorizationStatus() == .notDetermined { requestMotion() }
+    }
+
+    private func toggleWorkouts() {
+        guard content.isPro else {
+            workoutsSwitch.setOn(false, animated: true)
+            return present(PaywallViewController(context: .settings(.pro)), animated: true)
+        }
+        let enabled = workoutsSwitch.isOn
+        Task { [weak self] in
+            await WorkoutRouteImporter.shared.setEnabled(enabled)
+            self?.setNeedsUpdateProperties()
+        }
     }
 
     private func chooseEveryday(_ precision: TrackPrecision?) {

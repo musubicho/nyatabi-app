@@ -5895,6 +5895,22 @@
         }
       }
     },
+    "Apple Watch Workouts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watchのワークアウト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 体能训练"
+          }
+        }
+      }
+    },
     "Apple Weather": {
       "localizations": {
         "ja": {
@@ -6695,18 +6711,18 @@
         }
       }
     },
-    "Battery Saver keeps the route between places and uses almost no battery. Fine draws the streets you walk and shows the location indicator. Low Power Mode always drops to Battery Saver.": {
+    "Battery Saver keeps the route between places and uses almost no battery. Fine draws the streets you walk and shows the location indicator. Low Power Mode always drops to Battery Saver. Apple Watch workout routes are read from Health and stay on this iPhone.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "省電力は場所と場所のあいだのルートだけを記録し、バッテリーをほとんど使いません。詳細は歩いた道まで描き、位置情報のインジケータが表示されます。低電力モードでは常に省電力になります。"
+            "value": "省電力は場所と場所のあいだのルートだけを記録し、バッテリーをほとんど使いません。詳細は歩いた道まで描き、位置情報のインジケータが表示されます。低電力モードでは常に省電力になります。Apple Watchのワークアウトのルートは「ヘルスケア」から読み取り、このiPhoneにのみ保存されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "省电只记录地点之间的路线，几乎不耗电。精细会画出你走过的街道，并显示定位指示。低电量模式下总是退回省电。"
+            "value": "省电只记录地点之间的路线，几乎不耗电。精细会画出你走过的街道，并显示定位指示。低电量模式下总是退回省电。Apple Watch 体能训练的路线从“健康”读取，只保存在这台 iPhone 上。"
           }
         }
       }
@@ -13709,6 +13725,22 @@
         }
       }
     },
+    "Everyday walks and rides switch to Fine": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "普段の徒歩や自転車の移動を詳細に記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日常步行和骑行时切到精细"
+          }
+        }
+      }
+    },
     "Everyone": {
       "localizations": {
         "ja": {
@@ -14681,6 +14713,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天记细轨迹"
+          }
+        }
+      }
+    },
+    "Fine When Moving": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動中は詳細に記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动时精细记录"
           }
         }
       }
@@ -25289,6 +25337,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他旅行"
+          }
+        }
+      }
+    },
+    "Outdoor walks, runs, hikes and rides": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屋外のウォーキング、ランニング、ハイキング、サイクリング"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "户外步行、跑步、徒步和骑行"
           }
         }
       }
