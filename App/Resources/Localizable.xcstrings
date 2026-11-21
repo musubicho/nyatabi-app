@@ -1304,6 +1304,22 @@
         }
       }
     },
+    "%@ · on Apple Watch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Apple Watch で記録中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Apple Watch 记录中"
+          }
+        }
+      }
+    },
     "%@ · personal": {
       "localizations": {
         "ja": {

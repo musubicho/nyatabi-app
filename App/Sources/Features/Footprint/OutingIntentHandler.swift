@@ -10,11 +10,11 @@ enum OutingIntentHandler {
     static func install() {
         RecordOutingIntent.handler = { turnOn in
             let recorder = FootprintRecorder.shared
-            let route = OutingIntentRoute.decide(turnOn: turnOn, pro: BillingModel.shared.isPro, alwaysAuthorized: recorder.authorization == .authorizedAlways)
+            let route = OutingIntentRoute.decide(turnOn: turnOn, pro: BillingModel.shared.isPro, access: recorder.outingAccess)
             switch route {
             case .start: recorder.startOuting()
             case .stop: recorder.stopOuting()
-            case .paywall, .permission: break
+            case .paywall, .permission, .settings: break
             }
             return route
         }
@@ -23,7 +23,7 @@ enum OutingIntentHandler {
     static func open(_ turnOn: Bool, in navigation: UINavigationController) {
         let recorder = FootprintRecorder.shared
         navigation.popToRootViewController(animated: false)
-        switch OutingIntentRoute.decide(turnOn: turnOn, pro: BillingModel.shared.isPro, alwaysAuthorized: recorder.authorization == .authorizedAlways) {
+        switch OutingIntentRoute.decide(turnOn: turnOn, pro: BillingModel.shared.isPro, access: recorder.outingAccess) {
         case .paywall: navigation.present(PaywallViewController(context: .settings(.pro)), animated: true)
         case .permission:
             recorder.requestPermission()
@@ -32,6 +32,7 @@ enum OutingIntentHandler {
         case .start:
             recorder.startOuting()
             navigation.pushViewController(FootprintBrowserViewController.day(LocalClock.string(Date(), in: .current)), animated: true)
+        case .settings: recorder.requestPermission()
         case .stop: recorder.stopOuting()
         }
     }

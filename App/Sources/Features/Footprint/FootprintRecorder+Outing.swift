@@ -26,11 +26,19 @@ extension FootprintRecorder {
         return (try? store.points(in: [DateInterval(start: outing.startsAt, end: max(Date(), outing.startsAt))])) ?? []
     }
 
-    func outingFix(_ point: GeoPoint) {
+    var outingAccess: OutingLocationAccess {
+        switch authorization {
+        case .authorizedAlways, .authorizedWhenInUse: .recordable
+        case .notDetermined: .undetermined
+        default: .blocked
+        }
+    }
+
+    func outingFix(_ point: GeoPoint, accuracy: Double) {
         guard let outing else { return }
         let now = Date()
         OutingActivityController.shared.sync(outing: outing, inTrip: !windows.isEmpty, now: now)
-        if !FootprintPlan.isAtHome(point, places: places, now: now) { outingLeftHome = true }
+        if FootprintPlan.hasLeftHome(point, accuracy: accuracy, places: places, now: now) { outingLeftHome = true }
         guard FootprintPlan.outingShouldStop(outing, at: point, leftHome: outingLeftHome, places: places, inTrip: !windows.isEmpty, now: now) else { return }
         stopOuting()
     }

@@ -45,7 +45,9 @@ final class LifetimeCardCell: UICollectionViewListCell {
     let thumbnail = FootprintMapThumbnailView()
     let title = UILabel()
     let subtitle = UILabel()
-    let action = UIButton.capsule(.neutral)
+    var action = UIButton.capsule(.neutral)
+    private let actionSlot = UIStackView()
+    private var actionKind = CapsuleKind.neutral
     private let chevron = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)))
 
     override init(frame: CGRect) {
@@ -64,7 +66,8 @@ final class LifetimeCardCell: UICollectionViewListCell {
         chevron.setContentHuggingPriority(.required, for: .horizontal)
         action.isHidden = true
         action.setContentHuggingPriority(.required, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [labels, action, chevron])
+        actionSlot.addArrangedSubview(action)
+        let row = UIStackView(arrangedSubviews: [labels, actionSlot, chevron])
         row.alignment = .center
         row.spacing = Spacing.m
         for view in [thumbnail, row] as [UIView] {
@@ -90,7 +93,15 @@ final class LifetimeCardCell: UICollectionViewListCell {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    func showAction(_ title: String?, handler: (() -> Void)?) {
+    func showAction(_ title: String?, kind: CapsuleKind = .neutral, handler: (() -> Void)?) {
+        if kind != actionKind {
+            actionKind = kind
+            action.removeFromSuperview()
+            action = UIButton.capsule(kind)
+            action.setContentHuggingPriority(.required, for: .horizontal)
+            actionSlot.addArrangedSubview(action)
+        }
+        actionSlot.isHidden = title == nil
         action.isHidden = title == nil
         chevron.isHidden = title != nil
         action.setTitle(title, for: .normal)

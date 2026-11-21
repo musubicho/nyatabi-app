@@ -104,6 +104,12 @@ final class WorkoutRouteImporter {
         }
     }
 
+    nonisolated static let retryWindow: TimeInterval = 2 * 86_400
+
+    nonisolated static func needsRoute(id: String, end: Date, stored: Set<String>, now: Date) -> Bool {
+        !stored.contains(id) && now.timeIntervalSince(end) <= retryWindow
+    }
+
     private nonisolated static func pull(health: HKHealthStore, into store: WorkoutRouteStore, now: Date) async throws -> Bool {
         let saved = try store.anchor()
         let anchor = saved.flatMap { try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: $0) }
@@ -112,6 +118,19 @@ final class WorkoutRouteImporter {
         let result = try await query.result(for: health)
         var changed = false
         for workout in result.addedSamples {
+            let indoor = workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false
+            guard let kind = kind(for: workout.workoutActivityType, indoor: indoor) else { continue }
+            let points = try await locations(of: workout, health: health)
+            guard !points.isEmpty else { continue }
+            try store.save(WorkoutRoute(id: workout.uuid.uuidString, kind: kind, start: workout.startDate, end: workout.endDate, points: points))
+            changed = true
+        }
+        let stored = try store.ids(since: now.addingTimeInterval(-retryWindow))
+        let recent = try await HKSampleQueryDescriptor(predicates: [.workout(HKQuery.predicateForSamples(withStart: now.addingTimeInterval(-retryWindow), end: nil))],
+                                                       sortDescriptors: []).result(for: health)
+        let handled = Set(result.addedSamples.map(\.uuid.uuidString))
+        for workout in recent where !handled.contains(workout.uuid.uuidString)
+            && needsRoute(id: workout.uuid.uuidString, end: workout.endDate, stored: stored, now: now) {
             let indoor = workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false
             guard let kind = kind(for: workout.workoutActivityType, indoor: indoor) else { continue }
             let points = try await locations(of: workout, health: health)

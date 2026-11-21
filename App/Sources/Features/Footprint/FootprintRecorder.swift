@@ -256,7 +256,8 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
                          foreground: !inBackground)
         learnPlaces(ledgers: ledgers, now: now)
         simplifyIfDue(now: now)
-        apply(live ? .fine : precision ?? (sharing ? .saver : nil), live: live, liveShare: companions.hasLiveShare)
+        apply(live ? .fine : precision ?? (sharing ? .saver : nil), live: live, liveShare: companions.hasLiveShare || outing != nil)
+        if outing != nil, outingAccess == .blocked { stopOuting() }
         OutingIntentHandler.sync(FootprintPlan.activeOuting(sessions: sessions, pro: isPro, now: now)?.startsAt)
     }
 
@@ -433,7 +434,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         guard let latest = samples.last?.0 else { return }
         CompanionLocations.shared.report(latest)
         stillness.fix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude), accuracy: latest.horizontalAccuracy)
-        outingFix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude))
+        outingFix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude), accuracy: latest.horizontalAccuracy)
         checkAutoFine()
         guard !windows.isEmpty || everyday != nil, !stillness.isPaused else { return }
         let spaced = samples.filter { sample in

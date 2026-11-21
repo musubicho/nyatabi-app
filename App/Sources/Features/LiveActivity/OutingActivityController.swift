@@ -10,11 +10,18 @@ final class OutingActivityController {
     private typealias Outing = Activity<OutingActivityAttributes>
 
     private var updatedAt = Date.distantPast
+    private var hadOuting = false
+
+    static func refreshesTrip(had: Bool, has: Bool, inTrip: Bool) -> Bool {
+        inTrip && had != has
+    }
 
     func sync(outing: ManualSession?, inTrip: Bool, now: Date = Date()) {
+        let changed = Self.refreshesTrip(had: hadOuting, has: outing != nil, inTrip: inTrip)
+        hadOuting = outing != nil
         guard let outing, !inTrip else {
             Self.end(keeping: nil)
-            if inTrip, outing != nil, now.timeIntervalSince(updatedAt) >= Self.updateEvery {
+            if changed || (inTrip && outing != nil && now.timeIntervalSince(updatedAt) >= Self.updateEvery) {
                 updatedAt = now
                 TripActivityController.shared.refresh()
             }

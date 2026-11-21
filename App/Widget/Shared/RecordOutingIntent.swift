@@ -2,13 +2,19 @@ import AppIntents
 import Foundation
 import WidgetKit
 
-enum OutingRoute: Equatable, Sendable { case start, stop, paywall, permission }
+enum OutingRoute: Equatable, Sendable { case start, stop, paywall, permission, settings }
+
+enum OutingLocationAccess: Equatable, Sendable { case recordable, undetermined, blocked }
 
 enum OutingIntentRoute {
-    static func decide(turnOn: Bool, pro: Bool, alwaysAuthorized: Bool) -> OutingRoute {
+    static func decide(turnOn: Bool, pro: Bool, access: OutingLocationAccess) -> OutingRoute {
         guard turnOn else { return .stop }
         guard pro else { return .paywall }
-        return alwaysAuthorized ? .start : .permission
+        return switch access {
+        case .recordable: .start
+        case .undetermined: .permission
+        case .blocked: .settings
+        }
     }
 }
 
@@ -47,7 +53,7 @@ struct RecordOutingIntent: SetValueIntent, LiveActivityIntent {
         switch route {
         case .start, .stop:
             ControlCenter.shared.reloadControls(ofKind: OutingControlState.kind)
-        case .paywall, .permission, nil:
+        case .paywall, .permission, .settings, nil:
             WidgetStore.post(WidgetLink(turnOn ? .outing : .outingStop))
             try await continueInForeground(nil, alwaysConfirm: false)
             await MainActor.run { NotificationCenter.default.post(name: WidgetStore.pendingPosted, object: nil) }

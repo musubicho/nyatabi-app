@@ -2,20 +2,24 @@ import XCTest
 @testable import Nyatabi
 
 final class OutingControlTests: XCTestCase {
-    func testTurningOnStartsForProWithAlwaysLocation() {
-        XCTAssertEqual(OutingIntentRoute.decide(turnOn: true, pro: true, alwaysAuthorized: true), .start)
+    func testTurningOnStartsWhenLocationCanRecordInTheBackground() {
+        XCTAssertEqual(OutingIntentRoute.decide(turnOn: true, pro: true, access: .recordable), .start)
     }
 
     func testTurningOnWithoutProOpensThePaywall() {
-        XCTAssertEqual(OutingIntentRoute.decide(turnOn: true, pro: false, alwaysAuthorized: true), .paywall)
+        XCTAssertEqual(OutingIntentRoute.decide(turnOn: true, pro: false, access: .recordable), .paywall)
     }
 
-    func testTurningOnWithoutAlwaysLocationAsksInTheApp() {
-        XCTAssertEqual(OutingIntentRoute.decide(turnOn: true, pro: true, alwaysAuthorized: false), .permission)
+    func testTurningOnBeforeLocationWasAskedAsksInTheApp() {
+        XCTAssertEqual(OutingIntentRoute.decide(turnOn: true, pro: true, access: .undetermined), .permission)
+    }
+
+    func testTurningOnWithLocationDeniedSendsToSettingsWithoutStarting() {
+        XCTAssertEqual(OutingIntentRoute.decide(turnOn: true, pro: true, access: .blocked), .settings)
     }
 
     func testTurningOffAlwaysStops() {
-        XCTAssertEqual(OutingIntentRoute.decide(turnOn: false, pro: false, alwaysAuthorized: false), .stop)
+        XCTAssertEqual(OutingIntentRoute.decide(turnOn: false, pro: false, access: .blocked), .stop)
     }
 
     func testTheControlReadsTheOutingFromTheAppGroup() throws {
