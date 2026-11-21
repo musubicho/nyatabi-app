@@ -46,8 +46,9 @@ final class WorkoutRouteImporter {
         sync()
     }
 
-    func setEnabled(_ enabled: Bool) async {
+    func setEnabled(_ enabled: Bool, askingHealth: Bool = true) async {
         let recorder = FootprintRecorder.shared
+        defer { WatchFootprints.shared.settingsChanged() }
         guard enabled else {
             recorder.settings.readWorkouts = false
             recorder.store.attach(nil)
@@ -55,12 +56,14 @@ final class WorkoutRouteImporter {
             recorder.noteImported()
             return
         }
-        guard isAvailable else { return }
-        do {
-            try await health.requestAuthorization(toShare: [], read: [HKObjectType.workoutType(), HKSeriesType.workoutRoute()])
-        } catch {
-            await NetworkDiagnostics.shared.record(.init("footprint.workouts.auth"), phase: "failed", error: error)
-            return
+        guard isAvailable, BillingModel.shared.isPro else { return }
+        if askingHealth {
+            do {
+                try await health.requestAuthorization(toShare: [], read: [HKObjectType.workoutType(), HKSeriesType.workoutRoute()])
+            } catch {
+                await NetworkDiagnostics.shared.record(.init("footprint.workouts.auth"), phase: "failed", error: error)
+                return
+            }
         }
         recorder.settings.readWorkouts = true
         attachIfEnabled()

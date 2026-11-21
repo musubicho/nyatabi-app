@@ -7,12 +7,16 @@ extension WatchFootprintRecorder {
         connected = WCSession.default.isReachable
         guard WCSession.default.activationState == .activated else { return }
         WCSession.default.sendMessage(["requestCommand": true], replyHandler: { @Sendable [weak self] reply in
-            let command = reply["command"] as? Data, journey = reply["journey"] as? Data
-            Task { @MainActor in self?.accept(command: command, journey: journey) }
+            let command = reply["command"] as? Data, journey = reply["journey"] as? Data, workouts = WatchWorkoutsSetting.read(reply)
+            Task { @MainActor in self?.accept(command: command, journey: journey, workouts: workouts) }
         }, errorHandler: { @Sendable error in Self.log.debug("phone unavailable: \(error.localizedDescription, privacy: .public)") })
     }
 
-    func accept(command data: Data?, journey: Data?) {
+    func accept(command data: Data?, journey: Data?, workouts: Bool? = nil) {
+        if let workouts {
+            readWorkouts = workouts
+            UserDefaults.standard.set(workouts, forKey: WatchWorkoutsSetting.key)
+        }
         if let journey {
             do {
                 let next = try JSONDecoder().decode(WatchJourneySnapshot.self, from: journey)
@@ -74,10 +78,11 @@ extension WatchFootprintRecorder {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let command = session.receivedApplicationContext["command"] as? Data
         let journey = session.receivedApplicationContext["journey"] as? Data
+        let workouts = WatchWorkoutsSetting.read(session.receivedApplicationContext)
         Task { @MainActor in
             // Connectivity failures must leave the cached itinerary and local recorder available.
             if let error { Self.log.debug("session activation failed: \(error.localizedDescription, privacy: .public)") }
-            self.accept(command: command, journey: journey)
+            self.accept(command: command, journey: journey, workouts: workouts)
             self.requestContext()
             self.sendPending()
         }
@@ -85,7 +90,8 @@ extension WatchFootprintRecorder {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         let command = applicationContext["command"] as? Data, journey = applicationContext["journey"] as? Data
-        Task { @MainActor in self.accept(command: command, journey: journey) }
+        let workouts = WatchWorkoutsSetting.read(applicationContext)
+        Task { @MainActor in self.accept(command: command, journey: journey, workouts: workouts) }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {

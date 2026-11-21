@@ -21,6 +21,7 @@ final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerD
     var recordingState: WatchRecordingState?
     var lastCheckIn: WatchLocationCheckIn?
     var locating = false
+    var readWorkouts: Bool? = UserDefaults.standard.object(forKey: WatchWorkoutsSetting.key) as? Bool
     @ObservationIgnored let manager = CLLocationManager()
     @ObservationIgnored let outbox = WatchLocationOutbox()
     @ObservationIgnored var command: WatchLocationCommand?
@@ -41,7 +42,7 @@ final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerD
     var canRecord: Bool { snapshot.recordingAccess?.allowsRecording() == true }
     var activeCapture: WatchLocationCapture? {
         if let localRecording {
-            return WatchLocationCapture(id: localRecording.id, startsAt: localRecording.startedAt, expiresAt: .distantFuture)
+            return WatchLocationCapture(id: localRecording.id, startsAt: localRecording.startedAt, expiresAt: localRecording.expiresAt)
         }
         return command?.capture
     }
@@ -114,6 +115,7 @@ final class WatchFootprintRecorder: NSObject, @preconcurrency CLLocationManagerD
     }
 
     func reconcile() {
+        if let localRecording, localRecording.isExpired(at: Date()) { return endRecording() }
         armed = localRecording != nil || command?.armed == true
         paused = localRecording == nil ? automaticPaused : recordingState?.paused == true
         guard storageReady else { publish(.failed); return }

@@ -94,6 +94,8 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
         catch { failure = error.localizedDescription }
     }
 
+    func settingsChanged() { publish() }
+
     private func publish() {
         guard WCSession.default.activationState == .activated else { return }
         do {
@@ -112,6 +114,7 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
         var payload: [String: Any] = [:]
         if let command { payload["command"] = try JSONEncoder().encode(command) }
         if let journeyData { payload["journey"] = journeyData }
+        payload.merge(WatchWorkoutsSetting.payload(FootprintRecorder.shared.settings.readWorkouts)) { _, new in new }
         return payload
     }
 
@@ -218,6 +221,10 @@ final class WatchFootprints: NSObject, WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        if let workouts = WatchWorkoutsSetting.read(userInfo) {
+            Task { @MainActor in await WorkoutRouteImporter.shared.setEnabled(workouts, askingHealth: false) }
+            return
+        }
         if let data = userInfo["checkIn"] as? Data {
             receiveCheckIn(data)
             return

@@ -97,6 +97,22 @@
         }
       }
     },
+    "Apple Watch Workouts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watchのワークアウト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 体能训练"
+          }
+        }
+      }
+    },
     "Booking Reference": {
       "localizations": {
         "ja": {
@@ -541,6 +557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重试"
+          }
+        }
+      }
+    },
+    "Routes of outdoor workouts appear in your footprint on iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屋外ワークアウトのルートがiPhoneの足あとに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "户外体能训练的路线会出现在 iPhone 的足迹里。"
           }
         }
       }

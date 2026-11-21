@@ -462,6 +462,7 @@ targets:
         WKCompanionAppBundleIdentifier: dev.innei.musubicho
         NSLocationWhenInUseUsageDescription: Record routes and check-ins on Apple Watch, even without iPhone nearby. Records sync when connected.
         NSLocationAlwaysAndWhenInUseUsageDescription: Keep recording your route in the background after you start on Apple Watch. Records sync to iPhone when available.
+        NSHealthShareUsageDescription: If you turn on Apple Watch Workouts in Footprint settings, Nyatabi reads the routes of your outdoor walks, runs, hikes and rides to draw them on your footprint map. Routes stay on this iPhone and are never uploaded or backed up to iCloud.
         UIBackgroundModes: [location]
         CFBundleURLTypes:
           - CFBundleURLSchemes: [nyatabiwatch]
@@ -469,6 +470,8 @@ targets:
       path: App/Watch/NyatabiWatch.entitlements
       properties:
         com.apple.security.application-groups: [group.dev.innei.musubicho]
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.musubicho.watchkitapp

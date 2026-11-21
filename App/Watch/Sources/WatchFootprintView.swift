@@ -40,6 +40,11 @@ struct WatchFootprintView: View {
                 if recorder.localRecording == nil {
                     Text("Record on Apple Watch. Your route stays here until it syncs to iPhone.").font(.caption2).foregroundStyle(.secondary)
                 }
+                if let workouts = recorder.readWorkouts, recorder.canRecord {
+                    Toggle("Apple Watch Workouts", isOn: Binding(get: { workouts }, set: { recorder.setReadWorkouts($0) }))
+                        .accessibilityIdentifier("watch.workouts")
+                    Text("Routes of outdoor workouts appear in your footprint on iPhone.").font(.caption2).foregroundStyle(.secondary)
+                }
                 if let checkIn = recorder.lastCheckIn {
                     Divider()
                     Text("Last Check-in").font(.caption2).foregroundStyle(.secondary)

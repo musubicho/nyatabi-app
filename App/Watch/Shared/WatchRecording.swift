@@ -1,10 +1,16 @@
 import Foundation
 
 struct WatchRecording: Codable, Equatable, Sendable {
+    static let cap: TimeInterval = 4 * 3_600
+
     var id: UUID
     var journeyID: String?
     var startedAt: Date
     var endedAt: Date?
+
+    var expiresAt: Date { startedAt.addingTimeInterval(Self.cap) }
+
+    func isExpired(at now: Date) -> Bool { now >= expiresAt }
 
     func contains(_ point: WatchLocationPoint, now: Date) -> Bool {
         point.isValid && point.at >= startedAt && point.at <= min(endedAt ?? now.addingTimeInterval(5), now.addingTimeInterval(5))

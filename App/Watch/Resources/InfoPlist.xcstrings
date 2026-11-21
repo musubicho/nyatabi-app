@@ -17,6 +17,30 @@
         }
       }
     },
+    "NSHealthShareUsageDescription": {
+      "comment": "Privacy - Health Share Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you turn on Apple Watch Workouts in Footprint settings, Nyatabi reads the routes of your outdoor walks, runs, hikes and rides to draw them on your footprint map. Routes stay on this iPhone and are never uploaded or backed up to iCloud."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとの設定で「Apple Watchのワークアウト」をオンにすると、にゃ旅は屋外のウォーキング、ランニング、ハイキング、サイクリングのルートを読み取り、足あとの地図に描きます。ルートはこのiPhoneにのみ保存され、アップロードやiCloudへのバックアップはされません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在足迹设置里打开“Apple Watch 体能训练”后，喵旅会读取你户外步行、跑步、徒步和骑行的路线，画在足迹地图上。路线只保存在这台 iPhone 上，不会上传，也不会备份到 iCloud。"
+          }
+        }
+      }
+    },
     "NSLocationAlwaysAndWhenInUseUsageDescription": {
       "localizations": {
         "ja": {
