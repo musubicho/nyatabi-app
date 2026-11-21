@@ -46,11 +46,13 @@ public struct FootprintSettings: Hashable, Sendable, Codable {
 
 public struct ManualSession: Hashable, Sendable, Codable, Identifiable {
     public var id: EntityID
-    public var ledgerId: EntityID
+    public var ledgerId: EntityID?
     public var startsAt: Date
     public var endsAt: Date?
 
-    public init(id: EntityID, ledgerId: EntityID, startsAt: Date, endsAt: Date?) {
+    public var isOuting: Bool { ledgerId == nil }
+
+    public init(id: EntityID, ledgerId: EntityID?, startsAt: Date, endsAt: Date?) {
         self.id = id
         self.ledgerId = ledgerId
         self.startsAt = startsAt
@@ -76,18 +78,29 @@ extension FootprintSettings {
 
 public enum FootprintPlan {
     public static func windows(ledgers: [Ledger], sessions: [ManualSession], settings: FootprintSettings, lowPower: Bool, pro: Bool, now: Date) -> [FootprintWindow] {
-        let manual = pro ? Set(sessions.filter { $0.startsAt <= now && ($0.endsAt.map { $0 > now } ?? true) }.map(\.ledgerId)) : []
+        let manual = pro ? Set(sessions.filter { $0.startsAt <= now && ($0.endsAt.map { $0 > now } ?? true) }.compactMap(\.ledgerId)) : []
+        let outing = activeOuting(sessions: sessions, pro: pro, now: now) != nil
         return ledgers.compactMap { ledger in
             guard ledger.deletedAt == nil, ledger.archivedAt == nil else { return nil }
             let inTrip = if case .inProgress = TripStage(ledger: ledger, now: now) { true } else { false }
             guard inTrip || manual.contains(ledger.id) else { return nil }
+            if outing { return FootprintWindow(ledgerId: ledger.id, precision: .fine) }
             return FootprintWindow(ledgerId: ledger.id, precision: lowPower || !pro ? .saver : settings.precision(for: ledger, now: now))
         }
     }
 
-    public static func everyday(trips: [FootprintWindow], settings: FootprintSettings, lowPower: Bool) -> TrackPrecision? {
-        guard trips.isEmpty, let precision = settings.everyday else { return nil }
+    public static func everyday(trips: [FootprintWindow], settings: FootprintSettings, lowPower: Bool, outing: ManualSession? = nil) -> TrackPrecision? {
+        guard trips.isEmpty else { return nil }
+        if outing != nil { return .fine }
+        guard let precision = settings.everyday else { return nil }
         return lowPower ? .saver : precision
+    }
+
+    public static let outingCap: TimeInterval = 4 * 60 * 60
+
+    public static func activeOuting(sessions: [ManualSession], pro: Bool, now: Date) -> ManualSession? {
+        guard pro else { return nil }
+        return sessions.last { $0.isOuting && $0.endsAt == nil && $0.startsAt <= now }
     }
 
     public enum MenuPick: Equatable, Sendable { case apply, upgrade, keep }
@@ -110,10 +123,12 @@ public enum FootprintPlan {
 public struct FootprintCleanup: Hashable, Sendable {
     public var close: Set<EntityID>
     public var forget: Set<EntityID>
+    public var closeOutings: Set<EntityID>
 
-    public init(close: Set<EntityID>, forget: Set<EntityID>) {
+    public init(close: Set<EntityID>, forget: Set<EntityID>, closeOutings: Set<EntityID> = []) {
         self.close = close
         self.forget = forget
+        self.closeOutings = closeOutings
     }
 }
 
@@ -123,7 +138,11 @@ extension FootprintPlan {
         let live = Dictionary(ledgers.filter { $0.deletedAt == nil }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var cleanup = FootprintCleanup(close: [], forget: [])
         for session in sessions {
-            guard let ledger = live[session.ledgerId] else { cleanup.forget.insert(session.ledgerId); continue }
+            guard let ledgerId = session.ledgerId else {
+                if session.endsAt == nil, now.timeIntervalSince(session.startsAt) >= outingCap { cleanup.closeOutings.insert(session.id) }
+                continue
+            }
+            guard let ledger = live[ledgerId] else { cleanup.forget.insert(ledgerId); continue }
             guard session.endsAt == nil else { continue }
             if case .upcoming = TripStage(ledger: ledger, now: now) { continue }
             if ledger.isTrip || ledger.archivedAt != nil { cleanup.close.insert(ledger.id) }
