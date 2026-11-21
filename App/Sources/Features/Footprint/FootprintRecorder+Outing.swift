@@ -29,6 +29,7 @@ extension FootprintRecorder {
     func outingFix(_ point: GeoPoint) {
         guard let outing else { return }
         let now = Date()
+        OutingActivityController.shared.sync(outing: outing, inTrip: !windows.isEmpty, now: now)
         if !FootprintPlan.isAtHome(point, places: places, now: now) { outingLeftHome = true }
         guard FootprintPlan.outingShouldStop(outing, at: point, leftHome: outingLeftHome, places: places, inTrip: !windows.isEmpty, now: now) else { return }
         stopOuting()

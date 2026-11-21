@@ -14,6 +14,7 @@ struct NyatabiWidgetBundle: WidgetBundle {
         ChatControl()
         OutingControl()
         TripLiveActivity()
+        OutingLiveActivity()
     }
 }
 

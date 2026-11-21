@@ -37,6 +37,10 @@ struct RecordOutingIntent: SetValueIntent, LiveActivityIntent {
 
     init() {}
 
+    init(value: Bool) {
+        self.value = value
+    }
+
     func perform() async throws -> some IntentResult {
         let turnOn = value
         let route = await MainActor.run { Self.handler?(turnOn) }

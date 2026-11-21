@@ -35,6 +35,7 @@ struct TripActivityAttributes: ActivityAttributes {
         var spend: Spend
         var day: Int
         var dayCount: Int
+        var outingMeters: Double? = nil
     }
 
     var ledgerId: EntityID

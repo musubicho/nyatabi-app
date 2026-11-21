@@ -86,11 +86,11 @@ enum TripActivitySource {
         return showsAmounts ? .shown(money, count: count) : .masked(currency: money.currency, count: count)
     }
 
-    static func state(_ moment: TripActivityMoment, day: Int, dayCount: Int, spend: TripActivityAttributes.Spend) -> TripActivityAttributes.ContentState {
+    static func state(_ moment: TripActivityMoment, day: Int, dayCount: Int, spend: TripActivityAttributes.Spend, outingMeters: Double? = nil) -> TripActivityAttributes.ContentState {
         func stop(_ stop: TripStop?) -> TripActivityAttributes.Stop? {
             stop.map { TripActivityAttributes.Stop(id: $0.id, kind: $0.kind, title: $0.title, start: $0.start, end: $0.end) }
         }
         return TripActivityAttributes.ContentState(phase: moment.phase, plan: stop(moment.plan), later: stop(moment.later), progress: moment.progress,
-                                                   spend: spend, day: day, dayCount: dayCount)
+                                                   spend: spend, day: day, dayCount: dayCount, outingMeters: outingMeters)
     }
 }

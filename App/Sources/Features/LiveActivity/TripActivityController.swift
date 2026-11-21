@@ -50,7 +50,8 @@ import UIKit
             canSchedule: CLLocationManager().authorizationStatus == .authorizedAlways,
             foreground: UIApplication.shared.applicationState != .background,
             showsSpend: TripActivitySettings.showsSpend, showsAmounts: WidgetStore.showsLockAmounts,
-            reminder: TripActivitySettings.departureReminder ? TimeInterval(TripActivitySettings.reminderMinutes * 60) : nil)
+            reminder: TripActivitySettings.departureReminder ? TimeInterval(TripActivitySettings.reminderMinutes * 60) : nil,
+            outingMeters: FootprintRecorder.shared.outing.map { _ in TrackPoint.distance(FootprintRecorder.shared.outingTrack()) })
         let previous = pending
         pending = Task.detached {
             await previous?.value

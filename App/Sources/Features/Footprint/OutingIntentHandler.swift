@@ -33,6 +33,8 @@ enum OutingIntentHandler {
     }
 
     static func sync(_ outing: Date?) {
+        let recorder = FootprintRecorder.shared
+        OutingActivityController.shared.sync(outing: recorder.outing, inTrip: !recorder.windows.isEmpty)
         guard lastState != .some(outing) else { return }
         lastState = .some(outing)
         OutingControlState.write(startedAt: outing)

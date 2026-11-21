@@ -169,6 +169,10 @@ struct TripActivityLockView: View {
             if display.state.phase == .onBoard, let progress = display.state.progress {
                 TripActivityRide(progress: progress, plan: display.state.plan)
             }
+            if let meters = display.state.outingMeters {
+                Text("Recording This Outing · \(Measurement(value: meters, unit: UnitLength.meters), format: .measurement(width: .abbreviated, usage: .road))")
+                    .font(.caption.weight(.medium)).foregroundStyle(Color.widgetAccent)
+            }
             Rectangle().fill(.separator).frame(height: 1 / 3)
             Link(destination: WidgetLink(.stats, ledgerId: ledgerId).url) {
                 TripActivityFooter(display: display)

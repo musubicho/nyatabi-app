@@ -28675,6 +28675,22 @@
         }
       }
     },
+    "Recording This Outing · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この外出を記録中 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在精细记录 · %@"
+          }
+        }
+      }
+    },
     "Recording by hand works without it. Allow AI to chat with the assistant and scan receipts.": {
       "localizations": {
         "ja": {

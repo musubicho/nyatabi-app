@@ -15,6 +15,7 @@ enum TripActivitySync {
         var showsSpend: Bool
         var showsAmounts: Bool
         var reminder: TimeInterval?
+        var outingMeters: Double? = nil
 
         var spend: TripActivityAttributes.Spend {
             guard let input else { return .hidden }
@@ -95,7 +96,7 @@ enum TripActivitySync {
     private static func content(_ owner: Owner, context: Context, dayCount: Int, at date: Date, live: Bool)
         -> (state: TripActivityAttributes.ContentState, moment: TripActivityMoment) {
         let moment = TripActivityPlanner.moment(owner.stops, at: date, facts: live ? context.facts : TransitFacts())
-        return (TripActivitySource.state(moment, day: owner.index, dayCount: dayCount, spend: live ? context.spend : .hidden), moment)
+        return (TripActivitySource.state(moment, day: owner.index, dayCount: dayCount, spend: live ? context.spend : .hidden, outingMeters: context.outingMeters), moment)
     }
 
     private static func attributes(_ segment: DateInterval, _ input: TripActivityInput) -> TripActivityAttributes {
