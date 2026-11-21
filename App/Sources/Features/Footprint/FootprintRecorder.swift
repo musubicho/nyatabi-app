@@ -91,6 +91,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
     @ObservationIgnored private var latestPhoneFix = Date.distantPast
     @ObservationIgnored private let stillness = FootprintStillness()
     @ObservationIgnored private var learnedAt = Date.distantPast
+    @ObservationIgnored var outingLeftHome = false
 
     override init() {
         settings = UserDefaults.standard.data(forKey: Self.settingsKey).flatMap { try? JSONDecoder().decode(FootprintSettings.self, from: $0) } ?? FootprintSettings()
@@ -232,16 +233,18 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         let now = Date()
         let ledgers = (try? AppServices.store.writer.read { try Ledger.filter(Column("deletedAt") == nil).fetchAll($0) }) ?? []
         let cleanup = FootprintPlan.cleanup(ledgers: ledgers, sessions: sessions, now: now)
-        if !cleanup.close.isEmpty || !cleanup.forget.isEmpty {
+        if !cleanup.close.isEmpty || !cleanup.forget.isEmpty || !cleanup.closeOutings.isEmpty {
             for ledgerId in cleanup.close { attempt("footprint.session") { try store.endSession(ledgerId: ledgerId, at: now) } }
             for ledgerId in cleanup.forget { attempt("footprint.session") { try store.deleteSessions(ledgerId: ledgerId) } }
+            for id in cleanup.closeOutings { attempt("footprint.session") { try store.endOuting(id: id, at: now) } }
             sessions = (try? store.sessions()) ?? []
         }
         let isPro = BillingModel.shared.isPro
         let trips = FootprintPlan.windows(ledgers: ledgers, sessions: sessions, settings: settings,
                                           lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, pro: isPro, now: now)
         windows = trips
-        everyday = isPro ? FootprintPlan.everyday(trips: windows, settings: settings, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) : nil
+        everyday = isPro ? FootprintPlan.everyday(trips: windows, settings: settings, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                                                  outing: FootprintPlan.activeOuting(sessions: sessions, pro: isPro, now: now)) : nil
         let companions = CompanionLocations.shared
         let sharing = companions.refresh(windows: trips, authorizedAlways: authorization == .authorizedAlways)
         let precision = FootprintPlan.mode(windows) ?? everyday
@@ -298,7 +301,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         UserDefaults.standard.set(true, forKey: key)
     }
 
-    private func reloadSessions() {
+    func reloadSessions() {
         sessions = (try? store.sessions()) ?? []
         refresh()
     }
@@ -427,6 +430,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         guard let latest = samples.last?.0 else { return }
         CompanionLocations.shared.report(latest)
         stillness.fix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude), accuracy: latest.horizontalAccuracy)
+        outingFix(GeoPoint(latitude: latest.coordinate.latitude, longitude: latest.coordinate.longitude))
         guard !windows.isEmpty || everyday != nil, !stillness.isPaused else { return }
         let spaced = samples.filter { sample in
             guard lastStored.map({ sample.1 == .visit || $0.distance(from: sample.0) >= Self.trackSpacing }) ?? true else { return false }
