@@ -66,6 +66,7 @@ public final class FootprintStore: Sendable {
         }
         migrator.registerMigration("footprint-classification-v1", migrate: Self.migrateAnalysis)
         migrator.registerMigration("footprint-home-periods", migrate: Self.migrateHomes)
+        migrator.registerMigration("footprint-outings", migrate: Self.migrateOutings)
         try migrator.migrate(writer)
     }
 
@@ -153,9 +154,9 @@ public final class FootprintStore: Sendable {
         }
     }
 
-    private static func sessions(_ db: Database, _ filter: String, _ arguments: StatementArguments) throws -> [ManualSession] {
+    static func sessions(_ db: Database, _ filter: String, _ arguments: StatementArguments) throws -> [ManualSession] {
         try Row.fetchAll(db, sql: "SELECT * FROM manualSession \(filter) ORDER BY startsAt", arguments: arguments).map { row in
-            ManualSession(id: EntityID(rawValue: row["id"]), ledgerId: EntityID(rawValue: row["ledgerId"]),
+            ManualSession(id: EntityID(rawValue: row["id"]), ledgerId: (row["ledgerId"] as Int64?).map(EntityID.init(rawValue:)),
                           startsAt: Date(timeIntervalSince1970: row["startsAt"]), endsAt: (row["endsAt"] as Double?).map(Date.init(timeIntervalSince1970:)))
         }
     }
