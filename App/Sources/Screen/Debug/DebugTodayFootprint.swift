@@ -21,7 +21,9 @@ enum DebugTodayFootprint {
             let stay = map.dayTimeline.indices.last { map.dayTimeline[$0].kind == .stay }
             switch id.dropFirst("open-today-map".count) {
             case ":detail": if let stay { map.selectSegment(stay, toggles: false) }
-            case ":replay": map.toggleReplay()
+            case ":replay":
+                if let move = map.dayTimeline.indices.first(where: { map.dayTimeline[$0].kind == .move }) { map.selectSegment(move, toggles: false) }
+                map.toggleReplay()
             default: break
             }
         }

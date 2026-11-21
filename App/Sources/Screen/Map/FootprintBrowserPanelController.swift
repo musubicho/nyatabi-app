@@ -102,12 +102,6 @@ final class FootprintBrowserPanelController: UIViewController, UICollectionViewD
         column.setCustomSpacing(Spacing.m, after: subtitle)
     }
 
-    func setSubtitle(_ text: String?) {
-        loadViewIfNeeded()
-        subtitle.text = text
-        subtitle.isHidden = text == nil
-    }
-
     func apply(title: String, subtitle: String?, rows: [Row]) {
         loadViewIfNeeded()
         heading.text = title

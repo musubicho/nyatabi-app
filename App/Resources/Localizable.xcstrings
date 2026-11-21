@@ -4916,6 +4916,22 @@
         }
       }
     },
+    "After": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后"
+          }
+        }
+      }
+    },
     "After 1 Year": {
       "localizations": {
         "ja": {
@@ -6771,6 +6787,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "啤酒"
+          }
+        }
+      }
+    },
+    "Before": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前"
           }
         }
       }
@@ -21259,6 +21291,44 @@
         }
       }
     },
+    "Moving %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动 %@"
+          }
+        }
+      }
+    },
+    "Moving %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Moving %1$@ · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動 %1$@ · %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动 %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Moving · %@": {
       "localizations": {
         "ja": {
@@ -27184,22 +27254,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "预览"
-          }
-        }
-      }
-    },
-    "Previous": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前へ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上一个"
           }
         }
       }

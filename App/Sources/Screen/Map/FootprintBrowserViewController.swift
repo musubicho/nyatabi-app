@@ -64,12 +64,9 @@ final class FootprintBrowserViewController: UIViewController {
     var fitted = false
     var loadError = false
     let dayTimelineView = FootprintDayTimelineView()
-    let segmentCard = FootprintSegmentCard()
-    let dayAccessory = UIStackView()
+    lazy var dayCard = FootprintDayCard(timeline: dayTimelineView)
     var selectedSegment: Int?
     var dayRuns: [DayTrackStyle.Run] = []
-    let playButton = UIButton.capsule(.tint)
-    let speedButton = UIButton.capsule(.neutral)
     let replayHead = FootprintReplayHead()
     var replay: TrailPlayback?
     var replayTask: Task<Void, Never>?

@@ -49,19 +49,6 @@ final class FootprintReplayHead: NSObject, MKAnnotation {
 }
 
 extension FootprintBrowserViewController {
-    func makeReplayRow() -> UIView {
-        playButton.accessibilityIdentifier = "footprint-replay-play"
-        playButton.addAction(UIAction { [weak self] _ in self?.toggleReplay() }, for: .primaryActionTriggered)
-        speedButton.showsMenuAsPrimaryAction = true
-        speedButton.accessibilityIdentifier = "footprint-replay-speed"
-        for button in [playButton, speedButton] { button.setContentHuggingPriority(.required, for: .horizontal) }
-        updateReplayControls()
-        let row = UIStackView(arrangedSubviews: [playButton, speedButton, dayTimelineView])
-        row.alignment = .top
-        row.spacing = Spacing.s
-        return row
-    }
-
     func toggleReplay() {
         guard let replay else { return startReplay() }
         replay.toggle()
@@ -79,7 +66,6 @@ extension FootprintBrowserViewController {
         dimDayLines(false)
         dayTimelineView.playhead = nil
         updateReplayControls()
-        if case .day = scope { renderDay() }
     }
 
     private func startReplay() {
@@ -98,7 +84,8 @@ extension FootprintBrowserViewController {
             let mapPoint = MKMapPoint(CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude))
             return rect.union(MKMapRect(x: mapPoint.x, y: mapPoint.y, width: 1, height: 1))
         }
-        mapView.setVisibleMapRect(rect, edgePadding: mapPadding, animated: !UIAccessibility.isReduceMotionEnabled)
+        let shown = rect.width < 1_500 && rect.height < 1_500 ? MKCircle(center: MKMapPoint(x: rect.midX, y: rect.midY).coordinate, radius: 400).boundingMapRect : rect
+        mapView.setVisibleMapRect(shown, edgePadding: mapPadding, animated: !UIAccessibility.isReduceMotionEnabled)
         replayRecenterAfter = Date().addingTimeInterval(1.2)
         playback.play()
         replayTask = Task { [weak self] in
@@ -118,8 +105,6 @@ extension FootprintBrowserViewController {
                                                 longitude: from.longitude + (to.longitude - from.longitude) * fraction)
         replayHead.coordinate = coordinate
         drawReplayLine(playback, upTo: lower, head: coordinate)
-        let distance = Measurement(value: DayReplay.distance(points, upTo: head), unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))
-        panel.setSubtitle(playback.headTime.formatted(date: .omitted, time: .shortened) + " · " + distance)
         dayTimelineView.playhead = playback.headTime
         dayTimelineView.reveal(playback.headTime)
         if Date() > replayRecenterAfter, !mapView.visibleMapRect.contains(MKMapPoint(coordinate)) {
@@ -145,19 +130,6 @@ extension FootprintBrowserViewController {
     }
 
     private func updateReplayControls() {
-        let playing = replay?.isPlaying == true
-        playButton.configuration?.image = UIImage(systemName: playing ? "pause.fill" : "play.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold))
-        playButton.configuration?.contentInsets = NSDirectionalEdgeInsets(top: Spacing.xs, leading: Spacing.s, bottom: Spacing.xs, trailing: Spacing.s)
-        playButton.accessibilityLabel = playing ? String(localized: "Pause") : String(localized: "Replay")
-        speedButton.isHidden = replay == nil
-        let speed = replay?.speed ?? 1
-        speedButton.configuration?.title = Self.speedLabel(speed)
-        speedButton.menu = UIMenu(children: TrailPlayback.speeds.map { value in
-            UIAction(title: Self.speedLabel(value), state: value == speed ? .on : .off) { [weak self] _ in self?.replay?.speed = value }
-        })
-    }
-
-    private static func speedLabel(_ speed: Double) -> String {
-        "\(speed.formatted(.number.precision(.fractionLength(0...1))))×"
+        renderCard()
     }
 }

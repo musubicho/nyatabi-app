@@ -10,6 +10,7 @@ final class FootprintCityAnnotation: NSObject, MKAnnotation {
     @objc dynamic var title: String?
     @objc dynamic var subtitle: String?
     var kind: Kind
+    var labelled = true
     var hasAppeared = false
 
     init(id: String, point: GeoPoint, title: String, kind: Kind = .visited) {
@@ -95,6 +96,7 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
         let points = dayTimeline.enumerated().filter { $0.element.kind == .stay }.map { index, stay in
             let annotation = FootprintCityAnnotation(id: "\(date)|stay-\(index)", point: stay.center, title: stay.presetTitle)
             annotation.subtitle = segmentSpan(stay)
+            annotation.labelled = DayTimelineLayout.showsLabel(kind: .stay, duration: stay.range.duration)
             return annotation
         }
         updatePlaceAnnotations(points)
@@ -131,7 +133,7 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
               let marker = mapView.dequeueReusableAnnotationView(withIdentifier: "footprint-city", for: city) as? MKMarkerAnnotationView else { return nil }
         style(marker, city)
         marker.glyphText = nil
-        marker.titleVisibility = .adaptive
+        marker.titleVisibility = city.labelled ? .adaptive : .hidden
         if case .day = scope { marker.clusteringIdentifier = nil } else { marker.clusteringIdentifier = "footprint-cities" }
         marker.canShowCallout = scope != .overview
         return marker

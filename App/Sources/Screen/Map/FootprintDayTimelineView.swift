@@ -39,28 +39,39 @@ final class FootprintDayTimelineView: UIView {
     var onSelect: (Int) -> Void = { _ in }
     var playhead: Date? { didSet { setNeedsLayout() } }
 
+    private static let barHeight: CGFloat = 26
     private let scroll = UIScrollView()
     private let track = UIView()
+    private let ring = CALayer()
+    private let ringGap = CALayer()
     private let nowLine = UIView()
     private let playheadLine = UIView()
-    private var bars: [(DayTimelineLayout.Bar, UIButton, String?)] = []
+    private var bars: [(DayTimelineLayout.Bar, UIButton)] = []
     private var ticks: [(Date, UILabel)] = []
     private var span = DateInterval()
     private var visible = 1.0
     private var now: Date?
+    private var selected: Int?
     private var pinnedToEnd = true
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         scroll.showsHorizontalScrollIndicator = false
-        scroll.alwaysBounceHorizontal = false
         scroll.clipsToBounds = false
         addSubview(scroll)
-        track.backgroundColor = .tertiarySystemFill.withAlphaComponent(0.5)
+        track.backgroundColor = UIColor.label.withAlphaComponent(0.06)
         track.layer.cornerRadius = 7
         track.layer.cornerCurve = .continuous
+        track.clipsToBounds = true
         scroll.addSubview(track)
+        for layer in [ringGap, ring] {
+            layer.cornerRadius = 6
+            layer.cornerCurve = .continuous
+            layer.borderWidth = 2
+            scroll.layer.addSublayer(layer)
+        }
         nowLine.backgroundColor = .systemBlue
+        nowLine.layer.cornerRadius = 1
         playheadLine.backgroundColor = .label
         playheadLine.layer.cornerRadius = 1.5
         scroll.addSubview(nowLine)
@@ -71,48 +82,65 @@ final class FootprintDayTimelineView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 48) }
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: Self.barHeight + 18) }
 
     func update(_ segments: [FootprintSegment], span: DateInterval, visibleFraction: Double, now: Date?, selected: Int?) {
         let changedSpan = DayTimelineLayout.isNewSpan(old: self.span, new: span)
         self.span = span
         self.now = now
+        self.selected = selected
         visible = max(0.05, min(1, visibleFraction))
-        for (_, button, _) in bars { button.removeFromSuperview() }
+        for (_, button) in bars { button.removeFromSuperview() }
         bars = DayTimelineLayout.bars(segments.map(\.range), span: span).map { bar in
             let button = UIButton(type: .custom)
             let segment = segments[bar.index]
-            let label = DayTimelineLayout.showsLabel(kind: segment.kind, duration: segment.range.duration) ? segment.presetTitle : nil
             style(button, segment, selected: bar.index == selected)
             button.addAction(UIAction { [weak self] _ in self?.onSelect(bar.index) }, for: .primaryActionTriggered)
             button.accessibilityLabel = Self.accessibilityLabel(segment)
             button.accessibilityIdentifier = "footprint-timeline-\(bar.index)"
-            scroll.insertSubview(button, aboveSubview: track)
-            return (bar, button, label)
+            if bar.index == selected { button.accessibilityTraits.insert(.selected) }
+            track.addSubview(button)
+            return (bar, button)
         }
         rebuildTicks()
         if changedSpan { pinnedToEnd = true }
         setNeedsLayout()
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        setNeedsLayout()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         scroll.frame = bounds
-        let width = bounds.width / visible, barHeight: CGFloat = 26
+        let width = bounds.width / visible, height = Self.barHeight
         scroll.contentSize = CGSize(width: width, height: bounds.height)
-        track.frame = CGRect(x: 0, y: 0, width: width, height: barHeight)
-        for (bar, button, label) in bars {
-            let frame = CGRect(x: width * bar.x, y: 0, width: max(3, width * bar.width), height: barHeight)
+        track.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        var selectedFrame: CGRect?
+        for (bar, button) in bars {
+            let frame = CGRect(x: width * bar.x, y: 0, width: max(3, width * bar.width), height: height)
             button.frame = button.tag == 1 ? frame.insetBy(dx: 0, dy: 11) : frame
-            let fits = label.map { ($0 as NSString).size(withAttributes: [.font: Self.labelFont]).width + 10 <= frame.width } ?? false
-            button.setTitle(fits ? label : nil, for: .normal)
+            if bar.index == selected { selectedFrame = frame }
         }
-        place(nowLine, at: now, width: width, height: barHeight + 6, thickness: 2)
-        place(playheadLine, at: playhead, width: width, height: barHeight + 10, thickness: 3)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ring.borderColor = UIColor.label.resolvedColor(with: traitCollection).cgColor
+        ringGap.borderColor = UIColor.cardBackground.resolvedColor(with: traitCollection).cgColor
+        ring.isHidden = selectedFrame == nil
+        ringGap.isHidden = selectedFrame == nil
+        if let selectedFrame {
+            ring.frame = selectedFrame.insetBy(dx: -4, dy: -4)
+            ringGap.frame = selectedFrame.insetBy(dx: -2, dy: -2)
+        }
+        CATransaction.commit()
+        place(nowLine, at: now, width: width, extra: 4, thickness: 2)
+        place(playheadLine, at: playhead, width: width, extra: 10, thickness: 3)
         for (date, label) in ticks {
             label.sizeToFit()
             let x = width * date.timeIntervalSince(span.start) / max(span.duration, 1)
-            label.frame.origin = CGPoint(x: min(max(0, x - label.bounds.width / 2), width - label.bounds.width), y: barHeight + 6)
+            label.frame.origin = CGPoint(x: min(max(0, x - label.bounds.width / 2), width - label.bounds.width), y: height + 5)
         }
         if pinnedToEnd {
             scroll.contentOffset.x = max(0, width - bounds.width)
@@ -127,37 +155,35 @@ final class FootprintDayTimelineView: UIView {
         scroll.setContentOffset(CGPoint(x: min(max(0, x - bounds.width / 2), max(0, width - bounds.width)), y: 0), animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
-    private func place(_ line: UIView, at date: Date?, width: CGFloat, height: CGFloat, thickness: CGFloat) {
+    private func place(_ line: UIView, at date: Date?, width: CGFloat, extra: CGFloat, thickness: CGFloat) {
         guard let date, span.duration > 0, span.contains(date) || date == span.end else { line.isHidden = true; return }
         line.isHidden = false
-        let x = width * date.timeIntervalSince(span.start) / span.duration
-        line.frame = CGRect(x: x - thickness / 2, y: (26 - height) / 2, width: thickness, height: height)
+        let x = min(max(thickness / 2, width * date.timeIntervalSince(span.start) / span.duration), width - thickness / 2)
+        line.frame = CGRect(x: x - thickness / 2, y: -extra / 2, width: thickness, height: Self.barHeight + extra)
     }
 
     private func style(_ button: UIButton, _ segment: FootprintSegment, selected: Bool) {
         button.tag = segment.kind == .gap ? 1 : 0
-        button.layer.cornerRadius = segment.kind == .gap ? 2 : 4
         button.layer.cornerCurve = .continuous
-        button.backgroundColor = switch segment.kind {
-        case .move: .accent
-        case .stay: .accent.withAlphaComponent(0.2)
-        case .gap: .tertiaryLabel
+        switch segment.kind {
+        case .move:
+            button.backgroundColor = .accent
+            button.layer.cornerRadius = 4
+        case .stay:
+            button.backgroundColor = selected ? UIColor.accent.withAlphaComponent(0.18) : UIColor.kin.withAlphaComponent(0.22)
+            button.layer.cornerRadius = selected ? 4 : 0
+        case .gap:
+            button.backgroundColor = .tertiaryLabel
+            button.layer.cornerRadius = 0
         }
-        button.titleLabel?.font = Self.labelFont
-        button.titleLabel?.lineBreakMode = .byClipping
-        button.setTitleColor(.accent, for: .normal)
-        button.layer.borderWidth = selected ? 2 : 0
-        button.layer.borderColor = UIColor.label.cgColor
     }
 
     private func rebuildTicks() {
         for (_, label) in ticks { label.removeFromSuperview() }
         ticks = []
-        guard span.duration > 0 else { ticks = []; return }
+        guard span.duration > 0 else { return }
         let step: TimeInterval = span.duration > 8 * 3_600 ? 3 * 3_600 : 3_600
-        var calendar = Calendar.current
-        calendar.timeZone = .current
-        var date = calendar.dateInterval(of: .hour, for: span.start)?.end ?? span.start
+        var date = Calendar.current.dateInterval(of: .hour, for: span.start)?.end ?? span.start
         var dates: [Date] = []
         while date < span.end { dates.append(date); date = date.addingTimeInterval(step) }
         ticks = dates.map { date in
@@ -170,8 +196,6 @@ final class FootprintDayTimelineView: UIView {
             return (date, label)
         }
     }
-
-    private static let labelFont = UIFont.systemFont(ofSize: 11, weight: .semibold)
 
     private static func accessibilityLabel(_ segment: FootprintSegment) -> String {
         let time = segment.range.start.formatted(date: .omitted, time: .shortened) + "–" + segment.range.end.formatted(date: .omitted, time: .shortened)

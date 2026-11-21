@@ -17,15 +17,9 @@ extension FootprintBrowserViewController {
         dayTimelineView.onSelect = { [weak self] in self?.selectSegment($0) }
         dayTimelineView.update(timeline, span: span, visibleFraction: DayTimelineLayout.visibleFraction(span: span, today: today),
                                now: today ? now : nil, selected: selectedSegment)
-        if dayAccessory.arrangedSubviews.isEmpty {
-            dayAccessory.axis = .vertical
-            dayAccessory.spacing = Spacing.s
-            dayAccessory.addArrangedSubview(makeReplayRow())
-            dayAccessory.addArrangedSubview(segmentCard)
-        }
-        segmentCard.isHidden = selectedSegment == nil
-        if let selectedSegment { segmentCard.show(segmentContent(selectedSegment, in: timeline)) }
-        panel.setAccessory(timeline.isEmpty ? nil : dayAccessory)
+        dayCard.onPlay = { [weak self] in self?.toggleReplay() }
+        renderCard(timeline)
+        panel.setAccessory(timeline.isEmpty ? nil : dayCard)
         mapView.showsUserLocation = today && recorder.authorization != .notDetermined && recorder.authorization != .denied
     }
 
@@ -88,28 +82,54 @@ extension FootprintBrowserViewController {
         return TimeZone(identifier: zone) ?? .current
     }
 
-    private func segmentContent(_ index: Int, in timeline: [FootprintSegment]) -> FootprintSegmentCard.Content {
-        let segment = timeline[index]
+    func renderCard(_ timeline: [FootprintSegment]? = nil) {
+        let timeline = timeline ?? dayTimeline
+        if let replay {
+            let distance = Self.distanceText(DayReplay.distance(replay.trip.points, upTo: replay.head))
+            let speed = replay.speed
+            let menu = UIMenu(children: TrailPlayback.speeds.map { value in
+                UIAction(title: Self.speedLabel(value), state: value == speed ? .on : .off) { [weak self] _ in self?.replay?.speed = value }
+            })
+            return dayCard.show(.init(title: replay.headTime.formatted(date: .omitted, time: .shortened) + " · " + distance, detail: nil,
+                                      trailing: .menu(Self.speedLabel(speed), menu), playing: replay.isPlaying))
+        }
+        if let selectedSegment, timeline.indices.contains(selectedSegment) {
+            return dayCard.show(selectedContent(selectedSegment, in: timeline))
+        }
+        guard let latest = timeline.last(where: { $0.kind != .gap }) else { return dayCard.show(.init(title: "", detail: nil)) }
+        dayCard.show(.init(title: summary(latest), detail: segmentSpan(latest, withLength: false),
+                           trailing: .text(Self.distanceText(LifetimeTrack.distance(daySegments)))))
+    }
+
+    static func distanceText(_ meters: Double) -> String {
+        Measurement(value: meters, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))
+    }
+
+    static func speedLabel(_ speed: Double) -> String {
+        "\(speed.formatted(.number.precision(.fractionLength(0...1))))×"
+    }
+
+    private func summary(_ segment: FootprintSegment, short: Bool = false) -> String {
         let length = Duration.seconds(segment.range.duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
-        let neighbours = DayTimelineLayout.neighbours(of: index, in: timeline.map(\.kind))
-        var content = FootprintSegmentCard.Content(title: "", detail: segmentSpan(segment, withLength: false))
-        content.previous = neighbours.previous.map { previous in { [weak self] in self?.selectSegment(previous, toggles: false) } }
-        content.next = neighbours.next.map { next in { [weak self] in self?.selectSegment(next, toggles: false) } }
         switch segment.kind {
-        case .stay:
-            content.title = String(localized: "Stay · \(length)")
-            content.detail += "\n" + segment.evidence.title
-            content.correction = segment.presetTitle
-            content.menu = presetMenu(range: segment.range, center: segment.center, home: segment.center)
+        case .stay: return String(localized: "Stay · \(length)")
         case .move:
-            let meters = TrackPoint.distance(dayPoints.filter { segment.range.contains($0.at) })
-            let distance = Measurement(value: meters, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))
-            content.title = String(localized: "Moving · \(length)")
-            content.detail += " · " + distance
-            content.correction = segment.presetTitle
-            content.menu = presetMenu(range: segment.range, center: nil, home: nil)
-        case .gap:
-            content.title = String(localized: "No record · \(length)")
+            let distance = Self.distanceText(TrackPoint.distance(dayPoints.filter { segment.range.contains($0.at) }))
+            return short ? String(localized: "Moving \(distance)") : String(localized: "Moving \(distance) · \(length)")
+        case .gap: return String(localized: "No record · \(length)")
+        }
+    }
+
+    private func selectedContent(_ index: Int, in timeline: [FootprintSegment]) -> FootprintDayCard.Content {
+        let segment = timeline[index]
+        let neighbours = DayTimelineLayout.neighbours(of: index, in: timeline.map(\.kind))
+        var content = FootprintDayCard.Content(title: summary(segment), detail: segmentSpan(segment, withLength: false))
+        content.previous = neighbours.previous.map { previous in .init(label: summary(timeline[previous], short: true)) { [weak self] in self?.selectSegment(previous, toggles: false) } }
+        content.next = neighbours.next.map { next in .init(label: summary(timeline[next], short: true)) { [weak self] in self?.selectSegment(next, toggles: false) } }
+        switch segment.kind {
+        case .stay: content.trailing = .menu(segment.presetTitle, presetMenu(range: segment.range, center: segment.center, home: segment.center))
+        case .move: content.trailing = .menu(segment.presetTitle, presetMenu(range: segment.range, center: nil, home: nil))
+        case .gap: break
         }
         return content
     }

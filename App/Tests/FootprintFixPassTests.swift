@@ -11,12 +11,12 @@ final class FootprintFixPassTests: XCTestCase {
         TrackPoint(at: start.addingTimeInterval(minutes * 60), latitude: latitude, longitude: 120.15, accuracy: 10, source: .fine)
     }
 
-    func testTheSegmentCardRunsOnlyTheLatestHandlers() throws {
-        let card = FootprintSegmentCard()
+    func testTheDayCardRunsOnlyTheLatestNeighbourHandlers() throws {
+        let card = FootprintDayCard(timeline: UIView())
         var calls: [String] = []
-        card.show(.init(title: "a", detail: "", next: { calls.append("first") }))
-        card.show(.init(title: "b", detail: "", next: { calls.append("second") }))
-        let next = try XCTUnwrap(card.button(labelled: String(localized: "Next")))
+        card.show(.init(title: "a", detail: nil, next: .init(label: "x") { calls.append("first") }))
+        card.show(.init(title: "b", detail: nil, next: .init(label: "y") { calls.append("second") }))
+        let next = try XCTUnwrap(card.button(identified: "footprint-segment-next"))
         next.sendActions(for: .primaryActionTriggered)
         XCTAssertEqual(calls, ["second"])
     }
@@ -65,11 +65,11 @@ final class FootprintFixPassTests: XCTestCase {
     }
 }
 
-extension FootprintSegmentCard {
-    func button(labelled label: String) -> UIButton? {
+extension FootprintDayCard {
+    func button(identified identifier: String) -> UIButton? {
         var stack: [UIView] = [self]
         while let view = stack.popLast() {
-            if let button = view as? UIButton, button.accessibilityLabel == label { return button }
+            if let button = view as? UIButton, button.accessibilityIdentifier == identifier { return button }
             stack.append(contentsOf: view.subviews)
         }
         return nil
