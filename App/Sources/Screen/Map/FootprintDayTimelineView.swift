@@ -43,7 +43,6 @@ final class FootprintDayTimelineView: UIView {
     private let scroll = UIScrollView()
     private let track = UIView()
     private let ring = CALayer()
-    private let ringGap = CALayer()
     private let nowLine = UIView()
     private let playheadLine = UIView()
     private var bars: [(DayTimelineLayout.Bar, UIButton)] = []
@@ -64,12 +63,10 @@ final class FootprintDayTimelineView: UIView {
         track.layer.cornerCurve = .continuous
         track.clipsToBounds = true
         scroll.addSubview(track)
-        for layer in [ringGap, ring] {
-            layer.cornerRadius = 6
-            layer.cornerCurve = .continuous
-            layer.borderWidth = 2
-            scroll.layer.addSublayer(layer)
-        }
+        ring.cornerRadius = 6
+        ring.cornerCurve = .continuous
+        ring.borderWidth = 2
+        scroll.layer.addSublayer(ring)
         nowLine.backgroundColor = .systemBlue
         nowLine.layer.cornerRadius = 1
         playheadLine.backgroundColor = .label
@@ -127,13 +124,8 @@ final class FootprintDayTimelineView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         ring.borderColor = UIColor.label.resolvedColor(with: traitCollection).cgColor
-        ringGap.borderColor = UIColor.cardBackground.resolvedColor(with: traitCollection).cgColor
         ring.isHidden = selectedFrame == nil
-        ringGap.isHidden = selectedFrame == nil
-        if let selectedFrame {
-            ring.frame = selectedFrame.insetBy(dx: -4, dy: -4)
-            ringGap.frame = selectedFrame.insetBy(dx: -2, dy: -2)
-        }
+        if let selectedFrame { ring.frame = selectedFrame.insetBy(dx: -3, dy: -3) }
         CATransaction.commit()
         place(nowLine, at: now, width: width, extra: 4, thickness: 2)
         place(playheadLine, at: playhead, width: width, extra: 10, thickness: 3)

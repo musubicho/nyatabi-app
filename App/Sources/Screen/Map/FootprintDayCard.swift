@@ -32,9 +32,6 @@ final class FootprintDayCard: UIView {
 
     init(timeline: UIView) {
         super.init(frame: .zero)
-        backgroundColor = .cardBackground
-        layer.cornerRadius = 24
-        layer.cornerCurve = .continuous
         playButton.configuration?.contentInsets = .zero
         playButton.accessibilityIdentifier = "footprint-replay-play"
         playButton.addAction(UIAction { [weak self] _ in self?.onPlay() }, for: .primaryActionTriggered)
@@ -75,8 +72,8 @@ final class FootprintDayCard: UIView {
         column.translatesAutoresizingMaskIntoConstraints = false
         addSubview(column)
         NSLayoutConstraint.activate([
-            column.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.m), column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.m),
-            column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14), column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            column.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.xs), column.bottomAnchor.constraint(equalTo: bottomAnchor),
+            column.leadingAnchor.constraint(equalTo: leadingAnchor), column.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
         accessibilityIdentifier = "footprint-day-card"
     }
