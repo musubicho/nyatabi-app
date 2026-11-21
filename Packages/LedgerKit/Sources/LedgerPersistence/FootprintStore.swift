@@ -170,6 +170,7 @@ public final class FootprintStore: Sendable {
             try db.execute(sql: "UPDATE footprintRecognitionState SET token = ?, indexedPoints = -1 WHERE id = 1", arguments: [UUID().uuidString])
             try db.execute(sql: "INSERT OR REPLACE INTO watchImportState (id, clearedAt) VALUES (1, ?)", arguments: [date.timeIntervalSince1970])
         }
+        try workouts.withLock({ $0 })?.clearRoutes()
     }
 
     static func sessions(_ db: Database, _ filter: String, _ arguments: StatementArguments) throws -> [ManualSession] {

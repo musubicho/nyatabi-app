@@ -84,6 +84,16 @@ public final class WorkoutRouteStore: Sendable {
         try writer.write { try $0.execute(sql: "INSERT OR REPLACE INTO workoutSync (id, anchor) VALUES (1, ?)", arguments: [anchor]) }
     }
 
+    public func clearRoutes() throws {
+        try writer.write { try $0.execute(sql: "DELETE FROM workoutPoint; DELETE FROM workout;") }
+    }
+
+    public func ids(since date: Date) throws -> Set<String> {
+        try writer.read { db in
+            Set(try String.fetchAll(db, sql: "SELECT id FROM workout WHERE endsAt >= ?", arguments: [date.timeIntervalSince1970]))
+        }
+    }
+
     public func clearAll() throws {
         try writer.write { try $0.execute(sql: "DELETE FROM workoutPoint; DELETE FROM workout; DELETE FROM workoutSync;") }
     }
