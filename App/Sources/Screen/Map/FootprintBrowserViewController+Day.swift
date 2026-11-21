@@ -21,9 +21,12 @@ extension FootprintBrowserViewController {
                     let range = DateInterval(start: start, end: end)
                     return (try store.points(in: [range]), try store.assessments(in: range))
                 }.value
-                let segments = await Task.detached(priority: .userInitiated) { LifetimeTrack.simplify(LifetimeTrack.segments(points, trips: []), budget: 3_000) }.value
+                let (segments, runs) = await Task.detached(priority: .userInitiated) {
+                    (LifetimeTrack.simplify(LifetimeTrack.segments(points, trips: []), budget: 3_000), DayTrackStyle.thinned(DayTrackStyle.runs(points), budget: 3_000))
+                }.value
                 guard let self, dayRequest == token, !Task.isCancelled else { return }
                 dayPoints = points
+                dayRuns = runs
                 dayAssessments = assessments
                 daySegments = segments
                 renderDay()
@@ -91,7 +94,7 @@ extension FootprintBrowserViewController {
         timeline.filter { $0.kind == .stay }.max { $0.range.duration < $1.range.duration }?.evidence.title
     }
 
-    private func presetMenu(range: DateInterval?, center: GeoPoint?, home: GeoPoint?) -> UIMenu? {
+    func presetMenu(range: DateInterval?, center: GeoPoint?, home: GeoPoint?) -> UIMenu? {
         guard let range else { return nil }
         let presets = FootprintPreset.allCases.compactMap { preset -> UIAction? in
             if preset == .home {

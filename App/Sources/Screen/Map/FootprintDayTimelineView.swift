@@ -39,7 +39,7 @@ final class FootprintDayTimelineView: UIView {
     private let track = UIView()
     private let nowLine = UIView()
     private let playheadLine = UIView()
-    private var bars: [(DayTimelineLayout.Bar, UIButton)] = []
+    private var bars: [(DayTimelineLayout.Bar, UIButton, String?)] = []
     private var ticks: [(Date, UILabel)] = []
     private var span = DateInterval()
     private var visible = 1.0
@@ -74,16 +74,17 @@ final class FootprintDayTimelineView: UIView {
         self.span = span
         self.now = now
         visible = max(0.05, min(1, visibleFraction))
-        for (_, button) in bars { button.removeFromSuperview() }
+        for (_, button, _) in bars { button.removeFromSuperview() }
         bars = DayTimelineLayout.bars(segments.map(\.range), span: span).map { bar in
             let button = UIButton(type: .custom)
             let segment = segments[bar.index]
+            let label = DayTimelineLayout.showsLabel(kind: segment.kind, duration: segment.range.duration) ? segment.presetTitle : nil
             style(button, segment, selected: bar.index == selected)
             button.addAction(UIAction { [weak self] _ in self?.onSelect(bar.index) }, for: .primaryActionTriggered)
             button.accessibilityLabel = Self.accessibilityLabel(segment)
             button.accessibilityIdentifier = "footprint-timeline-\(bar.index)"
             scroll.insertSubview(button, aboveSubview: track)
-            return (bar, button)
+            return (bar, button, label)
         }
         rebuildTicks()
         if changedSpan { pinnedToEnd = true }
@@ -96,9 +97,11 @@ final class FootprintDayTimelineView: UIView {
         let width = bounds.width / visible, barHeight: CGFloat = 26
         scroll.contentSize = CGSize(width: width, height: bounds.height)
         track.frame = CGRect(x: 0, y: 0, width: width, height: barHeight)
-        for (bar, button) in bars {
+        for (bar, button, label) in bars {
             let frame = CGRect(x: width * bar.x, y: 0, width: max(3, width * bar.width), height: barHeight)
             button.frame = button.tag == 1 ? frame.insetBy(dx: 0, dy: 11) : frame
+            let fits = label.map { ($0 as NSString).size(withAttributes: [.font: Self.labelFont]).width + 10 <= frame.width } ?? false
+            button.setTitle(fits ? label : nil, for: .normal)
         }
         place(nowLine, at: now, width: width, height: barHeight + 6, thickness: 2)
         place(playheadLine, at: playhead, width: width, height: barHeight + 10, thickness: 3)
@@ -136,12 +139,16 @@ final class FootprintDayTimelineView: UIView {
         case .stay: .accent.withAlphaComponent(0.2)
         case .gap: .tertiaryLabel
         }
+        button.titleLabel?.font = Self.labelFont
+        button.titleLabel?.lineBreakMode = .byClipping
+        button.setTitleColor(.accent, for: .normal)
         button.layer.borderWidth = selected ? 2 : 0
         button.layer.borderColor = UIColor.label.cgColor
     }
 
     private func rebuildTicks() {
         for (_, label) in ticks { label.removeFromSuperview() }
+        ticks = []
         guard span.duration > 0 else { ticks = []; return }
         let step: TimeInterval = span.duration > 8 * 3_600 ? 3 * 3_600 : 3_600
         var calendar = Calendar.current
@@ -159,6 +166,8 @@ final class FootprintDayTimelineView: UIView {
             return (date, label)
         }
     }
+
+    private static let labelFont = UIFont.systemFont(ofSize: 11, weight: .semibold)
 
     private static func accessibilityLabel(_ segment: FootprintSegment) -> String {
         let time = segment.range.start.formatted(date: .omitted, time: .shortened) + "–" + segment.range.end.formatted(date: .omitted, time: .shortened)

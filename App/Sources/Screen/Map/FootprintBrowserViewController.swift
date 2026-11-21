@@ -64,7 +64,10 @@ final class FootprintBrowserViewController: UIViewController {
     var fitted = false
     var loadError = false
     let dayTimelineView = FootprintDayTimelineView()
+    let segmentCard = FootprintSegmentCard()
+    let dayAccessory = UIStackView()
     var selectedSegment: Int?
+    var dayRuns: [DayTrackStyle.Run] = []
 
     init(scope: Scope = .overview, range: FootprintRange = .all, data: FootprintBrowserData = FootprintBrowserData()) {
         let panel = FootprintBrowserPanelController(scope: scope)

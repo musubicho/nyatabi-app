@@ -8,6 +8,7 @@ final class FootprintCityAnnotation: NSObject, MKAnnotation {
     let id: String
     @objc dynamic var coordinate: CLLocationCoordinate2D
     @objc dynamic var title: String?
+    @objc dynamic var subtitle: String?
     var kind: Kind
     var hasAppeared = false
 
@@ -85,12 +86,16 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
     func renderDayMap() {
         guard case .day(_, let date, _) = scope else { return }
         mapView.removeOverlays(mapView.overlays.filter { $0 is MKPolyline })
-        for segment in daySegments where segment.points.count > 1 {
-            let coordinates = segment.points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-            mapView.addOverlay(MKPolyline(coordinates: coordinates, count: coordinates.count), level: .aboveLabels)
+        for run in dayRuns where run.points.count > 1 {
+            let coordinates = run.points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+            let line = FootprintDayLine(coordinates: coordinates, count: coordinates.count)
+            line.fine = run.fine
+            mapView.addOverlay(line, level: .aboveLabels)
         }
         let points = dayTimeline.enumerated().filter { $0.element.kind == .stay }.map { index, stay in
-            FootprintCityAnnotation(id: "\(date)|stay-\(index)", point: stay.center, title: stay.presetTitle)
+            let annotation = FootprintCityAnnotation(id: "\(date)|stay-\(index)", point: stay.center, title: stay.presetTitle)
+            annotation.subtitle = segmentSpan(stay)
+            return annotation
         }
         updatePlaceAnnotations(points)
     }
@@ -144,6 +149,8 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
                 rect = rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
             }
             mapView.setVisibleMapRect(rect, edgePadding: mapPadding, animated: true)
+        } else if case .day = scope, let city = annotation as? FootprintCityAnnotation, let index = city.id.split(separator: "|stay-").last.flatMap({ Int($0) }) {
+            if selectedSegment != index { selectSegment(index, toggles: false) }
         } else if scope == .overview, let city = annotation as? FootprintCityAnnotation, city.kind != .unidentified {
             mapView.deselectAnnotation(annotation, animated: false)
             select(.city(city.id))
@@ -158,8 +165,10 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
         if let renderer = baseRenderer(for: overlay) { return renderer }
         guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
         let renderer = MKPolylineRenderer(polyline: line)
-        renderer.strokeColor = .accent
-        renderer.lineWidth = 3.5
+        let coarse = (line as? FootprintDayLine)?.fine == false
+        renderer.strokeColor = coarse ? .secondaryLabel : .accent
+        renderer.lineDashPattern = coarse ? [2, 7] : nil
+        renderer.lineWidth = coarse ? 3 : 3.5
         renderer.lineCap = .round
         renderer.lineJoin = .round
         return renderer

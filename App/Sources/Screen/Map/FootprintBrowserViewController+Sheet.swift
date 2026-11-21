@@ -12,7 +12,9 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
 
     func presentPanel(animated: Bool) {
         if let sheet = panelNavigationController.sheetPresentationController {
-            let compact = UISheetPresentationController.Detent.custom(identifier: Self.compactDetent) { min(220, $0.maximumDetentValue * 0.35) }
+            let compact = UISheetPresentationController.Detent.custom(identifier: Self.compactDetent) { [weak self] context in
+                self?.selectedSegment == nil ? min(220, context.maximumDetentValue * 0.35) : min(330, context.maximumDetentValue * 0.5)
+            }
             let medium = UISheetPresentationController.Detent.medium()
             sheet.detents = [compact, medium, .large()]
             sheet.selectedDetentIdentifier = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .large : isDay ? Self.compactDetent : .medium
@@ -38,6 +40,11 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
             fitMap(animated: false)
             fitted = !data.visits.isEmpty
         }
+    }
+
+    func refreshCompactDetent() {
+        guard let sheet = panelNavigationController.sheetPresentationController, sheet.selectedDetentIdentifier == Self.compactDetent else { return }
+        sheet.animateChanges { sheet.invalidateDetents() }
     }
 
     private var isDay: Bool {
