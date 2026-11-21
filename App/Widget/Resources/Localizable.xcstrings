@@ -761,6 +761,22 @@
         }
       }
     },
+    "Off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
     "On board · %@": {
       "localizations": {
         "ja": {
@@ -905,6 +921,38 @@
         }
       }
     },
+    "Record This Outing": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この外出を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录这次出门"
+          }
+        }
+      }
+    },
+    "Record your route precisely until you get home, for up to 4 hours.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帰宅するまで、最長4時間、ルートを詳細に記録します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精细记录你的路线，到家为止，最长 4 小时。"
+          }
+        }
+      }
+    },
     "Recorded": {
       "localizations": {
         "ja": {
@@ -917,6 +965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已记"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录中"
           }
         }
       }

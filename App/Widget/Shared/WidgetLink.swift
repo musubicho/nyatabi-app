@@ -4,7 +4,7 @@ import LedgerDomain
 
 struct WidgetLink: Hashable, Sendable {
     enum Action: String, CaseIterable, Sendable {
-        case home, open, expense, scan, chat, plan, settle, pro, edit, stats
+        case home, open, expense, scan, chat, plan, settle, pro, edit, stats, outing, outingStop
     }
 
     var action: Action

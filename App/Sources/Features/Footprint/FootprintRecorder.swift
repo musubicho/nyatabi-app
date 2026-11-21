@@ -257,6 +257,7 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         learnPlaces(ledgers: ledgers, now: now)
         simplifyIfDue(now: now)
         apply(live ? .fine : precision ?? (sharing ? .saver : nil), live: live, liveShare: companions.hasLiveShare)
+        OutingIntentHandler.sync(FootprintPlan.activeOuting(sessions: sessions, pro: isPro, now: now)?.startsAt)
     }
 
     // Paused with While Using, nothing is monitored, so the app may come back somewhere new; one fix settles whether it is still in place.

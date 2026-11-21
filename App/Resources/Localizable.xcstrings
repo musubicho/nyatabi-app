@@ -28401,6 +28401,22 @@
         }
       }
     },
+    "Record This Outing": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この外出を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录这次出门"
+          }
+        }
+      }
+    },
     "Record in %@ · settle in %@": {
       "localizations": {
         "en": {

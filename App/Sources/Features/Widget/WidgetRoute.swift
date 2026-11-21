@@ -22,6 +22,7 @@ import UIKit
             navigation.present(PaywallViewController(context: .widgets), animated: true)
             return
         }
+        guard link.action != .outing, link.action != .outingStop else { return OutingIntentHandler.open(link.action == .outing, in: navigation) }
         guard link.action != .home, let ledger = ledger(link.ledgerId, home: home) else {
             navigation.popToRootViewController(animated: false)
             return
@@ -60,7 +61,7 @@ import UIKit
             let controller = show(ledger, home: home, in: navigation)
             controller.loadViewIfNeeded()
             controller.openStats()
-        case .open, .home, .pro:
+        case .open, .home, .pro, .outing, .outingStop:
             show(ledger, home: home, in: navigation)
         }
     }

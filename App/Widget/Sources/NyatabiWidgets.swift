@@ -12,6 +12,7 @@ struct NyatabiWidgetBundle: WidgetBundle {
         ScanControl()
         ExpenseControl()
         ChatControl()
+        OutingControl()
         TripLiveActivity()
     }
 }
