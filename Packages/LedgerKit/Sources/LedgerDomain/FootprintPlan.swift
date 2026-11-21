@@ -198,7 +198,7 @@ extension FootprintPlan {
 }
 
 public enum TrackSource: String, Hashable, Sendable, Codable {
-    case coarse, visit, fine, watch, imported
+    case coarse, visit, fine, watch, imported, workout
 }
 
 public struct TrackPoint: Hashable, Sendable {

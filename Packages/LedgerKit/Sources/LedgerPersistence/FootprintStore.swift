@@ -1,10 +1,12 @@
 import Foundation
 import GRDB
 import LedgerDomain
+import Synchronization
 
 // Track points are high-frequency and device-only, so they live in their own file: never in the ledger database, the action log or the iCloud backup.
 public final class FootprintStore: Sendable {
     public let writer: any DatabaseWriter
+    private let workouts = Mutex<WorkoutRouteStore?>(nil)
 
     init(writer: any DatabaseWriter) throws {
         self.writer = writer
@@ -101,7 +103,22 @@ public final class FootprintStore: Sendable {
         }
     }
 
+    public func attach(_ store: WorkoutRouteStore?) {
+        workouts.withLock { $0 = store }
+    }
+
     public func points(in intervals: [DateInterval]) throws -> [TrackPoint] {
+        let own = try ownPoints(in: intervals)
+        guard let routes = try workoutRoutes(in: intervals), !routes.isEmpty else { return own }
+        return TrackMerge.merge(own, routes: routes)
+    }
+
+    private func workoutRoutes(in intervals: [DateInterval]) throws -> [WorkoutRoute]? {
+        guard let store = workouts.withLock({ $0 }) else { return nil }
+        return try store.routes(in: intervals)
+    }
+
+    private func ownPoints(in intervals: [DateInterval]) throws -> [TrackPoint] {
         guard !intervals.isEmpty else { return [] }
         let clause = intervals.map { _ in "(t >= ? AND t < ?)" }.joined(separator: " OR ")
         let arguments = StatementArguments(intervals.flatMap { [$0.start.timeIntervalSince1970, $0.end.timeIntervalSince1970] })
@@ -115,6 +132,7 @@ public final class FootprintStore: Sendable {
 
     public func hasPoints(in intervals: [DateInterval]) throws -> Bool {
         guard !intervals.isEmpty else { return false }
+        if let routes = try workoutRoutes(in: intervals), !routes.isEmpty { return try !points(in: intervals).isEmpty }
         let clause = intervals.map { _ in "(t >= ? AND t < ?)" }.joined(separator: " OR ")
         let arguments = StatementArguments(intervals.flatMap { [$0.start.timeIntervalSince1970, $0.end.timeIntervalSince1970] })
         return try writer.read { try Bool.fetchOne($0, sql: "SELECT EXISTS (SELECT 1 FROM trackPoint WHERE \(clause))", arguments: arguments) ?? false }
