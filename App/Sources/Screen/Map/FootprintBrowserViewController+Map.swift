@@ -126,6 +126,7 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
             }
             return view
         }
+        if annotation is FootprintReplayHead { return replayHeadView(for: annotation) }
         guard let city = annotation as? FootprintCityAnnotation,
               let marker = mapView.dequeueReusableAnnotationView(withIdentifier: "footprint-city", for: city) as? MKMarkerAnnotationView else { return nil }
         style(marker, city)
@@ -155,6 +156,24 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
             mapView.deselectAnnotation(annotation, animated: false)
             select(.city(city.id))
         }
+    }
+
+    private func replayHeadView(for annotation: any MKAnnotation) -> MKAnnotationView {
+        let view = mapView.dequeueReusableAnnotationView(withIdentifier: "footprint-replay-head") ?? MKAnnotationView(annotation: annotation, reuseIdentifier: "footprint-replay-head")
+        view.annotation = annotation
+        view.frame.size = CGSize(width: 18, height: 18)
+        view.backgroundColor = .accent
+        view.layer.cornerRadius = 9
+        view.layer.borderWidth = 3
+        view.layer.borderColor = UIColor.cardBackground.cgColor
+        view.layer.shadowOpacity = 0.25
+        view.layer.shadowRadius = 3
+        view.layer.shadowOffset = CGSize(width: 0, height: 1)
+        view.canShowCallout = false
+        view.displayPriority = .required
+        view.zPriority = .max
+        view.accessibilityIdentifier = "footprint-replay-head"
+        return view
     }
 
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {

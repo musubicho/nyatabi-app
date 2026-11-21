@@ -68,6 +68,11 @@ final class FootprintBrowserViewController: UIViewController {
     let dayAccessory = UIStackView()
     var selectedSegment: Int?
     var dayRuns: [DayTrackStyle.Run] = []
+    let playButton = UIButton.capsule(.tint)
+    let speedButton = UIButton.capsule(.neutral)
+    let replayHead = FootprintReplayHead()
+    var replay: TrailPlayback?
+    var replayTask: Task<Void, Never>?
 
     init(scope: Scope = .overview, range: FootprintRange = .all, data: FootprintBrowserData = FootprintBrowserData()) {
         let panel = FootprintBrowserPanelController(scope: scope)

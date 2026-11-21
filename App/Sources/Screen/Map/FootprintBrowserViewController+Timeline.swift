@@ -20,7 +20,7 @@ extension FootprintBrowserViewController {
         if dayAccessory.arrangedSubviews.isEmpty {
             dayAccessory.axis = .vertical
             dayAccessory.spacing = Spacing.s
-            dayAccessory.addArrangedSubview(dayTimelineView)
+            dayAccessory.addArrangedSubview(makeReplayRow())
             dayAccessory.addArrangedSubview(segmentCard)
         }
         segmentCard.isHidden = selectedSegment == nil
@@ -37,6 +37,7 @@ extension FootprintBrowserViewController {
     func selectSegment(_ index: Int, toggles: Bool = true) {
         let timeline = dayTimeline
         guard timeline.indices.contains(index) else { return }
+        stopReplay()
         selectedSegment = toggles && selectedSegment == index ? nil : index
         renderTimeline()
         refreshCompactDetent()

@@ -78,6 +78,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
         guard navigationController === panelNavigationController, let next = viewController as? FootprintBrowserPanelController, panel !== next else { return }
         panel = next
+        stopReplay()
         dayTask?.cancel()
         dayRequest = UUID()
         loadedDay = nil
@@ -116,6 +117,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
     func close() {
         guard !closing else { return }
         closing = true
+        stopReplay()
         let finish: () -> Void = { [weak self] in _ = self?.navigationController?.popViewController(animated: true) }
         if presentedViewController != nil { dismiss(animated: true, completion: finish) } else { finish() }
     }
