@@ -92,6 +92,7 @@ targetTemplates:
         NSLocationAlwaysAndWhenInUseUsageDescription: During a trip, and every day if you turn on everyday footprints, Nyatabi records the cities you reach in the background, and the streets you walk if you turn on fine tracks. Tracks and your frequent places stay on this iPhone. To name the cities you reach, an approximate location (about 1 km) is looked up on the Nyatabi server, and only cities from a trip are shared with your trip companions.
         NSMotionUsageDescription: Nyatabi uses motion activity to notice when you stay still, such as while you sleep, and pauses footprint recording to save battery. If you turn on Fine When Moving, it also notices when you walk or cycle and records that stretch precisely. Motion data stays on this iPhone.
         NSHealthShareUsageDescription: If you turn on Apple Watch Workouts in Footprint settings, Nyatabi reads the routes of your outdoor walks, runs, hikes and rides to draw them on your footprint map. Routes stay on this iPhone and are never uploaded or backed up to iCloud.
+        NSHealthUpdateUsageDescription: Nyatabi doesn't write anything to Health. It only reads your workout routes after you turn on Apple Watch Workouts in Footprint settings.
         NSLocationWhenInUseUsageDescription: During a trip, Nyatabi records the cities you reach and the route you take while the app is open. When you photograph a receipt, the location is saved with the photo and used to find nearby stores; photos are sent to the current AI service for recognition. If you turn on location in chat or allow it once, your current location and nearby places are also sent to the current AI service to answer questions about places nearby.
         UIBackgroundModes: [location]
         NSSupportsLiveActivities: true
@@ -463,6 +464,7 @@ targets:
         NSLocationWhenInUseUsageDescription: Record routes and check-ins on Apple Watch, even without iPhone nearby. Records sync when connected.
         NSLocationAlwaysAndWhenInUseUsageDescription: Keep recording your route in the background after you start on Apple Watch. Records sync to iPhone when available.
         NSHealthShareUsageDescription: If you turn on Apple Watch Workouts in Footprint settings, Nyatabi reads the routes of your outdoor walks, runs, hikes and rides to draw them on your footprint map. Routes stay on this iPhone and are never uploaded or backed up to iCloud.
+        NSHealthUpdateUsageDescription: Nyatabi doesn't write anything to Health. It only reads your workout routes after you turn on Apple Watch Workouts in Footprint settings.
         UIBackgroundModes: [location]
         CFBundleURLTypes:
           - CFBundleURLSchemes: [nyatabiwatch]

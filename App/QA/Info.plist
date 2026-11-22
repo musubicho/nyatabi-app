@@ -81,6 +81,8 @@
 	<string>Unlock protected ledgers on this device. You can also use your device passcode.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>If you turn on Apple Watch Workouts in Footprint settings, Nyatabi reads the routes of your outdoor walks, runs, hikes and rides to draw them on your footprint map. Routes stay on this iPhone and are never uploaded or backed up to iCloud.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Nyatabi doesn't write anything to Health. It only reads your workout routes after you turn on Apple Watch Workouts in Footprint settings.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Find nearby iPhones that have Nyatabi open, so you can invite them to a ledger with a tap.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

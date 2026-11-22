@@ -142,6 +142,30 @@
         }
       }
     },
+    "NSHealthUpdateUsageDescription": {
+      "comment": "Privacy - Health Update Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyatabi doesn't write anything to Health. It only reads your workout routes after you turn on Apple Watch Workouts in Footprint settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅は「ヘルスケア」にデータを書き込みません。足あとの設定で「Apple Watchのワークアウト」をオンにした場合に、ワークアウトのルートを読み取るだけです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅不会向“健康”写入任何数据，只会在你于足迹设置中打开“Apple Watch 体能训练”后读取体能训练路线。"
+          }
+        }
+      }
+    },
     "NSLocalNetworkUsageDescription": {
       "comment": "Privacy - Local Network Usage Description",
       "localizations": {
