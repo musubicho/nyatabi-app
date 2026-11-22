@@ -1,3 +1,4 @@
+#if DEBUG
 import LedgerDomain
 import UIKit
 
@@ -61,3 +62,4 @@ enum DebugTodayFootprint {
         GeoPoint(latitude: point.latitude + sin(Double(step) * 1.7) * 0.00004, longitude: point.longitude + cos(Double(step) * 2.3) * 0.00004)
     }
 }
+#endif
