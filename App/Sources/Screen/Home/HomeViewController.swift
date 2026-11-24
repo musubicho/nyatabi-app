@@ -103,7 +103,9 @@ final class HomeViewController: UICollectionViewController {
             self?.navigationController?.pushViewController(JoinNearbyViewController(), animated: true)
         }
         joinNearby.accessibilityIdentifier = "home-join-nearby"
-        let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: DeveloperMode.isSandbox ? [newTrip, newLedger] : [newTrip, newLedger, joinNearby]))
+        let outing = UIDeferredMenuElement.uncached { [weak self] completion in completion(self?.outingMenuItems() ?? []) }
+        let creates: [UIMenuElement] = DeveloperMode.isSandbox ? [newTrip, newLedger] : [newTrip, newLedger, joinNearby]
+        let add = UIBarButtonItem(image: UIImage(systemName: "plus"), menu: UIMenu(children: creates + [outing]))
         add.accessibilityLabel = String(localized: "Add")
         add.accessibilityIdentifier = "home-add"
         profileButton.accessibilityLabel = String(localized: "Profile")

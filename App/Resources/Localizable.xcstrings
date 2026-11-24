@@ -37194,22 +37194,6 @@
         }
       }
     },
-    "Today · %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今日 · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今天 · %@"
-          }
-        }
-      }
-    },
     "Today · %lld expenses": {
       "localizations": {
         "en": {

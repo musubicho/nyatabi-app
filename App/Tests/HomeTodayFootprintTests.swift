@@ -10,46 +10,31 @@ final class HomeTodayFootprintTests: XCTestCase {
     }
 
     func testNothingShowsWithoutATrackOrAnOuting() {
-        XCTAssertNil(HomeTodayFootprint.make(points: [], stays: 0, outing: nil))
+        XCTAssertNil(HomeTodayFootprint.make(points: [], outing: nil))
     }
 
-    func testATrackTodayShowsItsDistanceAndStays() throws {
-        let card = try XCTUnwrap(HomeTodayFootprint.make(points: [point(0, 30.25), point(30, 30.26)], stays: 2, outing: nil))
-        XCTAssertEqual(card.meters, 1_112, accuracy: 5)
-        XCTAssertEqual(card.stays, 2)
-        XCTAssertFalse(card.isRecording)
+    func testATrackWithoutARecordingShowsNoCard() {
+        XCTAssertNil(HomeTodayFootprint.make(points: [point(0, 30.25), point(30, 30.26)], outing: nil))
     }
 
     func testWhileRecordingTheDistanceCountsOnlyTheOuting() throws {
         let outing = ManualSession(id: EntityID(), ledgerId: nil, startsAt: start.addingTimeInterval(20 * 60), endsAt: nil)
         let points = [point(0, 30.25), point(10, 30.26), point(25, 30.26), point(40, 30.27)]
-        let card = try XCTUnwrap(HomeTodayFootprint.make(points: points, stays: 0, outing: outing))
+        let card = try XCTUnwrap(HomeTodayFootprint.make(points: points, outing: outing))
         XCTAssertEqual(card.meters, 1_112, accuracy: 5)
+        XCTAssertFalse(card.onWatch)
     }
 
-    func testAnIdleCardOffersToStartAnOuting() throws {
-        let card = try XCTUnwrap(HomeTodayFootprint.make(points: [point(0, 30.25), point(30, 30.26)], stays: 0, outing: nil, canStart: true))
-        XCTAssertEqual(card.action, .start)
-        let fine = try XCTUnwrap(HomeTodayFootprint.make(points: [point(0, 30.25), point(30, 30.26)], stays: 0, outing: nil, canStart: false))
-        XCTAssertNil(fine.action)
-    }
-
-    func testARecordingCardOffersToStop() throws {
-        let outing = ManualSession(id: EntityID(), ledgerId: nil, startsAt: start, endsAt: nil)
-        XCTAssertEqual(try XCTUnwrap(HomeTodayFootprint.make(points: [], stays: 0, outing: outing, canStart: true)).action, .stop)
-    }
-
-    func testAWatchRecordingShowsAsRecordingWithoutAPhoneStop() throws {
-        let card = try XCTUnwrap(HomeTodayFootprint.make(points: [point(0, 30.25), point(30, 30.26)], stays: 0, outing: nil, watchSince: start, canStart: true))
-        XCTAssertTrue(card.isRecording)
+    func testAWatchRecordingShowsWithoutAPhoneStop() throws {
+        let card = try XCTUnwrap(HomeTodayFootprint.make(points: [point(0, 30.25), point(30, 30.26)], outing: nil, watchSince: start))
         XCTAssertEqual(card.recordingSince, start)
-        XCTAssertNil(card.action)
+        XCTAssertEqual(card.meters, 1_112, accuracy: 5)
+        XCTAssertTrue(card.onWatch)
     }
 
     func testAnOutingShowsEvenBeforeTheFirstPoint() throws {
         let outing = ManualSession(id: EntityID(), ledgerId: nil, startsAt: start, endsAt: nil)
-        let card = try XCTUnwrap(HomeTodayFootprint.make(points: [], stays: 0, outing: outing))
-        XCTAssertTrue(card.isRecording)
+        let card = try XCTUnwrap(HomeTodayFootprint.make(points: [], outing: outing))
         XCTAssertEqual(card.recordingSince, start)
     }
 }
