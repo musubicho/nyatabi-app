@@ -94,6 +94,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         navigation.spreads = true
         window.rootViewController = navigation
         ServerUpgradeNotice.start()
+        AccountModel.watchSessionRefusals()
         SyncInspection.refresh()
         Task { await BackupModel.shared.start() }
         guard !AppServices.needsDataRecovery else { return }

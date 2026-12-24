@@ -116,6 +116,9 @@ final class CloudAgent {
         case "AGENT_DISABLED", "AGENT_FORBIDDEN", "FORBIDDEN":
             isUnavailable = true
             return "unavailable"
+        case "UNAUTHORIZED":
+            if let token = AISource.sessionToken { AccountModel.shared.sessionRejected(token) }
+            return "unauthorized"
         case "AI_CONSENT_REQUIRED": return "aiConsentRequired"
         case "AI_CONSENT_CHANGED": return "aiConsentChanged"
         default: return error.message

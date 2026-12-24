@@ -11,8 +11,18 @@ struct AccountSections: View {
     var body: some View {
         if model.isSignedIn {
             Section {
-                TileRow(model.providerTitle, subtitle: String(localized: "Ledgers are synced to your account"), symbol: "checkmark.circle", color: .matcha) {
-                    if model.isBusy { ProgressView() }
+                if model.isSessionExpired {
+                    Button(action: onLogin) {
+                        TileRow(String(localized: "Sign In Again"), subtitle: String(localized: "Your sign-in expired. Sign in again to use AI."),
+                                symbol: "arrow.clockwise", color: .accentColor) {
+                            if model.isBusy { ProgressView() }
+                        }
+                    }
+                    .accessibilityIdentifier("account-sign-in-again")
+                } else {
+                    TileRow(model.providerTitle, subtitle: String(localized: "Ledgers are synced to your account"), symbol: "checkmark.circle", color: .matcha) {
+                        if model.isBusy { ProgressView() }
+                    }
                 }
                 Button { model.signOut() } label: {
                     TileRow(String(localized: "Sign Out"), symbol: "rectangle.portrait.and.arrow.right", color: .accentColor)

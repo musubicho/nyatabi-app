@@ -64,8 +64,8 @@ struct EmailSignInView: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(account.isBusy)
-        .onChange(of: account.isSignedIn) { _, signedIn in
-            if signedIn != isDeletingAccount { dismiss() }
+        .onChange(of: isDeletingAccount ? !account.isSignedIn : account.hasLiveSession) { _, finished in
+            if finished { dismiss() }
         }
     }
 

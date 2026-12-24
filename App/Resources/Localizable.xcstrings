@@ -32704,6 +32704,22 @@
         }
       }
     },
+    "Sign In Again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再ログイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新登录"
+          }
+        }
+      }
+    },
     "Sign In and Buy": {
       "localizations": {
         "ja": {
@@ -42117,6 +42133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的真实账本不受影响。"
+          }
+        }
+      }
+    },
+    "Your sign-in expired. Sign in again to use AI.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインの有効期限が切れました。AI を使うにはもう一度ログインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录已过期，重新登录后即可继续使用 AI。"
           }
         }
       }

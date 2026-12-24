@@ -42,9 +42,11 @@ enum AISource: String, CaseIterable, Identifiable {
 
     @MainActor static var groupAgentReady: Bool { isEnabled && current == .cloud && AccountModel.shared.isSignedIn }
 
-    @MainActor static var needsSignIn: Bool { isEnabled && current != .local && !DeveloperMode.isSandbox && !AccountModel.shared.isSignedIn }
+    @MainActor static var needsSignIn: Bool { isEnabled && current != .local && !DeveloperMode.isSandbox && !AccountModel.shared.hasLiveSession }
 
-    static var signInNotice: String { String(localized: "Sign in to use AI · free points once") }
+    @MainActor static var signInNotice: String {
+        AccountModel.shared.isSessionExpired ? String(localized: "Sign-in expired. Please sign in again.") : String(localized: "Sign in to use AI · free points once")
+    }
 
     static var sessionToken: String? {
         Keychain.read(account: AccountModel.sessionKey).flatMap { $0.isEmpty ? nil : $0 }
@@ -56,7 +58,7 @@ enum AISource: String, CaseIterable, Identifiable {
         #endif
         guard isEnabled else { return String(localized: "AI is turned off. Turn it on in Settings.") }
         return switch current {
-        case .cloud: AppServices.relay.compatibility.requiresUpgrade ? String(localized: "Update Nyatabi to use this online feature.") : AccountModel.shared.isSignedIn ? nil : signInNotice
+        case .cloud: AppServices.relay.compatibility.requiresUpgrade ? String(localized: "Update Nyatabi to use this online feature.") : AccountModel.shared.hasLiveSession ? nil : signInNotice
         case .local: AgentSettings.load().isConfigured ? nil : String(localized: "Local AI isn't set up. Tap to set it up.")
         case .lobehub: LobeHubAccount.shared.isSignedIn ? nil : String(localized: "Sign in to LobeHub to use the AI assistant")
         }

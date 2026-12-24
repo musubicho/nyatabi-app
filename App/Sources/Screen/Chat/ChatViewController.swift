@@ -52,6 +52,7 @@ final class ChatViewController: UIViewController {
     var shownStatus: AgentStatus?
     var waitingCards: Set<EntityID> = []
     var shownContinuing = false
+    var signInWasNeeded: Bool?
     let usage = ChatUsage()
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {

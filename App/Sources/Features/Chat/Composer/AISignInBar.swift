@@ -14,7 +14,6 @@ final class AISignInBar: UIView {
         capsule.effect = glass
         capsule.cornerConfiguration = .capsule(maximumRadius: 26)
         capsule.addInteraction(UIContextMenuInteraction(delegate: self))
-        notice.configure(text: AISource.signInNotice, action: String(localized: "Sign In"))
         notice.onTap = { [weak self] in self?.onSignIn?() }
         addSubview(capsule)
         capsule.contentView.addSubview(notice)
@@ -34,6 +33,11 @@ final class AISignInBar: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    override func updateProperties() {
+        super.updateProperties()
+        notice.configure(text: AISource.signInNotice, action: String(localized: "Sign In"))
+    }
 }
 
 extension AISignInBar: UIContextMenuInteractionDelegate {

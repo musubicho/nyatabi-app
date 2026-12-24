@@ -31,12 +31,12 @@ struct LoginView: View {
         Group {
             switch style {
             case .full: postcard
-            case .sheet: LoginSheetCard(context: context, stamped: account.isSignedIn, onManual: onManual, onFit: onFit)
+            case .sheet: LoginSheetCard(context: context, stamped: account.hasLiveSession, onManual: onManual, onFit: onFit)
             case .inline: LoginInlineCard(compact: compact, onManual: onManual)
             }
         }
         .lobeHubVerificationSheet()
-        .onChange(of: account.isSignedIn) { _, signedIn in
+        .onChange(of: account.hasLiveSession) { _, signedIn in
             guard signedIn else { return }
             guard style != .inline else { return onSignedIn() }
             hop += 1
@@ -98,7 +98,7 @@ struct LoginView: View {
                     Text("One account for all your trips and ledgers").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                PostageStamp(stamped: account.isSignedIn, shown: shown.contains(.postmark))
+                PostageStamp(stamped: account.hasLiveSession, shown: shown.contains(.postmark))
             }
             VStack(spacing: 0) {
                 benefit("icloud", String(localized: "Get your ledgers back on a new phone"), at: .line1)

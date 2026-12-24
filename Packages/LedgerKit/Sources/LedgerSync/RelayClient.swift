@@ -241,6 +241,7 @@ public final class RelayClient: Sendable {
     private let registration = Registration()
     private let compatibilityCheck = CompatibilityCheck()
     private let rateLimited = Mutex<(@Sendable (Duration) -> Void)?>(nil)
+    private let sessionRejected = Mutex<(@Sendable (String) -> Void)?>(nil)
 
     public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared, isSandbox: Bool = false,
                 compatibilityDefaults: UserDefaults? = nil) {
@@ -254,6 +255,11 @@ public final class RelayClient: Sendable {
 
     public func onRateLimited(_ handler: @escaping @Sendable (Duration) -> Void) {
         rateLimited.withLock { $0 = handler }
+    }
+
+    // Gets the bearer token of each 401 that wasn't sent with this device's own token, such as a lapsed account session.
+    public func onSessionRejected(_ handler: @escaping @Sendable (String) -> Void) {
+        sessionRejected.withLock { $0 = handler }
     }
 
     public func onCompatibilityChanged(_ handler: @escaping @Sendable () -> Void) {
@@ -512,7 +518,9 @@ public final class RelayClient: Sendable {
         }
         switch http.statusCode {
         case 426: throw requireUpgrade(minimumVersion: refusal?.details?.minimumVersion ?? http.value(forHTTPHeaderField: "X-Nyatabi-Min-Version"))
-        case 401: throw RelayError.unauthorized
+        case 401:
+            if let token, token != defaults.string(forKey: Self.tokenKey) { sessionRejected.withLock { $0 }?(token) }
+            throw RelayError.unauthorized
         case 403:
             switch code {
             case "MEMBERSHIP_REMOVED": throw RelayError.membershipRemoved

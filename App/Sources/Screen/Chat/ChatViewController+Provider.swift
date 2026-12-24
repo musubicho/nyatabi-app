@@ -42,8 +42,21 @@ extension ChatViewController {
         return AIQuotaNotice.text(refillsAt: refillsAt)
     }
 
+    // A reply that just failed on an expired session asks for sign-in right away, then retries that reply.
+    private func askSignInIfSessionLapsed() {
+        guard signInWasNeeded == false, AccountModel.shared.isSessionExpired, view.window != nil, presentedViewController == nil else { return }
+        presentSignIn { [weak self] in self?.retryLatestFailure() }
+    }
+
+    func retryLatestFailure() {
+        guard let latest = messages.values.max(by: { ($0.createdAt, $0.id.rawValue) < ($1.createdAt, $1.id.rawValue) }),
+              latest.status == .failed else { return }
+        withAIConsent { [weak self] in try? self?.session.retry(latest) }
+    }
+
     override func updateProperties() {
         super.updateProperties()
+        defer { signInWasNeeded = AISource.needsSignIn }
         let currentLedger = session.scope.ledger.flatMap { ledger in
             try? session.store.writer.read { try Ledger.fetchOne($0, key: ledger.id) }
         }
@@ -65,6 +78,7 @@ extension ChatViewController {
             composer.noticeAction = nil
             composer.isEnabled = false
         } else if AISource.needsSignIn {
+            askSignInIfSessionLapsed()
             composer.notice = AISource.signInNotice
             composer.noticeAction = String(localized: "Sign In")
             composer.isEnabled = true

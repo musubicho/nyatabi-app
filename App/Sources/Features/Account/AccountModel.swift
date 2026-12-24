@@ -15,6 +15,7 @@ final class AccountModel {
     nonisolated static let sessionKey = "account.session"
     nonisolated static let providerKey = "account.provider"
     nonisolated static let userIdKey = "account.userId"
+    nonisolated static let sessionRefusedKey = "account.sessionRefused"
 
     private(set) var provider: Provider? = Keychain.read(account: sessionKey).map { _ in
         Provider(rawValue: Keychain.read(account: providerKey) ?? "") ?? .apple
@@ -23,7 +24,24 @@ final class AccountModel {
     private(set) var cloudSync = false
     var message: String?
 
+    // The relay refused the stored session, usually because it lapsed while the app went unused. The account, its ledgers and
+    // the device binding stay; only calls made with the session (AI, billing, memories) need a fresh sign-in.
+    private var sessionRefused = UserDefaults.standard.bool(forKey: sessionRefusedKey) {
+        didSet { UserDefaults.standard.set(sessionRefused, forKey: Self.sessionRefusedKey) }
+    }
+
     var isSignedIn: Bool { provider != nil }
+    var isSessionExpired: Bool { isSignedIn && sessionRefused }
+    var hasLiveSession: Bool { isSignedIn && !sessionRefused }
+
+    static func watchSessionRefusals() {
+        AppServices.relay.onSessionRejected { token in Task { @MainActor in shared.sessionRejected(token) } }
+    }
+
+    func sessionRejected(_ token: String) {
+        guard isSignedIn, !sessionRefused, token == Keychain.read(account: Self.sessionKey) else { return }
+        sessionRefused = true
+    }
 
     func signInWithApple() {
         guard ServerUpgradeNotice.requireServerFeatures() else { return }
@@ -78,6 +96,7 @@ final class AccountModel {
         Keychain.write(session, account: Self.sessionKey)
         Keychain.write(provider.rawValue, account: Self.providerKey)
         self.provider = provider
+        sessionRefused = false
         Keychain.write(account.userId, account: Self.userIdKey)
         try await Self.syncAccount(account)
         await AppServices.sync.refresh()
@@ -152,6 +171,7 @@ final class AccountModel {
         Keychain.write("", account: userIdKey)
         UserDefaults.standard.removeObject(forKey: AISource.choiceKey)
         shared.provider = nil
+        shared.sessionRefused = false
         shared.cloudSync = false
     }
 

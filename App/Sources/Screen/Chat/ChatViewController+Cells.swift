@@ -118,6 +118,7 @@ extension ChatViewController {
         UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             cell.contentConfiguration = UIHostingConfiguration {
                 FailedMessageView(segments: message.segments, error: message.error ?? String(localized: "Failed")) { [weak self] in
+                    if AISource.needsSignIn { self?.presentSignIn { self?.retryLatestFailure() }; return }
                     self?.withAIConsent { [weak self] in
                         if message.error == "executionExpired" { self?.sendAgain(); return }
                         do { try self?.session.retry(message) }
