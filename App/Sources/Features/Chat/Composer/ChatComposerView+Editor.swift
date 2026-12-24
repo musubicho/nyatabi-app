@@ -23,4 +23,14 @@ extension ChatComposerView {
         if !applied { input.text = markdown }
         update()
     }
+
+    // Replaces the @query being typed at the end of the text with the chosen name, leaving the rest of the document as it is.
+    @discardableResult
+    func completeMention(_ name: String) -> Bool {
+        let shown = (input.text ?? "") as NSString
+        let at = shown.range(of: "@", options: .backwards)
+        guard at.location != NSNotFound else { return false }
+        let range = NSRange(location: at.location, length: shown.length - at.location)
+        return input.performProgrammaticUpdate(replacing: range) { try $0.insertText("@\(name) ") }
+    }
 }

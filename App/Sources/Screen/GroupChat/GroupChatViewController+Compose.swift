@@ -209,12 +209,9 @@ extension GroupChatViewController {
     }
 
     private func choose(_ mention: GroupPeople.Mention) {
-        var text = composer.text
-        guard let at = text.lastIndex(of: "@") else { return }
-        text.replaceSubrange(at..., with: "@\(mention.name) ")
+        guard composer.completeMention(mention.name) else { return }
         chosenMentions[mention.name] = mention.id
-        composer.text = text
-        updateMentions(text)
+        updateMentions(composer.text)
     }
 
     static func mentionQuery(in text: String) -> String? {
