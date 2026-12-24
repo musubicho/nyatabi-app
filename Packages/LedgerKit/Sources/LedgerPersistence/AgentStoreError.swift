@@ -19,6 +19,7 @@ public enum AgentStoreError: Error, Equatable, Sendable, LocalizedError, CustomN
         case requirementLedgerId, requirementMethod, confirmedReceiptPages
         case joinedLedgerMissing, receiptEncoding, receiptDecoding
         case groupPhotoReference, groupPhotoDigest
+        case choiceAnswer
     }
 
     case busy(Reason), staleRun(Reason), invalidMessage(Reason), identityConflict, needsRecovery, cannotResume(Reason)

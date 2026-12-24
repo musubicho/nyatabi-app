@@ -58,8 +58,9 @@ public struct AgentToolExecution: Sendable {
 }
 
 extension LedgerStore {
-    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) throws -> PreparedAgentRun {
-        let attachments = try MessageAttachments(places: places, sources: sources)
+    public func beginAgentRun(conversationId: EntityID, text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [],
+                              answer: ChoiceAnswer? = nil) throws -> PreparedAgentRun {
+        let attachments = try MessageAttachments(places: places, sources: sources, answer: answer)
         guard images.count > 0 || !attachments.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentStoreError.invalidMessage(.emptyMessage) }
         let directory = attachmentDirectory
         return try withStoredImages(images) { stored in try writer.write { db in
@@ -67,6 +68,7 @@ extension LedgerStore {
             try Self.importAgentHistory(db, conversationId)
             let history = try Self.contextEntries(Self.transcript(db, conversationId))
             guard try Self.pendingCalls(history).isEmpty else { throw AgentStoreError.needsRecovery }
+            try Self.settleChoices(db, conversationId, answer: answer)
             let now = Date()
             let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text,
                                status: .complete, createdAt: now, updatedAt: now, payload: try attachments.payload)
@@ -369,6 +371,7 @@ extension LedgerStore {
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
+    public static let askTools: Set<String> = ["ask_place", "ask_date", "ask_people"]
     public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "search_nearby_places", "query_expenses", "get_expense", "calculate"]
 
     enum ProposalOutcome {
@@ -406,9 +409,11 @@ extension LedgerStore {
             guard readTools.contains(call.name) else { throw AgentStoreError.invalidMessage(.readTool) }
             text = content
         case .nearby(let content, let card):
-            guard call.name == "search_nearby_places" else { throw AgentStoreError.invalidMessage(.nearbyTool) }
+            let ask = askTools.contains(call.name)
+            guard ask || call.name == "search_nearby_places" else { throw AgentStoreError.invalidMessage(.nearbyTool) }
             let message = Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .complete,
-                                  createdAt: now, updatedAt: now, kind: .nearbyResult, payload: card)
+                                  createdAt: now, updatedAt: now, kind: ask ? .choice : .nearbyResult, payload: card,
+                                  proposalState: ask ? .pending : nil)
             try message.insert(db)
             try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
                            arguments: [conversationId.description, source, message.id.description])

@@ -259,7 +259,7 @@ extension LedgerStore {
             guard let source = entries.first(where: { $0.id == assistantMessageId }),
                   recoveredRunId != nil || source.runId == runId, !AgentJSON.incomplete(try AgentJSON.object(source.payload)),
                   let call = try AgentJSON.calls(source.payload).first(where: { $0.id == toolCallId }), call.name == name,
-                  Self.cardTools.contains(call.name) || Self.readTools.contains(call.name) || (recoveredRunId != nil && rejected),
+                  Self.cardTools.contains(call.name) || Self.readTools.contains(call.name) || Self.askTools.contains(call.name) || (recoveredRunId != nil && rejected),
                   call.arguments == canonical else { throw AgentStoreError.identityConflict }
             let execution = try Self.commitProposal(db, conversationId, source.id, call, outcome, proposalId: proposalId)
             if let recoveredRunId {

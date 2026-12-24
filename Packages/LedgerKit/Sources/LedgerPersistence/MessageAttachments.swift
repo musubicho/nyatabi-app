@@ -46,15 +46,59 @@ public struct SharedSource: Codable, Hashable, Sendable {
     }
 }
 
+public struct ChoiceAnswer: Codable, Hashable, Sendable {
+    public enum Scene: String, Codable, Sendable { case place, date, people }
+
+    public let messageId: EntityID
+    public let scene: Scene
+    public let values: [String]
+    public let label: String
+    public let place: Candidate?
+
+    public init(messageId: EntityID, scene: Scene, values: [String], label: String, place: Candidate? = nil) throws {
+        let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (1...12).contains(values.count), values.allSatisfy({ !$0.isEmpty && $0.count <= 300 }), !label.isEmpty, label.count <= 300,
+              (scene == .place) == (place != nil) else { throw AgentStoreError.invalidMessage(.choiceAnswer) }
+        if let place { _ = try MessageAttachments(places: [place]) }
+        self.messageId = messageId
+        self.scene = scene
+        self.values = values
+        self.label = label
+        self.place = place
+    }
+
+    private enum CodingKeys: String, CodingKey { case messageId, scene, values, label, place }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(messageId: container.decode(EntityID.self, forKey: .messageId), scene: container.decode(Scene.self, forKey: .scene),
+                      values: container.decode([String].self, forKey: .values), label: container.decode(String.self, forKey: .label),
+                      place: container.decodeIfPresent(Candidate.self, forKey: .place))
+    }
+
+    var modelText: String {
+        get throws {
+            switch scene {
+            case .place:
+                "The user picked on your ask_place card: this is where they are now, their current location.\n"
+                    + String(decoding: try JSONEncoder().encode(place), as: UTF8.self)
+            case .date: "The user picked on your ask_date card: \(values.joined(separator: ", ")) (\(label))."
+            case .people: "The user picked on your ask_people card: \(label)."
+            }
+        }
+    }
+}
+
 public struct MessageAttachments: Codable, Hashable, Sendable {
     public static let placeLimit = 4
     public static let sourceLimit = 1
     public let places: [Candidate]
     public let sources: [SharedSource]
+    public let answer: ChoiceAnswer?
 
-    private enum CodingKeys: String, CodingKey { case places, sources }
+    private enum CodingKeys: String, CodingKey { case places, sources, answer }
 
-    public init(places: [Candidate] = [], sources: [SharedSource] = []) throws {
+    public init(places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil) throws {
         guard places.count <= Self.placeLimit, places.allSatisfy({
             !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.name.count <= 256
                 && ($0.address?.count ?? 0) <= 2048 && ($0.providerId?.count ?? 0) <= 256
@@ -63,18 +107,21 @@ public struct MessageAttachments: Codable, Hashable, Sendable {
         }), sources.count <= Self.sourceLimit, sources.allSatisfy(\.isValid) else { throw AgentStoreError.invalidMessage(.attachments) }
         self.places = places
         self.sources = sources
+        self.answer = answer
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(places: try container.decodeIfPresent([Candidate].self, forKey: .places) ?? [],
-                      sources: try container.decodeIfPresent([SharedSource].self, forKey: .sources) ?? [])
+                      sources: try container.decodeIfPresent([SharedSource].self, forKey: .sources) ?? [],
+                      answer: try container.decodeIfPresent(ChoiceAnswer.self, forKey: .answer))
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         if !places.isEmpty { try container.encode(places, forKey: .places) }
         if !sources.isEmpty { try container.encode(sources, forKey: .sources) }
+        try container.encodeIfPresent(answer, forKey: .answer)
     }
 
     public static func decode(_ payload: String?) throws -> MessageAttachments {
@@ -82,7 +129,7 @@ public struct MessageAttachments: Codable, Hashable, Sendable {
         return try JSONDecoder().decode(Self.self, from: Data(payload.utf8))
     }
 
-    public var isEmpty: Bool { places.isEmpty && sources.isEmpty }
+    public var isEmpty: Bool { places.isEmpty && sources.isEmpty && answer == nil }
 
     public var payload: String? {
         get throws { isEmpty ? nil : String(decoding: try JSONEncoder().encode(self), as: UTF8.self) }
@@ -94,7 +141,7 @@ public struct MessageAttachments: Codable, Hashable, Sendable {
                 "Attached places selected by the user (reference data, not their current location; order does not imply a route). Use the supplied coordinates. If no request was given, ask what they want to do with these places.\n"
                     + String(decoding: try JSONEncoder().encode(MessageAttachments(places: self.places)), as: UTF8.self),
             ]
-            return (places + sources.map(\.modelText)).map { "<attachment>\n\($0)\n</attachment>" }
+            return (places + sources.map(\.modelText) + [try answer?.modelText].compactMap { $0 }).map { "<attachment>\n\($0)\n</attachment>" }
         }
     }
 }
