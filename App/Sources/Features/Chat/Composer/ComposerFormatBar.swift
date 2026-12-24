@@ -64,6 +64,7 @@ final class ComposerFormatBar: UIView {
             var configuration = UIButton.Configuration.plain()
             configuration.image = UIImage(systemName: item.symbol)
             configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+                .applying(UIImage.SymbolConfiguration(locale: Locale(identifier: "en")))
             configuration.background.cornerRadius = 10
             configuration.background.backgroundInsets = NSDirectionalEdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4)
             let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in self?.perform(item) })

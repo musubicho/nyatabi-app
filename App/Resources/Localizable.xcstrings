@@ -6939,6 +6939,22 @@
         }
       }
     },
+    "Bold": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太字"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粗体"
+          }
+        }
+      }
+    },
     "Book Lodging": {
       "localizations": {
         "ja": {
@@ -7031,6 +7047,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "预算"
+          }
+        }
+      }
+    },
+    "Bulleted List": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "箇条書き"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目符号列表"
           }
         }
       }
@@ -9234,6 +9266,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "收起"
+          }
+        }
+      }
+    },
+    "Collapse Composer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力欄をたたむ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起输入框"
           }
         }
       }
@@ -14175,6 +14223,22 @@
         }
       }
     },
+    "Expand Composer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力欄を広げる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开输入框"
+          }
+        }
+      }
+    },
     "Expand Map": {
       "localizations": {
         "ja": {
@@ -16345,6 +16409,22 @@
         }
       }
     },
+    "Heading": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見出し"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题"
+          }
+        }
+      }
+    },
     "Health": {
       "localizations": {
         "ja": {
@@ -17653,6 +17733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$@ %1$@ 可能下雨，帮我在附近找一个室内的备选。"
+          }
+        }
+      }
+    },
+    "Italic": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斜体"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斜体"
           }
         }
       }
@@ -24188,6 +24284,22 @@
         }
       }
     },
+    "Numbered List": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "番号付きリスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编号列表"
+          }
+        }
+      }
+    },
     "Numbers and Excel": {
       "localizations": {
         "ja": {
@@ -26038,6 +26150,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码"
+          }
+        }
+      }
+    },
+    "Paste as Plain Text": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレーンテキストとしてペースト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴为纯文本"
           }
         }
       }
@@ -27977,6 +28105,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已排队，联网后会发出。"
+          }
+        }
+      }
+    },
+    "Quote": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引用"
           }
         }
       }
@@ -34839,6 +34983,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "进阶地点筛选需要订阅"
+          }
+        }
+      }
+    },
+    "Strikethrough": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消し線"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除线"
           }
         }
       }
