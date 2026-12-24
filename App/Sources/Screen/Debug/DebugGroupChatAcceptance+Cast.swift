@@ -152,7 +152,7 @@ extension GroupChatAcceptance {
 
 extension GroupChatAcceptance {
     enum Picture: String {
-        case fuji = "login-fuji", cat = "login-cat", city = "login-shanghai-near", promenade = "login-promenade-near"
+        case fuji = "login-fuji", cat = "login-cat", city = "login-paris-far", promenade = "login-promenade-near"
 
         func jpeg(size: CGSize) -> Data? {
             guard let image = UIImage(named: rawValue) else { return nil }

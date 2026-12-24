@@ -25,7 +25,7 @@ enum DebugMediaViewer {
         viewer.present(from: controller)
     }
 
-    private static let photos = ["login-fuji", "login-cat", "login-shanghai-near", "login-promenade-near", "login-london-far"]
+    private static let photos = ["login-fuji", "login-cat", "login-paris-far", "login-promenade-near", "login-london-far"]
     private static let people: [(name: String, avatar: String?)] = [("neko", "neko"), ("百合", "shiba"), ("Taro", nil)]
     private static let captions = ["晚饭前在中之岛拍的，楼上能看到整条河", "", "到了", "", "明天集合改到京都站中央口"]
 

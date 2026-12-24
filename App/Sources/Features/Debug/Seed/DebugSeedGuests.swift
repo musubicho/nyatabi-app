@@ -16,16 +16,18 @@ enum DebugSeedGuests {
     }
 
     private static func seedSettledAndEmpty(_ store: LedgerStore) throws {
-        let (settled, innei) = try store.createLedger(name: "春节聚餐", type: "group", currency: "CNY", myName: "innei")
+        let (settled, innei) = try store.createLedger(name: "Singapore reunion dinner", type: "group", currency: "SGD", myName: "innei")
+        try store.setLedgerTimeZone(id: settled.id, timeZone: "Asia/Singapore")
         let cat = try store.addParticipant(ledgerId: settled.id, name: "阿猫")
         try store.createExpense(ExpenseDraft(
-            ledgerId: settled.id, merchant: "年夜饭", category: "food", occurredAt: date("Asia/Shanghai", 2, 16, 19), timeZone: "Asia/Shanghai", currency: "CNY",
-            lines: [LineDraft(name: "年夜饭", amountMinor: 60000, consumers: [ConsumerDraft(innei.id), ConsumerDraft(cat.id)])],
-            payments: [PaymentDraft(innei.id, amountMinor: 60000)]
+            ledgerId: settled.id, merchant: "Reunion dinner", category: "food", occurredAt: date("Asia/Singapore", 2, 16, 19), timeZone: "Asia/Singapore", currency: "SGD",
+            lines: [LineDraft(name: "Reunion dinner", amountMinor: 12000, consumers: [ConsumerDraft(innei.id), ConsumerDraft(cat.id)])],
+            payments: [PaymentDraft(innei.id, amountMinor: 12000)]
         ))
-        try store.recordTransfer(ledgerId: settled.id, from: cat.id, to: innei.id, amount: Money(minor: 30000, currency: "CNY"), occurredAt: date("Asia/Shanghai", 2, 17, 10))
+        try store.recordTransfer(ledgerId: settled.id, from: cat.id, to: innei.id, amount: Money(minor: 6000, currency: "SGD"), occurredAt: date("Asia/Singapore", 2, 17, 10))
         try store.archiveLedger(id: settled.id)
-        _ = try store.createLedger(name: "成都出差", currency: "CNY", myName: "innei")
+        let (business, _) = try store.createLedger(name: "Singapore business trip", currency: "SGD", myName: "innei")
+        try store.setLedgerTimeZone(id: business.id, timeZone: "Asia/Singapore")
     }
 
     private static func seedHomeChat(_ store: LedgerStore, okinawa: EntityID) throws {
@@ -90,8 +92,9 @@ enum DebugSeedGuests {
     }
 
     private static func seedDinners(_ store: LedgerStore) throws {
-        let zone = "Asia/Shanghai"
-        let (ledger, innei) = try store.createLedger(name: "周末聚餐", type: "group", currency: "CNY", myName: "innei")
+        let zone = "Asia/Singapore"
+        let (ledger, innei) = try store.createLedger(name: "Singapore weekend dinners", type: "group", currency: "SGD", myName: "innei")
+        try store.setLedgerTimeZone(id: ledger.id, timeZone: zone)
         let cat = try store.addParticipant(ledgerId: ledger.id, name: "阿猫")
         let lin = try store.addParticipant(ledgerId: ledger.id, name: "小林")
         let white = try store.addParticipant(ledgerId: ledger.id, name: "百合")
@@ -99,15 +102,15 @@ enum DebugSeedGuests {
 
         func add(_ merchant: String, _ category: String, _ at: Date, payer: Participant, _ amount: Int64, _ consumers: [Participant]) throws {
             try store.createExpense(ExpenseDraft(
-                ledgerId: ledger.id, merchant: merchant, category: category, occurredAt: at, timeZone: zone, currency: "CNY",
+                ledgerId: ledger.id, merchant: merchant, category: category, occurredAt: at, timeZone: zone, currency: "SGD",
                 lines: [LineDraft(name: merchant, amountMinor: amount, consumers: consumers.map { ConsumerDraft($0.id) })],
                 payments: [PaymentDraft(payer.id, amountMinor: amount)]
             ))
         }
 
-        try add("海底捞", "food", date(zone, 9, 20, 19), payer: cat, 68000, regulars)
+        try add("Hotpot Singapore", "food", date(zone, 9, 20, 19), payer: cat, 16800, regulars)
         let momo = try store.addParticipant(ledgerId: ledger.id, name: "Momo", isGuest: true)
-        try add("木屋烧烤", "food", date(zone, 9, 26, 20), payer: innei, 52000, regulars + [momo])
-        try add("喜茶", "drinks", date(zone, 9, 26, 22), payer: momo, 9000, regulars + [momo])
+        try add("Lau Pa Sat satay", "food", date(zone, 9, 26, 20), payer: innei, 15200, regulars + [momo])
+        try add("Orchard Road tea", "drinks", date(zone, 9, 26, 22), payer: momo, 2500, regulars + [momo])
     }
 }

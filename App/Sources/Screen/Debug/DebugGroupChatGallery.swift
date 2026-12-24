@@ -160,7 +160,7 @@ private struct GroupChatSample {
             return row
         }
 
-        let pictures = ["login-fuji", "login-shanghai-near", "login-cat", "login-promenade-near"].compactMap { Self.picture($0, in: directory) }
+        let pictures = ["login-fuji", "login-paris-far", "login-cat", "login-promenade-near"].compactMap { Self.picture($0, in: directory) }
         func draft(_ index: Int64, _ body: String, images: Int = 0, state: GroupDraft.State, error: String? = nil) -> GroupRow {
             let draft = GroupDraft(id: EntityID(rawValue: 9_100_400 + index), ledgerId: ledgerId, body: body, mentions: [], replyTo: index == 1 ? thread[1].id : nil,
                                    images: Array(pictures.prefix(images)), participantId: ids["me"] ?? "", senderName: "innei", createdAt: .now,

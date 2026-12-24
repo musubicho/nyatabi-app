@@ -64,7 +64,7 @@ enum DebugSeedLive {
         }
         let all = people.map { ConsumerDraft($0.id) }
 
-        let pvg = spot("上海浦东国际机场", 31.1443, 121.8083, "transit")
+        let incheon = spot("Incheon International Airport", 37.4602, 126.4407, "transit")
         let kix = spot("関西国際空港 第1ターミナル", 34.4347, 135.2440, "transit")
         let kansai = spot("関西空港駅", 34.4359, 135.2435, "transit")
         let namba = spot("難波駅", 34.6627, 135.5016, "transit")
@@ -84,7 +84,7 @@ enum DebugSeedLive {
         let shizuka = spot("志津香 公園店", 34.6835, 135.8350, "food")
 
         let spends: [Spend] = [
-            Spend(day: -21, hour: 21, merchant: "机票 上海⇄关西 3人", payer: 0, amount: 538_800, category: "flights", currency: "CNY"),
+            Spend(day: -21, hour: 21, merchant: "Flights Seoul–Kansai ×3", payer: 0, amount: 538_800, category: "flights", currency: "CNY"),
             Spend(day: -3, hour: 22, merchant: "大阪周游卡 ×3", payer: 1, amount: 9_600, category: "tickets"),
             Spend(day: 0, hour: 12, minute: 40, merchant: "机场 SIM 卡", payer: 0, amount: 3_000, category: "other", place: kix),
             Spend(day: 0, hour: 13, minute: 5, merchant: "ラピート 難波", payer: 2, amount: 4_350, category: "transit", place: kansai),
@@ -124,7 +124,7 @@ enum DebugSeedLive {
         try store.setRates(ledgerId: ledger.id, ["JPY": Decimal(string: "0.047")!], source: .manual)
 
         let stops: [Stop] = [
-            Stop(day: 0, time: "09:05", kind: .flight, title: "MU 去程 上海 → 关西", place: pvg, to: kix, endTime: "12:20", zone: "Asia/Shanghai", endZone: "Asia/Tokyo", link: "机票 上海⇄关西 3人", confirmation: "MU729"),
+            Stop(day: 0, time: "09:05", kind: .flight, title: "Outbound Seoul → Kansai", place: incheon, to: kix, endTime: "11:00", zone: "Asia/Seoul", endZone: "Asia/Tokyo", link: "Flights Seoul–Kansai ×3", confirmation: "DEMO-ICN-KIX"),
             Stop(day: 0, time: "13:10", kind: .train, title: "南海ラピート", place: kansai, to: namba, endTime: "13:50", link: "ラピート 難波"),
             Stop(day: 0, time: "15:00", kind: .lodging, title: "Hotel 難波", endTime: "10:00", endDay: 4, link: "Hotel 難波 4晚", confirmation: "BK-58821"),
             Stop(day: 0, time: "19:00", kind: .meal, title: "道頓堀 たこ焼き", link: "道頓堀 たこ焼き"),
@@ -146,7 +146,7 @@ enum DebugSeedLive {
             Stop(day: 3, time: "16:00", kind: .train, title: "近鉄 回難波", place: kintetsuNara, to: namba, endTime: "16:40"),
             Stop(day: 4, time: "08:30", kind: .meal, title: "黒門市場 早饭", place: kuromon),
             Stop(day: 4, time: "11:30", kind: .train, title: "南海ラピート", place: namba, to: kansai, endTime: "12:10"),
-            Stop(day: 4, time: "14:40", kind: .flight, title: "MU 回程 关西 → 上海", place: kix, to: pvg, endTime: "16:30", endZone: "Asia/Shanghai", confirmation: "MU730"),
+            Stop(day: 4, time: "14:40", kind: .flight, title: "Return Kansai → Seoul", place: kix, to: incheon, endTime: "16:30", endZone: "Asia/Seoul", confirmation: "DEMO-KIX-ICN"),
             Stop(day: nil, kind: .sight, title: "USJ 环球影城", place: spot("ユニバーサル・スタジオ・ジャパン", 34.6654, 135.4323, "tickets")),
             Stop(day: nil, kind: .sight, title: "あべのハルカス", place: spot("あべのハルカス", 34.6459, 135.5137, "tickets")),
         ]

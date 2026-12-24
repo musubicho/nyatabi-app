@@ -2,7 +2,7 @@ import Foundation
 import LedgerDomain
 import LedgerPersistence
 
-// Times and coordinates come from the real trip: Suica entry/exit records matched against the phone GPS track.
+// Japanese stops follow Suica records and the GPS track; international flights are demo data.
 enum DebugSeedTrip {
     typealias Linked = (id: EntityID, place: Candidate?)
 
@@ -31,7 +31,7 @@ enum DebugSeedTrip {
         func sight(_ name: String, _ lat: Double, _ lon: Double) -> Candidate { spot(name, lat, lon, "tickets") }
         func food(_ name: String, _ lat: Double, _ lon: Double) -> Candidate { spot(name, lat, lon, "food") }
 
-        let pvg = station("上海浦东国际机场", 31.1443, 121.8083)
+        let incheon = station("Incheon International Airport", 37.4602, 126.4407)
         let narita = station("成田空港 第2ターミナル", 35.7720, 140.3929)
         let narita2 = station("空港第2ビル", 35.772967, 140.387639)
         let oshiage = station("押上", 35.71075, 139.812889)
@@ -64,7 +64,7 @@ enum DebugSeedTrip {
         let kansaiStation = station("関西空港", 34.435911, 135.243492)
         let kix = station("関西国際空港 第1ターミナル", 34.4389, 135.2321)
 
-        try add(.flight, "去程航班", "09-15", nil, at: pvg, to: narita, until: "09-15", "14:22", link: "机票 去程", zone: "Asia/Shanghai", endZone: "Asia/Tokyo")
+        try add(.flight, "去程航班", "09-15", nil, at: incheon, to: narita, until: "09-15", "14:22", link: "机票 去程", zone: "Asia/Seoul", endZone: "Asia/Tokyo")
         try add(.meal, "宮武讃岐うどん", "09-15", "15:20", at: food("宮武讃岐うどん 成田空港", 35.77765, 140.38591))
         try ride("京成スカイアクセス線", "09-15", narita2, "16:15", oshiage, "16:59", note: "Suica ¥1,194")
         try ride("半蔵門線", "09-15", oshiage, "17:04", sumiyoshi, "17:19", note: "Suica ¥178")
@@ -131,6 +131,6 @@ enum DebugSeedTrip {
 
         try add(.sight, "日本橋 でんでんタウン", "09-25", "10:13", at: sight("日本橋 でんでんタウン", 34.6615, 135.5054), until: "09-25", "10:58")
         try ride("南海空港急行", "09-25", namba, "12:10", kansaiStation, "12:51", note: "Suica ¥970")
-        try add(.flight, "回程航班", "09-25", nil, at: kix, to: pvg, until: "09-25", nil, link: "机票 回程", endZone: "Asia/Shanghai")
+        try add(.flight, "回程航班", "09-25", nil, at: kix, to: incheon, until: "09-25", nil, link: "机票 回程", endZone: "Asia/Seoul")
     }
 }

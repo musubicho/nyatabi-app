@@ -107,7 +107,7 @@ final class DebugHeroGalleryViewController: UIViewController {
         back("hero-back-readonly", "回来了 · 只读", net: 0, readOnly: true, receipts: 3),
     ]
 
-    private static func daily(_ id: String, _ title: String, month: Int, net: Int? = nil, shares: Bool = false, today: Bool = false, readOnly: Bool = false, name: String = "成都出差") -> Sample {
+    private static func daily(_ id: String, _ title: String, month: Int, net: Int? = nil, shares: Bool = false, today: Bool = false, readOnly: Bool = false, name: String = "Singapore business trip") -> Sample {
         let ledger = book(name: name, cover: "suitcase")
         let amount = cny(month)
         let balance = (net ?? 0) == 0 ? nil : Money(minor: Int64(net ?? 0) * 100, currency: "CNY")
@@ -164,7 +164,7 @@ final class DebugHeroGalleryViewController: UIViewController {
         let actor = EntityID(rawValue: 1)
         return Ledger(
             id: EntityID(), name: name, type: cover, defaultCurrency: currency, settlementCurrency: settlement,
-            createdAt: .now, updatedAt: .now, startsOn: start, endsOn: end, timeZone: "Asia/Shanghai",
+            createdAt: .now, updatedAt: .now, startsOn: start, endsOn: end, timeZone: "Asia/Tokyo",
             version: 1, createdBy: actor, updatedBy: actor)
     }
 
@@ -190,7 +190,7 @@ final class DebugHeroGalleryViewController: UIViewController {
     private static func endDay(_ start: String, count: Int) -> String {
         let parts = start.split(separator: "-").compactMap { Int($0) }
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo") ?? .current
         let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) ?? .now
         let end = calendar.date(byAdding: .day, value: max(count - 1, 0), to: date) ?? date
         let bits = calendar.dateComponents([.year, .month, .day], from: end)
