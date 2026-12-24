@@ -1,6 +1,6 @@
 import { freshPosition, parseUserLocation } from '../context/location.ts';
 import { StoreError } from '../errors.ts';
-import { type SceneTool, type ToolContext, ToolRejection } from './support/sceneTool.ts';
+import { type SceneTool, type ToolContext, ToolRejection, type TurnPlace } from './support/sceneTool.ts';
 
 export type NearbyNeed = 'lookup' | 'recommend';
 export type NearbyBackend = 'mapkit' | 'lite' | 'places';
@@ -165,7 +165,12 @@ async function searchNearby(args: NearbyArguments, context: ToolContext) {
     if (context.signal.aborted) throw error;
     return { error: 'The nearby search failed or returned an invalid result. Do not claim that no places exist.' };
   }
-  return nearbyResult(nearby, response);
+  const result = nearbyResult(nearby, response);
+  if (response.status === 'ok') {
+    const places = (JSON.parse(result.card) as { places: TurnPlace[] }).places;
+    context.turn.nearby = { backend: response.backend, center: { latitude: nearby.latitude, longitude: nearby.longitude }, places };
+  }
+  return result;
 }
 
 export const searchNearbyPlacesTool: SceneTool = {

@@ -1,4 +1,5 @@
 import { chatPrompt, ledgerScope, tripScope } from '../../prompts/chatBase.ts';
+import { askDateTool, askPeopleTool, askPlaceTool } from '../../tools/ask.ts';
 import { calculateTool } from '../../tools/calculate.ts';
 import { getExpenseTool, queryExpensesTool } from '../../tools/expenses.ts';
 import { readChatHistoryTool, searchChatHistoryTool } from '../../tools/history.ts';
@@ -15,6 +16,7 @@ import type { ChatScene } from '../types.ts';
 const ledgerTools: readonly SceneTool[] = [
   getCurrentLocationTool,
   searchNearbyPlacesTool,
+  askPlaceTool, askDateTool, askPeopleTool,
   proposeExpenseTool,
   proposeRepaymentTool,
   searchChatHistoryTool, readChatHistoryTool,
@@ -26,6 +28,7 @@ const ledgerTools: readonly SceneTool[] = [
 const tripTools: readonly SceneTool[] = [
   getCurrentLocationTool,
   searchNearbyPlacesTool,
+  askPlaceTool, askDateTool, askPeopleTool,
   { ...proposeExpenseTool, definition: proposeExpenseDefinition(true) },
   proposeRepaymentTool,
   searchChatHistoryTool, readChatHistoryTool,

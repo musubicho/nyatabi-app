@@ -1,11 +1,23 @@
 import type { UserLocation } from '../../context/location.ts';
 import type { ApplePlaceSearch, Env, LedgerReader, ToolOutcome } from '../../ports.ts';
-import type { NearbyRequest } from '../nearby.ts';
+import type { NearbyBackend, NearbyRequest } from '../nearby.ts';
 import type { ToolDefinition } from './types.ts';
+
+export interface TurnPlace {
+  ref: number;
+  placeId: string;
+  name: string;
+  address?: string;
+  latitude: number;
+  longitude: number;
+  distanceM: number;
+}
 
 export interface TurnState {
   nearbySearched: boolean;
   locationRequest?: Promise<UserLocation>;
+  // The places this message's nearby search showed, so a pick card can offer them by ref.
+  nearby?: { backend: NearbyBackend; center: { latitude: number; longitude: number }; places: TurnPlace[] };
 }
 
 export interface ToolContext {
