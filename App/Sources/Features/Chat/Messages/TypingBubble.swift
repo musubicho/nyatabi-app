@@ -104,6 +104,7 @@ private final class TypingBubbleContentView: UIView, UIContentView {
     init(configuration: UIContentConfiguration) {
         self.configuration = configuration
         super.init(frame: .zero)
+        preservesSuperviewLayoutMargins = true
         let bubble = TypingBubbleView()
         bubble.translatesAutoresizingMaskIntoConstraints = false
         addSubview(bubble)

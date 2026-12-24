@@ -193,6 +193,9 @@ final class ChatViewController: UIViewController {
         collectionView = list
         list.onLayout = { [weak self] in self?.updateBottomInset() }
         collectionView.keyboardDismissMode = .interactive
+        // Rows inset by the list's margins; some displays (the iPhone Duo cover screen) report none, so match the composer's inset.
+        collectionView.preservesSuperviewLayoutMargins = false
+        collectionView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: Spacing.l, bottom: 0, trailing: Spacing.l)
         collectionView.delegate = self
         composer.attachScrollEdge(to: collectionView)
         collectionView.translatesAutoresizingMaskIntoConstraints = false

@@ -30,6 +30,8 @@ class ChatCardContentView<Configuration: UIContentConfiguration>: UIView, UICont
     init(configuration: Configuration) {
         current = configuration
         super.init(frame: .zero)
+        // Follow the list's row margins; a custom content view otherwise keeps its own, which are zero on some displays.
+        preservesSuperviewLayoutMargins = true
         card.translatesAutoresizingMaskIntoConstraints = false
         addSubview(card)
         NSLayoutConstraint.activate([
