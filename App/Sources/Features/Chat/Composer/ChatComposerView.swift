@@ -30,7 +30,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     let chipDivider = UIView()
     let trailingSlot = UIView()
     var chipRowHeight: NSLayoutConstraint!
-    private lazy var photoPicker = ComposerPhotoPicker(composer: self)
+    private(set) lazy var photoPicker = ComposerPhotoPicker(composer: self)
     private(set) lazy var placesPicker = ComposerPlaces(composer: self)
     private(set) lazy var dictator = ComposerDictator(composer: self)
     private(set) var attachments: [ComposerAttachment] = []

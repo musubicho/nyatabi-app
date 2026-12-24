@@ -1,5 +1,7 @@
+import ImageIO
 import LedgerDomain
 import UIKit
+import UniformTypeIdentifiers
 
 struct ComposerAttachment {
     enum Content {
@@ -27,6 +29,7 @@ struct ComposerAttachment {
 
 @MainActor
 final class ComposerPhotoPicker {
+    static let actionIdentifier = UIAction.Identifier("composer.photo")
     private weak var composer: ChatComposerView?
 
     init(composer: ChatComposerView) {
@@ -36,13 +39,54 @@ final class ComposerPhotoPicker {
     var actions: [UIAction] {
         let full = (composer?.attachmentCount ?? 0) >= (composer?.attachmentLimit ?? 0)
         return [
-            UIAction(title: String(localized: "Photo"), musubi: "photo.on.rectangle", attributes: full ? .disabled : []) { [weak self] _ in self?.pick() },
+            UIAction(title: String(localized: "Photo"), musubi: "photo.on.rectangle", identifier: Self.actionIdentifier,
+                     attributes: full ? .disabled : []) { [weak self] _ in self?.pick() },
         ]
     }
 
     private func pick() {
         guard let composer else { return }
         Self.presentPanel(for: composer)
+    }
+
+    // Photos can be pasted wherever the + menu offers Photo.
+    var acceptsPhotos: Bool {
+        guard let composer, composer.isEnabled, composer.showsAttachments else { return false }
+        return composer.attachmentActions?().contains { $0.identifier == Self.actionIdentifier } == true
+    }
+
+    func paste(_ pasteboard: UIPasteboard) -> Bool {
+        guard pasteboard.hasImages, acceptsPhotos, let composer else { return false }
+        let pastedAt = Date()
+        for (image, capturedAt) in Self.images(in: pasteboard) {
+            guard let attachment = ComposerAttachment(image, capturedAt: capturedAt ?? pastedAt) else { continue }
+            guard composer.addAttachment(attachment) else { break }
+        }
+        return true
+    }
+
+    private static func images(in pasteboard: UIPasteboard) -> [(UIImage, Date?)] {
+        (0..<pasteboard.numberOfItems).compactMap { index -> (UIImage, Date?)? in
+            let item = IndexSet(integer: index)
+            let types = pasteboard.types(forItemSet: item)?.first ?? []
+            for type in types where UTType(type)?.conforms(to: .image) == true {
+                guard let data = pasteboard.data(forPasteboardType: type, inItemSet: item)?.first as? Data,
+                      let image = UIImage(data: data) else { continue }
+                let metadata = CGImageSourceCreateWithData(data as CFData, nil)
+                    .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [String: Any] }
+                return (image, metadata.flatMap(ReceiptPhotoMetadata.captureDate))
+            }
+            return nil
+        }
+    }
+}
+
+extension ChatComposerView {
+    // An Apple Maps link in the text wins, then images, then dropped-in map items and URLs.
+    func paste(from pasteboard: UIPasteboard) -> Bool {
+        let text = pasteboard.hasStrings ? pasteboard.string : nil
+        if let text, !AppleMapsLink.links(in: text).isEmpty { return placesPicker.paste([], text: text) }
+        return photoPicker.paste(pasteboard) || placesPicker.paste(pasteboard.itemProviders, text: text)
     }
 }
 

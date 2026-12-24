@@ -26,7 +26,8 @@ extension ChatComposerView {
         input.autocorrectionType = .no
         input.delegate = self
         input.accessibilityIdentifier = "composer.input"
-        input.onPaste = { [weak self] providers, text in self?.placesPicker.paste(providers, text: text) ?? false }
+        input.onPaste = { [weak self] pasteboard in self?.paste(from: pasteboard) ?? false }
+        input.acceptsPastedImages = { [weak self] in self?.photoPicker.acceptsPhotos ?? false }
         addInteraction(UIDropInteraction(delegate: placesPicker))
         input.addInteraction(UIDropInteraction(delegate: placesPicker))
         hint.text = "Ask Agent…"
