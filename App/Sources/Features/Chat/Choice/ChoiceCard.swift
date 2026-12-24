@@ -57,6 +57,37 @@ struct ChoiceCard: Decodable, Equatable {
         answer = try container.decodeIfPresent(Chosen.self, forKey: .answer)
     }
 
+    enum Phase: Equatable {
+        case pending(ChoiceCard)
+        case answered(ChoiceCard, Chosen)
+        case dismissed(String)
+    }
+
+    static func phase(_ message: Message) -> Phase? {
+        guard let card = decode(message.payload) else { return nil }
+        switch message.proposalState {
+        case .accepted: return card.answer.map { .answered(card, $0) } ?? .dismissed(card.question)
+        case .dismissed: return .dismissed(card.question)
+        default: return .pending(card)
+        }
+    }
+
+    var nearestRef: Int? { places.min { ($0.distanceM ?? .infinity) < ($1.distanceM ?? .infinity) }?.ref }
+
+    func hiddenCount(answered chosen: Chosen) -> Int {
+        places.count - (places.contains { chosen.values.contains($0.placeId) } ? 1 : 0)
+    }
+
+    func answer(messageId: EntityID, place: Place) throws -> ChoiceAnswer {
+        try ChoiceAnswer(messageId: messageId, scene: .place, values: [place.placeId], label: place.name, place: place.candidate)
+    }
+
+    // A place picked on the full map instead of the card; a dropped pin has no provider id, so its coordinate stands in.
+    func answer(messageId: EntityID, picked: Candidate) throws -> ChoiceAnswer {
+        try ChoiceAnswer(messageId: messageId, scene: .place, values: [picked.providerId ?? "\(picked.latitude),\(picked.longitude)"],
+                         label: picked.name, place: picked)
+    }
+
     static func decode(_ payload: String?) -> ChoiceCard? {
         payload.flatMap { try? JSONDecoder().decode(Self.self, from: Data($0.utf8)) }
     }

@@ -93,6 +93,16 @@ private let arabica = Candidate(name: "% Arabica", address: "京都市东山区�
     #expect(user.text == "我在这儿" && user.answer == answer)
 }
 
+@Test func aLocalTurnSettlesTheCardItAnswers() throws {
+    let store = try LedgerStore.inMemory()
+    let conversation = try chat(store)
+    let card = try askTurn(store, conversation, text: "我在哪")
+    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica)
+    let turn = try store.appendUserTurn(conversationId: conversation, text: "我在这里", answer: answer)
+    #expect(turn.user.answer == answer)
+    #expect(try store.writer.read { try Message.fetchOne($0, key: card.id.description) }?.proposalState == .accepted)
+}
+
 @Test func typingInsteadOfTappingDismissesTheCard() throws {
     let store = try LedgerStore.inMemory()
     let conversation = try chat(store)

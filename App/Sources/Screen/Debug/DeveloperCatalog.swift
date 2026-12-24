@@ -167,6 +167,7 @@ enum DeveloperCatalog {
         }
         if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
         if id == "open-weather-cards" { return try? DebugWeatherCards.make() }
+        if id.hasPrefix("open-choice:") { return try? DebugChoiceCards.make(String(id.dropFirst("open-choice:".count))) }
         if let nearby = nearbyPushed(id) { return nearby }
         if id == "open-journey-map" { return try? DebugJourneyMap.make() }
         if id == "open-journey-map-cache" { return try? DebugJourneyMap.make(cachedEstimates: true) }
@@ -300,6 +301,14 @@ struct DeveloperCatalogView: View {
                 row("open-card-drafts", "Card Drafts", "text.cursor", subtitle: "Stream a proposal card into the chat")
                 row("open-card-drafts:nearby", "Card Drafts · Nearby", "mappin.and.ellipse", subtitle: "Place cards from invented sample places")
                 row("open-weather-cards", "Weather Cards", "cloud.rain", subtitle: "Rain reminders with and without a backup")
+                Menu {
+                    ForEach(DebugChoiceCards.variants, id: \.self) { variant in
+                        Button(variant) { onOpen("open-choice:\(variant)") }
+                    }
+                } label: {
+                    TileRow("Pick Cards", symbol: "mappin.and.ellipse", color: .accentColor) { Text("\(DebugChoiceCards.variants.count) states") }
+                }
+                .tint(.primary)
                 row("open-poll-composer", "Poll Composer", "chart.bar.xaxis", subtitle: "New poll sheet on a placeholder ledger")
                 Menu {
                     ForEach(DeveloperCatalog.scrollScenarios, id: \.self) { scenario in

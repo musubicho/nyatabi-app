@@ -102,7 +102,7 @@ final class FakeRunner: AgentRunner {
 
     func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy(.runnerSend) }
-        let turn = try store.appendUserTurn(conversationId: conversation.id, text: text, places: places, sources: sources)
+        let turn = try store.appendUserTurn(conversationId: conversation.id, text: text, places: places, sources: sources, answer: answer)
         if let mockReply {
             mockStreaming = true
             onChange?()
