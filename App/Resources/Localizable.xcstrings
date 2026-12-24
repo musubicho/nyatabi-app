@@ -1260,6 +1260,22 @@
         }
       }
     },
+    "%@ · Not answered": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 未回答"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 未回答"
+          }
+        }
+      }
+    },
     "%@ · about %@": {
       "localizations": {
         "en": {
@@ -2513,6 +2529,22 @@
         }
       }
     },
+    "%lld other places hidden": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか %lld か所は非表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外 %lld 个地方已收起"
+          }
+        }
+      }
+    },
     "%lld out": {
       "localizations": {
         "ja": {
@@ -3041,6 +3073,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已选 %lld 项 · %@"
+          }
+        }
+      }
+    },
+    "%lld states": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 状態"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 种状态"
           }
         }
       }
@@ -5993,6 +6041,22 @@
         }
       }
     },
+    "Apple Maps · Tap a pin or a row": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple マップ · ピンか行をタップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 地图 · 点针或点行都可以"
+          }
+        }
+      }
+    },
     "Apple Watch": {
       "localizations": {
         "ja": {
@@ -8738,6 +8802,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "至少选一位分摊的人"
+          }
+        }
+      }
+    },
+    "Choose one or more": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数選べます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以选多个人"
           }
         }
       }
@@ -13086,6 +13166,22 @@
         }
       }
     },
+    "Done · %lld People": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決定 · %lld 人"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确定 · %lld 人"
+          }
+        }
+      }
+    },
     "Done; reopen it to add expenses": {
       "localizations": {
         "ja": {
@@ -16857,6 +16953,38 @@
         }
       }
     },
+    "I'm Here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここにいる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我在这里"
+          }
+        }
+      }
+    },
+    "I'm here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここにいるよ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我在这里"
+          }
+        }
+      }
+    },
     "Identifying places… %lld of %lld": {
       "localizations": {
         "en": {
@@ -18073,6 +18201,22 @@
         }
       }
     },
+    "Just Me": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分だけ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就我自己"
+          }
+        }
+      }
+    },
     "Just asked. Try again in a minute.": {
       "localizations": {
         "ja": {
@@ -18101,6 +18245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只查附近的名称和距离就好。"
+          }
+        }
+      }
+    },
+    "Just me": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分だけ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就我自己"
           }
         }
       }
@@ -23456,6 +23616,22 @@
         }
       }
     },
+    "None of These — Pick on the Map": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どれでもない — 地図で選ぶ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都不是，在地图上点选"
+          }
+        }
+      }
+    },
     "None yet": {
       "localizations": {
         "ja": {
@@ -25637,6 +25813,38 @@
         }
       }
     },
+    "Other Date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの日付"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他日期"
+          }
+        }
+      }
+    },
+    "Other Date…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの日付…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他日期…"
+          }
+        }
+      }
+    },
     "Other Devices": {
       "localizations": {
         "ja": {
@@ -26870,6 +27078,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地点"
+          }
+        }
+      }
+    },
+    "Place %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点 %lld"
           }
         }
       }
@@ -34373,6 +34597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "按商品金额比例分摊"
+          }
+        }
+      }
+    },
+    "Split with %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ で割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和 %@ 分"
           }
         }
       }
