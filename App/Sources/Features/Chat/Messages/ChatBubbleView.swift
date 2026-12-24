@@ -46,7 +46,7 @@ final class ChatBubbleView: UIView, UIContextMenuInteractionDelegate {
     var plainText: String { ChatText.copyable(textView.attributedText.string) }
 
     func copyText() {
-        UIPasteboard.general.string = plainText
+        if content.role == .user { MarkdownPlain.copy(content.text) } else { UIPasteboard.general.string = plainText }
         Toast.show(String(localized: "Copied"), style: .success)
     }
 

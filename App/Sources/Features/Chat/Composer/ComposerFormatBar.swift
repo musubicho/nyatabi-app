@@ -128,13 +128,28 @@ final class ComposerFormatBar: UIView {
             guard let selection = try getSelection() as? RangeSelection,
                   let list = try selection.anchor.getNode().getTopLevelElement() as? ListNode else { return }
             var anchor: Node = list
-            for case let item as ListItemNode in list.getChildren() {
-                let paragraph = createParagraphNode()
-                try paragraph.append(item.getChildren().filter { !($0 is ListNode) })
+            for paragraph in try Self.paragraphs(of: list) {
                 anchor = try anchor.insertAfter(nodeToInsert: paragraph)
             }
             try list.remove()
         }
+    }
+
+    // Nested lists sit inside their parent's items; each nested item becomes its own paragraph, in order.
+    private static func paragraphs(of list: ListNode) throws -> [ParagraphNode] {
+        var result: [ParagraphNode] = []
+        for case let item as ListItemNode in list.getChildren() {
+            let inline = item.getChildren().filter { !($0 is ListNode) }
+            if !inline.isEmpty || !item.getChildren().contains(where: { $0 is ListNode }) {
+                let paragraph = createParagraphNode()
+                try paragraph.append(inline)
+                result.append(paragraph)
+            }
+            for case let nested as ListNode in item.getChildren() {
+                result += try paragraphs(of: nested)
+            }
+        }
+        return result
     }
 
     // The one accent element on the bar is the format the caret is in.

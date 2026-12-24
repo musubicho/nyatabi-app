@@ -53,8 +53,8 @@ final class ComposerRichTextTests: XCTestCase {
     func testBackticksStayLiteral() {
         let composer = ChatComposerView()
         type("`JR pass` and ```", into: composer)
-        XCTAssertEqual(composer.markdown, "`JR pass` and ```")
         XCTAssertEqual(composer.text, "`JR pass` and ```")
+        XCTAssertEqual(ChatText.markdown(composer.markdown, color: .label, traits: UITraitCollection()).string, "`JR pass` and ```")
     }
 
     func testMarkdownRoundTrips() {

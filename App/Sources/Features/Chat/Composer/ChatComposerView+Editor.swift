@@ -4,8 +4,8 @@ import UIKit
 
 extension ChatComposerView {
     var markdown: String {
-        let exported = (try? MarkdownExporter.gfm.export(input.editor)) ?? input.text ?? ""
-        return exported.trimmingCharacters(in: .whitespacesAndNewlines)
+        let exported = (try? ComposerMarkdown.exporter.export(input.editor)) ?? input.text ?? ""
+        return exported.trimmingCharacters(in: CharacterSet(charactersIn: " \t\n"))
     }
 
     var isBlank: Bool { (input.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

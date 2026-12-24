@@ -7,6 +7,8 @@ import Lexical
 @MainActor
 final class ComposerUndo {
     let manager = UndoManager()
+    // setEditorState sends no textViewDidChange, so the composer's placeholder and send state are refreshed here.
+    var onRestore: (() -> Void)?
     private weak var editor: Editor?
     private var restoring = false
     private var lastChange = Date.distantPast
@@ -38,5 +40,6 @@ final class ComposerUndo {
         restoring = false
         lastChange = .distantPast
         manager.registerUndo(withTarget: self) { $0.restore(redo) }
+        onRestore?()
     }
 }

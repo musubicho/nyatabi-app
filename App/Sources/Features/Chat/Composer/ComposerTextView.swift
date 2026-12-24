@@ -8,7 +8,14 @@ final class ComposerTextView: TextView {
     var pasteboard = UIPasteboard.general
     var onPaste: ((UIPasteboard) -> Bool)?
     var acceptsPastedImages: (() -> Bool)?
-    private lazy var undo = ComposerUndo(editor: editor)
+    private lazy var undo = {
+        let undo = ComposerUndo(editor: editor)
+        undo.onRestore = { [weak self] in
+            guard let self else { return }
+            delegate?.textViewDidChange?(self)
+        }
+        return undo
+    }()
     var pasteTask: Task<Void, Never>?
 
     static func makeEditorView() -> LexicalView {
@@ -57,7 +64,11 @@ final class ComposerTextView: TextView {
 
     // A plain-text view offers Paste only for text; an image on the pasteboard also counts when the composer takes photos.
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-        if action == #selector(paste(_:)), pasteboard.hasImages, acceptsPastedImages?() == true { return true }
+        // UITextView asks the general pasteboard; the composer reads its own, so the menu must too.
+        if action == #selector(paste(_:)) {
+            if pasteboard.hasImages, acceptsPastedImages?() == true { return true }
+            return isEditable && (pasteboard.hasStrings || pasteboard.hasURLs || pasteboard.contains(pasteboardTypes: ComposerMarkdown.richTypes))
+        }
         return super.canPerformAction(action, withSender: sender)
     }
 
