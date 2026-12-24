@@ -1,3 +1,9 @@
+# Current release — 2026-12-25
+
+Nyatabi **1.2.3 (4)**, source `bdfe98ebbcb81c42a389a7d23613d9b71dc04fc2`, was submitted at **00:34 Singapore** and is **Waiting for Review**, with **automatic release after approval**. Submission `52cf047d-55da-4c57-82f5-e6a79f278734` contains the iOS App. [TestFlight CI](https://github.com/musubicho/Nyatabi/actions/runs/51517405209) and [full test CI](https://github.com/musubicho/Nyatabi/actions/runs/51517405363) passed. 1.2.2 is Ready for Distribution. [Submission evidence](review/2026-12-25-1.2.3/README.md) records the copy, review notes, App Clip experience, the newly answered age rating questions and the remaining limits.
+
+---
+
 # Current release — 2026-10-20
 
 Nyatabi **1.2.1 (1)**, source `3fe318e1e1a67d89f27a62981003206dfa853d05`, was submitted at **03:35 Singapore** and is **Waiting for Review**, with **automatic release after approval**. Submission `9dec45f5-9fba-45d2-9aab-9de97720f648` contains the iOS App. [TestFlight CI](https://github.com/musubicho/Nyatabi/actions/runs/39309867732) and [full test CI](https://github.com/musubicho/Nyatabi/actions/runs/39309867720) passed. The valid build is available to the existing internal TestFlight group. [Release evidence and acceptance limits](review/2026-10-20-1.2.1/README.md) and [preparation packet](releases/1.2.1/2026-10-20/README.md) record the exact source, build and saved copy.

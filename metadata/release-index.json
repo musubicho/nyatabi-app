@@ -131,6 +131,26 @@
       "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/43608574948",
       "testRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/43608575017",
       "appClipDefaultExperienceId": "e8358fa5-1fb4-49b5-847d-90955833ebcc"
+    },
+    {
+      "version": "1.2.3",
+      "build": "4",
+      "sourceCommit": "bdfe98ebbcb81c42a389a7d23613d9b71dc04fc2",
+      "buildId": "bd75dca8-f7bc-40e7-a292-021da00f17ca",
+      "appStoreVersionId": "996d6680-a397-4ae5-8767-d26640e689d5",
+      "appStoreVersionState": "WAITING_FOR_REVIEW",
+      "submissionId": "52cf047d-55da-4c57-82f5-e6a79f278734",
+      "submittedAt": "2026-12-24T16:34:42.335Z",
+      "submissionState": "WAITING_FOR_REVIEW",
+      "releaseType": "AFTER_APPROVAL",
+      "verifiedAt": "2026-12-24T16:35:36.995Z",
+      "stage": "submitted",
+      "evidencePath": "metadata/review/2026-12-25-1.2.3/README.md",
+      "metadataEvidencePath": "metadata/review/2026-12-25-1.2.3",
+      "preparationEvidencePath": "metadata/releases/1.2.3/2026-12-25/README.md",
+      "ciRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/51517405209",
+      "testRunUrl": "https://github.com/musubicho/Nyatabi/actions/runs/51517405363",
+      "appClipDefaultExperienceId": "055f6aed-b558-4f33-9e42-9116b8681826"
     }
   ]
 }
