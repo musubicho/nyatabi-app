@@ -11,7 +11,7 @@ extension ChatViewController {
         UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
             cell.contentConfiguration = UIHostingConfiguration {
-                UserBubbleView(text: message.text, photos: photos, places: message.places, sources: message.sources, isEditing: editingMessage?.id == message.id,
+                UserBubbleView(text: message.text, photos: photos, places: message.bubblePlaces, sources: message.sources, isEditing: editingMessage?.id == message.id,
                                menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
                                onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
                                photoAnchor: { ChatMedia.id(message.id, $0) },
@@ -154,7 +154,7 @@ extension ChatViewController {
     }
 
     func items(_ message: Message) -> [Item] {
-        guard !waitingCards.contains(message.id) else { return [] }
+        guard !waitingCards.contains(message.id), !hiddenCards.contains(message.id) else { return [] }
         guard message.role == .assistant, message.kind == .text, message.status != .failed else { return [Item(id: message.id)] }
         return message.segments.indices.map { Item(id: message.id, bubble: $0) }
     }

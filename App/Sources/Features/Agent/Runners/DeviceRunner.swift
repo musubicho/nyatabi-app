@@ -84,10 +84,10 @@ final class DeviceRunner: AgentRunner {
         return .thinking
     }
 
-    func send(_ text: String, images: [AgentImage], places: [Candidate] = [], sources: [SharedSource] = []) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil) throws -> EntityID {
         try requireLedgerAccess()
         guard task == nil else { throw AgentStoreError.busy(.runnerSend) }
-        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
+        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images, places: places, sources: sources, answer: answer)
         run(prepared)
         return prepared.run.userMessageId
     }

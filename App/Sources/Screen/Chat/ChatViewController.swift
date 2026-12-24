@@ -51,6 +51,7 @@ final class ChatViewController: UIViewController {
     var images: [EntityID: [BubblePhoto]] = [:]
     var shownStatus: AgentStatus?
     var waitingCards: Set<EntityID> = []
+    var hiddenCards: Set<EntityID> = []
     var shownContinuing = false
     var signInWasNeeded: Bool?
     let usage = ChatUsage()
@@ -263,10 +264,10 @@ final class ChatViewController: UIViewController {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) -> Bool {
+    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil) -> Bool {
         do {
-            try startMessage(text, images: images, places: places, sources: sources,
-                             origin: images.isEmpty && places.isEmpty && sources.isEmpty ? composer.sendOrigin() : nil)
+            try startMessage(text, images: images, places: places, sources: sources, answer: answer,
+                             origin: images.isEmpty && places.isEmpty && sources.isEmpty && answer == nil ? composer.sendOrigin() : nil)
             pinnedToBottom = true
             return true
         } catch {
@@ -277,10 +278,11 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    func startMessage(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], origin: ChatSendOrigin? = nil) throws {
+    func startMessage(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil,
+                      origin: ChatSendOrigin? = nil) throws {
         loadViewIfNeeded()
         minimumBottomOffset = nil
-        let id = try session.send(text, images: images, places: places, sources: sources)
+        let id = try session.send(text, images: images, places: places, sources: sources, answer: answer)
         if let origin {
             // A send from another screen lands while this chat is pushed; the arc doubles as the page transition.
             pendingSend = (id, origin, view.window == nil)

@@ -68,6 +68,7 @@ extension ChatViewController {
             list.first { $0.kind == draft.kind && !waiting.contains($0.id) && (previous[$0.id]?.kind != draft.kind || waitingCards.contains($0.id)) }
         }
         waitingCards = waiting
+        hiddenCards = ChoiceCard.hiddenNearby(list)
         let draft = handOff.flatMap { _ in detachDraft() }
         if let handOff {
             adoptDraftRoute(handOff)

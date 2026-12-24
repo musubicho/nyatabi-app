@@ -89,7 +89,7 @@ extension LedgerStore {
             let images = try Row.fetchAll(db, sql: "SELECT id, mimeType FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [userMessageId.description])
                 .map { (id: $0["id"] as EntityID, mimeType: $0["mimeType"] as String) }
             let stored = try MessageAttachments.decode(user.payload)
-            let attachments = try places.map { try MessageAttachments(places: $0, sources: stored.sources) } ?? stored
+            let attachments = try places.map { try MessageAttachments(places: $0, sources: stored.sources, answer: stored.answer) } ?? stored
             user.payload = try attachments.payload
             if let text {
                 user.text = text

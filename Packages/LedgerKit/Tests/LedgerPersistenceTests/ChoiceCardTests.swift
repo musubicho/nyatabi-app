@@ -77,6 +77,22 @@ private let arabica = Candidate(name: "% Arabica", address: "京都市东山区�
     #expect(try MessageAttachments.decode(user.payload).answer == answer)
 }
 
+@Test func editingTheAnswerMessageKeepsItsPick() throws {
+    let store = try LedgerStore.inMemory()
+    let conversation = try chat(store)
+    let card = try askTurn(store, conversation, text: "我在哪")
+    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica)
+    let prepared = try store.beginAgentRun(conversationId: conversation, text: "我在这里", answer: answer)
+    let input = try object(prepared.inputJSON)
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: try #require(input["id"] as? String),
+                                    payload: json(try #require(input["message"])))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: "\(prepared.run.id):1", payload: assistant(text: "好的"))
+    try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
+    _ = try store.restartTurn(conversationId: conversation, userMessageId: prepared.run.userMessageId, text: "我在这儿", places: [])
+    let user = try #require(try store.writer.read { try Message.fetchOne($0, key: prepared.run.userMessageId.description) })
+    #expect(user.text == "我在这儿" && user.answer == answer)
+}
+
 @Test func typingInsteadOfTappingDismissesTheCard() throws {
     let store = try LedgerStore.inMemory()
     let conversation = try chat(store)

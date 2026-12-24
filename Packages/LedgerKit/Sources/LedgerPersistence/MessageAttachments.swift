@@ -154,4 +154,8 @@ extension Message {
     public var sources: [SharedSource] {
         role == .user ? (try? MessageAttachments.decode(payload).sources) ?? [] : []
     }
+
+    public var answer: ChoiceAnswer? {
+        role == .user ? (try? MessageAttachments.decode(payload))?.answer : nil
+    }
 }

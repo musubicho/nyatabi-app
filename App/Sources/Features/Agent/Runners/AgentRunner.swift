@@ -53,7 +53,7 @@ protocol AgentRunner: AnyObject {
     var onConversationChange: (() -> Void)? { get set }
     var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)? { get set }
 
-    func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID
+    func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID
     func retry(_ assistant: Message) throws
     func restart(_ user: Message, text: String?, places: [Candidate]?) throws
     func stop()
@@ -100,7 +100,7 @@ final class FakeRunner: AgentRunner {
         onChange?()
     }
 
-    func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy(.runnerSend) }
         let turn = try store.appendUserTurn(conversationId: conversation.id, text: text, places: places, sources: sources)
         if let mockReply {

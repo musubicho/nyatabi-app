@@ -131,12 +131,12 @@ final class ChatSession {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil) throws -> EntityID {
         if fake == nil {
             try requireAvailable()
             try followSource()
         }
-        return try runner.send(text, images: images, places: places, sources: sources)
+        return try runner.send(text, images: images, places: places, sources: sources, answer: answer)
     }
 
     func retry(_ assistant: Message) throws {
