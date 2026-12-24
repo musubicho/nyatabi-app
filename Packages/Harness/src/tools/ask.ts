@@ -51,12 +51,13 @@ export const askPlaceDefinition: ToolDefinition = {
       refs: { type: 'array', minItems: 2, maxItems: 5, uniqueItems: true, items: { type: 'integer', minimum: 1 }, description: 'Refs from the latest search_nearby_places result, closest or likeliest first.' },
     },
   },
-  instructions: 'When the user asks to record or confirm where they are, or which nearby place they mean, and a need="lookup" search returned several plausible places, put 2 to 5 of them on this card instead of asking in text. Write one short sentence before the call and stop after it. The pick comes back as the user\'s next message, with the place they are at.',
+  instructions: 'When the user asks to record or confirm where they are, or which nearby place they mean, do not ask in text: call search_nearby_places with need="lookup" (even when nearby_places is already in context), then put 2 to 5 plausible places from that result on this card. Write one short sentence before the call; the card ends your reply. The pick comes back as the user\'s next message, with the place they are at.',
 };
 
 export const askPlaceTool: SceneTool = {
   definition: askPlaceDefinition,
   readOnly: true,
+  endsTurn: true,
   validate: value => {
     const input = args(value);
     text(input, 'question', 60);
@@ -92,6 +93,7 @@ export const askDateDefinition: ToolDefinition = {
 export const askDateTool: SceneTool = {
   definition: askDateDefinition,
   readOnly: true,
+  endsTurn: true,
   validate: value => {
     const input = args(value);
     text(input, 'question', 60);
@@ -122,6 +124,7 @@ export const askPeopleDefinition: ToolDefinition = {
 export const askPeopleTool: SceneTool = {
   definition: askPeopleDefinition,
   readOnly: true,
+  endsTurn: true,
   validate: value => {
     const input = args(value);
     text(input, 'question', 60);

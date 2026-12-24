@@ -278,7 +278,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       });
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
-        history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn'],
+        history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn', 'shouldStopAfterTurn'],
         messageOffset: prepared.messageCounter,
       }, {
         fetch: usage.fetch,
@@ -298,7 +298,11 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
           const { content, details } = JSON.parse(committed.resultJSON);
           return { content, details };
         },
-        hook: async () => {
+        hook: async request => {
+          if (request.name === 'shouldStopAfterTurn') {
+            return (request.toolResults ?? []).some(result => result.role === 'toolResult' && !result.isError
+              && sceneTools.some(tool => tool.endsTurn && tool.definition.name === result.toolName));
+          }
           const next = await prepareContext(store, {
             runId, afterTools: true, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone,
             middleware: [], newId: () => newEntityId(env.now),

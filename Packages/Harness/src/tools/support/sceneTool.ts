@@ -57,6 +57,8 @@ export interface SceneTool {
   run?: (args: unknown, context: ToolContext) => Promise<ToolOutcome>;
   validate?: (args: unknown, context: ToolContext) => Promise<void> | void;
   card?: (args: unknown, context: CardContext) => Promise<ToolOutcome>;
+  // A successful call is the reply's last word: the turn ends without asking the model again.
+  endsTurn?: boolean;
 }
 
 export const offeredTools = (tools: readonly SceneTool[], { readOnly, cloudEnabled }: { readOnly: boolean; cloudEnabled: boolean }) =>

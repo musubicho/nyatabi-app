@@ -32,7 +32,7 @@ private func askTurn(_ store: LedgerStore, _ conversation: EntityID, text: Strin
                                               name: tool, arguments: args, outcome: .nearby(#"{"status":"shown"}"#, card))
     #expect(!execution.isError)
     try store.checkpointAgentMessage(conversationId: conversation, runId: run, id: "\(run):2", payload: execution.resultJSON)
-    try store.checkpointAgentMessage(conversationId: conversation, runId: run, id: "\(run):3", payload: assistant())
+    // An ask tool ends the turn: the transcript stops at its result, with no closing assistant message.
     try store.finishAgentRun(conversationId: conversation, runId: run, status: .complete)
     return try #require(try store.writer.read {
         try Message.filter(Column("agentRunId") == run.description && Column("kind") == "choice").fetchOne($0)

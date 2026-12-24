@@ -5,6 +5,8 @@ import { askDateTool, askPeopleTool, askPlaceTool } from '../src/tools/ask.ts';
 import { searchNearbyPlacesTool } from '../src/tools/nearby.ts';
 import type { ToolContext } from '../src/tools/support/sceneTool.ts';
 import { toolDefinitions } from '../src/scenes/index.ts';
+import { runTurn, type HarnessHost } from '../src/turn.ts';
+import { MemoryStore } from './support/memoryStore.ts';
 
 const now = Date.now();
 const here: UserLocation = { status: 'available', latitude: 35.0037, longitude: 135.7788, accuracyM: 20, capturedAt: now };
@@ -90,4 +92,38 @@ test('home offers the place and date cards; ledgers and trips also offer the peo
       assert.deepEqual(['ask_place', 'ask_date', 'ask_people'].filter(name => names(kind, readOnly).includes(name)), ['ask_place', 'ask_date', 'ask_people']);
     }
   }
+});
+
+const fixture = { id: 'fixture', name: 'fixture', provider: 'openai', api: 'openai-completions' as const,
+  baseUrl: 'https://fixture.invalid/v1', reasoning: false, input: ['text' as const], contextWindow: 8192, maxTokens: 256,
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
+function sse(delta: object, finish: string) {
+  return new Response(`data: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+}
+const toolCall = (id: string, name: string, args: object) => sse({ content: 'Which day?', tool_calls: [{ index: 0, id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }, 'tool_calls');
+const say = (text: string) => sse({ content: text }, 'stop');
+
+async function askTurn(replies: Response[]) {
+  const store = new MemoryStore('C');
+  store.begin('R', 'coffee 680 yen, day one or two?', undefined, now);
+  let requests = 0;
+  const reader = { ...context().reader, ledger: async () => null } as HarnessHost['reader'];
+  const result = await runTurn({ store, reader, emit: () => {}, fetch: async () => { requests += 1; return replies.shift()!; } },
+    { runId: 'R', conversationId: 'C', scope: { kind: 'home', ledgerId: null, defaultTargetId: null }, model: fixture, apiKey: 'k', recover: false,
+      env: { now, actorId: 'A', locale: 'en-US', timeZone: 'Asia/Tokyo' } }).result;
+  return { result, requests, last: store.transcript.at(-1)?.message };
+}
+
+test('a shown card ends the turn, so the model cannot write on or repeat the options', async () => {
+  const shown = await askTurn([toolCall('c1', 'ask_date', { question: 'Which day?', dates: ['2026-11-20', '2026-11-21'] }), say('Pick 11/20 or 11/21 on the card.')]);
+  assert.deepEqual(shown.result, { status: 'complete' });
+  assert.equal(shown.requests, 1);
+  assert.equal(shown.last?.role, 'toolResult');
+});
+
+test('a rejected card does not end the turn, so the model can recover', async () => {
+  const rejected = await askTurn([toolCall('c1', 'ask_date', { question: 'Which day?', dates: ['2026-11-20'] }), say('Was it the 20th?')]);
+  assert.deepEqual(rejected.result, { status: 'complete' });
+  assert.equal(rejected.requests, 2);
+  assert.equal(rejected.last?.role, 'assistant');
 });
