@@ -17,6 +17,7 @@ extension GroupChatViewController {
             ]
         }
         composer.attachmentLabel = String(localized: "Add Attachment")
+        composer.allowsFullScreen = true
         composer.showsLocation = false
         composer.onTextChange = { [weak self] text in self?.updateMentions(text) }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }

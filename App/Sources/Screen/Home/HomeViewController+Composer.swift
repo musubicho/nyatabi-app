@@ -58,6 +58,7 @@ extension HomeViewController {
         composer.leadingChip = targetButton
         composer.attachmentActions = composer.attachmentMenuActions
         composer.attachmentLabel = String(localized: "Add Attachment")
+        composer.allowsFullScreen = true
         composer.placeLedgerId = { [weak self] in self?.target?.ledger.id }
         composer.placeRegion = { [weak self] in
             guard let ledger = self?.target?.ledger, !LedgerAccess.shared.isLocked(ledger.id) else { return nil }

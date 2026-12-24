@@ -87,10 +87,10 @@ extension ChatComposerView {
         container.contentView.addSubview(attachSurface)
         container.contentView.addSubview(inputSurface)
         attachSurface.contentView.addSubview(attach)
-        for view in [noticeView, editorView, hint, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
+        for view in [fullScreen.grabber, noticeView, editorView, hint, fullScreen.formatBar, accessoryBar, send] { inputSurface.contentView.addSubview(view) }
         accessoryBar.addSubview(modelButton)
         accessoryBar.addSubview(locationButton)
-        for view in [chipRow, trailingSlot, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, floatingNotice, editorView, hint, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
+        for view in [chipRow, trailingSlot, chipStack, chipDivider, container, inputSurface, attachSurface, noticeView, floatingNotice, editorView, hint, fullScreen.grabber, fullScreen.formatBar, accessoryBar, send, attach, attachGlyph, modelButton, locationButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
     }
@@ -151,7 +151,11 @@ extension ChatComposerView {
 
     func layoutInput() {
         NSLayoutConstraint.activate([
-            noticeView.topAnchor.constraint(equalTo: inputSurface.contentView.topAnchor),
+            fullScreen.grabber.topAnchor.constraint(equalTo: inputSurface.contentView.topAnchor),
+            fullScreen.grabber.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
+            fullScreen.grabber.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
+            fullScreen.grabberHeight,
+            noticeView.topAnchor.constraint(equalTo: fullScreen.grabber.bottomAnchor),
             noticeView.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
             noticeView.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
             noticeHeight,
@@ -159,7 +163,11 @@ extension ChatComposerView {
             editorView.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
             editorView.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
             inputHeight,
-            accessoryBar.topAnchor.constraint(equalTo: editorView.bottomAnchor),
+            fullScreen.formatBar.topAnchor.constraint(equalTo: editorView.bottomAnchor),
+            fullScreen.formatBar.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
+            fullScreen.formatBar.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
+            fullScreen.formatHeight,
+            accessoryBar.topAnchor.constraint(equalTo: fullScreen.formatBar.bottomAnchor),
             accessoryBar.leadingAnchor.constraint(equalTo: inputSurface.contentView.leadingAnchor),
             accessoryBar.trailingAnchor.constraint(equalTo: inputSurface.contentView.trailingAnchor),
             accessoryBar.bottomAnchor.constraint(equalTo: inputSurface.contentView.bottomAnchor),

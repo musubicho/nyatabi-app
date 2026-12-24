@@ -101,7 +101,7 @@ extension ComposerTextView {
 }
 
 extension ChatComposerView {
-    func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
+    @objc func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
         guard input.pasteboard.hasStrings, input.canPerformAction(#selector(UIResponderStandardEditActions.paste(_:)), withSender: nil) else {
             return UIMenu(children: suggestedActions)
         }

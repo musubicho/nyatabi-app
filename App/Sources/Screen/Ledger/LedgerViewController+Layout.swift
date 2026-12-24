@@ -131,6 +131,7 @@ extension LedgerViewController {
         bottomBar.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         bottomBar.onNoticeTap = nil
         bottomBar.attachmentLabel = String(localized: "Add Receipt")
+        bottomBar.allowsFullScreen = true
         bottomBar.attachmentActions = { [weak self] in
             guard let self else { return [] }
             return [

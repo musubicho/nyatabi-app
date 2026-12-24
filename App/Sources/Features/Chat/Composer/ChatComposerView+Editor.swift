@@ -33,4 +33,6 @@ extension ChatComposerView {
         let range = NSRange(location: at.location, length: shown.length - at.location)
         return input.performProgrammaticUpdate(replacing: range) { try $0.insertText("@\(name) ") }
     }
+
+    @objc func textViewDidChangeSelection(_ textView: UITextView) { fullScreen.refreshFormats() }
 }

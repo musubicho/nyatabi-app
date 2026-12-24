@@ -4,7 +4,7 @@ import MapKit
 import UIKit
 
 final class ChatComposerView: UIView, UITextViewDelegate {
-    private static let maximumInputHeight: CGFloat = 140
+    static let maximumInputHeight: CGFloat = 140
     var attachmentLimit = MessageAttachments.placeLimit
     var sendLabel = String(localized: "Send to Musubi") {
         didSet { update() }
@@ -34,6 +34,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     private(set) lazy var photoPicker = ComposerPhotoPicker(composer: self)
     private(set) lazy var placesPicker = ComposerPlaces(composer: self)
     private(set) lazy var dictator = ComposerDictator(composer: self)
+    private(set) lazy var fullScreen = ComposerFullScreen(composer: self)
+    var allowsFullScreen = false { didSet { update() } }
     private(set) var attachments: [ComposerAttachment] = []
     var inputHeight: NSLayoutConstraint!
     var accessoryHeight: NSLayoutConstraint!
@@ -254,6 +256,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         } else if !dictator.submit() {
             guard !hasUnresolvedPlaces, !isBlank || attachmentCount > 0 else { return }
             sendFeedback.impactOccurred()
+            UIView.performWithoutAnimation { fullScreen.set(false, animated: false) }
             onSend?(isBlank ? "" : markdown)
         }
     }
@@ -293,12 +296,12 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         accessoryHeight.constant = expanded ? 44 : 0
         let verticalInset = expanded ? 13 : max(0, (44 - (input.font ?? .appPreferredFont(forTextStyle: .body)).lineHeight) / 2)
         let leadingInset: CGFloat = embedsAttach && !expanded && showsAttachments ? 46 : 16
-        input.textContainerInset = UIEdgeInsets(top: verticalInset, left: leadingInset, bottom: verticalInset, right: expanded ? 16 : 46)
-        hintTop.constant = verticalInset
+        let topInset = allowsFullScreen && expanded ? 4 : verticalInset
+        input.textContainerInset = UIEdgeInsets(top: topInset, left: leadingInset, bottom: verticalInset, right: expanded ? 16 : 46)
+        hintTop.constant = topInset
         hintLeading.constant = leadingInset + 5
         let height = input.sizeThatFits(CGSize(width: max(1, input.bounds.width), height: .greatestFiniteMagnitude)).height
-        inputHeight.constant = min(Self.maximumInputHeight, max(expanded ? 68 : 44, height))
-        input.isScrollEnabled = height > Self.maximumInputHeight
+        fullScreen.layout(textHeight: height, expanded: expanded)
         setNeedsLayout()
         invalidateIntrinsicContentSize()
         onHeightChange?()
