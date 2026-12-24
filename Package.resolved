@@ -1,5 +1,5 @@
 {
-  "originHash" : "afd294727775316ef3aeb5b9898db8c04cb641d9ff05cc2dc2ed3078d704871b",
+  "originHash" : "c9358ca4d8eded067f76965e29de37dac1a6b8a26f0fe87aaa9f01d35776e12d",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "b83108d10f42680d78f23fe4d4d80fc88dab3212",
         "version" : "7.11.1"
+      }
+    },
+    {
+      "identity" : "lexical-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Innei/lexical-swift.git",
+      "state" : {
+        "revision" : "c6395f9fd5048a05aee77fbba6a060a1116f9f92",
+        "version" : "0.3.0"
       }
     }
   ],
