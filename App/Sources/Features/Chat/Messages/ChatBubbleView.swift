@@ -125,13 +125,16 @@ final class ChatBubbleView: UIView, UIContextMenuInteractionDelegate {
     private func render() {
         switch content.role {
         case .user:
-            textView.attributedText = ChatText.plain(content.text, color: .white, traits: traitCollection)
+            textView.attributedText = ChatText.markdown(content.text, color: .white, traits: traitCollection,
+                                                        secondary: UIColor.white.withAlphaComponent(0.75), link: .white)
             textView.tintColor = .white
+            textView.quoteColor = UIColor.white.withAlphaComponent(0.55)
             cornerConfiguration = .uniformCorners(radius: 18)
             accessibilityIdentifier = nil
         case .assistant(let isFirst, let isLast):
             textView.attributedText = ChatText.markdown(content.text, color: .label, traits: traitCollection)
             textView.tintColor = .accent
+            textView.quoteColor = UIColor.secondaryLabel.withAlphaComponent(0.5)
             cornerConfiguration = .corners(topLeftRadius: .fixed(isFirst ? 18 : 6), topRightRadius: 18,
                                            bottomLeftRadius: .fixed(isLast ? 18 : 6), bottomRightRadius: 18)
             accessibilityIdentifier = "assistant-bubble"

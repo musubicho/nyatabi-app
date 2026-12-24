@@ -235,7 +235,14 @@ private struct GroupSendingMark: View {
 
 enum GroupText {
     static func attributed(_ body: String, mentions: [String], mine: Bool) -> AttributedString {
-        var text = AttributedString(body)
+        var text = AttributedString()
+        for (index, line) in MarkdownPlain.lines(body).enumerated() {
+            if index > 0 { text += AttributedString("\n") }
+            var piece = AttributedString(MarkdownPlain.prefix(line.block)) + MarkdownPlain.inline(line.text)
+            if line.block == .heading { piece.font = .body.weight(.semibold) }
+            if line.block == .quote { piece.foregroundColor = mine ? Color.white.opacity(0.75) : .secondary }
+            text += piece
+        }
         for name in Set(mentions) {
             var searchRange = text.startIndex..<text.endIndex
             while let range = text[searchRange].range(of: "@" + name) {

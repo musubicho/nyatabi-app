@@ -15,6 +15,7 @@ final class ChatTextView: UIView {
     private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
     private(set) var selection: ChatTextSelection?
     var onCopy: (() -> Void)?
+    var quoteColor = UIColor.secondaryLabel.withAlphaComponent(0.5) { didSet { setNeedsDisplay() } }
     var onSelectionEnd: (() -> Void)?
 
     var attributedText = NSAttributedString() {
@@ -206,7 +207,7 @@ final class ChatTextView: UIView {
         for decoration in decorations {
             switch decoration.style {
             case .quote:
-                UIColor.secondaryLabel.withAlphaComponent(0.5).setFill()
+                quoteColor.setFill()
                 UIBezierPath(roundedRect: decoration.rect, cornerRadius: 1.5).fill()
             case .code:
                 UIColor.pageBackground.setFill()

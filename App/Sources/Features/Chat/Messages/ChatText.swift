@@ -17,12 +17,21 @@ enum ChatText {
         NSAttributedString(string: text, attributes: [.font: font(.body, traits), .foregroundColor: color])
     }
 
-    static func markdown(_ markdown: String, color: UIColor, traits: UITraitCollection) -> NSAttributedString {
+    // On the accent-filled user bubble, markers, quotes and links take the text color; links are underlined so they still read as links.
+    struct Palette {
+        var text: UIColor
+        var secondary: UIColor = .secondaryLabel
+        var link: UIColor = .accent
+    }
+
+    static func markdown(_ markdown: String, color: UIColor, traits: UITraitCollection,
+                         secondary: UIColor = .secondaryLabel, link: UIColor = .accent) -> NSAttributedString {
+        let palette = Palette(text: color, secondary: secondary, link: link)
         let blocks = ChatMarkdownBlock.parse(markdown)
         let result = NSMutableAttributedString()
         for (index, block) in blocks.enumerated() {
             let isLast = index == blocks.count - 1
-            for paragraph in paragraphs(block, color: color, traits: traits, isLast: isLast) {
+            for paragraph in paragraphs(block, palette: palette, traits: traits, isLast: isLast) {
                 result.append(paragraph)
             }
         }
@@ -33,17 +42,18 @@ enum ChatText {
         text.replacingOccurrences(of: lineBreak, with: "\n")
     }
 
-    private static func paragraphs(_ block: ChatMarkdownBlock, color: UIColor, traits: UITraitCollection, isLast: Bool) -> [NSAttributedString] {
+    private static func paragraphs(_ block: ChatMarkdownBlock, palette: Palette, traits: UITraitCollection, isLast: Bool) -> [NSAttributedString] {
         let body = font(.body, traits)
+        let color = palette.text
         switch block {
         case .text(let text):
-            return [paragraph(inline(text, font: body, color: color), isLast: isLast)]
+            return [paragraph(inline(text, font: body, palette: palette), isLast: isLast)]
         case .heading(let text):
-            return [paragraph(inline(text, font: font(.headline, traits), color: color), isLast: isLast)]
+            return [paragraph(inline(text, font: font(.headline, traits), palette: palette), isLast: isLast)]
         case .item(let marker, let depth, let text):
             let markerFont = UIFont.monospacedDigitSystemFont(ofSize: body.pointSize, weight: .regular)
-            let line = NSMutableAttributedString(string: marker + "\t", attributes: [.font: markerFont, .foregroundColor: UIColor.secondaryLabel])
-            line.append(inline(text, font: body, color: color))
+            let line = NSMutableAttributedString(string: marker + "\t", attributes: [.font: markerFont, .foregroundColor: palette.secondary])
+            line.append(inline(text, font: body, palette: palette))
             let indent = CGFloat(depth) * 16
             let text = indent + ceil((marker as NSString).size(withAttributes: [.font: markerFont]).width) + 6
             return [paragraph(line, isLast: isLast) { style in
@@ -52,7 +62,9 @@ enum ChatText {
                 style.tabStops = [NSTextTab(textAlignment: .left, location: text)]
             }]
         case .quote(let text):
-            return [paragraph(inline(text, font: body, color: .secondaryLabel), block: .quote, isLast: isLast) { style in
+            var quote = palette
+            quote.text = palette.secondary
+            return [paragraph(inline(text, font: body, palette: quote), block: .quote, isLast: isLast) { style in
                 style.firstLineHeadIndent = 13
                 style.headIndent = 13
             }]
@@ -68,18 +80,18 @@ enum ChatText {
                 style.paragraphSpacing = isLast ? Spacing.s : Spacing.s * 2
             }]
         case .table(let alignments, let rows):
-            return table(alignments: alignments, rows: rows, color: color, traits: traits, isLast: isLast)
+            return table(alignments: alignments, rows: rows, palette: palette, traits: traits, isLast: isLast)
         case .rule:
             let line = NSAttributedString(string: " ", attributes: [.font: UIFont.systemFont(ofSize: 4)])
             return [paragraph(line, block: .rule, isLast: isLast)]
         }
     }
 
-    private static func table(alignments: [NSTextAlignment], rows: [[AttributedString]], color: UIColor, traits: UITraitCollection, isLast: Bool) -> [NSAttributedString] {
+    private static func table(alignments: [NSTextAlignment], rows: [[AttributedString]], palette: Palette, traits: UITraitCollection, isLast: Bool) -> [NSAttributedString] {
         let regular = font(.subheadline, traits)
         let bold = UIFont.systemFont(ofSize: regular.pointSize, weight: .semibold)
         let cells = rows.enumerated().map { row, cells in
-            cells.map { inline($0, font: row == 0 ? bold : regular, color: color) }
+            cells.map { inline($0, font: row == 0 ? bold : regular, palette: palette) }
         }
         let columns = cells.map(\.count).max() ?? 0
         let widths = (0..<columns).map { column in
@@ -131,7 +143,8 @@ enum ChatText {
         return result
     }
 
-    private static func inline(_ text: AttributedString, font: UIFont, color: UIColor) -> NSAttributedString {
+    private static func inline(_ text: AttributedString, font: UIFont, palette: Palette) -> NSAttributedString {
+        let color = palette.text
         let result = NSMutableAttributedString()
         for run in text.runs {
             let string = String(text[run.range].characters).replacingOccurrences(of: "\n", with: lineBreak)
@@ -147,7 +160,8 @@ enum ChatText {
             if intent.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
             if let link = run.link {
                 attributes[.chatLink] = link
-                attributes[.foregroundColor] = UIColor.accent
+                attributes[.foregroundColor] = palette.link
+                if palette.link == palette.text { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
             }
             result.append(NSAttributedString(string: string, attributes: attributes))
         }

@@ -127,7 +127,7 @@ struct GroupRow: Hashable {
         case .text, .image:
             break
         }
-        if !message.body.isEmpty { return message.body }
+        if !message.body.isEmpty { return MarkdownPlain.text(message.body) }
         return message.images.count > 1 ? String(localized: "\(message.images.count) photos") : String(localized: "Photo")
     }
 

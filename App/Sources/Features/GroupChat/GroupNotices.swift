@@ -42,7 +42,7 @@ import UIKit
     static func body(of message: GroupMessage) -> String {
         switch message.kind {
         case .location, .liveLocation, .agentCard, .poll, .weatherCard, .unsupported: GroupRow.preview(of: message)
-        case .text, .image: message.body
+        case .text, .image: MarkdownPlain.text(message.body)
         }
     }
 }

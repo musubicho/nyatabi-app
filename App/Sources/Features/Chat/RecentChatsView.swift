@@ -128,8 +128,7 @@ extension RecentConversation {
     var name: String { ledger?.name ?? String(localized: "Home chat") }
 
     var preview: String {
-        let plain = (try? AttributedString(markdown: lastMessage.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            .map { String($0.characters) } ?? lastMessage.text
+        let plain = MarkdownPlain.text(lastMessage.text)
         let line = plain.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         if !line.isEmpty { return line }
         if !lastMessage.places.isEmpty { return lastMessage.places.map(\.name).joined(separator: " · ") }

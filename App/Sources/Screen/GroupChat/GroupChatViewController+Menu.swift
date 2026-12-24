@@ -99,7 +99,7 @@ extension GroupChatViewController {
         }
         if !row.body.isEmpty {
             actions.append(UIAction(title: String(localized: "Copy"), musubi: "doc.on.doc") { _ in
-                UIPasteboard.general.string = row.body
+                MarkdownPlain.copy(row.body)
             })
         }
         if row.mine, !isReadOnly, let message = timeline?.messages.first(where: { $0.id == row.id }) {
@@ -130,7 +130,7 @@ extension GroupChatViewController {
             }
         }
         if !row.body.isEmpty {
-            actions.append(UIAction(title: String(localized: "Copy"), musubi: "doc.on.doc") { _ in UIPasteboard.general.string = row.body })
+            actions.append(UIAction(title: String(localized: "Copy"), musubi: "doc.on.doc") { _ in MarkdownPlain.copy(row.body) })
         }
         actions.append(UIAction(title: String(localized: "Delete"), musubi: "trash", attributes: .destructive) { [weak self] _ in
             self?.discard(row.id)
