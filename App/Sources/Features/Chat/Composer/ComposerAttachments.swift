@@ -41,12 +41,8 @@ final class ComposerPhotoPicker {
     }
 
     private func pick() {
-        guard let composer, let presenter = composer.presenter else { return }
-        let pickedAt = Date()
-        let camera = CaptureCameraViewController(mode: .photo, limit: composer.attachmentLimit - composer.attachmentCount) { [weak composer] shots in
-            for shot in shots { composer?.addAttachment(shot.image, capturedAt: shot.capturedAt ?? pickedAt) }
-        }
-        presenter.present(camera, animated: true)
+        guard let composer else { return }
+        Self.presentPanel(for: composer)
     }
 }
 

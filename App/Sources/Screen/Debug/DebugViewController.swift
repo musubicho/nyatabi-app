@@ -177,6 +177,12 @@ final class DebugViewController: UIHostingController<DebugView> {
            let image = sampleReceipt().flatMap(UIImage.init(data:)) {
             chat.composer.addAttachment(image, capturedAt: .now)
         }
+        if let chat = controller as? ChatViewController, ProcessInfo.processInfo.arguments.contains("-debug-photo-panel") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak chat] in
+                guard let composer = chat?.composer else { return }
+                ComposerPhotoPicker.presentPanel(for: composer)
+            }
+        }
     }
 
     private func ledger(named name: String) -> Ledger? {

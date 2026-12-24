@@ -334,19 +334,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To make a trip recap video, Nyatabi looks for photos you took at the places you stopped during the trip. Photos are picked and rendered on this iPhone and are never uploaded."
+            "value": "Pick recent photos to send to Musubi in chat, and find photos from your trip stops to make recap videos on this iPhone."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "旅の振り返り動画を作るときに、旅行中に立ち寄った場所で撮った写真を探します。写真の選択と動画の作成はこのiPhone上で行われ、アップロードされることはありません。"
+            "value": "チャットで最近の写真を選んでむすびに送り、読み取ってもらいます。旅で立ち寄った場所の写真を探して、このiPhone上で振り返り動画を作るのにも使います。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "生成旅行回顾视频时，喵旅会找出你在旅途中停留的地方拍的照片。挑选和合成都在这台 iPhone 上完成，照片不会上传。"
+            "value": "在聊天里选最近的照片发给饭团识别；也用来找出旅途停留点拍的照片，在本机生成回顾视频。"
           }
         }
       }

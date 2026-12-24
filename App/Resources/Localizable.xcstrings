@@ -4257,6 +4257,40 @@
         }
       }
     },
+    "Add %lld Photos": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld Photo"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld Photos"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld枚を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 %lld 张"
+          }
+        }
+      }
+    },
     "Add %lld places": {
       "localizations": {
         "en": {
@@ -5428,6 +5462,22 @@
         }
       }
     },
+    "Allow Camera": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラを許可"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许使用相机"
+          }
+        }
+      }
+    },
     "Allow Once": {
       "localizations": {
         "ja": {
@@ -5440,6 +5490,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "允许这次"
+          }
+        }
+      }
+    },
+    "Allow Photo Access": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真へのアクセスを許可"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许访问照片"
           }
         }
       }
@@ -7507,6 +7573,38 @@
         }
       }
     },
+    "Camera Off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラはオフ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相机已关闭"
+          }
+        }
+      }
+    },
+    "Camera access is off. Open Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラへのアクセスがオフです。設定を開きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相机访问已关闭，打开设置。"
+          }
+        }
+      }
+    },
     "Camping": {
       "localizations": {
         "ja": {
@@ -8496,6 +8594,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择月份"
+          }
+        }
+      }
+    },
+    "Choose More Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真をさらに選ぶ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选更多照片"
           }
         }
       }
@@ -10376,6 +10490,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "地点加载失败 · 重试"
+          }
+        }
+      }
+    },
+    "Couldn't load some photos. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の写真を読み込めませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有几张照片没能读取，再试一次。"
           }
         }
       }
@@ -26264,6 +26394,22 @@
         }
       }
     },
+    "Photo access is off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真へのアクセスがオフです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相册访问已关闭"
+          }
+        }
+      }
+    },
     "Photo couldn't load. Retry": {
       "localizations": {
         "ja": {
@@ -26312,6 +26458,22 @@
         }
       }
     },
+    "Photo you just took": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撮ったばかりの写真"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚拍的照片"
+          }
+        }
+      }
+    },
     "Photo · ": {
       "localizations": {
         "ja": {
@@ -26356,6 +26518,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "照片"
+          }
+        }
+      }
+    },
+    "Photos are sent only when you tap Add. The rest stay on this iPhone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「追加」をタップしたときだけ送信します。ほかの写真はこのiPhoneから出ません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点「添加」时才会发送，其余照片不离开这台 iPhone。"
           }
         }
       }
@@ -26420,6 +26598,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择日期"
+          }
+        }
+      }
+    },
+    "Pick a few recent photos for Musubi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近の写真を選んでむすびに送る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选几张最近的照片发给饭团"
           }
         }
       }
@@ -31360,6 +31554,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "选中「%@」"
+          }
+        }
+      }
+    },
+    "Selected, %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択済み、%lld枚目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选，第 %lld 张"
           }
         }
       }
@@ -38344,6 +38554,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "开启 AI"
+          }
+        }
+      }
+    },
+    "Turn it on in Settings, or pick from Photo Library.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定でオンにするか、写真ライブラリから選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以去设置里打开，或者从照片图库里挑。"
           }
         }
       }

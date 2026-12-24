@@ -100,7 +100,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save trip recap videos to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>To make a trip recap video, Nyatabi looks for photos you took at the places you stopped during the trip. Photos are picked and rendered on this iPhone and are never uploaded.</string>
+	<string>Pick recent photos to send to Musubi in chat, and find photos from your trip stops to make recap videos on this iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turn what you dictate in chat into text. Recognition runs on this iPhone.</string>
 	<key>NSSupportsLiveActivities</key>
@@ -123,6 +123,8 @@
 	</array>
 	<key>NyatabiICloudContainer</key>
 	<string>iCloud.dev.innei.musubicho.dev</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>SKIncludeConsumableInAppPurchaseHistory</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
