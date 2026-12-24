@@ -86,7 +86,10 @@ extension ChatComposerView {
     func paste(from pasteboard: UIPasteboard) -> Bool {
         let text = pasteboard.hasStrings ? pasteboard.string : nil
         if let text, !AppleMapsLink.links(in: text).isEmpty { return placesPicker.paste([], text: text) }
-        return photoPicker.paste(pasteboard) || placesPicker.paste(pasteboard.itemProviders, text: text)
+        if photoPicker.paste(pasteboard) { return true }
+        // A copied web selection also carries a URL; it is pasted as formatted text, not imported as a place.
+        guard !pasteboard.contains(pasteboardTypes: ComposerMarkdown.richTypes) else { return false }
+        return placesPicker.paste(pasteboard.itemProviders, text: text)
     }
 }
 

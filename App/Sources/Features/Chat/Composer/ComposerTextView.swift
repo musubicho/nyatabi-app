@@ -9,6 +9,7 @@ final class ComposerTextView: TextView {
     var onPaste: ((UIPasteboard) -> Bool)?
     var acceptsPastedImages: (() -> Bool)?
     private lazy var undo = ComposerUndo(editor: editor)
+    var pasteTask: Task<Void, Never>?
 
     static func makeEditorView() -> LexicalView {
         let theme = Theme()
@@ -62,7 +63,7 @@ final class ComposerTextView: TextView {
 
     override func paste(_ sender: Any?) {
         if onPaste?(pasteboard) == true { return }
-        super.paste(sender)
+        pasteContent(from: pasteboard, plainTextOnly: false)
     }
 }
 
