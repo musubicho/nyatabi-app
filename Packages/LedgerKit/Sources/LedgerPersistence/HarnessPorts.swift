@@ -301,9 +301,12 @@ extension LedgerStore {
         case ("reader", "ledger"): try excludingLedgerIds.contains(string(0)) ? NSNull() : orNull(try harnessLedger(id: string(0)))
         case ("reader", "profile"): orNull(try harnessProfile())
         case ("reader", "conversation"): orNull(try harnessConversation(id: string(0)))
-        case ("reader", "chatHistory"): try harnessChatHistory(runId: string(0), operation: string(1), arguments: object(2))
-        case ("reader", "referenceMessages"): try harnessReferenceMessages(conversationId: string(0), until: string(1), before: optional(2),
-                                                                           limit: (args.count > 3 ? args[3] as? Int : nil) ?? 20)
+        case ("reader", "chatHistory"): try harnessChatHistory(runId: string(0), operation: string(1), arguments: object(2),
+                                                               withholdingOrigin: !excludingLedgerIds.isEmpty)
+        // The quoted Home chat can mention any ledger, so it is withheld while one is locked.
+        case ("reader", "referenceMessages"): try excludingLedgerIds.isEmpty
+            ? harnessReferenceMessages(conversationId: string(0), until: string(1), before: optional(2), limit: (args.count > 3 ? args[3] as? Int : nil) ?? 20)
+            : []
         case ("reader", "proposalCards"): try harnessProposalCards(conversationId: string(0))
         case ("store", "loadContext"): try harnessLoadContext(runId: string(0), afterTools: args.count > 1 && args[1] as? Bool == true)
         case ("store", "messages"): try harnessMessages(conversationId: string(0), ids: (args.count > 1 ? args[1] as? [String] : nil) ?? [])

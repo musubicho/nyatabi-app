@@ -92,12 +92,16 @@ extension LedgerStore {
         }) {}
     }
 
-    public func harnessChatHistory(runId: String, operation: String, arguments: [String: Any]) throws -> [String: Any] {
-        do { return try writer.write { db in try autoreleasepool { try chatHistory(db, runId: runId, operation: operation, arguments: arguments) } } }
+    public func harnessChatHistory(runId: String, operation: String, arguments: [String: Any], withholdingOrigin: Bool = false) throws -> [String: Any] {
+        do {
+            return try writer.write { db in
+                try autoreleasepool { try chatHistory(db, runId: runId, operation: operation, arguments: arguments, withholdingOrigin: withholdingOrigin) }
+            }
+        }
         catch let error as HistoryError { return ["error": ["code": error.code, "message": error.message]] }
     }
 
-    private func chatHistory(_ db: Database, runId: String, operation: String, arguments: [String: Any]) throws -> [String: Any] {
+    private func chatHistory(_ db: Database, runId: String, operation: String, arguments: [String: Any], withholdingOrigin: Bool) throws -> [String: Any] {
         guard ["search", "read"].contains(operation) else { try historyInvalid("Unknown history operation.") }
         let keys: Set<String> = operation == "search" ? ["scope", "queries", "match", "mode", "from", "to", "role", "limit", "cursor"]
             : ["scope", "anchor_message_id", "before", "after", "cursor"]
@@ -113,6 +117,9 @@ extension LedgerStore {
         var conversation = current
         var originUntil: Date?
         if scope == "origin" {
+            guard !withholdingOrigin else {
+                throw HistoryError(code: "scope_unavailable", message: "The origin conversation is hidden while a ledger is locked.")
+            }
             guard let id = current.referenceConversationId, let until = current.referenceUntil,
                   let origin = try Conversation.fetchOne(db, key: id.description), origin.scope == .home else {
                 throw HistoryError(code: "scope_unavailable", message: "This chat has no origin conversation.")

@@ -41,7 +41,7 @@ import XCTest
         XCTAssertEqual(authentications, 2)
     }
 
-    func testHomeOriginRequiresAccessToOtherProtectedLedgers() async throws {
+    func testAChatStartedFromHomeOnlyNeedsItsOwnLedger() async throws {
         let store = try LedgerStore.inMemory()
         let visible = try store.createLedger(name: "Visible", currency: "USD", myName: "Me").ledger
         let privateLedger = try store.createLedger(name: "Private", currency: "USD", myName: "Me").ledger
@@ -54,10 +54,11 @@ import XCTest
         let access = LedgerAccess(protectedIds: [privateLedger.id], authenticate: { false }, save: { _ in }, updatePrivacy: { _ in })
         let runner = try DeviceRunner(scope: .ledger(visible), defaultTargetId: nil, store: store,
             requestLocation: { .init(status: .unavailable) }, report: { _ in }, access: access)
-        XCTAssertThrowsError(try runner.send("Show the original chat", images: [])) {
-            XCTAssertTrue($0 is LedgerAccessError)
-        }
-        XCTAssertFalse(runner.isRunning)
+        do {
+            _ = try runner.send("Plan the trip", images: [])
+        } catch is LedgerAccessError {
+            XCTFail("Another locked ledger must not block a chat whose own ledger is open")
+        } catch {}
         await runner.shutdown()
     }
 

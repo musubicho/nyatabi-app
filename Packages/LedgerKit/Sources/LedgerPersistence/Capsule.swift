@@ -88,7 +88,7 @@ extension LedgerStore {
         for ledger in Set(active.compactMap { $0["id"] as? String } + readable) { ledgers[ledger] = orNull(try harnessLedger(id: ledger)) }
         for ledger in readable { facts[ledger] = orNull(try harnessLedgerFacts(ledgerId: ledger)) }
         var references: [[String: Any]] = []
-        if let reference = conversation?["referenceConversationId"] as? String, conversation?["referenceUntil"] is String {
+        if excludingLedgerIds.isEmpty, let reference = conversation?["referenceConversationId"] as? String, conversation?["referenceUntil"] is String {
             conversations[reference] = orNull(try harnessConversation(id: reference))
             references = try writer.read { db in
                 try Row.fetchAll(db, sql: """

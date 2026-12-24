@@ -19,10 +19,8 @@ extension GroupChatViewController: LedgerProtectedScreen {
 
 extension ChatViewController: LedgerProtectedScreen {
     // Home history can contain answers about any previously unlocked ledger.
-    var protectedLedgerIds: Set<EntityID> {
-        if session.conversation.referenceConversationId != nil { return LedgerAccess.shared.protectedIds }
-        return session.scope.ledger.map { [$0.id] } ?? LedgerAccess.shared.protectedIds
-    }
+    // A ledger chat shows only its own ledger; "Quoting home chat" opens the Home chat, which asks for every locked ledger when pushed.
+    var protectedLedgerIds: Set<EntityID> { session.scope.ledger.map { [$0.id] } ?? LedgerAccess.shared.protectedIds }
 }
 
 extension ChatsViewController: LedgerProtectedScreen {

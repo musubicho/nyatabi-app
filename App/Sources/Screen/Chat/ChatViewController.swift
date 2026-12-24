@@ -402,7 +402,7 @@ extension ChatViewController: UICollectionViewDelegate {
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
-        let open = navigationController?.viewControllers.last { ($0 as? ChatViewController)?.session.scope.ledger == nil && $0 !== self }
+        let open = navigationController?.viewControllers.last { $0 !== self && ($0 as? ChatViewController).map { $0.session.scope.ledger == nil } == true }
         if let open { navigationController?.popToViewController(open, animated: true); return }
         guard let chat = try? ChatViewController(scope: .home) else { return }
         navigationController?.pushViewController(chat, animated: true)
