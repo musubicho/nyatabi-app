@@ -95,7 +95,7 @@ extension GroupChatViewController {
         editingId = message.id
         chosenMentions = Dictionary(message.mentions.compactMap { id in people.name(ofParticipant: id).map { ($0, id) } }, uniquingKeysWith: { $1 })
         composer.clear()
-        composer.text = message.body
+        composer.setMarkdown(message.body)
         composer.focusInput(true)
     }
 

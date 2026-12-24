@@ -13,7 +13,8 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     let edgeFade = ComposerEdgeFade()
     let inputSurface = UIVisualEffectView(effect: nil)
     let attachSurface = UIVisualEffectView(effect: nil)
-    let input = ComposerTextView()
+    let editorView = ComposerTextView.makeEditorView()
+    private(set) lazy var input = editorView.composerInput
     let hint = UILabel()
     let noticeView = ComposerNoticeView()
     let floatingNotice = ComposerFloatingNotice()
@@ -251,10 +252,9 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         if isStreaming {
             onStop?()
         } else if !dictator.submit() {
-            let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !hasUnresolvedPlaces, !text.isEmpty || attachmentCount > 0 else { return }
+            guard !hasUnresolvedPlaces, !isBlank || attachmentCount > 0 else { return }
             sendFeedback.impactOccurred()
-            onSend?(text)
+            onSend?(isBlank ? "" : markdown)
         }
     }
 

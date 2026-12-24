@@ -38,7 +38,7 @@ extension ChatViewController {
         guard editingMessage != nil else { return }
         editingMessage = nil
         composer.retainedPhotoCount = 0
-        composer.text = draftBeforeEdit
+        composer.setMarkdown(draftBeforeEdit)
         composer.restoreAttachments(attachmentsBeforeEdit)
         composer.input.selectedRange = selectionBeforeEdit
         draftBeforeEdit = ""
@@ -52,12 +52,12 @@ extension ChatViewController {
     }
 
     private func beginEdit(_ user: Message) {
-        draftBeforeEdit = composer.text
+        draftBeforeEdit = composer.markdown
         attachmentsBeforeEdit = composer.attachments
         selectionBeforeEdit = composer.input.selectedRange
         editingMessage = user
         composer.retainedPhotoCount = (try? session.store.messagePhotos(messageId: user.id).count) ?? 0
-        composer.text = user.text
+        composer.setMarkdown(user.text)
         composer.restoreAttachments(user.places.map { ComposerAttachment(content: .place($0)) })
         composer.focusInput(true)
         reconfigureAll()

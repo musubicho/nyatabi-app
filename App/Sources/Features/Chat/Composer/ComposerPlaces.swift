@@ -14,7 +14,6 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
         let originalText: String?
     }
 
-    private static let linkAttribute = NSAttributedString.Key("composerPlaceLink")
     private weak var composer: ChatComposerView?
     private var queue: [Import] = []
     private var active: Import?
@@ -152,7 +151,6 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
         if let text {
             let links = AppleMapsLink.links(in: text)
             if !links.isEmpty {
-                let start = composer.input.selectedRange.location
                 composer.input.insertText(text)
                 for link in links {
                     guard (try? AppleMapsLink.parse(link.url)) != nil else {
@@ -161,9 +159,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
                     }
                     let id = UUID()
                     guard composer.addAttachment(ComposerAttachment(id: id, content: .resolving)) else { continue }
-                    let range = NSRange(location: start + link.range.location, length: link.range.length)
                     let original = (text as NSString).substring(with: link.range)
-                    composer.input.textStorage.addAttribute(Self.linkAttribute, value: id.uuidString, range: range)
                     queue.append(Import(id: id, url: link.url, provider: nil, originalText: original))
                 }
                 startNext()
@@ -269,7 +265,7 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
 
     private func complete(_ request: Import, place: Candidate) {
         guard let composer, composer.attachments.contains(where: { $0.id == request.id }) else { return }
-        var range = markedRange(request.id)
+        var range = markedRange(request)
         if let original = request.originalText {
             guard let marked = range, (composer.input.text as NSString).substring(with: marked) == original else {
                 composer.removeAttachment(request.id)
@@ -316,19 +312,16 @@ final class ComposerPlaces: NSObject, UIDropInteractionDelegate, UIAdaptivePrese
         return range
     }
 
-    private func markedRange(_ id: UUID) -> NSRange? {
-        guard let text = composer?.input.textStorage else { return nil }
-        var result: NSRange?
-        text.enumerateAttribute(Self.linkAttribute, in: NSRange(location: 0, length: text.length)) { value, range, stop in
-            if value as? String == id.uuidString { result = range; stop.pointee = true }
-        }
-        return result
+    // The editor rebuilds its attributes on every edit, so the pasted link is found again by its text; an edited link no longer matches.
+    private func markedRange(_ request: Import) -> NSRange? {
+        guard let original = request.originalText, let text = composer?.input.text as NSString? else { return nil }
+        let range = text.range(of: original)
+        return range.location == NSNotFound ? nil : range
     }
 
     func cancel(_ id: UUID) {
         queue.removeAll { $0.id == id }
         failed[id] = nil
-        if let range = markedRange(id) { composer?.input.textStorage.removeAttribute(Self.linkAttribute, range: range) }
         guard active?.id == id else { return }
         task?.cancel()
         cancelSelection?()
