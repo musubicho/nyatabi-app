@@ -1,3 +1,4 @@
+import GRDB
 import LedgerDomain
 import LedgerPersistence
 import MapKit
@@ -16,7 +17,8 @@ extension ChatViewController {
             }
             switch scene {
             case .place: cell.contentConfiguration = placeChoice(message, phase)
-            case .date, .people: cell.contentConfiguration = nil
+            case .date: cell.contentConfiguration = dateChoice(message, phase)
+            case .people: cell.contentConfiguration = peopleChoice(message, phase)
             }
         }
     }
@@ -33,6 +35,72 @@ extension ChatViewController {
             onPickOnMap: { [weak self] in self?.pickChoicePlaceOnMap(message) })
     }
 
+    private func dateChoice(_ message: Message, _ phase: ChoiceCard.Phase) -> ChoiceDateCardConfiguration {
+        let ledger = session.scope.ledger
+        let card = ChoiceCard.decode(message.payload)
+        let dates = card.map { card in card.dates + (card.answer?.values ?? []).filter { !card.dates.contains($0) } } ?? []
+        let zone = ledger?.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
+        let today = Date().formatted(Date.ISO8601FormatStyle(timeZone: zone).year().month().day().dateSeparator(.dash))
+        let range = ledger.flatMap { DayFormat.range($0.startsOn, $0.endsOn) }
+        return ChoiceDateCardConfiguration(
+            phase: phase, context: [ledger?.name, range].compactMap { $0 }.joined(separator: " · "),
+            days: ChoiceCard.days(dates, startsOn: ledger?.startsOn, endsOn: ledger?.endsOn, today: today),
+            onPick: { [weak self] date in
+                guard let answer = try? card?.answer(messageId: message.id, date: date) else { return }
+                self?.sendChoice(answer)
+            },
+            onOther: { [weak self] in self?.pickChoiceDate(message) })
+    }
+
+    private func peopleChoice(_ message: Message, _ phase: ChoiceCard.Phase) -> ChoicePeopleCardConfiguration {
+        let card = ChoiceCard.decode(message.payload)
+        let ids = card?.people.compactMap { EntityID($0.id) } ?? []
+        let avatars = (try? session.store.writer.read { db in
+            try Participant.filter(ids.map(\.description).contains(Column("id"))).fetchAll(db)
+        }).map { Dictionary($0.map { ($0.id.description, $0.avatar) }, uniquingKeysWith: { first, _ in first }) } ?? [:]
+        let me = session.scope.ledger.flatMap { try? session.store.myParticipantId(ledgerId: $0.id) }?.description
+        let selected = choicePeople[message.id] ?? Set(card?.preselected ?? [])
+        return ChoicePeopleCardConfiguration(
+            phase: phase, people: (card?.people ?? []).map { .init(id: $0.id, name: $0.name, avatar: avatars[$0.id] ?? nil) },
+            selected: selected, me: me,
+            onToggle: { [weak self] id in
+                guard let self else { return }
+                var next = choicePeople[message.id] ?? selected
+                if next.contains(id) { next.remove(id) } else { next.insert(id) }
+                choicePeople[message.id] = next
+                reconfigureChoice(message.id)
+            },
+            onJustMe: { [weak self] in
+                guard let me, let answer = try? card?.answer(messageId: message.id, people: [me]) else { return }
+                self?.sendChoice(answer, text: String(localized: "Just me"))
+            },
+            onDone: { [weak self] in
+                guard let self, let answer = try? card?.answer(messageId: message.id, people: choicePeople[message.id] ?? selected) else { return }
+                sendChoice(answer)
+            })
+    }
+
+    private func pickChoiceDate(_ message: Message) {
+        guard let card = ChoiceCard.decode(message.payload) else { return }
+        let picker = ChoiceDatePickerController(initial: card.dates.first) { [weak self] date in
+            self?.dismiss(animated: true) {
+                guard let answer = try? card.answer(messageId: message.id, date: date) else { return }
+                self?.sendChoice(answer)
+            }
+        } onCancel: { [weak self] in self?.dismiss(animated: true) }
+        let navigation = NavigationController(rootViewController: picker)
+        navigation.modalPresentationStyle = .pageSheet
+        navigation.sheetPresentationController?.detents = [.medium(), .large()]
+        present(navigation, animated: true)
+    }
+
+    private func reconfigureChoice(_ messageId: EntityID) {
+        var snapshot = dataSource.snapshot()
+        guard snapshot.indexOfItem(Item(id: messageId)) != nil else { return }
+        snapshot.reconfigureItems([Item(id: messageId)])
+        dataSource.apply(snapshot, animatingDifferences: true)
+    }
+
     private func selectChoicePlace(_ ref: Int, in messageId: EntityID) {
         guard choiceSelections[messageId] != ref else { return }
         choiceSelections[messageId] = ref
@@ -42,11 +110,13 @@ extension ChatViewController {
         dataSource.apply(snapshot, animatingDifferences: true)
     }
 
-    func sendChoice(_ answer: ChoiceAnswer) {
-        let text = switch answer.scene {
+    func sendChoice(_ answer: ChoiceAnswer, text custom: String? = nil) {
+        let fallback = switch answer.scene {
         case .place: String(localized: "I'm here")
-        case .date, .people: answer.label
+        case .date: answer.label
+        case .people: String(localized: "Split with \(answer.label)")
         }
+        let text = custom ?? fallback
         withAIConsent { [weak self] in _ = self?.send(text, answer: answer) }
     }
 

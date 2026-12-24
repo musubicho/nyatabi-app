@@ -199,19 +199,26 @@ final class ChoicePlaceCardContentView: ChatCardContentView<ChoicePlaceCardConfi
 final class ChoiceRowControl: UIControl {
     private let action: @MainActor () -> Void
 
-    init(content: UIView, action: @escaping @MainActor () -> Void) {
+    init(content: UIView, vertical: CGFloat = Spacing.s + 2, horizontal: CGFloat = 0, action: @escaping @MainActor () -> Void) {
         self.action = action
         super.init(frame: .zero)
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.s + 2),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.s - 2),
-            content.leadingAnchor.constraint(equalTo: leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: trailingAnchor),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: vertical),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -vertical),
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: horizontal),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -horizontal),
         ])
         isAccessibilityElement = true
-        addAction(UIAction { [weak self] _ in self?.action() }, for: .primaryActionTriggered)
+        // A plain UIControl never sends primaryActionTriggered; only UIButton does.
+        addAction(UIAction { [weak self] _ in self?.action() }, for: .touchUpInside)
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard isEnabled else { return false }
+        action()
+        return true
     }
 
     @available(*, unavailable)

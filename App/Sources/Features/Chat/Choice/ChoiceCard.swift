@@ -88,6 +88,45 @@ struct ChoiceCard: Decodable, Equatable {
                          label: picked.name, place: picked)
     }
 
+    struct Day: Equatable {
+        let date: String
+        let top: String?
+        let isToday: Bool
+    }
+
+    // Labels above each date block: today by name, then the trip day, then yesterday or tomorrow outside a trip.
+    static func days(_ dates: [String], startsOn: String?, endsOn: String?, today: String) -> [Day] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let start = LocalClock.day(today).flatMap { calendar.date(from: $0) }
+        return dates.map { date in
+            let day = LocalClock.day(date).flatMap { calendar.date(from: $0) }
+            let offset: Int? = if let start, let day { calendar.dateComponents([.day], from: start, to: day).day } else { nil }
+            let trip = day.flatMap { TripDay(startsOn: startsOn, endsOn: endsOn, on: $0, calendar: calendar) }
+            let top: String? = if offset == 0 {
+                String(localized: "Today")
+            } else if let trip {
+                TripDayText.day(trip.index)
+            } else {
+                switch offset {
+                case -1: String(localized: "Yesterday")
+                case 1: String(localized: "Tomorrow")
+                default: nil
+                }
+            }
+            return Day(date: date, top: top, isToday: offset == 0)
+        }
+    }
+
+    func answer(messageId: EntityID, date: String) throws -> ChoiceAnswer {
+        try ChoiceAnswer(messageId: messageId, scene: .date, values: [date], label: DayFormat.monthDay(date) ?? date)
+    }
+
+    func answer(messageId: EntityID, people chosen: Set<String>) throws -> ChoiceAnswer {
+        let picked = people.filter { chosen.contains($0.id) }
+        return try ChoiceAnswer(messageId: messageId, scene: .people, values: picked.map(\.id), label: picked.map(\.name).formatted(.list(type: .and)))
+    }
+
     static func decode(_ payload: String?) -> ChoiceCard? {
         payload.flatMap { try? JSONDecoder().decode(Self.self, from: Data($0.utf8)) }
     }
