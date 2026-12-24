@@ -66,8 +66,11 @@ export const askPlaceTool: SceneTool = {
   run: guarded(async (value, context: ToolContext) => {
     const input = args(value);
     const nearby = context.turn.nearby;
-    if (!nearby) return { error: 'No nearby place list in this message. Call search_nearby_places with need="lookup" first.' };
-    if (nearby.backend !== 'mapkit') return { error: 'Only a names-and-distance search can go on a pick card. Search again with need="lookup".' };
+    // One nearby search runs per message, so once a search has run without a usable lookup the card is out of reach.
+    if (!nearby && !context.turn.nearbySearched) return { error: 'No nearby place list in this message. Call search_nearby_places with need="lookup" first.' };
+    if (!nearby || nearby.backend !== 'mapkit') {
+      return { error: 'Only places from a need="lookup" search can go on a pick card, and this message already used its one search. Do not search again: ask in text which place they mean.' };
+    }
     const refs = input.refs as number[];
     const places = refs.map(ref => nearby.places.find(place => place.ref === ref) ?? reject(`Ref ${ref} is not in the latest search result.`));
     const card = { scene: 'place', question: text(input, 'question', 60), center: nearby.center, places };

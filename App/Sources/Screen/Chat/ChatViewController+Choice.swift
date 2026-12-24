@@ -117,7 +117,12 @@ extension ChatViewController {
         case .people: String(localized: "Split with \(answer.label)")
         }
         let text = custom ?? fallback
-        withAIConsent { [weak self] in _ = self?.send(text, answer: answer) }
+        withAIConsent { [weak self] in
+            // A second tap lands before the card folds; the first one already answered it.
+            guard let self, answeringChoice != answer.messageId else { return }
+            answeringChoice = answer.messageId
+            if !send(text, answer: answer) { answeringChoice = nil }
+        }
     }
 
     private func pickChoicePlaceOnMap(_ message: Message) {

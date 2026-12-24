@@ -57,10 +57,15 @@ test('a place card needs this turn\'s Apple Maps lookup, and only refs from it',
   const google = context(async () => ({ status: 'ok', backend: 'lite', fetchedAt: now, summary: 'x', candidates: [
     { placeId: 'A', name: 'A', latitude: 35.004, longitude: 135.779 }, { placeId: 'B', name: 'B', latitude: 35.0041, longitude: 135.779 }] }));
   await searchNearbyPlacesTool.run!({ query: 'cafe', need: 'recommend' }, google);
-  assert.match((await run(askPlaceTool, { question: 'Where?', refs: [1, 2] }, google)).error!, /need="lookup"/);
+  // Only one search runs per message, so after a Google search the card is out of reach: ask in text rather than search again.
+  const afterGoogle = (await run(askPlaceTool, { question: 'Where?', refs: [1, 2] }, google)).error!;
+  assert.match(afterGoogle, /ask in text/);
+  assert.doesNotMatch(afterGoogle, /Search again with|Call search_nearby_places/);
   const ctx = context(apple);
   await searchNearbyPlacesTool.run!({ query: 'cafe', need: 'lookup' }, ctx);
   assert.match((await run(askPlaceTool, { question: 'Where?', refs: [1, 9] }, ctx)).error!, /9/);
+  // C is 4 km away, outside the search radius: not a place the user can be at.
+  assert.match((await run(askPlaceTool, { question: 'Where?', refs: [1, 3] }, ctx)).error!, /3/);
   assert.ok((await run(askPlaceTool, { question: 'Where?', refs: [1] }, ctx)).error);
   assert.ok((await run(askPlaceTool, { question: 'Where?', refs: [1, 1] }, ctx)).error);
 });

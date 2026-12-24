@@ -76,8 +76,10 @@ final class ChoiceMapView: UIView {
         button.layer.cornerRadius = 13
         button.layer.borderWidth = 1.5
         button.titleLabel?.font = .monospacedDigitSystemFont(ofSize: 13, weight: .bold)
-        button.setTitle("\(pin.ref)", for: .normal)
-        button.accessibilityLabel = String(localized: "Place \(pin.ref)")
+        // A place picked on the full map has no number on the card; its pin is a plain dot.
+        button.setTitle(pin.ref > 0 ? "\(pin.ref)" : nil, for: .normal)
+        button.accessibilityLabel = pin.ref > 0 ? String(localized: "Place \(pin.ref)") : nil
+        if pin.ref <= 0 { button.bounds = CGRect(x: 0, y: 0, width: 16, height: 16); button.layer.cornerRadius = 8 }
         button.isHidden = true
         addSubview(button)
         return button
@@ -101,6 +103,10 @@ final class ChoiceMapView: UIView {
             image.image = cached.image
             return place(cached)
         }
+        // The pins sit on the old image until the new one arrives; hide them rather than show them in the wrong place.
+        buttons.forEach { $0.isHidden = true }
+        dot.isHidden = true
+        ring.isHidden = true
         loading?.cancel()
         let options = snapshotOptions(dark: dark)
         loading = Task { [weak self] in
@@ -126,7 +132,7 @@ final class ChoiceMapView: UIView {
         }
         dot.isHidden = user == nil
         if let user { dot.center = snapshot.point(for: user) }
-        let sealedPin = sealed ? buttons.first { $0.currentTitle == selected.map { "\($0)" } } : nil
+        let sealedPin = sealed ? zip(pins, buttons).first { $0.0.ref == selected }?.1 : nil
         ring.isHidden = sealedPin == nil
         if let sealedPin {
             ring.strokeColor = UIColor.tintColor.cgColor

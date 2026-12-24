@@ -25,6 +25,7 @@ enum AgentStatus: Equatable {
         case "query_expenses": String(localized: "Searching expenses…")
         case "get_expense": String(localized: "Reading expense details…")
         case "calculate": String(localized: "Calculating…")
+        case "ask_place", "ask_date", "ask_people": String(localized: "Preparing a question…")
         default: String(localized: "Preparing the expense…")
         }
         return .working(text)

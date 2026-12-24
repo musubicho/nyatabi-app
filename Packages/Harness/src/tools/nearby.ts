@@ -167,7 +167,9 @@ async function searchNearby(args: NearbyArguments, context: ToolContext) {
   }
   const result = nearbyResult(nearby, response);
   if (response.status === 'ok') {
-    const places = (JSON.parse(result.card) as { places: TurnPlace[] }).places;
+    // Only places inside the search radius can be where the user is.
+    const card = JSON.parse(result.card) as { places: TurnPlace[]; eligible: number[] };
+    const places = card.places.filter(place => card.eligible.includes(place.ref));
     context.turn.nearby = { backend: response.backend, center: { latitude: nearby.latitude, longitude: nearby.longitude }, places };
   }
   return result;

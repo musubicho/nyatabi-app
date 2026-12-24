@@ -4,7 +4,7 @@ import UIKit
 
 // Pick cards on the real chat page over an in-memory trip; replies are canned, nothing reaches a model.
 @MainActor enum DebugChoiceCards {
-    static let variants = ["place", "place-answered", "place-dismissed", "date", "date-answered", "people", "people-answered"]
+    static let variants = ["place", "place-answered", "place-dismissed", "date", "date-answered", "date-dismissed", "people", "people-answered", "people-dismissed"]
 
     static let placeCard = #"{"scene":"place","question":"Where are you right now?","center":{"latitude":35.0007,"longitude":135.7790},"places":[{"ref":1,"placeId":"debug-arabica","name":"% Arabica Kyoto Higashiyama","address":"87-5 Hoshinocho, Higashiyama Ward, Kyoto","latitude":35.0010,"longitude":135.7806,"distanceM":40},{"ref":2,"placeId":"debug-yasaka","name":"Yasaka Pagoda (Hokan-ji)","address":"388 Yasakakamimachi, Higashiyama Ward, Kyoto","latitude":34.9986,"longitude":135.7794,"distanceM":130},{"ref":3,"placeId":"debug-starbucks","name":"Starbucks Ninenzaka Yasaka Chaya","address":"349 Masuyacho, Higashiyama Ward, Kyoto","latitude":34.9981,"longitude":135.7811,"distanceM":210}]}"#
 

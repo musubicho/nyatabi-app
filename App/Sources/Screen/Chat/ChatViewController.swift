@@ -54,6 +54,7 @@ final class ChatViewController: UIViewController {
     var hiddenCards: Set<EntityID> = []
     var choiceSelections: [EntityID: Int] = [:]
     var choicePeople: [EntityID: Set<String>] = [:]
+    var answeringChoice: EntityID?
     var shownContinuing = false
     var signInWasNeeded: Bool?
     let usage = ChatUsage()
