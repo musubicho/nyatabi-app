@@ -430,7 +430,8 @@ final class CardHeaderView: UIStackView {
     init() {
         super.init(frame: .zero)
         icon.tintColor = .secondaryLabel
-        icon.contentMode = .center
+        // Ink-fitted and left-aligned, so the drawn icon starts on the card's leading edge like the row tiles below it.
+        icon.contentMode = .left
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: 32).isActive = true
@@ -447,7 +448,16 @@ final class CardHeaderView: UIStackView {
 
     func show(_ title: String?, symbol: String) {
         label.text = title
-        icon.image = MusubiIcon.uiImage(for: symbol)
+        icon.image = Self.image(for: symbol)
+    }
+
+    private static var images: [String: UIImage] = [:]
+
+    private static func image(for symbol: String) -> UIImage? {
+        if let image = images[symbol] { return image }
+        let image = MusubiIcon.uiImage(for: symbol, side: 20)
+        images[symbol] = image
+        return image
     }
 }
 

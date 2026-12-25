@@ -108,8 +108,9 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
         card.stack.isLayoutMarginsRelativeArrangement = true
         card.stack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: Spacing.l, bottom: 0, trailing: Spacing.l)
 
-        let icon = UIImageView(image: MusubiIcon.uiImage(for: "bookmark"))
-        icon.contentMode = .scaleAspectFit
+        // Ink-fitted and left-aligned, so the bookmark starts on the card's leading edge.
+        let icon = UIImageView(image: MusubiIcon.uiImage(for: "bookmark", side: 16))
+        icon.contentMode = .left
         icon.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.font = .preferredFont(.footnote, weight: .semibold)
         titleLabel.adjustsFontForContentSizeCategory = true
@@ -135,10 +136,8 @@ final class MemoryCardContentView: ChatCardContentView<MemoryCardConfiguration> 
         NSLayoutConstraint.activate([
             iconColumn.widthAnchor.constraint(equalToConstant: 32),
             iconColumn.heightAnchor.constraint(equalToConstant: 20),
-            icon.centerXAnchor.constraint(equalTo: iconColumn.centerXAnchor),
+            icon.leadingAnchor.constraint(equalTo: iconColumn.leadingAnchor),
             icon.centerYAnchor.constraint(equalTo: iconColumn.centerYAnchor),
-            icon.widthAnchor.constraint(equalToConstant: 18),
-            icon.heightAnchor.constraint(equalToConstant: 18),
             rowTop,
             rowBottom,
             row.leadingAnchor.constraint(equalTo: header.leadingAnchor),
