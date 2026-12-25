@@ -267,8 +267,11 @@ public struct ExpenseLine: Hashable, Sendable, Codable, Identifiable {
     public var amountMinor: Int64
     public var splitRule: SplitRule
     public var sortOrder: Int64
+    // Set on the negative line a merchant refund adds; older apps drop it and show a plain discount.
+    public var refundedAt: Date?
 
-    public init(id: EntityID, expenseId: EntityID, kind: LineKind, name: String, quantity: Int64, unitMinor: Int64? = nil, amountMinor: Int64, splitRule: SplitRule, sortOrder: Int64) {
+    public init(id: EntityID, expenseId: EntityID, kind: LineKind, name: String, quantity: Int64, unitMinor: Int64? = nil, amountMinor: Int64, splitRule: SplitRule, sortOrder: Int64,
+                refundedAt: Date? = nil) {
         self.id = id
         self.expenseId = expenseId
         self.kind = kind
@@ -278,6 +281,7 @@ public struct ExpenseLine: Hashable, Sendable, Codable, Identifiable {
         self.amountMinor = amountMinor
         self.splitRule = splitRule
         self.sortOrder = sortOrder
+        self.refundedAt = refundedAt
     }
 }
 

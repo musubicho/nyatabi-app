@@ -147,7 +147,8 @@ extension LedgerStore {
             lines: lines.map { line in
                 LineDraft(kind: line.kind, name: line.name, quantity: line.quantity, unitMinor: line.unitMinor, amountMinor: line.amountMinor,
                           splitRule: line.splitRule,
-                          consumers: consumers.filter { $0.lineId == line.id }.map { ConsumerDraft($0.participantId, weight: $0.weight, exactMinor: $0.exactMinor) })
+                          consumers: consumers.filter { $0.lineId == line.id }.map { ConsumerDraft($0.participantId, weight: $0.weight, exactMinor: $0.exactMinor) },
+                          refundedAt: line.refundedAt)
             },
             payments: payments.map { PaymentDraft($0.participantId, amountMinor: $0.amountMinor, method: $0.method, cardNetwork: $0.cardNetwork, cardLast4: $0.cardLast4, cashback: $0.cashback) },
             planId: expense.planId,

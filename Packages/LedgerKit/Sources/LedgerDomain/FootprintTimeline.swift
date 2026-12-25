@@ -11,6 +11,15 @@ public struct FootprintSegment: Hashable, Sendable {
     public var evidence: FootprintEvidence
 
     public var isUndetermined: Bool { kind == .stay && scene == .uncertain }
+
+    public init(kind: Kind, range: DateInterval, center: GeoPoint, scene: FootprintScene, role: FootprintRole, evidence: FootprintEvidence) {
+        self.kind = kind
+        self.range = range
+        self.center = center
+        self.scene = scene
+        self.role = role
+        self.evidence = evidence
+    }
 }
 
 public enum FootprintTimeline {

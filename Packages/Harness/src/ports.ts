@@ -13,7 +13,9 @@ export interface ApplePlaceSearch {
 export interface FootprintRequest {
   fromMs: number;
   toMs: number;
-  need: 'lookup' | 'list';
+  // backfill: only stays with no spend of ledgerId near them, plus the ones already recorded.
+  need: 'lookup' | 'list' | 'backfill';
+  ledgerId?: string;
 }
 
 export interface Env {
@@ -175,7 +177,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null } | { text: string; card?: string } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null } | { text: string; card?: string; cardKind?: 'expenseBackfill' } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

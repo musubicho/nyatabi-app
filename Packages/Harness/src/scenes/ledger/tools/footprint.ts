@@ -48,7 +48,9 @@ const notes = {
   list: 'Answer from these stays. Do not record anything unless the user asks.',
 };
 
-export function footprintResult(request: FootprintRequest, response: FootprintResponse, timeZone: string): { text: string; stays: TurnStay[]; places: TurnPlace[] } {
+type RecallRequest = FootprintRequest & { need: 'lookup' | 'list' };
+
+export function footprintResult(request: RecallRequest, response: FootprintResponse, timeZone: string): { text: string; stays: TurnStay[]; places: TurnPlace[] } {
   if (response.status !== 'ok') return { text: JSON.stringify({ status: response.status, note: notes[response.status] }), stays: [], places: [] };
   let next = 1;
   const places: TurnPlace[] = [];
@@ -77,7 +79,7 @@ export function footprintResult(request: FootprintRequest, response: FootprintRe
   return { text, stays, places };
 }
 
-function window(args: Record<string, unknown>, context: ToolContext): FootprintRequest {
+function window(args: Record<string, unknown>, context: ToolContext): RecallRequest {
   const parse = (key: string) => {
     const raw = args[key];
     const ms = typeof raw === 'string' ? parseExpenseDate(raw, context.env.timeZone) : null;
@@ -112,7 +114,7 @@ For lookup, follow with ask_place on refs from this result; the user's pick come
   },
   validate: (args, context) => { window(args as Record<string, unknown>, context); },
   run: async (args, context) => {
-    let request: FootprintRequest;
+    let request: RecallRequest;
     try { request = window(args as Record<string, unknown>, context); } catch (error) {
       if (error instanceof ToolRejection) return { error: error.message };
       throw error;

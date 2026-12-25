@@ -3,10 +3,23 @@ import LedgerPersistence
 import UIKit
 
 enum ExpenseChangeGroup {
-    static let order: [ExpenseChangeRow.Kind] = [.reimburse, .unreimburse, .update, .cashback, .delete, .deleteTransfer]
+    static let order: [ExpenseChangeRow.Kind] = [.reimburse, .unreimburse, .update, .refund, .cashback, .move, .delete, .deleteTransfer]
 
-    static func title(_ kind: ExpenseChangeRow.Kind, count: Int) -> String {
+    static func title(_ kind: ExpenseChangeRow.Kind, rows: [ExpenseChangeRow]) -> String {
+        let count = rows.count
         switch kind {
+        case .refund: return String(localized: "Refund · \(count)")
+        case .move:
+            let targets = Set(rows.compactMap(\.targetLedger))
+            if targets.count == 1, let target = targets.first { return String(localized: "Move to “\(target)” · \(count)") }
+            return String(localized: "Move to another ledger · \(count)")
+        default: return title(kind, count: count)
+        }
+    }
+
+    private static func title(_ kind: ExpenseChangeRow.Kind, count: Int) -> String {
+        switch kind {
+        case .refund, .move: ""
         case .reimburse: String(localized: "Mark reimbursed · \(count)")
         case .unreimburse: String(localized: "Remove reimbursed mark · \(count)")
         case .update: String(localized: "Edit · \(count)")
@@ -18,7 +31,7 @@ enum ExpenseChangeGroup {
 
     static func header(_ kind: ExpenseChangeRow.Kind, rows: [ExpenseChangeRow], counted: [ExpenseChangeRow]) -> UIView {
         let title = UILabel()
-        title.text = self.title(kind, count: rows.count)
+        title.text = self.title(kind, rows: rows)
         title.font = .preferredFont(.subheadline, weight: .semibold)
         var views: [UIView] = [title]
         let amounts = counted.compactMap(\.amount)
@@ -62,6 +75,8 @@ enum ExpenseChangeGroup {
         case .changed: String(localized: "Changed since, so this one was not changed")
         case .invalid: String(localized: "This change couldn't be applied")
         case .detail: String(localized: "Its item split can't be kept here; change it in the app")
+        case .payers: String(localized: "Several people paid this bill; record the refund in the app")
+        case .target: String(localized: "That ledger is done or read-only")
         }
     }
 
@@ -82,6 +97,13 @@ enum ExpenseChangeGroup {
                 shareChange(row) ?? String(localized: "Details edited")
             }
         case .cashback: String(localized: "On your card")
+        case .refund:
+            if let before = row.before, let refund = row.amount, refund.currency == before.currency {
+                [before.formatted + " → " + Money(minor: before.minor - refund.minor, currency: before.currency).formatted, shareChange(row)].compactMap { $0 }.joined(separator: " · ")
+            } else {
+                shareChange(row)
+            }
+        case .move: row.targetLedger.map { String(localized: "To “\($0)”") }
         case .delete, .deleteTransfer: nil
         }
         return [day, what].compactMap { $0 }.joined(separator: " · ")
@@ -165,7 +187,7 @@ final class ExpenseChangeRowView: UIView {
             detail.textColor = .secondaryLabel
         }
         amount.text = row.amount?.formatted
-        amount.textColor = row.kind == .reimburse ? .matcha : .label
+        amount.textColor = row.kind == .reimburse || row.kind == .refund ? .matcha : .label
         check.isHidden = !selectable
         check.configuration?.image = UIImage(systemName: selected ? "checkmark.circle.fill" : "circle")
         check.configuration?.baseForegroundColor = selected ? .tintColor : .secondaryLabel

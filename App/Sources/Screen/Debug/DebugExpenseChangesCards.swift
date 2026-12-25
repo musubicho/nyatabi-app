@@ -4,7 +4,7 @@ import UIKit
 
 // The expense change card on the real chat page over an in-memory business trip; nothing reaches a model.
 @MainActor enum DebugExpenseChangesCards {
-    static let variants = ["pending", "accepted", "partial", "conflict", "undone"]
+    static let variants = ["pending", "accepted", "partial", "conflict", "undone", "refund-move", "refund-move-accepted"]
 
     static func make(_ variant: String) throws -> ChatViewController {
         let store = try LedgerStore.inMemory()
@@ -25,6 +25,10 @@ import UIKit
         let dinner = try spend("Torikizoku Namba", "food", 17400, payer: jie.id, sharers: all, hour: 5)
         let hotel = try spend("Hotel New Hankyu", "lodging", 35000, payer: me.id, sharers: all, hour: -24)
         let conversation = try store.openConversation(ledgerId: ledger.id)
+        if variant.hasPrefix("refund-move") {
+            _ = try store.createLedger(name: "Tokyo Weekend", currency: "JPY", members: ["Wang", "Jie"], myName: "Me")
+            return try refundAndMove(store, ledger: ledger, conversation: conversation, hotel: hotel, ramen: ramen, accepted: variant.hasSuffix("accepted"))
+        }
         _ = try store.appendUserTurn(conversationId: conversation.id, text: "Those three from yesterday were all reimbursed. The hotel was wrong, it's 38,000", answer: nil)
         try store.writer.write { db in
             try db.execute(sql: "UPDATE message SET text = ?, status = 'complete' WHERE conversationId = ? AND role = 'assistant' AND status = 'streaming'",
@@ -51,6 +55,48 @@ import UIKit
 }
 
 extension DebugExpenseChangesCards {
+    private static func refundAndMove(_ store: LedgerStore, ledger: Ledger, conversation: Conversation, hotel: Expense, ramen: Expense, accepted: Bool) throws -> ChatViewController {
+        _ = try store.appendUserTurn(conversationId: conversation.id, text: "The hotel refunded 2,000 today. And the Ichiran one belongs in Tokyo Weekend", answer: nil)
+        try store.writer.write { db in
+            try db.execute(sql: "UPDATE message SET text = ?, status = 'complete' WHERE conversationId = ? AND role = 'assistant' AND status = 'streaming'",
+                           arguments: ["Here's the refund and the move. Please check:", conversation.id.description])
+        }
+        let changes = [
+            #"{"op":"refund","expense_id":"\#(hotel.id)","version":"\#(hotel.version)","amount":"2000"}"#,
+            #"{"op":"move","expense_id":"\#(ramen.id)","version":"\#(ramen.version)","ledger":"Tokyo Weekend"}"#,
+        ]
+        let card = try store.appendProposal(conversationId: conversation.id, payload: #"{"changes":["# + changes.joined(separator: ",") + "]}", kind: .expenseChanges)
+        if accepted { try store.acceptExpenseChanges(messageId: card, ledgerId: ledger.id, selected: [0, 1]) }
+        let session = ChatSession(fakeConversation: conversation, scope: .ledger(ledger), reply: "Done.", store: store)
+        return ChatViewController(session: session)
+    }
+
+    // open-detail-reimbursed and open-detail-refund.
+    static func detail(_ id: String) -> UIViewController? {
+        switch id {
+        case "open-detail-reimbursed": reimbursedDetail()
+        case "open-detail-refund": refundedDetail()
+        case let id where id.hasPrefix("open-backfill:"): try? DebugBackfillCards.make(String(id.dropFirst("open-backfill:".count)))
+        default: nil
+        }
+    }
+
+    // The latest sample expense with 1,000 of it refunded today, shown as its own line.
+    static func refundedDetail() -> UIViewController? {
+        let store = AppServices.store
+        guard let fixtures = DebugFixtures.load(store: store), let me = fixtures.me,
+              let latest = try? store.writer.read({ try LedgerStore.fetchLedgerRows($0, ledgerId: fixtures.ledger.id).first }),
+              let editable = try? store.editableExpense(id: latest.id), editable.draft.totalMinor > 1000,
+              let payer = editable.draft.payments.firstIndex(where: { $0.amountMinor > 1000 }) else { return nil }
+        var draft = editable.draft
+        if !draft.lines.contains(where: { $0.refundedAt != nil }) {
+            draft.lines.append(LineDraft(kind: .discount, name: String(localized: "Refund"), amountMinor: -1000, splitRule: .proportional, refundedAt: Date()))
+            draft.payments[payer].amountMinor -= 1000
+            try? store.updateExpense(id: latest.id, draft, expectedVersion: editable.version)
+        }
+        return ExpenseDetailViewController(expenseId: latest.id, myParticipantId: me)
+    }
+
     // The latest sample expense with half of my share marked reimbursed.
     static func reimbursedDetail() -> UIViewController? {
         let store = AppServices.store

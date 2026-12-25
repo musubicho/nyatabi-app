@@ -41,7 +41,7 @@ public struct MovePlan: Hashable, Sendable {
     }
 }
 
-public struct MovedExpense: Hashable, Sendable {
+public struct MovedExpense: Hashable, Sendable, Codable {
     public var previousId: EntityID
     public var newId: EntityID
 }
@@ -109,62 +109,66 @@ extension LedgerStore {
     // who aren't in the new one would never learn it left. It is recreated in the target and deleted at the source.
     @discardableResult
     public func moveExpense(id: EntityID, to ledgerId: EntityID, leavingOut: Set<EntityID> = []) throws -> MovedExpense {
-        try syncWrite { db in
-            let (expense, stored) = try Self.movable(db, id)
-            guard expense.ledgerId != ledgerId else { throw ExpenseMoveError.sameLedger }
-            guard try !Self.isLedgerReadOnly(db, ledgerId: expense.ledgerId), try !Self.isLedgerReadOnly(db, ledgerId: ledgerId) else { throw SyncWriteError.ledgerReadOnly }
-            let match = try Self.moveMatch(db, stored, to: ledgerId)
-            if let name = match.ambiguous { throw ProposalError.ambiguousMember(name) }
-            let missing = Set(match.people.filter { $0.targetId == nil }.map(\.source.id))
-            guard leavingOut.isSubset(of: missing), var draft = Self.leavingOut(leavingOut, from: stored) else { throw ExpenseMoveError.cannotLeaveOut }
+        try syncWrite { db in try Self.moveExpense(db, id: id, to: ledgerId, leavingOut: leavingOut, actorId: actorId) }
+    }
 
-            var targetIds: [EntityID: EntityID] = [:]
-            for person in match.people where !leavingOut.contains(person.source.id) {
-                if let targetId = person.targetId {
-                    targetIds[person.source.id] = targetId
-                } else {
-                    let guest = GuestDraft(name: person.source.name)
-                    draft.newGuests.append(guest)
-                    targetIds[person.source.id] = guest.id
-                }
-            }
-            for index in draft.payments.indices {
-                draft.payments[index].participantId = targetIds[draft.payments[index].participantId] ?? draft.payments[index].participantId
-            }
-            for line in draft.lines.indices {
-                for consumer in draft.lines[line].consumers.indices {
-                    let id = draft.lines[line].consumers[consumer].participantId
-                    draft.lines[line].consumers[consumer].participantId = targetIds[id] ?? id
-                }
-            }
-            draft.ledgerId = ledgerId
-            draft.planId = nil
-            let created = try Self.insertExpense(db, draft, actorId: actorId)
+    static func moveExpense(_ db: Database, id: EntityID, to ledgerId: EntityID, leavingOut: Set<EntityID>, actorId: EntityID) throws -> MovedExpense {
+        let (expense, stored) = try Self.movable(db, id)
+        guard expense.ledgerId != ledgerId else { throw ExpenseMoveError.sameLedger }
+        guard try !Self.isLedgerReadOnly(db, ledgerId: expense.ledgerId), try !Self.isLedgerReadOnly(db, ledgerId: ledgerId) else { throw SyncWriteError.ledgerReadOnly }
+        let match = try Self.moveMatch(db, stored, to: ledgerId)
+        if let name = match.ambiguous { throw ProposalError.ambiguousMember(name) }
+        let missing = Set(match.people.filter { $0.targetId == nil }.map(\.source.id))
+        guard leavingOut.isSubset(of: missing), var draft = Self.leavingOut(leavingOut, from: stored) else { throw ExpenseMoveError.cannotLeaveOut }
 
-            let place = try expense.placeId.flatMap { try Place.fetchOne(db, key: $0.description) }.map { try Self.placeCopy(db, $0, in: ledgerId) }
-            try db.execute(sql: "UPDATE expense SET placeId = ?, placeQuery = ? WHERE id = ?", arguments: [place?.id, expense.placeQuery, created.id])
-
-            for receipt in try Receipt.filter(Column("expenseId") == id.description).fetchAll(db) {
-                let copy = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: receipt.createdAt, expenseId: created.id, thumbhash: receipt.thumbhash)
-                try copy.insert(db)
-                try db.execute(sql: """
-                    INSERT INTO receiptPage (receiptId, page, imageHash, imageBytes, originalHash, originalBytes, thumbnailHash)
-                    SELECT ?, page, imageHash, imageBytes, originalHash, originalBytes, thumbnailHash FROM receiptPage WHERE receiptId = ?
-                    """, arguments: [copy.id, receipt.id])
-                try SyncLog.touch(db, .receipt, copy.id)
+        var targetIds: [EntityID: EntityID] = [:]
+        for person in match.people where !leavingOut.contains(person.source.id) {
+            if let targetId = person.targetId {
+                targetIds[person.source.id] = targetId
+            } else {
+                let guest = GuestDraft(name: person.source.name)
+                draft.newGuests.append(guest)
+                targetIds[person.source.id] = guest.id
             }
-
-            try Self.carryMyReimbursement(db, from: expense, to: created, actorId: actorId)
-            try Self.softDeleteExpense(db, id: id, actorId: actorId)
-            return MovedExpense(previousId: id, newId: created.id)
         }
+        for index in draft.payments.indices {
+            draft.payments[index].participantId = targetIds[draft.payments[index].participantId] ?? draft.payments[index].participantId
+        }
+        for line in draft.lines.indices {
+            for consumer in draft.lines[line].consumers.indices {
+                let id = draft.lines[line].consumers[consumer].participantId
+                draft.lines[line].consumers[consumer].participantId = targetIds[id] ?? id
+            }
+        }
+        draft.ledgerId = ledgerId
+        draft.planId = nil
+        let created = try Self.insertExpense(db, draft, actorId: actorId)
+
+        let place = try expense.placeId.flatMap { try Place.fetchOne(db, key: $0.description) }.map { try Self.placeCopy(db, $0, in: ledgerId) }
+        try db.execute(sql: "UPDATE expense SET placeId = ?, placeQuery = ? WHERE id = ?", arguments: [place?.id, expense.placeQuery, created.id])
+
+        for receipt in try Receipt.filter(Column("expenseId") == id.description).fetchAll(db) {
+            let copy = Receipt(id: EntityID(), ledgerId: ledgerId, createdAt: receipt.createdAt, expenseId: created.id, thumbhash: receipt.thumbhash)
+            try copy.insert(db)
+            try db.execute(sql: """
+                INSERT INTO receiptPage (receiptId, page, imageHash, imageBytes, originalHash, originalBytes, thumbnailHash)
+                SELECT ?, page, imageHash, imageBytes, originalHash, originalBytes, thumbnailHash FROM receiptPage WHERE receiptId = ?
+                """, arguments: [copy.id, receipt.id])
+            try SyncLog.touch(db, .receipt, copy.id)
+        }
+
+        try Self.carryMyReimbursement(db, from: expense, to: created, actorId: actorId)
+        try Self.softDeleteExpense(db, id: id, actorId: actorId)
+        return MovedExpense(previousId: id, newId: created.id)
     }
 
     public func undoMove(_ moved: MovedExpense) throws {
-        try syncWrite { db in
-            try Self.softDeleteExpense(db, id: moved.newId, actorId: actorId)
-            try Self.restoreExpense(db, id: moved.previousId, actorId: actorId)
-        }
+        try syncWrite { db in try Self.undoMove(db, moved, actorId: actorId) }
+    }
+
+    static func undoMove(_ db: Database, _ moved: MovedExpense, actorId: EntityID) throws {
+        try softDeleteExpense(db, id: moved.newId, actorId: actorId)
+        try restoreExpense(db, id: moved.previousId, actorId: actorId)
     }
 
     private static func movable(_ db: Database, _ id: EntityID) throws -> (Expense, ExpenseDraft) {

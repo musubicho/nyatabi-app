@@ -178,7 +178,7 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking' };
+export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill' };
 
 export function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
@@ -198,8 +198,18 @@ export function cardSummary(kind: string, payload: string | null): string | null
     }
     case 'ledgerProposal': return [text('name'), text('startsOn') && text('endsOn') ? `${text('startsOn')} to ${text('endsOn')}` : ''].filter(Boolean).join(', ');
     case 'expenseChanges': return expenseChangesSummary(value);
+    case 'expenseBackfill': return backfillSummary(value);
     default: return null;
   }
+}
+
+// How many stays the card listed, then how many the user recorded, and whether they undid it.
+function backfillSummary(value: Record<string, unknown>): string | null {
+  if (!Array.isArray(value.stays)) return null;
+  const asked = `${value.stays.length} stays to fill in`;
+  const outcome = value.outcome as { created?: unknown[]; undone?: boolean } | undefined;
+  if (!outcome) return asked;
+  return `${asked}; recorded ${outcome.created?.length ?? 0}${outcome.undone ? '; undone by the user' : ''}`;
 }
 
 // What the card asked for, then what the user's answer did: rows applied or skipped, and whether they undid it.

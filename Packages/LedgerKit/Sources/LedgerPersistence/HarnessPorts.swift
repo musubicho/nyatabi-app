@@ -99,7 +99,7 @@ extension LedgerStore {
             try HarnessJSON.rows(db, """
                 SELECT m.id, m.kind, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
                 LEFT JOIN ledger l ON l.id = m.targetLedgerId
-                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'expenseChanges', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking')
+                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'expenseChanges', 'expenseBackfill', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking')
                 ORDER BY m.createdAt
                 """, [conversationId])
         }
@@ -232,7 +232,14 @@ extension LedgerStore {
 
     static func toolOutcome(_ outcome: [String: Any]) throws -> ProposalOutcome {
         if let error = outcome["error"] as? String { return .rejected(error) }
-        if let text = outcome["text"] as? String { return (outcome["card"] as? String).map { .nearby(text, $0) } ?? .read(text) }
+        if let text = outcome["text"] as? String {
+            guard let card = outcome["card"] as? String else { return .read(text) }
+            if let kind = outcome["cardKind"] as? String {
+                guard kind == MessageKind.expenseBackfill.rawValue else { throw AgentStoreError.invalidMessage(.outcomeKind) }
+                return .generated(text, card, .expenseBackfill)
+            }
+            return .nearby(text, card)
+        }
         guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage(.outcomeKind) }
         return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init))
     }
@@ -260,7 +267,8 @@ extension LedgerStore {
             guard let source = entries.first(where: { $0.id == assistantMessageId }),
                   recoveredRunId != nil || source.runId == runId, !AgentJSON.incomplete(try AgentJSON.object(source.payload)),
                   let call = try AgentJSON.calls(source.payload).first(where: { $0.id == toolCallId }), call.name == name,
-                  Self.cardTools.contains(call.name) || Self.readTools.contains(call.name) || Self.askTools.contains(call.name) || (recoveredRunId != nil && rejected),
+                  Self.cardTools.contains(call.name) || Self.readTools.contains(call.name) || Self.askTools.contains(call.name)
+                    || Self.generatedCardTools[call.name] != nil || (recoveredRunId != nil && rejected),
                   call.arguments == canonical else { throw AgentStoreError.identityConflict }
             let execution = try Self.commitProposal(db, conversationId, source.id, call, outcome, proposalId: proposalId)
             if let recoveredRunId {

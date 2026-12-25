@@ -38,6 +38,8 @@ public enum MessageKind: String, Sendable, Codable {
     case executionLocation, text, proposal, expenseChanges, repayment, ledgerProposal, planProposal, planChanges, booking, compaction, memoryUsed, memoryWritten, nearbyResult, weatherNotice
     // A pick card from an ask_* tool; proposalState pending until the next user message accepts or dismisses it.
     case choice
+    // A propose_backfill card: footprint stays with no spend yet, filled in by the user.
+    case expenseBackfill
 }
 
 public enum ProposalState: String, Sendable, Codable {

@@ -175,6 +175,9 @@ struct ExpenseDetailView: View {
                             if line.quantity > 1 { Text("× \(line.quantity)").font(.footnote).foregroundStyle(.secondary) }
                             Text(detail.money(line.amountMinor).formatted).monospacedDigit()
                         }
+                        if let day = line.refundedAt {
+                            Text("Refunded on \(day.formatted(.dateTime.month().day()))").font(.caption).foregroundStyle(Color.matcha)
+                        }
                         if line.kind == .tax, detail.participantCount > 1 {
                             Text("Split by each person's share").font(.caption).foregroundStyle(.secondary)
                         }

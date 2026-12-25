@@ -2243,6 +2243,22 @@
         }
       }
     },
+    "%lld m away": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 米"
+          }
+        }
+      }
+    },
     "%lld messages · system not stored": {
       "localizations": {
         "ja": {
@@ -4936,6 +4952,22 @@
         }
       }
     },
+    "Add what you didn't record": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録していない支出を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补上没记的账"
+          }
+        }
+      }
+    },
     "Add your first expense": {
       "localizations": {
         "ja": {
@@ -5736,6 +5768,28 @@
         }
       }
     },
+    "Already recorded %lld: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Already recorded %1$lld: %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録済み %lld 件：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经记过 %lld 处：%@"
+          }
+        }
+      }
+    },
     "Always": {
       "localizations": {
         "ja": {
@@ -5812,6 +5866,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "金额"
+          }
+        }
+      }
+    },
+    "Amount at %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の金額"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的金额"
           }
         }
       }
@@ -8359,6 +8429,22 @@
         }
       }
     },
+    "Change the place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所を変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换个地点"
+          }
+        }
+      }
+    },
     "Change: ": {
       "localizations": {
         "ja": {
@@ -8403,6 +8489,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已修改 %lld 笔"
+          }
+        }
+      }
+    },
+    "Changed since, kept": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その後変更されたため残しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后改过，已保留"
           }
         }
       }
@@ -11116,6 +11218,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能记账"
+          }
+        }
+      }
+    },
+    "Couldn't record the expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を記録できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能记下这些账"
           }
         }
       }
@@ -22027,6 +22145,22 @@
         }
       }
     },
+    "Move to another ledger · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別の帳簿へ移動 · %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挪到别的账本 · %lld 笔"
+          }
+        }
+      }
+    },
     "Move to “%@”": {
       "localizations": {
         "ja": {
@@ -22039,6 +22173,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "移到「%@」"
+          }
+        }
+      }
+    },
+    "Move to “%@” · %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Move to “%1$@” · %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」へ移動 · %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挪到“%@” · %lld 笔"
           }
         }
       }
@@ -24100,6 +24256,22 @@
         }
       }
     },
+    "None of these": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どれでもない"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都不是"
+          }
+        }
+      }
+    },
     "None yet": {
       "localizations": {
         "ja": {
@@ -24566,6 +24738,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没安排"
+          }
+        }
+      }
+    },
+    "Not recorded": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録しませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有记"
           }
         }
       }
@@ -29597,6 +29785,22 @@
         }
       }
     },
+    "Record %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记 %lld 笔"
+          }
+        }
+      }
+    },
     "Record Repayment": {
       "localizations": {
         "ja": {
@@ -29663,6 +29867,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "记录这笔还款"
+          }
+        }
+      }
+    },
+    "Record this stay": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この場所を記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记这一处"
           }
         }
       }
@@ -29743,6 +29963,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已记账 %@"
+          }
+        }
+      }
+    },
+    "Recorded %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を記録しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已记 %lld 笔"
           }
         }
       }
@@ -30059,6 +30295,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "刷新交通估时"
+          }
+        }
+      }
+    },
+    "Refund": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返金"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退款"
+          }
+        }
+      }
+    },
+    "Refund · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返金 · %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退款 · %lld 笔"
+          }
+        }
+      }
+    },
+    "Refunded on %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に返金"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 退款"
           }
         }
       }
@@ -33066,6 +33350,22 @@
         }
       }
     },
+    "Several people paid this bill; record the refund in the app": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数人で支払った支出です。返金はアプリで記録してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔是几个人一起付的，请在 App 里登记退款"
+          }
+        }
+      }
+    },
     "Share": {
       "localizations": {
         "ja": {
@@ -34501,6 +34801,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "跳过筛选"
+          }
+        }
+      }
+    },
+    "Skip this stay": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この場所は記録しない"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不记这一处"
           }
         }
       }
@@ -36900,6 +37216,22 @@
         }
       }
     },
+    "That ledger is done or read-only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その帳簿は完了済みか読み取り専用です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那个账本已完成或只读"
+          }
+        }
+      }
+    },
     "The AI service changed. Review its data sharing details and try again.": {
       "localizations": {
         "ja": {
@@ -38442,6 +38774,22 @@
         }
       }
     },
+    "To “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」へ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到“%@”"
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "ja": {
@@ -39906,6 +40254,22 @@
         }
       }
     },
+    "Unknown place": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明な場所"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知地点"
+          }
+        }
+      }
+    },
     "Unlimited": {
       "localizations": {
         "ja": {
@@ -40096,6 +40460,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未命名的停留"
+          }
+        }
+      }
+    },
+    "Unrecorded stays": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未記録の滞在"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没记账的停留"
           }
         }
       }
@@ -43003,6 +43383,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你付"
+          }
+        }
+      }
+    },
+    "You paid, split evenly, like adding one yourself. Change the split on the expense afterwards.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたが支払い、全員で均等に割ります（手動で記録した時と同じ）。割り方は記録後に詳細で変更できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你付款、大家平分，和手动记账一样。要改分账，记完后在详情页改。"
           }
         }
       }

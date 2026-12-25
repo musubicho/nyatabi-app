@@ -1290,6 +1290,38 @@
         }
       }
     },
+    "Refund": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返金"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退款"
+          }
+        }
+      }
+    },
+    "Refund · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返金 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退款 · %@"
+          }
+        }
+      }
+    },
     "Repaid %@": {
       "localizations": {
         "ja": {
@@ -1430,6 +1462,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这条对话出了点问题，请重试"
+          }
+        }
+      }
+    },
+    "Spend": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一笔花费"
           }
         }
       }

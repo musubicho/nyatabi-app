@@ -381,6 +381,8 @@ extension LedgerStore {
         case accepted(MessageKind, targetLedgerId: EntityID?)
         case read(String)
         case nearby(String, String)
+        // A card the tool built from device data (not the model's arguments): text for the model, the card payload, its kind.
+        case generated(String, String, MessageKind)
         case rejected(String)
     }
 
@@ -420,6 +422,9 @@ extension LedgerStore {
             try message.insert(db)
             try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
                            arguments: [conversationId.description, source, message.id.description])
+            text = content
+        case .generated(let content, let card, let kind):
+            proposalId = try insertGeneratedCard(db, conversationId, source: source, tool: call.name, card: card, kind: kind, id: requested ?? EntityID(), now: now)
             text = content
         case .rejected(let message):
             errorText = message

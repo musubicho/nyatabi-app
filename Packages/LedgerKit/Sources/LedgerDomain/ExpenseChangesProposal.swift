@@ -3,7 +3,7 @@ import Foundation
 // The payload of a propose_expense_changes card: the model's changes, plus what accepting and undoing did.
 public struct ExpenseChangesProposal: Hashable, Sendable, Codable {
     public enum Op: String, Hashable, Sendable, Codable {
-        case update, delete, reimburse, unreimburse, cashback
+        case update, delete, reimburse, unreimburse, cashback, refund, move
         case deleteTransfer = "delete_transfer"
     }
 
@@ -15,9 +15,15 @@ public struct ExpenseChangesProposal: Hashable, Sendable, Codable {
         public var expense: ExpenseProposal?
         public var amount: String?
         public var currency: String?
+        // refund: the line refunded (by name) and the local day yyyy-MM-dd the money came back.
+        public var item: String?
+        public var refundedOn: String?
+        // move: the name of the ledger to move the bill to.
+        public var ledger: String?
 
         enum CodingKeys: String, CodingKey {
-            case op, version, expense, amount, currency
+            case op, version, expense, amount, currency, item, ledger
+            case refundedOn = "refunded_on"
             case expenseId = "expense_id"
             case transferId = "transfer_id"
         }
@@ -25,7 +31,9 @@ public struct ExpenseChangesProposal: Hashable, Sendable, Codable {
 
     public enum Problem: String, Hashable, Sendable, Codable {
         // detail: the bill has split detail (weights, service lines, items) the resent bill would drop.
-        case changed, invalid, detail
+        // payers: a refund on a bill several people paid, which the card cannot divide among them.
+        // target: the ledger to move to is completed or read-only.
+        case changed, invalid, detail, payers, target
     }
 
     public enum UndoStep: Hashable, Sendable, Codable {
@@ -34,11 +42,12 @@ public struct ExpenseChangesProposal: Hashable, Sendable, Codable {
         case reimbursement(index: Int, expenseId: EntityID, participantId: EntityID, before: Int64, after: Int64)
         case cashback(index: Int, expenseId: EntityID, participantId: EntityID, before: Money?, afterVersion: Int64)
         case transfer(index: Int, transferId: EntityID, afterVersion: Int64)
+        case moved(index: Int, previousId: EntityID, newId: EntityID, newVersion: Int64)
 
         public var index: Int {
             switch self {
             case .expense(let index, _, _, _), .deleted(let index, _, _), .reimbursement(let index, _, _, _, _),
-                 .cashback(let index, _, _, _, _), .transfer(let index, _, _): index
+                 .cashback(let index, _, _, _, _), .transfer(let index, _, _), .moved(let index, _, _, _): index
             }
         }
     }

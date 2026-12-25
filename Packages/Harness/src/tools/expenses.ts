@@ -375,6 +375,7 @@ export async function getExpense(args: unknown, context: Context) {
           exact: c.exactMinor == null ? null : money(BigInt(value(c, 'exactMinor')), currency),
         })),
         shares: amounts(lineShares.get(value(l, 'id')) ?? new Map()),
+        ...(l.refundedAt == null ? {} : { refunded_on: formatISO8601(parseStoredDate(value(l, 'refundedAt')), view.timeZone).slice(0, 10) }),
       })),
       place: place ? { id: value(place, 'id'), name: optional(place, 'name'), branch: optional(place, 'branch'), address: optional(place, 'address') } : null,
       plan: plan ? { id: value(plan, 'id'), title: optional(plan, 'title') } : null,

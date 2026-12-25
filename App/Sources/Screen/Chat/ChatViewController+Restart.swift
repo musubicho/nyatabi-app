@@ -3,7 +3,7 @@ import LedgerPersistence
 import UIKit
 
 extension ChatViewController {
-    private static let cardKinds: Set<MessageKind> = [.proposal, .expenseChanges, .repayment, .ledgerProposal, .planProposal, .planChanges, .booking]
+    private static let cardKinds: Set<MessageKind> = [.proposal, .expenseChanges, .expenseBackfill, .repayment, .ledgerProposal, .planProposal, .planChanges, .booking]
 
     func turnActions(for messageId: EntityID) -> [UIMenuElement] {
         // A message whose photos are still uploading or failed is resent from its red ! instead.

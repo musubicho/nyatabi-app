@@ -81,6 +81,7 @@ final class ExpenseChangesPlanner {
     private let db: Database
     private let me: EntityID?
     private let actorId: EntityID
+    private let ledgerId: EntityID
     private var sharesAfterUpdate: [EntityID: Int64] = [:]
     // After accepting, the stored bill is the new one; the card still shows what it was before.
     private let appliedBefore: [Int: ExpenseDraft]
@@ -88,6 +89,7 @@ final class ExpenseChangesPlanner {
     init(db: Database, ledgerId: EntityID, actorId: EntityID, outcome: ExpenseChangesProposal.Outcome? = nil) throws {
         self.db = db
         self.actorId = actorId
+        self.ledgerId = ledgerId
         var before: [Int: ExpenseDraft] = [:]
         if let outcome, !outcome.undone {
             for case let .expense(index, _, draft, _) in outcome.undo { before[index] = draft }
@@ -111,6 +113,8 @@ final class ExpenseChangesPlanner {
         case .reimburse: .reimburse
         case .unreimburse: .unreimburse
         case .cashback: .cashback
+        case .refund: .refund
+        case .move: .move
         case .deleteTransfer: .deleteTransfer
         }
     }
@@ -171,10 +175,49 @@ final class ExpenseChangesPlanner {
         case .cashback:
             let code = (change.currency ?? currency).uppercased()
             row.amount = Money(minor: try ExpenseChangesProposal.minorUnits(change.amount ?? "", currency: code), currency: code)
+        case .refund:
+            try refundRow(&row, index, change, expense: expense, share: share)
+        case .move:
+            row.amount = Money(minor: total, currency: currency)
+            row.targetLedger = change.ledger?.trimmingCharacters(in: .whitespacesAndNewlines)
+            do {
+                row.targetLedger = try ExpenseChangeMath.moveTarget(db, from: ledgerId, name: change.ledger).name
+            } catch is MoveTargetUnavailable {
+                row.problem = .target
+            } catch {
+                row.problem = .invalid
+            }
         case .deleteTransfer:
             break
         }
         return row
+    }
+
+    private func refundRow(_ row: inout ExpenseChangeRow, _ index: Int, _ change: ExpenseChangesProposal.Change, expense: Expense, share: Int64) throws {
+        let total = try LedgerStore.storedDraft(db, expense).totalMinor
+        row.amount = Money(minor: (try? ExpenseChangesProposal.minorUnits(change.amount ?? "", currency: expense.currency)) ?? 0, currency: expense.currency)
+        if let before = appliedBefore[index] {
+            row.before = Money(minor: before.totalMinor, currency: before.currency)
+            row.myShareBefore = try me.map { try ExpenseChangeMath.share(db, draft: before, participantId: $0, actorId: actorId) }
+            row.myShareAfter = share
+            return
+        }
+        row.before = Money(minor: total, currency: expense.currency)
+        let after: Int64
+        do {
+            let draft = try ExpenseChangeMath.refundedDraft(db, expense: expense, change: change)
+            after = try me.map { try ExpenseChangeMath.share(db, draft: draft, participantId: $0, actorId: actorId) } ?? 0
+        } catch is RefundNeedsOnePayer {
+            row.problem = .payers
+            return
+        } catch {
+            row.problem = .invalid
+            return
+        }
+        sharesAfterUpdate[expense.id] = after
+        row.myShareBefore = share
+        row.myShareAfter = after
+        row.mySpendDelta = after - share
     }
 }
 
@@ -182,12 +225,17 @@ struct ExpenseChangesApplier {
     let db: Database
     let ledgerId: EntityID
     let actorId: EntityID
+    var leavingOut: [Int: Set<EntityID>] = [:]
 
+    // Moves go last: once a bill has left this ledger, the other rows could no longer reach it.
     func apply(_ proposal: ExpenseChangesProposal, selected: Set<Int>) throws -> ExpenseChangesProposal.Outcome {
         var outcome = ExpenseChangesProposal.Outcome()
         var versions: [EntityID: Int64] = [:]
         let me = try LedgerStore.fetchMyParticipantId(db, ledgerId: ledgerId, actorId: actorId)
-        for (index, change) in proposal.changes.enumerated() where selected.contains(index) {
+        let chosen = proposal.changes.indices.filter { selected.contains($0) }
+        let ordered = chosen.filter { proposal.changes[$0].op != .move } + chosen.filter { proposal.changes[$0].op == .move }
+        for index in ordered {
+            let change = proposal.changes[index]
             var done: (ExpenseChangesProposal.UndoStep, EntityID?, Int64?)?
             do {
                 try db.inSavepoint {
@@ -210,6 +258,8 @@ struct ExpenseChangesApplier {
         switch error {
         case ExpenseStoreError.versionConflict, ExpenseStoreError.notFound: .changed
         case is SplitDetailLost: .detail
+        case is RefundNeedsOnePayer: .payers
+        case is MoveTargetUnavailable, SyncWriteError.ledgerReadOnly: .target
         default: .invalid
         }
     }
@@ -259,6 +309,16 @@ struct ExpenseChangesApplier {
             guard let prior, prior.method == "card" else { throw ExpenseStoreError.notFound(.cashbackPayer) }
             let after = try LedgerStore.setCashback(db, expenseId: id, participantId: me, cashback: cashback, actorId: actorId)
             return (.cashback(index: index, expenseId: id, participantId: me, before: prior.cashback, afterVersion: after), id, after)
+        case .refund:
+            let before = try LedgerStore.storedDraft(db, expense)
+            let after = try LedgerStore.updateExpense(db, id: id, try ExpenseChangeMath.refundedDraft(db, expense: expense, change: change),
+                                                      expectedVersion: version, actorId: actorId)
+            return (.expense(index: index, expenseId: id, before: before, afterVersion: after), id, after)
+        case .move:
+            let target = try ExpenseChangeMath.moveTarget(db, from: ledgerId, name: change.ledger)
+            let moved = try LedgerStore.moveExpense(db, id: id, to: target.id, leavingOut: leavingOut[index] ?? [], actorId: actorId)
+            guard let newVersion = try self.version(of: moved.newId) else { throw ExpenseStoreError.notFound(.move) }
+            return (.moved(index: index, previousId: id, newId: moved.newId, newVersion: newVersion), id, try self.version(of: id))
         case .deleteTransfer:
             throw ProposalError.malformed(.expenseChangesCard)
         }
@@ -308,6 +368,12 @@ struct ExpenseChangesApplier {
             guard try version(of: id) == versions[id] ?? afterVersion else { throw ExpenseStoreError.versionConflict }
             let after = try LedgerStore.setCashback(db, expenseId: id, participantId: participantId, cashback: before, actorId: actorId)
             return (id, after)
+        case let .moved(_, previousId, newId, newVersion):
+            guard try version(of: newId) == newVersion, try Expense.fetchOne(db, key: newId.description)?.deletedAt == nil else {
+                throw ExpenseStoreError.versionConflict
+            }
+            try LedgerStore.undoMove(db, MovedExpense(previousId: previousId, newId: newId), actorId: actorId)
+            return try version(of: previousId).map { (previousId, $0) }
         case let .transfer(_, id, afterVersion):
             guard let transfer = try Transfer.fetchOne(db, key: id.description), transfer.deletedAt != nil, transfer.version == afterVersion else {
                 throw ExpenseStoreError.versionConflict

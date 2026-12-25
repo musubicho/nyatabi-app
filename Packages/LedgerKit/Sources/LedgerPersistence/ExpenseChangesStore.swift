@@ -4,7 +4,7 @@ import LedgerDomain
 
 public struct ExpenseChangeRow: Hashable, Sendable, Identifiable {
     public enum Kind: Hashable, Sendable {
-        case reimburse, unreimburse, update, delete, cashback, deleteTransfer
+        case reimburse, unreimburse, update, delete, cashback, refund, move, deleteTransfer
     }
 
     public var id: Int
@@ -22,6 +22,8 @@ public struct ExpenseChangeRow: Hashable, Sendable, Identifiable {
     public var wholeBill = false
     public var mySpendDelta: Int64 = 0
     public var problem: ExpenseChangesProposal.Problem?
+    // move: the ledger the bill goes to.
+    public var targetLedger: String?
 }
 
 public struct ExpenseChangePlan: Hashable, Sendable {
@@ -70,12 +72,13 @@ extension LedgerStore {
     }
 
     @discardableResult
-    public func acceptExpenseChanges(messageId: EntityID, ledgerId: EntityID, selected: Set<Int>) throws -> ExpenseChangePlan {
+    // leavingOut: per move row, the people missing in the target the user chose to leave out.
+    public func acceptExpenseChanges(messageId: EntityID, ledgerId: EntityID, selected: Set<Int>, leavingOut: [Int: Set<EntityID>] = [:]) throws -> ExpenseChangePlan {
         try syncWrite { db in
             let (message, card, cardLedger) = try Self.expenseChangesCard(db, messageId)
             guard message.proposalState == .pending, cardLedger == ledgerId else { throw ProposalError.notPending(.expenseChangesCard) }
             var proposal = card
-            let outcome = try ExpenseChangesApplier(db: db, ledgerId: ledgerId, actorId: actorId).apply(proposal, selected: selected)
+            let outcome = try ExpenseChangesApplier(db: db, ledgerId: ledgerId, actorId: actorId, leavingOut: leavingOut).apply(proposal, selected: selected)
             proposal.outcome = outcome
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', payload = ?, updatedAt = ? WHERE id = ?",
                            arguments: [try proposal.encoded(), Date(), messageId.description])
@@ -102,7 +105,7 @@ extension LedgerStore {
         return message
     }
 
-    private static func expenseChangesCard(_ db: Database, _ id: EntityID) throws -> (Message, ExpenseChangesProposal, EntityID) {
+    static func expenseChangesCard(_ db: Database, _ id: EntityID) throws -> (Message, ExpenseChangesProposal, EntityID) {
         let message = try message(db, id)
         guard message.kind == .expenseChanges, let payload = message.payload,
               let ledgerId = try Conversation.fetchOne(db, key: message.conversationId.description)?.ledgerId else {

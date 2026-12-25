@@ -8,8 +8,10 @@ public struct LineDraft: Hashable, Sendable, Codable {
     public var amountMinor: Int64
     public var splitRule: SplitRule
     public var consumers: [ConsumerDraft]
+    public var refundedAt: Date?
 
-    public init(kind: LineKind = .item, name: String, quantity: Int64 = 1, unitMinor: Int64? = nil, amountMinor: Int64, splitRule: SplitRule = .weighted, consumers: [ConsumerDraft] = []) {
+    public init(kind: LineKind = .item, name: String, quantity: Int64 = 1, unitMinor: Int64? = nil, amountMinor: Int64, splitRule: SplitRule = .weighted, consumers: [ConsumerDraft] = [],
+                refundedAt: Date? = nil) {
         self.kind = kind
         self.name = name
         self.quantity = quantity
@@ -17,6 +19,7 @@ public struct LineDraft: Hashable, Sendable, Codable {
         self.amountMinor = amountMinor
         self.splitRule = splitRule
         self.consumers = consumers
+        self.refundedAt = refundedAt
     }
 }
 
@@ -123,7 +126,8 @@ public enum ExpenseBuilder {
         var lines: [ExpenseLine] = []
         var consumers: [LineConsumer] = []
         for (index, lineDraft) in draft.lines.enumerated() {
-            let line = ExpenseLine(id: EntityID(), expenseId: expenseId, kind: lineDraft.kind, name: lineDraft.name, quantity: lineDraft.quantity, unitMinor: lineDraft.unitMinor, amountMinor: lineDraft.amountMinor, splitRule: lineDraft.splitRule, sortOrder: Int64(index))
+            let line = ExpenseLine(id: EntityID(), expenseId: expenseId, kind: lineDraft.kind, name: lineDraft.name, quantity: lineDraft.quantity, unitMinor: lineDraft.unitMinor, amountMinor: lineDraft.amountMinor, splitRule: lineDraft.splitRule, sortOrder: Int64(index),
+                                   refundedAt: lineDraft.refundedAt)
             lines.append(line)
             consumers += lineDraft.consumers.map { LineConsumer(lineId: line.id, participantId: $0.participantId, weight: $0.weight, exactMinor: $0.exactMinor) }
         }

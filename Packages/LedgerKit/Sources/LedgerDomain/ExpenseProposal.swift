@@ -126,6 +126,7 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError, CustomNSE
         case receiptLedger, draftLedger, inactiveLedger, noTargetLedger, rateLedger, shareReceiptLedger, shareReceiptContext, debugSeed
         case weatherJSON, weatherCard
         case expenseChangesJSON, expenseChangesCard
+        case expenseBackfillJSON, expenseBackfillCard
     }
 
     case malformed(Reason)

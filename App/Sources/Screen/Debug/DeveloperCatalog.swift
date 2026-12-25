@@ -168,7 +168,7 @@ enum DeveloperCatalog {
         if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
         if id == "open-weather-cards" { return try? DebugWeatherCards.make() }
         if id.hasPrefix("open-choice:") { return try? DebugChoiceCards.make(String(id.dropFirst("open-choice:".count))) }
-        if id == "open-detail-reimbursed" { return DebugExpenseChangesCards.reimbursedDetail() }
+        if let detail = DebugExpenseChangesCards.detail(id) { return detail }
         if id.hasPrefix("open-expense-changes:") { return try? DebugExpenseChangesCards.make(String(id.dropFirst("open-expense-changes:".count))) }
         if let nearby = nearbyPushed(id) { return nearby }
         if id == "open-journey-map" { return try? DebugJourneyMap.make() }

@@ -135,6 +135,7 @@ extension RecentConversation {
         return switch lastMessage.kind {
         case .proposal: String(localized: "Expense")
         case .expenseChanges: String(localized: "Expense changes")
+        case .expenseBackfill: String(localized: "Unrecorded stays")
         case .repayment: String(localized: "Repayment")
         case .booking: String(localized: "Booking")
         case .ledgerProposal: String(localized: "New Trip")

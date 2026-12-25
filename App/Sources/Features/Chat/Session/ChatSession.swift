@@ -219,14 +219,24 @@ final class ChatSession {
         AcceptedPlaces.relocate(relocations, ledgerId: ledger.id, store: store)
     }
 
-    func acceptExpenseChanges(_ proposal: Message, selected: Set<Int>) throws {
+    func acceptExpenseChanges(_ proposal: Message, selected: Set<Int>, leavingOut: [Int: Set<EntityID>] = [:]) throws {
         guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
-        try store.acceptExpenseChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
+        try store.acceptExpenseChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected, leavingOut: leavingOut)
         runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
     }
 
     func undoExpenseChanges(_ proposal: Message) throws {
         try store.undoExpenseChanges(messageId: proposal.id)
+    }
+
+    func acceptExpenseBackfill(_ proposal: Message, entries: [ExpenseBackfillEntry]) throws {
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
+        try store.acceptExpenseBackfill(messageId: proposal.id, ledgerId: ledger.id, entries: entries)
+        runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
+    }
+
+    func undoExpenseBackfill(_ proposal: Message) throws {
+        try store.undoExpenseBackfill(messageId: proposal.id)
     }
 
     func acceptBooking(_ proposal: Message) throws {
