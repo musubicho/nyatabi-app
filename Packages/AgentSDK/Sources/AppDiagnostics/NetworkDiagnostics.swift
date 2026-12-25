@@ -204,11 +204,12 @@ public actor NetworkDiagnostics {
         }
     }
 
-    public static func data(for request: URLRequest, session: URLSession, operation: StaticString) async throws -> (Data, URLResponse) {
+    public static func data(for request: URLRequest, session: URLSession, operation: StaticString,
+                            delegate: (any URLSessionTaskDelegate)? = nil) async throws -> (Data, URLResponse) {
         let trace = Request(operation, request: request)
         await shared.record(trace, phase: "started")
         do {
-            let result = try await session.data(for: request)
+            let result = try await session.data(for: request, delegate: delegate)
             await shared.record(trace, phase: "completed", response: result.1)
             return result
         } catch {

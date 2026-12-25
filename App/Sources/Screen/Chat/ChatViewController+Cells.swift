@@ -10,8 +10,10 @@ extension ChatViewController {
     func userRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
         UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
+            let uploads = photoUploadOverlays(message.id), failure = photoFailureActions(message)
             cell.contentConfiguration = UIHostingConfiguration {
-                UserBubbleView(text: message.text, photos: photos, places: message.bubblePlaces, sources: message.sources, isEditing: editingMessage?.id == message.id,
+                UserBubbleView(text: message.text, photos: photos, uploads: uploads, failure: failure, places: message.bubblePlaces, sources: message.sources,
+                               isEditing: editingMessage?.id == message.id,
                                menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
                                onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
                                photoAnchor: { ChatMedia.id(message.id, $0) },
@@ -167,7 +169,9 @@ extension ChatViewController {
     }
 
     func bubblePhotos(_ messageId: EntityID) -> [BubblePhoto] {
-        ((try? session.store.messagePhotos(messageId: messageId)) ?? []).map { photo in
+        let stored = (try? session.store.messagePhotos(messageId: messageId)) ?? []
+        photoUploads.states[messageId] = stored.map { ($0.id, $0.removed ? .uploaded : $0.upload) }
+        return stored.map { photo in
             if photo.removed { return .removed }
             return photo.data.flatMap(UIImage.init(data:)).map(BubblePhoto.image) ?? .unavailable
         }

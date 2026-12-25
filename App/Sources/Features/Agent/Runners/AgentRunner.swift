@@ -63,9 +63,20 @@ protocol AgentRunner: AnyObject {
     func syncCards() async
     func accepted(_ card: Message, expenseId: EntityID?, ledgerId: EntityID?, planId: EntityID?)
     func dismissed(_ card: Message)
+    var onPhotoProgress: ((EntityID, Double) -> Void)? { get set }
+    func retryPhotos(messageId: EntityID) throws
+    func sendWithoutFailedPhotos(messageId: EntityID) throws
+    func deleteUnsent(messageId: EntityID) throws
 }
 
 extension AgentRunner {
+    var onPhotoProgress: ((EntityID, Double) -> Void)? {
+        get { nil }
+        set {}
+    }
+    func retryPhotos(messageId: EntityID) throws {}
+    func sendWithoutFailedPhotos(messageId: EntityID) throws {}
+    func deleteUnsent(messageId: EntityID) throws {}
     var isContinuing: Bool { false }
     func shutdown() async { stop() }
     func resume() {}

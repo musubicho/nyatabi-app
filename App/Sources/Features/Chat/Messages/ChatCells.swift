@@ -13,6 +13,8 @@ enum BubblePhoto {
 struct UserBubbleView: View {
     var text: String
     var photos: [BubblePhoto] = []
+    var uploads: [BubbleUpload?] = []
+    var failure: PhotoFailureActions?
     var places: [Candidate] = []
     var sources: [SharedSource] = []
     var isEditing = false
@@ -40,16 +42,21 @@ struct UserBubbleView: View {
                 ForEach(photos.indices, id: \.self) { index in
                     switch photos[index] {
                     case .image(let image):
+                        let upload = uploads.indices.contains(index) ? uploads[index] : nil
                         Button { onOpenPhoto(index) } label: {
                             Image(uiImage: image)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(maxWidth: 200, maxHeight: 260)
+                                .frame(width: Self.fitted(image.size).width, height: Self.fitted(image.size).height)
+                                .photoUpload(upload)
                                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                                 .background(MediaAnchor(id: photoAnchor(index), radius: 18))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Photo")
+                        .overlay(alignment: .topTrailing) {
+                            if case .failed(let reason) = upload, let failure { PhotoFailureMenu(reason: reason, actions: failure) }
+                        }
                     case .loading:
                         placeholder { ProgressView() }
                             .accessibilityLabel("Loading photo")
@@ -75,6 +82,13 @@ struct UserBubbleView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    // The frame takes the photo's own aspect, so the rounded clip, the upload scrim and the failure badge sit on the photo, not on empty space beside it.
+    static func fitted(_ size: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0 else { return CGSize(width: 200, height: 260) }
+        let scale = min(200 / size.width, 260 / size.height)
+        return CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
     }
 
     private func placeholder(@ViewBuilder _ content: () -> some View) -> some View {

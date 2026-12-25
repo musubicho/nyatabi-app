@@ -47,11 +47,29 @@ extension RelayClient {
         _ = try await load("PUT", "chat/blobs/\(sha256)", body: data, token: try await token(), contentType: mimeType)
     }
 
+    public func putChatBlob(sha256: String, mimeType: String, data: Data, progress: @escaping @Sendable (Double) -> Void) async throws {
+        _ = try await load("PUT", "chat/blobs/\(sha256)", body: data, token: try await token(), contentType: mimeType, delegate: UploadProgress(progress))
+    }
+
+
     public func chatBlob(_ image: ChatImage) async throws -> Data? {
         do {
             return try await load("GET", "chat/blobs/\(image.sha256)", body: nil, token: try await token()).0
         } catch RelayError.rejected(404, _) {
             return nil
         }
+    }
+}
+
+private final class UploadProgress: NSObject, URLSessionTaskDelegate, Sendable {
+    let report: @Sendable (Double) -> Void
+
+    init(_ report: @escaping @Sendable (Double) -> Void) {
+        self.report = report
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        guard totalBytesExpectedToSend > 0 else { return }
+        report(Double(totalBytesSent) / Double(totalBytesExpectedToSend))
     }
 }

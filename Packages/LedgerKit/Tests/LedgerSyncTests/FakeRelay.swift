@@ -55,6 +55,7 @@ final class FakeRelay: @unchecked Sendable {
     var chatCursors: [String: Int64] = [:]
     var chatHolds: [String: (device: String, turn: String)] = [:]
     var chatBlobs: [String: (mimeType: String, data: Data)] = [:]
+    var failingBlobs: Set<String> = []
     var chatTransfers: [String: (user: String, to: String, claimedBy: String?)] = [:]
     var refuseChatPublish = false
     var locateReply: (status: Int, code: String, sent: Bool) = (200, "", true)
@@ -408,6 +409,7 @@ final class FakeRelay: @unchecked Sendable {
         case ("POST", ["blobs", "missing"]):
             return ok(200, ["missing": (body["sha256"] as! [String]).filter { chatBlobs["\(user)/\($0)"] == nil }])
         case ("PUT", let path) where path.count == 2 && path[0] == "blobs":
+            if failingBlobs.contains(path[1]) { return error(500, "INTERNAL_ERROR") }
             chatBlobs["\(user)/\(path[1])"] = (request.value(forHTTPHeaderField: "Content-Type") ?? "", request.httpBody ?? Data())
             return (204, Data(), [:])
         case ("GET", let path) where path.count == 2 && path[0] == "blobs":

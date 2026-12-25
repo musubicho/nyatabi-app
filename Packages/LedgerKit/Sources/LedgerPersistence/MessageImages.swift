@@ -8,6 +8,7 @@ public struct MessagePhoto: Sendable {
     public let data: Data?
     public let removed: Bool
     public var thumbhash: String?
+    public var upload: PhotoUploadState = .uploaded
 }
 
 struct StoredImage {
@@ -111,24 +112,31 @@ extension LedgerStore {
     public func messagePhotos(messageId: EntityID) throws -> [MessagePhoto] {
         return try withFiles {
             try writer.read { db in
-                try Row.fetchAll(db, sql: "SELECT id, removedAt, thumbhash FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [messageId.description]).map { row in
+                try Row.fetchAll(db, sql: "SELECT id, removedAt, thumbhash, uploadState, uploadError FROM messageImage WHERE messageId = ? ORDER BY rowid",
+                                 arguments: [messageId.description]).map { row in
                     let id: EntityID = row["id"], thumbhash: String? = row["thumbhash"]
                     if (row["removedAt"] as Date?) != nil { return MessagePhoto(id: id, data: nil, removed: true) }
-                    if let thumbnail = try MessageImageFile.readThumbnail(db, attachmentDirectory, id: id.description) {
-                        return MessagePhoto(id: id, data: thumbnail, removed: false, thumbhash: thumbhash)
-                    }
-                    let url = MessageImageFile.url(attachmentDirectory, id.description)
-                    guard FileManager.default.fileExists(atPath: url.path) else { return MessagePhoto(id: id, data: nil, removed: false, thumbhash: thumbhash) }
-                    guard let data = try? MessageImageFile.read(db, attachmentDirectory, id: id.description) else {
-                        try? FileManager.default.removeItem(at: url)
-                        return MessagePhoto(id: id, data: nil, removed: false, thumbhash: thumbhash)
-                    }
-                    let opened = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-                    if opened < Date().addingTimeInterval(-86_400) { try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path) }
-                    return MessagePhoto(id: id, data: data, removed: false, thumbhash: thumbhash)
+                    var photo = try photo(db, id, thumbhash)
+                    photo.upload = PhotoUploadState(state: row["uploadState"], error: row["uploadError"])
+                    return photo
                 }
             }
         }
+    }
+
+    private func photo(_ db: Database, _ id: EntityID, _ thumbhash: String?) throws -> MessagePhoto {
+        if let thumbnail = try MessageImageFile.readThumbnail(db, attachmentDirectory, id: id.description) {
+            return MessagePhoto(id: id, data: thumbnail, removed: false, thumbhash: thumbhash)
+        }
+        let url = MessageImageFile.url(attachmentDirectory, id.description)
+        guard FileManager.default.fileExists(atPath: url.path) else { return MessagePhoto(id: id, data: nil, removed: false, thumbhash: thumbhash) }
+        guard let data = try? MessageImageFile.read(db, attachmentDirectory, id: id.description) else {
+            try? FileManager.default.removeItem(at: url)
+            return MessagePhoto(id: id, data: nil, removed: false, thumbhash: thumbhash)
+        }
+        let opened = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        if opened < Date().addingTimeInterval(-86_400) { try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path) }
+        return MessagePhoto(id: id, data: data, removed: false, thumbhash: thumbhash)
     }
 
     public func deleteImages(ids: [EntityID]) throws {

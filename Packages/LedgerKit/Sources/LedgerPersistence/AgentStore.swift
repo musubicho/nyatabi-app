@@ -86,8 +86,11 @@ extension LedgerStore {
             guard var user = try Message.fetchOne(db, key: userMessageId.description), user.conversationId == conversationId, user.role == .user,
                   try EntityID.fetchOne(db, sql: "SELECT id FROM message WHERE conversationId = ? AND role = 'user' ORDER BY createdAt DESC, id DESC LIMIT 1",
                                         arguments: [conversationId.description]) == userMessageId else { throw AgentStoreError.cannotResume(.restartNotLatest) }
-            let images = try Row.fetchAll(db, sql: "SELECT id, mimeType FROM messageImage WHERE messageId = ? ORDER BY rowid", arguments: [userMessageId.description])
-                .map { (id: $0["id"] as EntityID, mimeType: $0["mimeType"] as String) }
+            // A photo dropped from the message stays out of the retried turn; one still uploading or failed must not reach the model yet.
+            let rows = try Row.fetchAll(db, sql: "SELECT id, mimeType, uploadState FROM messageImage WHERE messageId = ? AND removedAt IS NULL ORDER BY rowid",
+                                        arguments: [userMessageId.description])
+            guard rows.allSatisfy({ ($0["uploadState"] as String?) == nil }) else { throw AgentStoreError.invalidMessage(.photosNotUploaded) }
+            let images = rows.map { (id: $0["id"] as EntityID, mimeType: $0["mimeType"] as String) }
             let stored = try MessageAttachments.decode(user.payload)
             let attachments = try places.map { try MessageAttachments(places: $0, sources: stored.sources, answer: stored.answer) } ?? stored
             user.payload = try attachments.payload
@@ -114,7 +117,7 @@ extension LedgerStore {
         }
     }
 
-    private static func startRun(_ db: Database, _ directory: URL, _ user: Message, images: [(id: EntityID, mimeType: String)],
+    static func startRun(_ db: Database, _ directory: URL, _ user: Message, images: [(id: EntityID, mimeType: String)],
                                  history: [AgentTranscriptEntry]) throws -> PreparedAgentRun {
         let now = Date()
         var content: [[String: Any]] = images.map { ["type": "image", "mimeType": $0.mimeType, "imageId": $0.id.description] }
@@ -298,7 +301,7 @@ extension LedgerStore {
         return run
     }
 
-    private static func requireIdle(_ db: Database, _ conversationId: EntityID) throws {
+    static func requireIdle(_ db: Database, _ conversationId: EntityID) throws {
         guard try Conversation.fetchOne(db, key: conversationId.description) != nil else { throw AgentStoreError.invalidMessage(.conversationMissing) }
         if try AgentRunRecord.filter(Column("conversationId") == conversationId.description && Column("status") == "running").fetchCount(db) > 0 { throw AgentStoreError.busy(.conversationRunning) }
     }

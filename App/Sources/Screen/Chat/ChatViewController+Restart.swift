@@ -6,8 +6,9 @@ extension ChatViewController {
     private static let cardKinds: Set<MessageKind> = [.proposal, .repayment, .ledgerProposal, .planProposal, .planChanges, .booking]
 
     func turnActions(for messageId: EntityID) -> [UIMenuElement] {
+        // A message whose photos are still uploading or failed is resent from its red ! instead.
         guard let user = latestUserMessage, user.id == messageId, !session.isStreaming, session.fakeReply == nil, !isReadOnlyLedger,
-              editingMessage == nil else { return [] }
+              editingMessage == nil, photoUploads.states[messageId]?.allSatisfy({ $0.state == .uploaded }) ?? true else { return [] }
         return [
             UIAction(title: String(localized: "Edit"), musubi: "pencil") { [weak self] _ in self?.beginEdit(user) },
             UIAction(title: String(localized: "Retry"), musubi: "arrow.clockwise") { [weak self] _ in
@@ -47,7 +48,7 @@ extension ChatViewController {
         setNeedsUpdateProperties()
     }
 
-    private var latestUserMessage: Message? {
+    var latestUserMessage: Message? {
         messages.values.filter { $0.role == .user }.max { ($0.createdAt, $0.id.rawValue) < ($1.createdAt, $1.id.rawValue) }
     }
 

@@ -52,7 +52,10 @@ struct AIPrivacyView: View {
             } header: {
                 if showsGranted { Text("Processed By") } else { Text("Would Be Processed By") }
             } footer: {
-                if !showsGranted { Text("Nothing is sent until you allow AI.") }
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let keeper = disclosure?.photoKeeper { Text("\(keeper.name) keeps photos you send for up to 30 days so later replies can see them.") }
+                    if !showsGranted { Text("Nothing is sent until you allow AI.") }
+                }
             }
             .listRowBackground(Color.cardBackground)
             if AccountModel.shared.isSignedIn {

@@ -49,6 +49,7 @@ final class ChatViewController: UIViewController {
     var memoryCards: [EntityID: MemoryCardState] = [:]
     var acceptingProposal: EntityID?
     var images: [EntityID: [BubblePhoto]] = [:]
+    let photoUploads = ChatPhotoUploads()
     var shownStatus: AgentStatus?
     var waitingCards: Set<EntityID> = []
     var hiddenCards: Set<EntityID> = []

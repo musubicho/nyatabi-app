@@ -31,6 +31,7 @@ final class ChatSession {
     }
     var onStreamingStateChange: (() -> Void)?
     var onConversationChange: (() -> Void)?
+    var onPhotoProgress: ((EntityID, Double) -> Void)?
     private let hooks = RunnerHooks()
     var onRunError: ((String) -> Void)? {
         get { hooks.runError }
@@ -97,6 +98,7 @@ final class ChatSession {
         Self.sessions.add(self)
         runner.onChange = { [weak self] in self?.onStreamingStateChange?() }
         runner.onConversationChange = { [weak self] in self?.onConversationChange?() }
+        runner.onPhotoProgress = { [weak self] id, fraction in self?.onPhotoProgress?(id, fraction) }
         runner.onToolDraft = { [weak self] draft in
             if let draft { self?.showDraft(tool: draft.tool, payload: draft.payload) } else { self?.endDraft() }
         }
@@ -152,6 +154,20 @@ final class ChatSession {
 
     func stop() {
         runner.stop()
+    }
+
+    func retryPhotos(messageId: EntityID) throws {
+        try requireAvailable()
+        try runner.retryPhotos(messageId: messageId)
+    }
+
+    func sendWithoutFailedPhotos(messageId: EntityID) throws {
+        try requireAvailable()
+        try runner.sendWithoutFailedPhotos(messageId: messageId)
+    }
+
+    func deleteUnsent(messageId: EntityID) throws {
+        try runner.deleteUnsent(messageId: messageId)
     }
 
     func accept(_ proposal: Message, place: Candidate? = nil, plan: ProposalPlanChoice? = nil) throws {

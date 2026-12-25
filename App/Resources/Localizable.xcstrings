@@ -574,6 +574,22 @@
         }
       }
     },
+    "%@ keeps photos you send for up to 30 days so later replies can see them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信した写真は、後の返信でも参照できるよう %@ に最長 30 日間保存されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 会保留你发送的照片最多 30 天，方便后续回复继续查看。"
+          }
+        }
+      }
+    },
     "%@ km": {
       "localizations": {
         "ja": {
@@ -8391,6 +8407,22 @@
         }
       }
     },
+    "Chat photo storage is full. Delete some older chat photos and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット写真の保存容量がいっぱいです。古いチャット写真を削除してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天照片空间已满。删掉一些旧的聊天照片后再试。"
+          }
+        }
+      }
+    },
     "Chat, photo reading and nearby search share these points. Usage depends on the task. Name and distance lookups are free.": {
       "extractionState": "manual",
       "localizations": {
@@ -12406,6 +12438,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除备选「%@」？"
+          }
+        }
+      }
+    },
+    "Delete this message?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメッセージを削除しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条消息？"
           }
         }
       }
@@ -17897,6 +17945,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$@ %1$@ 可能下雨，帮我在附近找一个室内的备选。"
+          }
+        }
+      }
+    },
+    "It was never sent. Its text and photos are removed from this chat.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ送信されていません。テキストと写真はこのチャットから削除されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它还没有发出去。文字和照片都会从这个聊天里删除。"
           }
         }
       }
@@ -26814,6 +26878,22 @@
         }
       }
     },
+    "Photo didn't upload": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真をアップロードできませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片没有上传"
+          }
+        }
+      }
+    },
     "Photo is too large": {
       "localizations": {
         "ja": {
@@ -32058,6 +32138,54 @@
         }
       }
     },
+    "Send Text Only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキストだけ送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只发文字"
+          }
+        }
+      }
+    },
+    "Send Without These Photos": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらの写真なしで送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不带这些照片发送"
+          }
+        }
+      }
+    },
+    "Send Without This Photo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この写真なしで送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不带这张照片发送"
+          }
+        }
+      }
+    },
     "Send a message to everyone in your trip's group chat.": {
       "localizations": {
         "ja": {
@@ -36646,6 +36774,38 @@
         }
       }
     },
+    "The photo didn't upload, so no reply was started. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真をアップロードできなかったため、返信はまだ始まっていません。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片没有上传成功，还没有开始回复。请重试。"
+          }
+        }
+      }
+    },
+    "The photo didn't upload. Check your connection and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真をアップロードできませんでした。接続を確認して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片没有上传成功。检查网络后重试。"
+          }
+        }
+      }
+    },
     "The photo is on another member's device": {
       "localizations": {
         "ja": {
@@ -37268,6 +37428,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本月 · %@"
+          }
+        }
+      }
+    },
+    "This photo is too large to send.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この写真は大きすぎて送信できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这张照片太大，无法发送。"
           }
         }
       }
@@ -39862,6 +40038,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在上传备份"
+          }
+        }
+      }
+    },
+    "Uploading photo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真をアップロード中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在上传照片"
           }
         }
       }
@@ -42763,6 +42955,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的消息、附件照片，以及金额、人员和行程等相关账本信息。共享位置时也包括你的位置。"
+          }
+        }
+      }
+    },
+    "Your messages, attached photos and related ledger details like amounts, people and itinerary. Your location too, if you share it. %@ keeps photos for up to 30 days so later replies can see them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージ、添付写真、金額・参加者・旅程などの関連する帳簿情報。位置情報を共有した場合は現在地も含みます。写真は後の返信でも参照できるよう %@ に最長 30 日間保存されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的消息、附件照片，以及金额、人员和行程等相关账本信息。共享位置时也包括你的位置。照片会在 %@ 保留最多 30 天，方便后续回复继续查看。"
           }
         }
       }

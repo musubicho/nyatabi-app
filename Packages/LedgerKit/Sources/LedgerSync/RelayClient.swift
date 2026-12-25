@@ -482,7 +482,8 @@ public final class RelayClient: Sendable {
         }
     }
 
-    package func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
+    package func load(_ method: String, _ path: String, query: [String: String] = [:], body: Data?, token: String?, contentType: String = "application/json",
+                      delegate: (any URLSessionTaskDelegate)? = nil) async throws -> (Data, HTTPURLResponse) {
         if isSandbox { throw RelayError.sandbox }
         if path != "client" { try await requireServerAccess() }
         guard var components = URLComponents(url: baseURL.appending(path: "api/\(path)"), resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
@@ -503,7 +504,9 @@ public final class RelayClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await SyncInspector.shared.http(request) { try await NetworkDiagnostics.data(for: request, session: session, operation: "relay") }
+            (data, response) = try await SyncInspector.shared.http(request) {
+                try await NetworkDiagnostics.data(for: request, session: session, operation: "relay", delegate: delegate)
+            }
         } catch let error as URLError {
             if error.code == .cancelled { throw CancellationError() }
             throw error.code == .notConnectedToInternet ? RelayError.offline : RelayError.network(error.code.rawValue)

@@ -32,6 +32,35 @@ final class DebugChatScrollRegression: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    private func samplePhotos() -> [Data] {
+        ["login-fuji", "login-cat"].compactMap { name -> Data? in
+            guard let image = UIImage(named: name) else { return nil }
+            let format = UIGraphicsImageRendererFormat(for: UITraitCollection(userInterfaceStyle: .light))
+            format.opaque = true
+            return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
+                UIColor(red: 0.84, green: 0.91, blue: 0.95, alpha: 1).setFill()
+                context.fill(CGRect(origin: .zero, size: image.size))
+                image.draw(at: .zero)
+            }.jpegData(compressionQuality: 0.8)
+        }
+    }
+
+    // A cloud photo message stopped before the relay has its photos: mid-upload, or with the second photo failed.
+    private func showPhotoUpload(failed: Bool) throws {
+        let store = session.store
+        let message = try store.beginPhotoMessage(conversationId: session.conversation.id, text: "Ramen receipt from tonight",
+                                                  images: samplePhotos().map { AgentImage(mimeType: "image/jpeg", data: $0) })
+        let ids = try store.photoUploads(messageId: message).map(\.id)
+        if failed, ids.count == 2 {
+            try store.markPhotoUploaded(imageId: ids[0])
+            try store.markPhotoFailed(imageId: ids[1], reason: "offline")
+        } else {
+            zip(ids, [0.62, 0.18]).forEach { chat.photoUploads.progress[$0] = $1 }
+        }
+        result.accessibilityValue = "ready"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [chat] in chat.refreshPhotoMessages() }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         addChild(chat)
@@ -52,19 +81,13 @@ final class DebugChatScrollRegression: UIViewController {
         super.viewDidAppear(animated)
         guard assistantId == nil else { return }
         do {
+            if scenario == "photo-uploading" || scenario == "photo-failed" {
+                try showPhotoUpload(failed: scenario == "photo-failed")
+                return
+            }
             if scenario == "photo-bubble" {
-                let photos = ["login-fuji", "login-cat"].compactMap { name -> Data? in
-                    guard let image = UIImage(named: name) else { return nil }
-                    let format = UIGraphicsImageRendererFormat(for: UITraitCollection(userInterfaceStyle: .light))
-                    format.opaque = true
-                    return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
-                        UIColor(red: 0.84, green: 0.91, blue: 0.95, alpha: 1).setFill()
-                        context.fill(CGRect(origin: .zero, size: image.size))
-                        image.draw(at: .zero)
-                    }.jpegData(compressionQuality: 0.8)
-                }
                 let run = try session.store.beginAgentRun(conversationId: session.conversation.id, text: "Where was this taken?",
-                                                          images: photos.map { AgentImage(mimeType: "image/jpeg", data: $0) })
+                                                          images: samplePhotos().map { AgentImage(mimeType: "image/jpeg", data: $0) })
                 try session.store.finishAgentRun(conversationId: session.conversation.id, runId: run.run.id, status: .complete)
                 return
             }

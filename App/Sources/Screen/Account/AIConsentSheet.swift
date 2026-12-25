@@ -13,13 +13,19 @@ struct AIConsentSheet: View {
         disclosure.processors.first { $0.kind == "model" }?.name ?? disclosure.processors.first?.name ?? disclosure.source.title
     }
 
+    private var sentDetail: String {
+        guard let keeper = disclosure.photoKeeper else {
+            return String(localized: "Your messages, attached photos and related ledger details like amounts, people and itinerary. Your location too, if you share it.")
+        }
+        return String(localized: "Your messages, attached photos and related ledger details like amounts, people and itinerary. Your location too, if you share it. \(keeper.name) keeps photos for up to 30 days so later replies can see them.")
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.l) {
                 header
                 VStack(spacing: 0) {
-                    row("bubble.left.fill", .accentColor, String(localized: "Sent to \(receiver) to reply"),
-                        String(localized: "Your messages, attached photos and related ledger details like amounts, people and itinerary. Your location too, if you share it."))
+                    row("bubble.left.fill", .accentColor, String(localized: "Sent to \(receiver) to reply"), sentDetail)
                     if isCloud {
                         Divider().padding(.leading, 60)
                         row("star.fill", .kin, String(localized: "Musubi remembers your preferences"),
@@ -139,5 +145,13 @@ private struct AIProcessorList: View {
         }
         .settingsStyle()
         .navigationTitle("Data Recipients")
+    }
+}
+
+extension AIPrivacy.Disclosure {
+    // The relay hands cloud photos to DeepSeek as stored files so later turns can point at them; DeepSeek deletes them after 30 days.
+    var photoKeeper: AIProcessor? {
+        guard source == .cloud else { return nil }
+        return processors.first { $0.kind == "model" && $0.host.hasSuffix("deepseek.com") }
     }
 }
