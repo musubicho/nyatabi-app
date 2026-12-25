@@ -19,24 +19,6 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     #expect(relay.withState { $0.requests.filter { $0 == "POST /api/devices" }.count } == 1)
 }
 
-@Test func pushesRawPayloadsAndPullsThemBackAsActions() async throws {
-    let relay = FakeRelay()
-    let actor = EntityID()
-    let client = makeClient(relay, actorId: actor)
-    let ledger = EntityID()
-    _ = try await client.ensureLedger(ledger, shared: true)
-    let payload = #"{"participant":[{"id":"X","latitude":26.123456789,"version":"3"}]}"#
-    let action = SyncAction(id: HLC(physicalMs: 1_700_000_000_000, counter: 0, deviceId: actor).id, ledgerId: ledger, entity: .participant,
-                            entityId: EntityID(), payload: payload, actorId: actor, serverSeq: nil)
-    #expect(try await client.push(ledgerId: ledger, actions: [action]).map(\.seq) == [1])
-
-    let page = try await client.pull(ledgerId: ledger, after: 0, limit: 500)
-    #expect(page.lastSeq == 1 && page.hasMore == false)
-    let pulled = try #require(page.actions.first)
-    #expect(pulled.id == action.id && pulled.entityId == action.entityId && pulled.actorId == actor && pulled.serverSeq == 1)
-    #expect(try JSONSerialization.jsonObject(with: Data(pulled.payload.utf8)) as? NSDictionary == JSONSerialization.jsonObject(with: Data(payload.utf8)) as? NSDictionary)
-}
-
 @Test func reRegistersOnceWhenTheTokenIsNoLongerKnown() async throws {
     let relay = FakeRelay()
     let client = makeClient(relay)

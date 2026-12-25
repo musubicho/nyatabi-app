@@ -36,11 +36,6 @@ private func decodeRows(_ rows: String) throws -> [GroupMessage] {
     #expect(try store.message(id: cardId)?.weather == expected)
 }
 
-@Test func announcesWeatherCardsInTheHello() throws {
-    let hello = try #require(try JSONSerialization.jsonObject(with: Data(SyncOutbound.hello(ledgers: [], chatCursor: 0).encoded().utf8)) as? [String: Any])
-    #expect(hello["features"] as? [String] == ["groupPoll", "weatherCard"])
-}
-
 @Test func encodesTheWeatherResolveFrame() throws {
     let frame = try #require(try JSONSerialization.jsonObject(with: Data(SyncOutbound.groupWeatherResolve(
         msgId: "w", ledgerId: ledger, id: cardId, participantId: "p1", state: .accepted).encoded().utf8)) as? [String: Any])

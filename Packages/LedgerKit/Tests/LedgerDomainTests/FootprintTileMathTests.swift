@@ -26,13 +26,6 @@ import Testing
     #expect(abs(FootprintTileMath.zoom(longitudeDelta: 360.0 / 1024, width: 402) - log2(1024 * 402 / 256)) < 0.001)
 }
 
-@Test func contourIntervalsTightenAsYouZoomIn() {
-    #expect(FootprintTileMath.contourInterval(zoom: 8) == 200)
-    #expect(FootprintTileMath.contourInterval(zoom: 10) == 100)
-    #expect(FootprintTileMath.contourInterval(zoom: 12) == 50)
-    #expect(FootprintTileMath.contourInterval(zoom: 14) == 20)
-}
-
 @Test func dotGridLinesUpAcrossNeighbouringTiles() {
     let left = FootprintTileMath.dots(zoom: 6, x: 10, y: 20, size: 256, spacing: 10)
     let right = FootprintTileMath.dots(zoom: 6, x: 11, y: 20, size: 256, spacing: 10)

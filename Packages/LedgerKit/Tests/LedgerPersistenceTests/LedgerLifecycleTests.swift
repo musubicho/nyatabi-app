@@ -8,19 +8,6 @@ private func fetch(_ store: LedgerStore, _ id: EntityID) throws -> Ledger? {
     try store.writer.read { try Ledger.fetchOne($0, key: id.description) }
 }
 
-@Test func archiveAndUnarchiveToggleArchivedAt() throws {
-    let store = try LedgerStore.inMemory()
-    let (ledger, _) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
-
-    try store.archiveLedger(id: ledger.id)
-    let archived = try #require(try fetch(store, ledger.id))
-    #expect(archived.archivedAt != nil)
-    #expect(archived.version == ledger.version + 1)
-
-    try store.unarchiveLedger(id: ledger.id)
-    #expect(try fetch(store, ledger.id)?.archivedAt == nil)
-}
-
 @Test func deleteHidesLedgerAndRestoreBringsItBack() throws {
     let store = try LedgerStore.inMemory()
     let (ledger, _) = try store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")

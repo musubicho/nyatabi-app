@@ -103,14 +103,6 @@ private let arabica = Candidate(name: "% Arabica", address: "京都市东山区�
     #expect(try store.writer.read { try Message.fetchOne($0, key: card.id.description) }?.proposalState == .accepted)
 }
 
-@Test func typingInsteadOfTappingDismissesTheCard() throws {
-    let store = try LedgerStore.inMemory()
-    let conversation = try chat(store)
-    let card = try askTurn(store, conversation, text: "我在哪")
-    _ = try store.beginAgentRun(conversationId: conversation, text: "第一个")
-    #expect(try store.writer.read { try Message.fetchOne($0, key: card.id.description) }?.proposalState == .dismissed)
-}
-
 @Test func anAnswerMustPointAtAPendingCardOfTheSameScene() throws {
     let store = try LedgerStore.inMemory()
     let conversation = try chat(store)

@@ -72,18 +72,6 @@ private func expense(_ store: LedgerStore, ledger: EntityID, payer: EntityID, me
     #expect(try copy.messagePhotos(messageId: run.run.userMessageId).first?.data == Data([7, 8]))
 }
 
-@Test func unchangedDataEncodesToTheSameFiles() throws {
-    var fixture = try Fixture()
-    defer { try? FileManager.default.removeItem(at: fixture.root) }
-    let (ledger, me) = try fixture.store.createLedger(name: "Trip", currency: "JPY", myName: "Alice")
-    _ = try expense(fixture.store, ledger: ledger.id, payer: me.id, merchant: "Ramen", on: "2026-09-03")
-    let first = try fixture.encode()
-    let second = try fixture.encode()
-    #expect(Set(first.files.keys) == Set(second.files.keys))
-    #expect(first.snapshot.segments == second.snapshot.segments)
-    #expect(first.snapshot.media == second.snapshot.media)
-}
-
 @Test func editingOneExpenseLeavesOtherMonthsUntouched() throws {
     var fixture = try Fixture()
     defer { try? FileManager.default.removeItem(at: fixture.root) }

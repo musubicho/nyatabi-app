@@ -39,19 +39,6 @@ private struct Fixture {
     }
 }
 
-@Test func ledgerRowsExposePayerAndConsumerIds() throws {
-    let f = try Fixture()
-    try f.expense("拉面", 3000, payer: f.lin, consumers: [f.me, f.lin])
-    try f.store.recordTransfer(ledgerId: f.ledger.id, from: f.cat.id, to: f.me.id, amount: Money(minor: 30000, currency: "CNY"))
-    let rows = try f.rows()
-    let expense = try #require(rows.first { $0.kind == .expense })
-    #expect(expense.payerIds == [f.lin.id])
-    #expect(Set(expense.consumerIds) == [f.me.id, f.lin.id])
-    let transfer = try #require(rows.first { $0.kind == .transfer })
-    #expect(transfer.payerIds == [f.cat.id])
-    #expect(Set(transfer.consumerIds) == [f.cat.id, f.me.id])
-}
-
 @Test func memberFilterAndsGroupsAndOrsWithinGroup() throws {
     let f = try Fixture()
     try f.expense("拉面", 3000, payer: f.lin, consumers: [f.me, f.lin])

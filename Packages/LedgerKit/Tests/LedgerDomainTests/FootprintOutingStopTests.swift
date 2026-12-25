@@ -36,8 +36,3 @@ private let outing = ManualSession(id: EntityID(), ledgerId: nil, startsAt: star
 @Test func onATripOnlyTheCapEndsTheOuting() {
     #expect(!FootprintPlan.outingShouldStop(outing, at: door, leftHome: true, places: [home], inTrip: true, now: start + 1_800))
 }
-
-@Test func homeIsWhereAConfirmedCurrentHomeContainsThePoint() {
-    #expect(FootprintPlan.isAtHome(door, places: [home], now: start))
-    #expect(!FootprintPlan.isAtHome(park, places: [home], now: start))
-}

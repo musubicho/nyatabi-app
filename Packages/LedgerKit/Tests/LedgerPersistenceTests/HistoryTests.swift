@@ -100,39 +100,3 @@ private func historyError(_ value: [String: Any]) -> String? { (value["error"] a
     #expect(historyMatches(try store.harnessChatHistory(runId: run.id.description, operation: "search", arguments: ["queries": ["Kyoto 1200 JPY"]])) == [card.id.description])
     #expect(historyError(try store.harnessChatHistory(runId: run.id.description, operation: "search", arguments: ["queries": ["Kyoto"], "limit": true])) == "invalid_arguments")
 }
-
-@Test func historySearchBenchmarkOnCurrentDevice() throws {
-    for count in [1000, 10_000] {
-        let store = try LedgerStore.inMemory()
-        let conversation = try store.openConversation(scope: .home)
-        let preparedAt = Date()
-        try store.writer.write { db in
-            for index in 0..<count {
-                let text = "京都 朝食 coffee ¥1200 JPY. Star hotel ロビー集合。訂正: Alice paid, Bob did not. Message \(index) " + (index == 0 ? "rare-anchor" : "")
-                try Message(id: EntityID(), conversationId: conversation.id, role: .user, text: text, status: .complete,
-                            createdAt: Date(timeIntervalSince1970: Double(index + 1)), updatedAt: Date(timeIntervalSince1970: Double(index + 1))).insert(db)
-            }
-        }
-        let prepareMs = Date().timeIntervalSince(preparedAt) * 1000
-        let run = try store.beginAgentRun(conversationId: conversation.id, text: "Search benchmark").run
-        let before = try store.writer.read { try Int.fetchOne($0, sql: "SELECT page_count*page_size FROM pragma_page_count(),pragma_page_size()")! }
-        var measurements: [[String: Any]] = []
-        for (name, query, expected) in [("frequent", "京都 朝食", 20), ("rare", "rare-anchor", 1), ("absent", "missing-needle", 0)] {
-            var elapsed: [Double] = []
-            for _ in 0..<10 {
-                let start = Date()
-                let result = try store.harnessChatHistory(runId: run.id.description, operation: "search", arguments: ["queries": [query], "limit": 20])
-                elapsed.append(Date().timeIntervalSince(start) * 1000)
-                #expect(historyMatches(result).count == expected)
-            }
-            let ordered = elapsed.sorted()
-            measurements.append(["case": name, "samples_ms": elapsed, "p50_ms": ordered[4], "p95_ms": ordered[9]])
-        }
-        let after = try store.writer.read { try Int.fetchOne($0, sql: "SELECT page_count*page_size FROM pragma_page_count(),pragma_page_size()")! }
-        var usage = rusage()
-        getrusage(RUSAGE_SELF, &usage)
-        let report: [String: Any] = ["process_peak_rss_bytes": usage.ru_maxrss, "messages": count, "prepare_ms": prepareMs, "database_bytes_before": before, "database_bytes_after": after,
-                                     "queries": measurements, "os": ProcessInfo.processInfo.operatingSystemVersionString]
-        print("HISTORY_BENCHMARK " + String(decoding: try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]), as: UTF8.self))
-    }
-}

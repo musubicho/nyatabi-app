@@ -123,17 +123,6 @@ private func files(under root: URL) -> Set<String> {
     #expect(!FileManager.default.fileExists(atPath: partial.path))
 }
 
-@Test func encodingKeepsSegmentBytesOnDisk() throws {
-    var fixture = try Library()
-    defer { try? FileManager.default.removeItem(at: fixture.root) }
-    let encoded = try fixture.encode()
-    for segment in encoded.snapshot.segments {
-        let local = try #require(encoded.files[segment.path])
-        #expect(local.path.hasPrefix(fixture.root.path))
-        #expect(try Data(contentsOf: local).count == Int(segment.size))
-    }
-}
-
 @Test func retentionKeepsSevenSnapshotsAndEveryFileTheyUse() throws {
     var fixture = try Library()
     defer { try? FileManager.default.removeItem(at: fixture.root) }

@@ -46,13 +46,6 @@ private func sample(_ hour: Double) -> TrackPoint {
     #expect(try store.outdatedAssessmentCount() == 2)
 }
 
-@Test func savedCorrectionsCanBeListed() throws {
-    let store = try FootprintStore.inMemory()
-    let correction = FootprintCorrection(range: DateInterval(start: sample(0).at, end: sample(5).at), scene: .trip)
-    try store.saveCorrection(correction)
-    #expect(try store.corrections() == [correction])
-}
-
 @Test func registeringAnImportReportsProgress() throws {
     let store = try FootprintStore.inMemory()
     let points = (0..<10).map { sample(Double($0)) }

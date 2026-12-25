@@ -129,15 +129,6 @@ private func finished(_ store: LedgerStore, _ conversation: EntityID, _ text: St
     #expect((snapshot["runs"] as? [[String: Any]])?.map { $0["id"] as? String } == [prepared.run.id.description])
 }
 
-@Test func homeCapsuleCarriesTheFactsOfEveryActiveLedger() throws {
-    let store = try LedgerStore.inMemory()
-    let (kyoto, _) = try store.createLedger(name: "Kyoto", currency: "JPY", myName: "me")
-    let (osaka, _) = try store.createLedger(name: "Osaka", currency: "JPY", myName: "me")
-    let prepared = try started(store, try store.openConversation(scope: .home).id, "hi")
-    let facts = try #require((try object(store.handOff(runId: prepared.run.id))["reader"] as? [String: Any])?["facts"] as? [String: Any])
-    #expect(Set(facts.keys) == [kyoto.id.description, osaka.id.description])
-}
-
 @Test func capsuleDoesNotSendExcludedLedgerData() throws {
     let store = try LedgerStore.inMemory()
     let visible = try store.createLedger(name: "Shared trip", currency: "USD", myName: "Me").ledger

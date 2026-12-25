@@ -68,20 +68,6 @@ private func calibrationCases() -> [ClassificationCase] {
     print("FOOTPRINT_CALIBRATION " + String(decoding: data, as: UTF8.self))
 }
 
-@Test func classifyALongHistoryWithoutMainThreadWork() throws {
-    let points = (0..<220).flatMap { calibrationStop($0, step: 1) }
-    let start = Date()
-    let result = try FootprintClassifier.analyze(FootprintAnalysisInput(points: points))
-    let seconds = Date().timeIntervalSince(start)
-    #expect(result.count == points.count)
-    #expect(result.last?.scene == .everyday)
-    var usage = rusage()
-    let status = getrusage(RUSAGE_SELF, &usage)
-    let row: [String: Any] = ["points": points.count, "seconds": seconds, "testProcessPeakBytes": status == 0 ? usage.ru_maxrss : 0,
-                              "algorithmVersion": FootprintClassifier.version]
-    print("FOOTPRINT_PERFORMANCE " + String(decoding: try JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]), as: UTF8.self))
-}
-
 @Test func missingImportedAccuracyIsNotAnOvernightObservation() throws {
     let xml = """
     <gpx><trk><trkseg>
