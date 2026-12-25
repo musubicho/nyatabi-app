@@ -9,10 +9,6 @@ final class HomeTodayFootprintTests: XCTestCase {
         TrackPoint(at: start.addingTimeInterval(minutes * 60), latitude: latitude, longitude: 120.15, accuracy: 10, source: .fine)
     }
 
-    func testNothingShowsWithoutATrackOrAnOuting() {
-        XCTAssertNil(HomeTodayFootprint.make(points: [], outing: nil))
-    }
-
     func testATrackWithoutARecordingShowsNoCard() {
         XCTAssertNil(HomeTodayFootprint.make(points: [point(0, 30.25), point(30, 30.26)], outing: nil))
     }

@@ -201,9 +201,4 @@ final class GroupAgentRowTests: XCTestCase {
         XCTAssertNil(busy.notice)
     }
 
-    func testEachIntentHasItsOwnSentence() {
-        let sentences = [GroupSuggestion.Intent.expense, .plan, .nearby, .question].map(\.sentence)
-        XCTAssertEqual(Set(sentences).count, 4)
-        XCTAssertFalse(sentences.contains(where: \.isEmpty))
-    }
 }

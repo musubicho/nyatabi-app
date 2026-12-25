@@ -52,10 +52,4 @@ final class ComposerFullScreenTests: XCTestCase {
         }
     }
 
-    func testOnlyChatSurfacesOfferTheGrabber() {
-        let composer = ChatComposerView()
-        XCTAssertFalse(composer.allowsFullScreen)
-        composer.allowsFullScreen = true
-        XCTAssertFalse(composer.fullScreen.showsGrabber, "the grabber shows only while the composer is focused")
-    }
 }

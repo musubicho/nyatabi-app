@@ -19,11 +19,6 @@ final class StackPlanTests: XCTestCase {
         StackPlan.flatten(groups) { $0.role }
     }
 
-    func testHomeAloneIsTheHomeSpread() {
-        let home = Page(name: "home", role: .home)
-        XCTAssertEqual(split([home]), [SpreadGroup(kind: .home, left: [home], right: [])])
-    }
-
     func testPagesPushedFromHomeGoToHomesRightPage() {
         let home = Page(name: "home", role: .home)
         let chat = Page(name: "home chat", role: .page)

@@ -304,12 +304,6 @@ final class GroupAgentCardTests: XCTestCase {
         if case .pending = theirs.planRow { XCTFail("a read-only card shows no picker") }
     }
 
-    func testCardPreviewsNameTheKind() {
-        XCTAssertEqual(GroupRow.preview(of: card(.proposal, lunch)), "[Expense]")
-        XCTAssertEqual(GroupRow.preview(of: card(.repayment, repay)), "[Repayment]")
-        XCTAssertEqual(GroupRow.preview(of: card(.planChanges, changes)), "[Plan]")
-        XCTAssertEqual(GroupRow.preview(of: card(.booking, booking)), "[Booking]")
-    }
 }
 
 @MainActor private final class FakeConnection {

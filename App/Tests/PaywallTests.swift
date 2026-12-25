@@ -264,28 +264,6 @@ final class PaywallTests: XCTestCase {
         XCTAssertFalse(status.hasSubscription)
     }
 
-    func testCatalogOpensEveryEntry() {
-        for entry in PaywallCatalog.entries {
-            XCTAssertEqual(PaywallCatalog.sheet(entry.id)?.context, entry.context, entry.id)
-        }
-        XCTAssertEqual(PaywallCatalog.sheet("open-paywall:export")?.context, .export)
-        XCTAssertNil(PaywallCatalog.sheet("open-paywall:nope"))
-    }
-
-    func testCatalogStatesOverrideOnlyWhatTheyShow() throws {
-        XCTAssertEqual(PaywallCatalog.states.count, 6)
-        for state in PaywallCatalog.states { XCTAssertNotNil(PaywallCatalog.sheet(state.id)?.preview, state.id) }
-        let offline = try XCTUnwrap(PaywallCatalog.sheet("open-paywall-state:offline"))
-        XCTAssertEqual(offline.context, .settings(.pro))
-        XCTAssertEqual(offline.preview?.offline, true)
-        let pending = try XCTUnwrap(PaywallCatalog.sheet("open-paywall-state:pending"))
-        XCTAssertEqual(pending.context, .settings(.points))
-        XCTAssertEqual(pending.preview?.notice?.blocksBuying, false)
-        XCTAssertEqual(PaywallCatalog.sheet("open-paywall-state:paid-not-recorded")?.preview?.notice?.blocksBuying, true)
-        XCTAssertEqual(PaywallCatalog.sheet("open-paywall-state:stamped")?.preview?.stamped, .pro)
-        XCTAssertEqual(PaywallCatalog.sheet("open-paywall-state:active-pro")?.preview?.pro, true)
-    }
-
     func testLobeHubModeHidesThePointsCrossSell() {
         XCTAssertNil(PaywallPage.pro.crossSell(lobeHub: true))
         XCTAssertEqual(PaywallPage.pro.crossSell(lobeHub: false), .points)

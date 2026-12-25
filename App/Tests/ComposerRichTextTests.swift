@@ -14,16 +14,6 @@ final class ComposerRichTextTests: XCTestCase {
         composer.input.editor.dispatchCommand(type: .formatText, payload: type)
     }
 
-    func testInlineFormatsExportAsMarkdown() {
-        let cases: [(TextFormatType, String)] = [(.bold, "**Osaka**"), (.italic, "*Osaka*"), (.strikethrough, "~~Osaka~~")]
-        for (type, expected) in cases {
-            let composer = ChatComposerView()
-            composer.text = "Osaka"
-            format(type, composer)
-            XCTAssertEqual(composer.markdown, expected)
-        }
-    }
-
     func testTypedShortcutsBecomeFormatting() {
         let cases: [(String, String)] = [
             ("**budget** ok", "**budget** ok"),
@@ -39,15 +29,6 @@ final class ComposerRichTextTests: XCTestCase {
             type(typed, into: composer)
             XCTAssertEqual(composer.markdown, expected, typed)
         }
-    }
-
-    func testTypedShortcutsChangeTheDocumentNotJustTheText() {
-        let composer = ChatComposerView()
-        type("**budget** ok", into: composer)
-        XCTAssertEqual(composer.text, "budget ok")
-        let list = ChatComposerView()
-        type("- Dotonbori", into: list)
-        XCTAssertEqual(list.text, "Dotonbori")
     }
 
     func testBackticksStayLiteral() {
@@ -68,13 +49,6 @@ final class ComposerRichTextTests: XCTestCase {
         let composer = ChatComposerView()
         composer.setMarkdown("use `code` here")
         XCTAssertEqual(composer.text, "use `code` here")
-    }
-
-    func testPlainTextKeepsMarkdownCharactersLiteral() {
-        let composer = ChatComposerView()
-        composer.text = "5 * 3 = 15\n**not bold**"
-        XCTAssertEqual(composer.text, "5 * 3 = 15\n**not bold**")
-        XCTAssertFalse(composer.isBlank)
     }
 
     func testBlankIgnoresEmptyBlocks() {

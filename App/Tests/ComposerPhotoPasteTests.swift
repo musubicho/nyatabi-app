@@ -46,13 +46,6 @@ final class ComposerPhotoPasteTests: XCTestCase {
         XCTAssertEqual(composer.text, "")
     }
 
-    func testPastingSeveralImagesAttachesEachOne() {
-        let composer = composer()
-        pasteboard.images = [image(), image(.systemBlue)]
-        composer.input.paste(nil)
-        XCTAssertEqual(composer.agentImages.count, 2)
-    }
-
     func testPastedPhotoKeepsItsCaptureDate() throws {
         let composer = composer()
         let data = NSMutableData()

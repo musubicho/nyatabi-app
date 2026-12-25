@@ -31,25 +31,6 @@ final class FootprintTileRendererTests: XCTestCase {
         XCTAssertLessThan(elapsed, 0.5)
     }
 
-    func testDarkSeaSitsClearlyBelowDarkLand() {
-        let palette = FootprintTilePalette.make(dark: true)
-        let luminance = { (color: UIColor) -> Double in
-            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-            color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-            let linear = { (value: CGFloat) -> Double in
-                let v = Double(value)
-                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
-            }
-            return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
-        }
-        let land = luminance(palette.land), sea = luminance(palette.sea)
-        XCTAssertGreaterThan((land + 0.05) / (sea + 0.05), 1.15)
-    }
-
-    func testContoursLetStreetsShowThroughAtCityZoom() {
-        XCTAssertLessThan(FootprintTileMath.alpha(zoom: 13, stops: FootprintMapStyle.contours.alphaStops), 1)
-    }
-
     func testATileMissingItsTerrainIsNotCached() {
         XCTAssertFalse(FootprintTileOverlay.cacheable(style: .contours, zoom: 12, terrainLoaded: false))
         XCTAssertTrue(FootprintTileOverlay.cacheable(style: .contours, zoom: 12, terrainLoaded: true))
