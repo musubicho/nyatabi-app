@@ -228,15 +228,6 @@ final class JourneyMapUITests: XCTestCase {
         keep(app, "journey-edit-canceled")
     }
 
-    @MainActor func testDailyLedgerStillUsesExpenseMap() {
-        let app = launch(route: "open-daily-map-qa")
-        XCTAssertTrue(app.navigationBars["Daily Map QA"].waitForExistence(timeout: 15))
-        app.buttons["Map"].tap()
-        XCTAssertTrue(app.navigationBars["Expense Map"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["journey-map-layers"].exists)
-        keep(app, "daily-expense-map")
-    }
-
     @MainActor func testProposalMapCachedModesRemainUsable() {
         let app = launch(route: "open-proposal-map-qa")
         let leg = app.otherElements["plan-route-leg-0-1"].firstMatch

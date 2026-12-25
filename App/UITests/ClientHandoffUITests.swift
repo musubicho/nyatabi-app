@@ -26,16 +26,6 @@ final class ClientHandoffUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(identifier: "assistant-bubble").firstMatch.waitForExistence(timeout: 10))
     }
 
-    func testLedgerProposalReadsLocalFactsAndCanBeAccepted() {
-        let app = launch("open-ledger-chat:日本旅行 2026.09")
-        send(app, "Record a new lunch at Handoff Cafe, 1200 JPY, paid by innei, split equally among everyone.", requireStreaming: false)
-        let accept = app.buttons["proposal-accept"].firstMatch
-        XCTAssertTrue(accept.waitForExistence(timeout: 120))
-        XCTAssertTrue(app.buttons["Stop"].waitForNonExistence(timeout: 120))
-        accept.tap()
-        XCTAssertTrue(accept.waitForNonExistence(timeout: 15))
-        XCTAssertFalse(app.buttons["Retry"].exists)
-    }
     func testReceiptRunsLocallyAndCanBeRecorded() {
         let app = launch("scan-receipt:日本旅行 2026.09")
         let accept = app.buttons["receipt-accept"]

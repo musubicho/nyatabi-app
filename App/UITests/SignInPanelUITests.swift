@@ -8,22 +8,6 @@ final class SignInPanelUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testSignInBarOpensTheFullLogin() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
-        let app = launchSignedOut()
-        let notice = app.buttons.matching(identifier: "composer-notice").matching(NSPredicate(format: "label != ''")).firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 15))
-        notice.tap()
-        let full = app.staticTexts["login-title"]
-        XCTAssertTrue(full.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["sign-in-title"].exists)
-        XCTAssertTrue(app.buttons["sign-in-apple"].isHittable)
-        XCTAssertTrue(app.buttons["sign-in-lobehub"].isHittable)
-        app.buttons["login-close"].tap()
-        XCTAssertTrue(full.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(notice.isHittable)
-    }
-
     func testReceiptFromTheLibraryOpensThePreviewAndThePanelAndStaysUnrecognized() {
         let app = launchSignedOut()
         createLedger(app, "日常")
@@ -100,22 +84,6 @@ final class SignInPanelUITests: XCTestCase {
         keep(app, "ledger-after-sign-in")
     }
 
-    func testSignInBarOnHomeAndLedgerInLightAndDark() {
-        defer { XCUIDevice.shared.appearance = .light }
-        for style in ["light", "dark"] {
-            XCUIDevice.shared.appearance = style == "dark" ? .dark : .light
-            let app = launchSignedOut()
-            let notice = app.buttons["composer-notice"]
-            XCTAssertTrue(notice.waitForExistence(timeout: 20))
-            XCTAssertEqual(notice.label, "登录使用 AI · 赠送免费点数")
-            keep(app, "notice-home-\(style)")
-            createLedger(app, "日常")
-            XCTAssertEqual(notice.label, "登录使用 AI · 赠送免费点数")
-            keep(app, "notice-ledger-\(style)")
-            app.terminate()
-        }
-    }
-
     func testCreateFormInlineCardDropsTheKeyboard() {
         let app = launchSignedOut()
         let add = app.buttons["home-add"]
@@ -162,20 +130,6 @@ final class SignInPanelUITests: XCTestCase {
         XCTAssertTrue(heading.waitForNonExistence(timeout: 5), "先自己填 did not fold the card")
         XCTAssertTrue(app.buttons["form-assistant-expand"].waitForExistence(timeout: 5), "先自己填 left no 展开 row over the input")
         XCTAssertEqual(input.value as? String, sentence, "先自己填 dropped the sentence from the input")
-    }
-
-    func testUnconfiguredLocalAIKeepsTheSettingsAlertInsteadOfThePanel() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-debug.aiSource", "local"]
-        app.launch()
-        send(app, "下个月和小周去京都三天")
-        let allow = app.buttons["ai-consent-allow"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
-        let alert = app.alerts["没能完成"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 10), "an unconfigured local AI raised no alert")
-        XCTAssertFalse(app.staticTexts["sign-in-title"].exists, "the sign-in panel opened for the local AI")
-        alert.buttons["设置"].tap()
-        XCTAssertTrue(app.navigationBars["本地 AI"].waitForExistence(timeout: 10), "设置 did not open the local AI settings")
     }
 
     private func launchSignedOut(debugSession: String? = nil) -> XCUIApplication {

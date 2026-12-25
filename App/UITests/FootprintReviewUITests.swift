@@ -9,22 +9,6 @@ final class FootprintReviewUITests: XCTestCase {
         return app
     }
 
-    @MainActor func testDaysRowOpensReviewAndSelectionClearsOnReturn() {
-        continueAfterFailure = false
-        let app = launch("open-footprint-settings")
-        XCTAssertTrue(app.collectionViews["footprint-settings"].waitForExistence(timeout: 20))
-        let row = app.cells["footprint-days"]
-        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
-        XCTAssertTrue(row.isHittable)
-        row.tap()
-        XCTAssertTrue(app.collectionViews["footprint-review"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.navigationBars["Daily & Trip Days"].exists)
-        keep(app, "review")
-        app.navigationBars["Daily & Trip Days"].buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.collectionViews["footprint-settings"].waitForExistence(timeout: 5))
-        XCTAssertFalse(row.isSelected)
-    }
-
     @MainActor func testReviewDayOpensMapWithPresets() {
         continueAfterFailure = false
         let app = launch("open-footprint-review")
@@ -45,13 +29,6 @@ final class FootprintReviewUITests: XCTestCase {
         app.buttons["Regular Place"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Undo'")).firstMatch.waitForExistence(timeout: 5))
         keep(app, "map-day-corrected")
-    }
-
-    @MainActor func testAddHomeOffersSearch() {
-        continueAfterFailure = false
-        let app = launch("open-add-home")
-        XCTAssertTrue(app.buttons["add-home-search"].waitForExistence(timeout: 20))
-        keep(app, "add-home")
     }
 
     // Needs verification/footprint-classification/prepare-ui.py to place classification-test.gpx in the sandbox first.

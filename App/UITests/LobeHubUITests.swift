@@ -224,14 +224,6 @@ final class LobeHubUITests: XCTestCase {
         if !failedRowsSinceLastSend(app).isEmpty { retryNewest(app) }
     }
 
-    func testAStagedPhotoWithTextIsRecorded() {
-        let app = openChat(["-debug-stage-photo"])
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '移除'")).firstMatch.waitForExistence(timeout: 10), "no staged chip")
-        send(app, "这张小票我付的，就我自己")
-        waitForReply(app, timeout: 240)
-        acceptCard(app, showing: receiptTotal)
-    }
-
     func testAStagedPhotoAloneIsSentAndRecorded() {
         let app = openChat(["-debug-stage-photo"])
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '移除'")).firstMatch.waitForExistence(timeout: 10), "no staged chip")

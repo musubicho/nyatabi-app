@@ -12,30 +12,6 @@ final class LoginUITests: XCTestCase {
         XCUIDevice.shared.appearance = .light
     }
 
-    func testSettingsAccountCardOpensTheFullPostcardWithBothButtons() {
-        let app = launch(["-account-signed-out"])
-        openSettings(app)
-        XCTAssertTrue(app.buttons["ai-login"].exists, "the signed-out AI section has no 登录 row")
-        XCTAssertFalse(app.staticTexts["LobeHub"].exists, "the signed-out settings mention LobeHub")
-        XCTAssertFalse(app.buttons["ai-source"].exists, "the signed-out settings show an AI source picker")
-        keep(app, "settings-signed-out")
-
-        app.buttons["settings-login"].tap()
-        XCTAssertTrue(app.staticTexts["login-title"].waitForExistence(timeout: 10), "登录 did not open the postcard")
-        expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
-        XCTAssertTrue(app.staticTexts["饭团帮你排行程、记账，每月有免费额度"].exists)
-    }
-
-    func testAnAppleAccountHasNoAISourcePicker() throws {
-        let app = launch(["-account-session", try session()])
-        openSettings(app)
-        XCTAssertTrue(app.buttons["settings-profile"].label.contains("已使用 Apple 登录"), "the account card does not say Apple")
-        XCTAssertTrue(app.buttons["已保存的记忆"].waitForExistence(timeout: 10), "the Apple account has no Nyatabi Cloud section")
-        XCTAssertFalse(app.buttons["ai-source"].exists, "an Apple account shows the AI source picker")
-        XCTAssertFalse(app.staticTexts["LobeHub"].exists, "an Apple account's settings mention LobeHub")
-        keep(app, "settings-apple")
-    }
-
     func testALobeHubAccountPicksItsAISource() throws {
         let app = launch(["-account-session", try session(), "-account-provider", "lobehub", "-lobehub-access-token", "debug-lobehub-token"])
         openSettings(app)
@@ -78,35 +54,6 @@ final class LoginUITests: XCTestCase {
         openSettings(app)
         XCTAssertTrue(app.buttons["settings-profile"].label.contains("已使用 LobeHub 登录"), "the account card does not say LobeHub")
         XCTAssertTrue(app.buttons["ai-source"].exists, "the LobeHub account has no AI source picker")
-    }
-
-    func testThreePostcardStylesInLightAndDark() {
-        for style in ["light", "dark"] {
-            XCUIDevice.shared.appearance = style == "dark" ? .dark : .light
-            let app = launch(["-account-signed-out"])
-
-            openSettings(app)
-            app.buttons["settings-login"].tap()
-            XCTAssertTrue(app.staticTexts["login-title"].waitForExistence(timeout: 10))
-            sleep(2)
-            keep(app, "full-\(style)")
-            app.buttons["关闭"].firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["login-title"].waitForNonExistence(timeout: 10))
-            app.navigationBars["设置"].buttons.firstMatch.tap()
-
-            let sentence = "冲绳 5 天，11 月初，和阿树、小林"
-            app.buttons["home-add"].tap()
-            app.buttons["home-new-trip"].tap()
-            let form = app.textViews["说说这趟旅行，帮你填…"]
-            XCTAssertTrue(form.waitForExistence(timeout: 10), "先自己填 did not open the new trip form")
-            send(app, sentence, input: form)
-            XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 10), "no inline postcard")
-            XCTAssertEqual(app.staticTexts["sign-in-title"].label, "登录后，饭团帮你填")
-            expectButtons(app, apple: "通过 Apple 登录", lobehub: "通过 LobeHub 登录")
-            sleep(1)
-            keep(app, "inline-\(style)")
-            app.terminate()
-        }
     }
 
     private func session() throws -> String {

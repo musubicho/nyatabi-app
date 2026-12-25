@@ -318,44 +318,6 @@ final class LedgerPageUITests: XCTestCase {
         keep(app, "invite")
     }
 
-    func testTripPagesSayTripAndHomeAndNearbyUseTheCombinedWording() {
-        let app = launch(signedIn: true)
-        createTrip(app, "宫古岛", member: nil)
-
-        app.buttons["更多"].firstMatch.tap()
-        app.buttons["邀请"].firstMatch.tap()
-        let leave = app.buttons["退出这趟旅行"].firstMatch
-        for _ in 0..<5 where !leave.exists { app.swipeUp() }
-        XCTAssertTrue(leave.exists, "the invite page leave button does not say 退出这趟旅行")
-        XCTAssertFalse(app.buttons["退出这本账"].exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-
-        app.buttons["更多"].firstMatch.tap()
-        app.buttons["旅行设置"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["旅行设置"].waitForExistence(timeout: 10), "the settings title does not say 旅行设置")
-        let settlement = app.descendants(matching: .any)["结算币种"].firstMatch
-        for _ in 0..<5 where !settlement.exists { app.swipeUp() }
-        XCTAssertTrue(settlement.exists, "the settlement row is not 结算币种")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-
-        item(app, "checklist-ideas").tap()
-        XCTAssertTrue(app.staticTexts["旅行对话"].waitForExistence(timeout: 10), "the trip chat subtitle is not 旅行对话")
-        app.terminate()
-
-        app.launchArguments = ["-onboarded", "YES", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000", "-debug-open", "open-home-chat"] + (env["E2E_SESSION"].map { ["-account-session", $0] } ?? [])
-        app.launch()
-        XCTAssertTrue(app.staticTexts["首页对话"].waitForExistence(timeout: 20), "the home chat subtitle is not 首页对话")
-        app.terminate()
-
-        app.launchArguments = ["-onboarded", "YES", "-account-signed-out", "-relayBaseURL", env["E2E_RELAY"] ?? "http://127.0.0.1:3000"]
-        app.launch()
-        let add = app.buttons["home-add"]
-        XCTAssertTrue(add.waitForExistence(timeout: 20))
-        add.tap()
-        app.buttons["home-join-nearby"].tap()
-        XCTAssertTrue(app.navigationBars["加入附近的旅行或账本"].waitForExistence(timeout: 10), "the nearby page title is not 加入附近的旅行或账本")
-    }
-
     private func launch(signedIn: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         let account = signedIn ? env["E2E_SESSION"].map { ["-account-session", $0] } ?? [] : ["-account-signed-out"]

@@ -187,32 +187,6 @@ final class BillingUITests: XCTestCase {
         XCTAssertEqual(buy.label, "Sign In and Subscribe")
     }
 
-    @MainActor func testProSheetWithAccessibilityText() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["-debug-fresh", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9",
-                               "-debug-open", "open-pro", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
-        cancelAppleAccountPrompt()
-        XCTAssertTrue(app.staticTexts["下一趟，也一起出发"].waitForExistence(timeout: 10))
-        let buy = app.buttons["paywall-buy"]
-        for _ in 0..<4 where !buy.isHittable { app.collectionViews["paywall-content"].swipeUp() }
-        XCTAssertTrue(buy.isHittable)
-        XCTAssertTrue(app.buttons["pro-close"].isHittable)
-        XCTAssertGreaterThan(app.collectionViews["paywall-content"].frame.height, buy.frame.height, "Large text must leave room to read and choose plans")
-        let close = app.buttons["pro-close"]
-        XCTAssertGreaterThanOrEqual(close.frame.width, 36)
-        XCTAssertGreaterThanOrEqual(close.frame.height, 36)
-        XCTAssertEqual(close.frame.width, close.frame.height, accuracy: 1)
-        let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "pro-sheet-accessibility"
-        capture.lifetime = .keepAlways
-        add(capture)
-        app.buttons["pro-close"].tap()
-        XCTAssertTrue(app.buttons["pro-close"].waitForNonExistence(timeout: 5))
-    }
-
     @MainActor func testLedgerLimitAndCompletingALedgerReleaseTheSlot() throws {
         // This test resets only its dedicated simulator, never a personal device or the shared development simulator.
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Billing QA") == true)

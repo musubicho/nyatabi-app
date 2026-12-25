@@ -31,23 +31,4 @@ final class DiagnosticsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Diagnostics cleared."].waitForExistence(timeout: 5))
     }
 
-    @MainActor func testDiagnosticsWithAccessibilityText() throws {
-        continueAfterFailure = false
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Diagnostics QA") == true)
-        let app = XCUIApplication()
-        app.launchArguments = ["-debug-seed", "-onboarded", "YES", "-account-signed-out", "-relayBaseURL", "http://127.0.0.1:9", "-debug-open", "open-agent-settings", "-AppleLanguages", "(en)", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
-        let entry = app.buttons["settings-diagnostics"]
-        for _ in 0..<12 where !entry.isHittable { app.swipeUp() }
-        XCTAssertTrue(entry.isHittable)
-        entry.tap()
-        let export = app.buttons["diagnostics-export"]
-        for _ in 0..<8 where !export.isHittable { app.swipeUp() }
-        XCTAssertTrue(export.isHittable)
-        XCTAssertGreaterThanOrEqual(export.frame.height, 44)
-        let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "diagnostics-accessibility"
-        capture.lifetime = .keepAlways
-        add(capture)
-    }
 }

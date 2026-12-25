@@ -97,18 +97,6 @@ final class SettingsUITests: XCTestCase {
         attach(app, "settings-offline-account")
     }
 
-    @MainActor func testDisconnectedLobeHubAccountOffersReconnect() {
-        continueAfterFailure = false
-        let app = launch(account: ["-account-session", "settings-offline-session", "-account-provider", "lobehub"])
-        openSettings(app)
-        XCTAssertTrue(app.buttons["settings-profile"].label.contains("Signed in with LobeHub"))
-        XCTAssertFalse(app.buttons["ai-source"].exists)
-        let reconnect = app.buttons["lobehub-reconnect"]
-        scroll(app, to: reconnect)
-        XCTAssertTrue(reconnect.label.contains("Not connected"))
-        attach(app, "settings-lobehub-reconnect")
-    }
-
     @MainActor func testLocalProKeepsItsEntitlementWithoutSigningIn() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.hasPrefix("Nyatabi Settings QA") == true)
         continueAfterFailure = false

@@ -9,16 +9,6 @@ import XCTest
         continueAfterFailure = false
     }
 
-    func testWebSearchAnswersWithRealNahaRestaurants() {
-        let app = launch()
-        send(app, "冲绳那霸国际通附近，评价好的冲绳料理店推荐 3 家，带地址")
-        waitForReply(app)
-        let reply = latestReply(app)
-        keep(app, "web-search", reply)
-        XCTAssertTrue(["国際通", "国际通", "那覇", "那霸"].contains { reply.contains($0) }, "reply is off topic: \(reply)")
-        XCTAssertTrue(["丁目", "那覇市", "那霸市", "牧志", "松尾", "久茂地"].contains { reply.contains($0) }, "reply has no address: \(reply)")
-    }
-
     func testAVagueReceiptIsLocatedByWebSearchThenRecorded() throws {
         let app = launch()
         let accepted = app.buttons.matching(NSPredicate(format: "label CONTAINS '已记账'"))

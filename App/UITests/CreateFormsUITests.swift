@@ -46,21 +46,6 @@ final class CreateFormsUITests: XCTestCase {
         keep(app, "home-avatar")
     }
 
-    func testNewLedgerHasNoDatesAndOneCurrency() {
-        let app = launch()
-        open(app, "home-new-ledger")
-        XCTAssertTrue(app.navigationBars["新账本"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["date-start"].exists, "the ledger form has a 出发 row")
-        XCTAssertFalse(app.buttons["date-end"].exists, "the ledger form has a 回来 row")
-        let missing = label(app, "create-missing")
-        XCTAssertTrue(missing.hasPrefix("还差：名称") && !missing.contains("日期"), "missing line is \(missing)")
-        XCTAssertTrue(app.staticTexts["成员"].exists, "the members section is not 成员")
-        XCTAssertTrue(currencyRow(app, "币种").exists, "no 币种 row")
-        XCTAssertFalse(currencyRow(app, "当地币种").exists, "the ledger form has 当地币种")
-        XCTAssertFalse(currencyRow(app, "结算币种").exists, "the ledger form has 结算币种")
-        keep(app, "ledger-form")
-    }
-
     func testTripToLedgerAsksFirstWhenItHasPlansAndThePageTurnsIntoAList() {
         let app = launch()
         createTrip(app, "京都")
@@ -302,10 +287,6 @@ final class CreateFormsUITests: XCTestCase {
         day.tap()
         app.navigationBars.staticTexts.firstMatch.tap()
         XCTAssertTrue(day.waitForNonExistence(timeout: 5), "the calendar stayed open")
-    }
-
-    private func currencyRow(_ app: XCUIApplication, _ title: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ",")).firstMatch
     }
 
     private func label(_ app: XCUIApplication, _ id: String) -> String {

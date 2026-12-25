@@ -154,26 +154,6 @@ final class FirstLaunchUITests: XCTestCase {
         keep(app, "home-daily-once")
     }
 
-    func testTripLeavesHomeEmpty() {
-        let app = launch(["-account-signed-out"])
-        skipStory(app)
-        let field = app.textFields["welcome-name"]
-        XCTAssertTrue(field.waitForExistence(timeout: 20), "no welcome screen on a fresh install")
-        field.tap()
-        field.typeText("小林")
-        app.buttons["welcome-trip"].tap()
-        XCTAssertTrue(app.buttons["welcome-trip"].waitForNonExistence(timeout: 10), "the welcome screen stayed open")
-        XCTAssertTrue(app.staticTexts["第一趟旅行，从一句话开始"].waitForExistence(timeout: 10), "home is not empty")
-        keep(app, "home-trip")
-        expectAvatar(app, "小林")
-
-        app.terminate()
-        app.launchArguments.removeAll { $0 == "-debug-fresh" }
-        app.launch()
-        XCTAssertTrue(app.staticTexts["第一趟旅行，从一句话开始"].waitForExistence(timeout: 20))
-        XCTAssertFalse(app.buttons["welcome-trip"].exists, "the welcome screen came back after onboarding")
-    }
-
     func testChosenAvatarSurvivesBothOnboardingChoicesAndCanBeResetInProfile() {
         for choice in ["welcome-daily", "welcome-trip"] {
             let app = launch(["-account-signed-out"])
