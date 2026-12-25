@@ -185,12 +185,17 @@ final class ReceiptResultViewController: UIViewController {
         guard !AISource.needsSignIn else { return askSignIn() }
         guard let status = snapshot.status, status.receipt.isUnprocessed else { return }
         if let reason = AISource.unavailableReason { return cannotRead(reason) }
+        // Reads as recognizing from the tap; the reading's own running state replaces this once the queue starts it.
+        page.state.phase = .recognizing
         withAIConsent { [self] in
             do {
                 try queue.start(receipt: status.receipt, note: note.isEmpty ? status.reading?.note ?? "" : note)
             } catch {
+                render()
                 cannotRead(NetworkFailure.message(error))
             }
+        } declined: { [weak self] in
+            self?.render()
         }
     }
 

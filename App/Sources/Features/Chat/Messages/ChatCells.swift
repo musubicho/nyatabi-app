@@ -15,6 +15,8 @@ struct UserBubbleView: View {
     var photos: [BubblePhoto] = []
     var uploads: [BubbleUpload?] = []
     var failure: PhotoFailureActions?
+    var unsent: UnsentActions?
+    var held = false
     var places: [Candidate] = []
     var sources: [SharedSource] = []
     var isEditing = false
@@ -25,8 +27,9 @@ struct UserBubbleView: View {
     var onOpenPlaces: ([Candidate]) -> Void = { _ in }
 
     var body: some View {
-        HStack {
+        HStack(alignment: .bottom) {
             Spacer(minLength: 60)
+            if let unsent { UnsentMenu(actions: unsent) }
             VStack(alignment: .trailing, spacing: 4) {
                 ForEach(sources, id: \.self) { ChatSourceView(source: $0) }
                 if !places.isEmpty {
@@ -80,6 +83,8 @@ struct UserBubbleView: View {
                         }
                 }
             }
+            // Waiting for the consent check: the message is out but not yet sent, so it reads as sending.
+            .opacity(held ? 0.5 : 1)
         }
         .padding(.vertical, 4)
     }
@@ -162,6 +167,7 @@ struct FailedMessageView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var segments: [String]
     var error: String
+    var retrying = false
     var onRetry: () -> Void
 
     private var compaction: Bool { error == "compactionInvalid" }
@@ -191,10 +197,16 @@ struct FailedMessageView: View {
                         .foregroundStyle(.secondary)
                 }
                 if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                Button(expired ? "Send again" : "Retry", action: onRetry)
-                    .buttonStyle(.capsule(.tint))
-                    .controlSize(.small)
-                    .fixedSize(horizontal: true, vertical: false)
+                Button(action: onRetry) {
+                    HStack(spacing: Spacing.xs + 2) {
+                        if retrying { ProgressView().controlSize(.mini).tint(.accentColor) }
+                        Text(expired ? "Send again" : "Retry")
+                    }
+                }
+                .buttonStyle(.capsule(.tint))
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(retrying)
             }
             .padding(.vertical, Spacing.m)
             .padding(.leading, Spacing.l)

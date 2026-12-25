@@ -30,11 +30,12 @@ extension ChatViewController {
     }
 
     func photoUploadOverlays(_ messageId: EntityID) -> [BubbleUpload?] {
-        (photoUploads.states[messageId] ?? []).map { photo in
+        let retrying = pendingTaps.photos.contains(messageId)
+        return (photoUploads.states[messageId] ?? []).map { photo in
             switch photo.state {
             case .uploaded: nil
             case .pending: .uploading(photoUploads.progress[photo.id] ?? 0)
-            case .failed(let reason): .failed(reason)
+            case .failed(let reason): retrying ? .uploading(0) : .failed(reason)
             }
         }
     }
@@ -42,7 +43,7 @@ extension ChatViewController {
     func photoFailureActions(_ message: Message) -> PhotoFailureActions? {
         let states = photoUploads.states[message.id] ?? []
         let failed = states.filter { if case .failed = $0.state { true } else { false } }.count
-        guard failed > 0 else { return nil }
+        guard failed > 0, !pendingTaps.photos.contains(message.id) else { return nil }
         let latest = latestUserMessage?.id == message.id && !session.isStreaming && !isReadOnlyLedger
         let otherPhotos = states.count > failed
         let rest: String? = if otherPhotos {
@@ -53,15 +54,15 @@ extension ChatViewController {
             nil
         }
         return PhotoFailureActions(canSend: latest, sendRestTitle: rest, onRetry: { [weak self] in
-            self?.withAIConsent { [weak self] in self?.photoAction { try $0.retryPhotos(messageId: message.id) } }
+            self?.photoTap(message.id) { try $0.retryPhotos(messageId: message.id) }
         }, onSendRest: { [weak self] in
-            self?.withAIConsent { [weak self] in self?.photoAction { try $0.sendWithoutFailedPhotos(messageId: message.id) } }
+            self?.photoTap(message.id) { try $0.sendWithoutFailedPhotos(messageId: message.id) }
         }, onDelete: { [weak self] in
             self?.confirmDeleteUnsent(message.id)
         })
     }
 
-    private func confirmDeleteUnsent(_ messageId: EntityID) {
+    func confirmDeleteUnsent(_ messageId: EntityID) {
         let alert = UIAlertController(title: String(localized: "Delete this message?"),
                                       message: String(localized: "It was never sent. Its text and photos are removed from this chat."), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
@@ -71,7 +72,7 @@ extension ChatViewController {
         present(alert, animated: true)
     }
 
-    private func photoAction(_ work: (ChatSession) throws -> Void) {
+    func photoAction(_ work: (ChatSession) throws -> Void) {
         do {
             try work(session)
             refreshPhotoMessages()

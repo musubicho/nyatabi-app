@@ -24,6 +24,32 @@ extension DeviceRunner {
         run(try store.startUploadedTurn(conversationId: conversation.id, userMessageId: messageId))
     }
 
+    // Sent while the AI consent check runs: the message shows at once and its turn waits for sendHeld (or declineHeld). A cloud turn's
+    // photos wait as pending uploads, so a declined check leaves them failed with their usual Try Again.
+    func hold(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
+        try requireLedgerAccess()
+        guard !isRunning else { throw AgentStoreError.busy(.runnerSend) }
+        if cloud != nil, !images.isEmpty {
+            return try store.beginPhotoMessage(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
+        }
+        return try store.beginHeldMessage(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
+    }
+
+    func sendHeld(messageId: EntityID) throws {
+        try requireLedgerAccess()
+        guard !isRunning else { throw AgentStoreError.busy(.runnerSend) }
+        if try store.photoUploads(messageId: messageId).isEmpty {
+            run(try store.startUploadedTurn(conversationId: conversation.id, userMessageId: messageId))
+        } else {
+            uploadPhotos(messageId)
+        }
+    }
+
+    func declineHeld(messageId: EntityID) {
+        try? store.failPendingPhotos(messageId: messageId)
+        onChange?()
+    }
+
     func deleteUnsent(messageId: EntityID) throws {
         guard uploading == nil else { throw AgentStoreError.busy(.runnerSend) }
         try store.deleteUnsentMessage(messageId: messageId)

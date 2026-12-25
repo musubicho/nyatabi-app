@@ -19,6 +19,7 @@ extension ChatViewController {
             setNeedsUpdateProperties()
             refreshStatus()
             refreshPhotoMessages()
+            endRetriesIfSettled()
         }
         bindPhotoUploads()
         session.onConversationChange = { [weak self] in

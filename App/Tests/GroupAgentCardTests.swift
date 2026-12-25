@@ -79,6 +79,25 @@ final class GroupAgentCardTests: XCTestCase {
         XCTAssertNil(unlinked.placeRow)
     }
 
+    func testRetryingAFailedPlaceAnnouncesLoadingBeforeTheFetchEnds() async throws {
+        let details = GroupPlaceDetails.shared
+        let placeId = "retry-\(UUID().uuidString)"
+        let failed = expectation(forNotification: GroupPlaceDetails.changed, object: nil) { ($0.userInfo?["placeId"] as? String) == placeId }
+        details.fetch = { _, _ in throw URLError(.notConnectedToInternet) }
+        details.load([placeId])
+        await fulfillment(of: [failed], timeout: 2)
+        XCTAssertEqual(details.states(for: [placeId])[placeId], .failed)
+
+        let loading = expectation(forNotification: GroupPlaceDetails.changed, object: nil) { ($0.userInfo?["placeId"] as? String) == placeId }
+        details.fetch = { _, _ in
+            try await Task.sleep(for: .seconds(60))
+            throw CancellationError()
+        }
+        details.retry(placeId)
+        await fulfillment(of: [loading], timeout: 1)
+        XCTAssertEqual(details.states(for: [placeId])[placeId], .loading)
+    }
+
     func testAPollExpenseUsesTheApplePlacePinnedToTheWinner() throws {
         let created = Date(timeIntervalSince1970: 1_792_400_000)
         let nishiki = GroupPoint(lat: 35.0050, lng: 135.7649, name: "Nishiki Market", address: "Nakagyo Ward", providerId: "A1", provider: "apple")

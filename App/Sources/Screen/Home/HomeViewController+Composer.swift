@@ -82,33 +82,34 @@ extension HomeViewController {
             Task { @MainActor in
                 let ids = target.map { Set([$0.id]) } ?? LedgerAccess.shared.protectedIds
                 guard await LedgerAccess.shared.require(ids) else { return }
-                withAIConsent { [self] in
-                    let origin = composer.sendOrigin()
-                    composer.trailingAccessory = nil
-                    do {
-                        let chat = try target.map { try ChatViewController(ledger: $0.ledger, composer: composer) }
-                            ?? ChatViewController(scope: .home, composer: composer)
-                        if let window = view.window {
-                            let frame = composer.convert(composer.bounds, to: window)
-                            window.addSubview(composer)
-                            composer.translatesAutoresizingMaskIntoConstraints = true
-                            composer.frame = frame
-                        }
-                        let images = composer.agentImages
-                        let places = composer.agentPlaces
-                        try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images, places: places,
-                                              origin: images.isEmpty && places.isEmpty ? origin : nil)
-                        composer.clear()
-                        if !targetChosenExplicitly || targetChoice == .newTrip {
-                            targetChoice = nil
-                            targetChosenExplicitly = false
-                        }
-                        navigationController.pushViewController(chat, animated: false)
-                    } catch {
-                        reclaimComposer()
-                        composer.trailingAccessory = recentChats.accessory
-                        showError(error, offersAISettings: true)
+                let origin = composer.sendOrigin()
+                // Until AI consent is known the message still flies out; the chat runs the check once it is on screen.
+                let held = !AIPrivacy.shared.isAuthorized
+                composer.trailingAccessory = nil
+                do {
+                    let chat = try target.map { try ChatViewController(ledger: $0.ledger, composer: composer) }
+                        ?? ChatViewController(scope: .home, composer: composer)
+                    if let window = view.window {
+                        let frame = composer.convert(composer.bounds, to: window)
+                        window.addSubview(composer)
+                        composer.translatesAutoresizingMaskIntoConstraints = true
+                        composer.frame = frame
                     }
+                    let images = composer.agentImages
+                    let places = composer.agentPlaces
+                    let id = try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images, places: places,
+                                                   origin: images.isEmpty && places.isEmpty ? origin : nil, held: held)
+                    if held { chat.confirmHeldOnAppear = id }
+                    composer.clear()
+                    if !targetChosenExplicitly || targetChoice == .newTrip {
+                        targetChoice = nil
+                        targetChosenExplicitly = false
+                    }
+                    navigationController.pushViewController(chat, animated: false)
+                } catch {
+                    reclaimComposer()
+                    composer.trailingAccessory = recentChats.accessory
+                    showError(error, offersAISettings: true)
                 }
             }
         }

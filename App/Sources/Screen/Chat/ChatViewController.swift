@@ -56,6 +56,8 @@ final class ChatViewController: UIViewController {
     var choiceSelections: [EntityID: Int] = [:]
     var choicePeople: [EntityID: Set<String>] = [:]
     var answeringChoice: EntityID?
+    let pendingTaps = ChatPendingTaps()
+    var confirmHeldOnAppear: EntityID?
     var shownContinuing = false
     var signInWasNeeded: Bool?
     let usage = ChatUsage()
@@ -129,6 +131,7 @@ final class ChatViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AIPrivacy.shared.warmUp()
         if session.cloud != nil { Task { await PushNotifications.shared.refresh(requestPermission: true) } }
         UIView.performWithoutAnimation { mountComposer(); view.layoutIfNeeded(); scrollToBottomIfPinned() }
         if let id = revisingCard, let index = dataSource.indexPath(for: Item(id: id)) {
@@ -138,6 +141,10 @@ final class ChatViewController: UIViewController {
         }
         if focusOnArrival { focusOnArrival = false; composer.focusInput(true) }
         finishSendAnimation()
+        if let id = confirmHeldOnAppear {
+            confirmHeldOnAppear = nil
+            confirmHeld(id)
+        }
     }
 
     func revise(card id: EntityID) {
@@ -242,13 +249,9 @@ final class ChatViewController: UIViewController {
                     self?.composer.onSend?(text)
                 }
             }
-            if session.fakeReply != nil {
-                if send(text, images: composer.agentImages, places: composer.agentPlaces) { composer.clear() }
-            } else {
-                withAIConsent { [self] in
-                    if send(text, images: composer.agentImages, places: composer.agentPlaces) { composer.clear() }
-                }
-            }
+            // Until AI consent is known the message still flies out; it waits for the check, and a declined check leaves a red ! beside it.
+            let held = session.fakeReply == nil && !AIPrivacy.shared.isAuthorized
+            if send(text, images: composer.agentImages, places: composer.agentPlaces, held: held) { composer.clear() }
         }
         composer.onStop = { [weak self] in self?.session.stop() }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
@@ -268,11 +271,13 @@ final class ChatViewController: UIViewController {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil) -> Bool {
+    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil,
+              held: Bool = false) -> Bool {
         do {
-            try startMessage(text, images: images, places: places, sources: sources, answer: answer,
-                             origin: images.isEmpty && places.isEmpty && sources.isEmpty && answer == nil ? composer.sendOrigin() : nil)
+            let id = try startMessage(text, images: images, places: places, sources: sources, answer: answer,
+                                      origin: images.isEmpty && places.isEmpty && sources.isEmpty && answer == nil ? composer.sendOrigin() : nil, held: held)
             pinnedToBottom = true
+            if held { confirmHeld(id) }
             return true
         } catch {
             let alert = UIAlertController(title: String(localized: "Couldn't send"), message: NetworkFailure.message(error), preferredStyle: .alert)
@@ -282,17 +287,21 @@ final class ChatViewController: UIViewController {
         }
     }
 
+    // held: the consent check hasn't allowed AI yet, so the message is kept and flies out now; confirmHeld starts its turn.
+    @discardableResult
     func startMessage(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil,
-                      origin: ChatSendOrigin? = nil) throws {
+                      origin: ChatSendOrigin? = nil, held: Bool = false) throws -> EntityID {
         loadViewIfNeeded()
         minimumBottomOffset = nil
-        let id = try session.send(text, images: images, places: places, sources: sources, answer: answer)
+        let id = held ? try session.hold(text, images: images, places: places, sources: sources)
+            : try session.send(text, images: images, places: places, sources: sources, answer: answer)
         if let origin {
             // A send from another screen lands while this chat is pushed; the arc doubles as the page transition.
             pendingSend = (id, origin, view.window == nil)
             refreshStatus()
         }
         pinnedToBottom = true
+        return id
     }
 
     func finishSendAnimation() {

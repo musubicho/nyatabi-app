@@ -11,8 +11,10 @@ extension ChatViewController {
         UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
             let uploads = photoUploadOverlays(message.id), failure = photoFailureActions(message)
+            let unsent = unsentActions(message), held = pendingTaps.held.contains(message.id)
             cell.contentConfiguration = UIHostingConfiguration {
-                UserBubbleView(text: message.text, photos: photos, uploads: uploads, failure: failure, places: message.bubblePlaces, sources: message.sources,
+                UserBubbleView(text: message.text, photos: photos, uploads: uploads, failure: failure, unsent: unsent, held: held,
+                               places: message.bubblePlaces, sources: message.sources,
                                isEditing: editingMessage?.id == message.id,
                                menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
                                onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
@@ -119,18 +121,8 @@ extension ChatViewController {
     func failedRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
         UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             cell.contentConfiguration = UIHostingConfiguration {
-                FailedMessageView(segments: message.segments, error: message.error ?? String(localized: "Failed")) { [weak self] in
-                    if AISource.needsSignIn { self?.presentSignIn { self?.retryLatestFailure() }; return }
-                    self?.withAIConsent { [weak self] in
-                        if message.error == "executionExpired" { self?.sendAgain(); return }
-                        do { try self?.session.retry(message) }
-                        catch {
-                            let alert = UIAlertController(title: String(localized: "Couldn't retry"), message: NetworkFailure.message(error), preferredStyle: .alert)
-                            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-                            self?.present(alert, animated: true)
-                        }
-                    }
-                }
+                FailedMessageView(segments: message.segments, error: message.error ?? String(localized: "Failed"),
+                                  retrying: pendingTaps.retries.contains(message.id)) { [weak self] in self?.retryFailure(message) }
             }.margins(.vertical, 2)
         }
     }
@@ -141,11 +133,9 @@ extension ChatViewController {
             let server = boundary?.location == "server"
             let history = ["search_chat_history", "read_chat_history"].contains(boundary?.toolName ?? "")
             cell.contentConfiguration = UIHostingConfiguration {
-                ExecutionLocationMessageView(server: server, history: history, continuing: session.isContinuing) { [weak self] in
-                    self?.withAIConsent { [weak self] in
-                        do { try self?.session.retry(message) }
-                        catch { Self.showContinueFailure(NetworkFailure.message(error)) }
-                    }
+                ExecutionLocationMessageView(server: server, history: history,
+                                             continuing: session.isContinuing || pendingTaps.continuing == message.id) { [weak self] in
+                    self?.continueReply(message)
                 } onCancel: { [weak self] in self?.session.stop() }
             }.margins(.vertical, 8)
         }

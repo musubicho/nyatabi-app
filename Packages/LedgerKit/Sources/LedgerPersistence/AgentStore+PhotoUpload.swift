@@ -25,8 +25,36 @@ public struct PhotoUpload: Sendable, Equatable {
 extension LedgerStore {
     public func beginPhotoMessage(conversationId: EntityID, text: String, images: [AgentImage], places: [Candidate] = [],
                                   sources: [SharedSource] = []) throws -> EntityID {
-        let attachments = try MessageAttachments(places: places, sources: sources)
         guard !images.isEmpty else { throw AgentStoreError.invalidMessage(.emptyMessage) }
+        return try beginMessage(conversationId: conversationId, text: text, images: images, places: places, sources: sources, uploading: true)
+    }
+
+    // A message sent while the AI consent check is still running: it shows in the chat at once, and its turn starts once the check allows it.
+    // Its photos go to the model inline (local AI); a cloud turn holds them with beginPhotoMessage instead.
+    public func beginHeldMessage(conversationId: EntityID, text: String, images: [AgentImage], places: [Candidate] = [],
+                                 sources: [SharedSource] = []) throws -> EntityID {
+        guard !images.isEmpty || !places.isEmpty || !sources.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw AgentStoreError.invalidMessage(.emptyMessage)
+        }
+        return try beginMessage(conversationId: conversationId, text: text, images: images, places: places, sources: sources, uploading: false)
+    }
+
+    // False while a user message is held (photos uploading, consent pending, or declined): no turn has started for it.
+    public func hasTurn(messageId: EntityID) throws -> Bool {
+        try writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM agentRun WHERE userMessageId = ?", arguments: [messageId.description]) ?? 0 > 0 }
+    }
+
+    // The consent check was declined before the upload began; the photos then offer Try Again like any failed upload.
+    public func failPendingPhotos(messageId: EntityID) throws {
+        try writer.write { db in
+            try db.execute(sql: "UPDATE messageImage SET uploadState = 'failed', uploadError = NULL WHERE messageId = ? AND uploadState = 'pending'",
+                           arguments: [messageId.description])
+        }
+    }
+
+    private func beginMessage(conversationId: EntityID, text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource],
+                              uploading: Bool) throws -> EntityID {
+        let attachments = try MessageAttachments(places: places, sources: sources)
         return try withStoredImages(images) { stored in try writer.write { db in
             try Self.requireIdle(db, conversationId)
             // Older conversations import their history once; it must happen before this message exists, or the message is imported too.
@@ -36,7 +64,9 @@ extension LedgerStore {
                                status: .complete, createdAt: now, updatedAt: now, payload: try attachments.payload)
             try user.insert(db)
             for image in stored { try Self.insertImage(db, image, messageId: user.id, at: now) }
-            try db.execute(sql: "UPDATE messageImage SET uploadState = 'pending' WHERE messageId = ?", arguments: [user.id.description])
+            if uploading {
+                try db.execute(sql: "UPDATE messageImage SET uploadState = 'pending' WHERE messageId = ?", arguments: [user.id.description])
+            }
             return user.id
         } }
     }

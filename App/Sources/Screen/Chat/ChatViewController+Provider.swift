@@ -51,7 +51,7 @@ extension ChatViewController {
     func retryLatestFailure() {
         guard let latest = messages.values.max(by: { ($0.createdAt, $0.id.rawValue) < ($1.createdAt, $1.id.rawValue) }),
               latest.status == .failed else { return }
-        withAIConsent { [weak self] in try? self?.session.retry(latest) }
+        retryFailure(latest)
     }
 
     override func updateProperties() {

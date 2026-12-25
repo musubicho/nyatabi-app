@@ -8,7 +8,8 @@ extension ChatViewController {
     func turnActions(for messageId: EntityID) -> [UIMenuElement] {
         // A message whose photos are still uploading or failed is resent from its red ! instead.
         guard let user = latestUserMessage, user.id == messageId, !session.isStreaming, session.fakeReply == nil, !isReadOnlyLedger,
-              editingMessage == nil, photoUploads.states[messageId]?.allSatisfy({ $0.state == .uploaded }) ?? true else { return [] }
+              editingMessage == nil, photoUploads.states[messageId]?.allSatisfy({ $0.state == .uploaded }) ?? true,
+              !pendingTaps.held.contains(messageId), session.hasTurn(messageId: messageId) else { return [] }
         return [
             UIAction(title: String(localized: "Edit"), musubi: "pencil") { [weak self] _ in self?.beginEdit(user) },
             UIAction(title: String(localized: "Retry"), musubi: "arrow.clockwise") { [weak self] _ in

@@ -40,6 +40,29 @@ private func imageBlocks(_ prepared: PreparedAgentRun) throws -> [[String: Any]]
     #expect(try imageBlocks(prepared).map { $0["data"] as? String } == [receipt.data.base64EncodedString()])
 }
 
+@Test func aMessageHeldForTheConsentCheckStartsItsTurnOnceAllowed() throws {
+    let store = try LedgerStore.inMemory()
+    let chat = try conversation(store)
+    let text = try store.beginHeldMessage(conversationId: chat, text: "午饭 1200", images: [])
+    #expect(try runCount(store) == 0)
+    #expect(try !store.hasTurn(messageId: text))
+    #expect(try store.startUploadedTurn(conversationId: chat, userMessageId: text).run.userMessageId == text)
+    #expect(try store.hasTurn(messageId: text))
+
+    let chat2 = try conversation(store)
+    let photo = try store.beginHeldMessage(conversationId: chat2, text: "", images: [ramen])
+    #expect(try store.messagePhotos(messageId: photo).map(\.upload) == [.uploaded])
+    #expect(try imageBlocks(store.startUploadedTurn(conversationId: chat2, userMessageId: photo)).count == 1)
+}
+
+@Test func photosHeldForADeclinedConsentCheckReadAsFailed() throws {
+    let store = try LedgerStore.inMemory()
+    let chat = try conversation(store)
+    let message = try store.beginPhotoMessage(conversationId: chat, text: "", images: [receipt, ramen])
+    try store.failPendingPhotos(messageId: message)
+    #expect(try store.messagePhotos(messageId: message).map(\.upload) == [.failed(nil), .failed(nil)])
+}
+
 @Test func aFailedPhotoKeepsItsReasonAndCanBeTriedAgain() throws {
     let store = try LedgerStore.inMemory()
     let chat = try conversation(store)

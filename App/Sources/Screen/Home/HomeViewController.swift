@@ -140,6 +140,7 @@ final class HomeViewController: UICollectionViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        AIPrivacy.shared.warmUp()
         navigationController?.navigationBar.prefersLargeTitles = true
         reclaimComposerUnlessBeside()
         recentChats.observe()

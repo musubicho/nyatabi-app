@@ -105,6 +105,7 @@ struct DebugGalleryView: View {
             }
             Section("Failed") {
                 FailedMessageView(segments: [], error: "HTTP 401: invalid api key", onRetry: {})
+                FailedMessageView(segments: [], error: "transportError:-1009", retrying: true, onRetry: {})
                 FailedMessageView(segments: ["已经输出的一部分内容……"], error: "已停止", onRetry: {})
                 FailedMessageView(segments: [], error: "compactionInvalid", onRetry: {})
                 FailedMessageView(segments: [], error: "executionExpired", onRetry: {})

@@ -7,9 +7,13 @@ import UIKit
 extension ChatViewController {
     func choiceConfigure() -> CardConfigure {
         { [unowned self] cell, _, message in
-            guard let phase = ChoiceCard.phase(message) else {
+            guard var phase = ChoiceCard.phase(message) else {
                 cell.contentConfiguration = nil
                 return
+            }
+            // An answer still waiting on the consent check folds the card on the tap, as the stored answer will.
+            if case .pending(let card) = phase, let answer = pendingTaps.choices[message.id] {
+                phase = .answered(card, ChoiceCard.Chosen(values: answer.values, label: answer.label, place: answer.place))
             }
             let scene: ChoiceAnswer.Scene = switch phase {
             case .pending(let card), .answered(let card, _): card.scene
@@ -117,12 +121,25 @@ extension ChatViewController {
         case .people: String(localized: "Split with \(answer.label)")
         }
         let text = custom ?? fallback
+        // A second tap can land before the card folds; the first one already answered it.
+        guard answeringChoice != answer.messageId else { return }
+        answeringChoice = answer.messageId
+        pendingTaps.choices[answer.messageId] = answer
+        refreshPlaceRow(for: answer.messageId)
         withAIConsent { [weak self] in
-            // A second tap lands before the card folds; the first one already answered it.
-            guard let self, answeringChoice != answer.messageId else { return }
-            answeringChoice = answer.messageId
-            if !send(text, answer: answer) { answeringChoice = nil }
+            guard let self else { return }
+            let sent = send(text, answer: answer)
+            pendingTaps.choices[answer.messageId] = nil
+            if !sent { endChoice(answer.messageId) }
+        } declined: { [weak self] in
+            self?.pendingTaps.choices[answer.messageId] = nil
+            self?.endChoice(answer.messageId)
         }
+    }
+
+    private func endChoice(_ messageId: EntityID) {
+        answeringChoice = nil
+        refreshPlaceRow(for: messageId)
     }
 
     private func pickChoicePlaceOnMap(_ message: Message) {

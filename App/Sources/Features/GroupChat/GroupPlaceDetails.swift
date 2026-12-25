@@ -37,5 +37,7 @@ final class GroupPlaceDetails {
         guard states[placeId] == .failed else { return }
         states[placeId] = nil
         load([placeId])
+        // load announces only when the fetch ends; announce the loading state now so the option stops reading as failed on the tap.
+        NotificationCenter.default.post(name: Self.changed, object: nil, userInfo: ["placeId": placeId])
     }
 }

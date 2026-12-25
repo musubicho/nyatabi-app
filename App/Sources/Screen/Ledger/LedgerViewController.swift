@@ -266,6 +266,7 @@ final class LedgerViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AIPrivacy.shared.warmUp()
         syncChrome.claimIfNeeded()
         if ledger.isTrip { WeatherNotices.pull() }
         if let source = receiptSource {

@@ -67,6 +67,9 @@ protocol AgentRunner: AnyObject {
     func retryPhotos(messageId: EntityID) throws
     func sendWithoutFailedPhotos(messageId: EntityID) throws
     func deleteUnsent(messageId: EntityID) throws
+    func hold(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID
+    func sendHeld(messageId: EntityID) throws
+    func declineHeld(messageId: EntityID)
 }
 
 extension AgentRunner {
@@ -77,6 +80,11 @@ extension AgentRunner {
     func retryPhotos(messageId: EntityID) throws {}
     func sendWithoutFailedPhotos(messageId: EntityID) throws {}
     func deleteUnsent(messageId: EntityID) throws {}
+    func hold(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
+        try send(text, images: images, places: places, sources: sources, answer: nil)
+    }
+    func sendHeld(messageId: EntityID) throws {}
+    func declineHeld(messageId: EntityID) {}
     var isContinuing: Bool { false }
     func shutdown() async { stop() }
     func resume() {}

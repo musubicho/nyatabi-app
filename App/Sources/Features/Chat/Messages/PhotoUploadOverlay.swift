@@ -72,6 +72,34 @@ struct UploadRing: View {
     }
 }
 
+// A message whose turn never started (the AI consent check declined it): a red ! beside the bubble opens Try Again / Delete.
+struct UnsentActions {
+    var onRetry: () -> Void
+    var onDelete: () -> Void
+}
+
+struct UnsentMenu: View {
+    var actions: UnsentActions
+
+    var body: some View {
+        Menu {
+            Section(String(localized: "Couldn't send")) {
+                Button("Try Again", menuMusubi: "arrow.clockwise", action: actions.onRetry)
+                Button("Delete", menuMusubi: "trash", role: .destructive, action: actions.onDelete)
+            }
+        } label: {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.title3)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, .red)
+                .frame(width: 28, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Not sent"))
+        .accessibilityIdentifier("message-unsent")
+    }
+}
+
 struct PhotoFailureMenu: View {
     var reason: String?
     var actions: PhotoFailureActions

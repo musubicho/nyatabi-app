@@ -141,6 +141,28 @@ final class ChatSession {
         return try runner.send(text, images: images, places: places, sources: sources, answer: answer)
     }
 
+    // Keeps the message while the consent check runs; sendHeld starts its turn once the check allows it.
+    func hold(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) throws -> EntityID {
+        if fake == nil {
+            if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
+            try followSource()
+        }
+        return try runner.hold(text, images: images, places: places, sources: sources)
+    }
+
+    func sendHeld(messageId: EntityID) throws {
+        try requireAvailable()
+        try runner.sendHeld(messageId: messageId)
+    }
+
+    func declineHeld(messageId: EntityID) {
+        runner.declineHeld(messageId: messageId)
+    }
+
+    func hasTurn(messageId: EntityID) -> Bool {
+        (try? store.hasTurn(messageId: messageId)) ?? true
+    }
+
     func retry(_ assistant: Message) throws {
         try requireAvailable()
         try runner.retry(assistant)

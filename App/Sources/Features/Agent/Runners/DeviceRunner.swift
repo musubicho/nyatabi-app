@@ -40,7 +40,7 @@ final class DeviceRunner: AgentRunner {
     private var replyTask: ReplyBackgroundTask?
     private var excludedLedgerIds: Set<String> = []
 
-    private func requireLedgerAccess() throws {
+    func requireLedgerAccess() throws {
         // A chat started from Home quotes the Home chat; while other ledgers stay locked, the quote is withheld from the model instead.
         let ids = scope.ledger.map { Set([$0.id]) } ?? access.protectedIds
         guard ids.isDisjoint(with: access.lockedIds) else {
