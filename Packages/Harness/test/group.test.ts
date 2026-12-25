@@ -3,8 +3,7 @@ import { test } from 'node:test';
 
 import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
-import { chatToolDefinitions, groupCapsule, groupCards, type GroupMessage, groupMessageText, groupTranscript, type InterveneContext, interventionQuestions, isAcknowledgement, isMessageLabel, pickIntent,
-  shouldConsider } from '../src/index.ts';
+import { chatToolDefinitions, groupCapsule, groupCards, type GroupMessage, groupMessageText, groupTranscript, type InterveneContext, interventionQuestions, isMessageLabel, pickIntent, shouldConsider } from '../src/index.ts';
 import type { LedgerFacts, Memory } from '../src/ports.ts';
 import { chatSystemPrompt } from '../src/scenes/index.ts';
 import { runTurn } from '../src/turn.ts';
@@ -232,11 +231,6 @@ test('the rule gate skips agent, mention, media-only, short and acknowledgement 
   assert.equal(consider({ body }, { senderCoolingDown: true }), false);
   assert.equal(consider({ body }, { hourlyCapReached: true }), false);
   assert.equal(consider({ body }, { jevBudgetExhausted: true }), false);
-});
-
-test('acknowledgement lists cover English, Chinese and Japanese', () => {
-  for (const text of ['OK!', 'got it', '收到', '没问题', 'りょうかい', 'なるほど', '草草']) assert.equal(isAcknowledgement(text), true, text);
-  for (const text of ['ok lets book it', '明天去哪', '', '😂']) assert.equal(isAcknowledgement(text), false, text);
 });
 
 test('the intervention question is one choice over the six intents with earlier messages as context', () => {

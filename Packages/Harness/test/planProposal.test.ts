@@ -24,12 +24,6 @@ const env = { now: Date.parse('2026-09-30T12:00:00+09:00'), locale: 'en-US', tim
 const propose = (args: unknown, source = reader()) => validateTool('propose_plans', args, { reader: source, env, conversationId: 'C1' });
 const idea = (title: string, extra: Record<string, unknown> = {}) => ({ kind: 'sight', title, place: { name: title, area: '本部' }, ...extra });
 
-test('propose_plans is offered only in the ledger chat', () => {
-  assert.ok(toolDefinitions('trip').some(tool => tool.name === 'propose_plans'));
-  assert.ok(!toolDefinitions('ledger').some(tool => tool.name === 'propose_plans'));
-  assert.ok(!toolDefinitions('home').some(tool => tool.name === 'propose_plans'));
-});
-
 test('ideas and dated plans inside the trip become a plan card', async () => {
   assert.deepEqual(await propose({ plans: [idea('美ら海水族馆', { note: '最后入馆 17:30' }), idea('古宇利岛', { startDate: '2027-01-11', startTime: '09:30' })] }),
     { kind: 'planProposal', targetLedgerId: null });

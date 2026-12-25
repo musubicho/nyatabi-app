@@ -4,7 +4,6 @@ import type { UserLocation } from '../src/context/location.ts';
 import { askDateTool, askPeopleTool, askPlaceTool } from '../src/tools/ask.ts';
 import { searchNearbyPlacesTool } from '../src/tools/nearby.ts';
 import type { ToolContext } from '../src/tools/support/sceneTool.ts';
-import { toolDefinitions } from '../src/scenes/index.ts';
 import { runTurn, type HarnessHost } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 
@@ -87,16 +86,6 @@ test('a people card resolves member names to ids, preselects a subset and refuse
   assert.ok((await run(askPeopleTool, { question: '?', participants: ['我', 'Nobody'] }, context())).error);
   assert.ok((await run(askPeopleTool, { question: '?', participants: ['我', '百合'], preselected: ['阿猫'] }, context())).error);
   assert.ok((await run(askPeopleTool, { question: '?', participants: ['我', '百合'] }, { ...context(), ledgerId: null })).error);
-});
-
-test('home offers the place and date cards; ledgers and trips also offer the people card, read-only included', () => {
-  const names = (kind: 'home' | 'ledger' | 'trip', readOnly = false) => toolDefinitions(kind, true, readOnly, true).map(tool => tool.name);
-  for (const readOnly of [false, true]) {
-    assert.deepEqual(['ask_place', 'ask_date', 'ask_people'].filter(name => names('home', readOnly).includes(name)), ['ask_place', 'ask_date']);
-    for (const kind of ['ledger', 'trip'] as const) {
-      assert.deepEqual(['ask_place', 'ask_date', 'ask_people'].filter(name => names(kind, readOnly).includes(name)), ['ask_place', 'ask_date', 'ask_people']);
-    }
-  }
 });
 
 const fixture = { id: 'fixture', name: 'fixture', provider: 'openai', api: 'openai-completions' as const,

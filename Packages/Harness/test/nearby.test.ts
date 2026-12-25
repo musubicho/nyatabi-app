@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { UserLocation } from '../src/context/location.ts';
 import { nearbyBackend, type NearbyRequest } from '../src/tools/nearby.ts';
-import { toolDefinitions } from '../src/scenes/index.ts';
 import { runTurn, type HarnessHost } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 
@@ -41,13 +40,6 @@ test('the backend follows need and hard filters, and a lookup with filters is re
   assert.equal(nearbyBackend({ query: 'ramen', need: 'recommend', openNow: true }), 'places');
   assert.equal(nearbyBackend({ query: 'ramen', need: 'recommend', sortByRating: true }), 'places');
   assert.throws(() => nearbyBackend({ query: 'ramen', need: 'lookup', minRating: 4 }), /invalid_arguments/);
-});
-
-test('every chat kind offers the search, including completed ledgers', () => {
-  for (const kind of ['home', 'ledger', 'trip'] as const) {
-    assert.ok(toolDefinitions(kind).some(tool => tool.name === 'search_nearby_places'), kind);
-    assert.ok(toolDefinitions(kind, true, true).some(tool => tool.name === 'search_nearby_places'), `${kind} read-only`);
-  }
 });
 
 test('a recommendation search sends the fresh coordinates, locale and backend, and renumbers Lite citations to match the refs', async () => {

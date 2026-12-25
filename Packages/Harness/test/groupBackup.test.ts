@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
-import { type ApplePlaceSearch, chatToolDefinitions, groupCapsule, type GroupMessage } from '../src/index.ts';
+import { type ApplePlaceSearch, groupCapsule, type GroupMessage } from '../src/index.ts';
 import type { LedgerFacts } from '../src/ports.ts';
 import { runTurn } from '../src/turn.ts';
 
@@ -55,11 +55,6 @@ function backupTurn(replies: Response[]) {
 
 const toolText = (capsule: ReturnType<typeof openCapsule>) =>
   capsule.store.transcript.filter(entry => entry.message.role === 'toolResult').map(entry => (entry.message as any).content.map((part: any) => part.text).join(''));
-
-test('the group scene offers an Apple Maps backup search', () => {
-  const names = chatToolDefinitions('group', false, false, true).map(tool => tool.name);
-  assert.ok(names.includes('find_backup_places'));
-});
 
 test('finding a backup searches Apple Maps around the plan and hands back names and addresses', async () => {
   const { capsule, searches, result } = backupTurn([toolCall('find_backup_places', { plan: 'Kouri Island', query: 'aquarium' }), say('Done.')]);

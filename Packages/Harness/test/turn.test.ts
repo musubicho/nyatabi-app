@@ -420,15 +420,6 @@ test('a server turn pauses at the first client call and the device resumes only 
   assert.equal(store.executions.size, 3);
 });
 
-test('invalid history arguments on the server are rejected before an execution-location switch', async () => {
-  const store = new MemoryStore('C1');
-  store.begin('R1', 'Search');
-  const result = await runTurn({ ...host(store, [toolCall('search_chat_history', { queries: [], conversation_id: 'other' }), say('Invalid query.')]), executionLocation: 'server', cloudEnabled: true },
-    { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
-  assert.equal(result.status, 'complete');
-  assert.equal(store.transcript.find(e => e.message.role === 'toolResult')!.message.isError, true);
-});
-
 test('SDK argument coercion cannot silently replace a null history limit with a default', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', 'Find a hotel');

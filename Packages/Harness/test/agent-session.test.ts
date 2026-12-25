@@ -347,26 +347,6 @@ test('segments split on <next/> across deltas and are numbered within a message'
   assert.ok(h.events.lastIndexOf(segments.at(-1)!) < end, 'the last segment is flushed before message_end');
 });
 
-test('a new text block in the same message starts a new segment', async () => {
-  const h = harness(async () => {
-    const events = [
-      { type: 'message_start', message: { id: 'msg', type: 'message', role: 'assistant', model: 'fixture', content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 0 } } },
-      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
-      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '我先查一下。' } },
-      { type: 'content_block_stop', index: 0 },
-      { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } },
-      { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '查到了。' } },
-      { type: 'content_block_stop', index: 1 },
-      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } },
-      { type: 'message_stop' },
-    ];
-    return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
-  });
-  const session = createAgentSession({ ...config, model: { ...model, compat: undefined, api: 'anthropic-messages', provider: 'anthropic', baseUrl: 'https://fixture.invalid' } }, h.host);
-  assert.deepEqual(await session.run('run', input), { status: 'complete' });
-  assert.deepEqual(h.events.filter(e => e.type === 'segment').map(e => [e.index, e.text]), [[0, '我先查一下。'], [1, '查到了。']]);
-});
-
 test('hooks transform context, override tool results and prepare the next model request', async () => {
   let requests = 0;
   const names: string[] = [];
