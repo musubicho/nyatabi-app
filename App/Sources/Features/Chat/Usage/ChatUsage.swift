@@ -5,12 +5,16 @@ import LedgerPersistence
 final class ChatUsage {
     private var replies: [String: UsageReply] = [:]
     private(set) var shown: [EntityID: UsageReply] = [:]
+    // Finished replies that carry a usage row. In Developer mode the row is there from the first frame, showing dashes until the
+    // numbers load, so the list doesn't jump when they arrive.
+    private(set) var anchors: Set<EntityID> = []
+    var enabled = DeveloperMode.isEnabled
     private var wasStreaming = false
     private var fetch: Task<Void, Never>?
     var onLoad: (() -> Void)?
 
     func load(_ session: ChatSession) {
-        guard DeveloperMode.isEnabled else { return }
+        guard enabled else { return }
         fetch?.cancel()
         guard session.cloud != nil else {
             set((try? session.store.usage(conversationId: session.conversation.id)) ?? [])
@@ -51,7 +55,7 @@ final class ChatUsage {
     }
 
     func refresh(_ messages: [EntityID: Message], streaming: Bool) -> Set<EntityID> {
-        guard !replies.isEmpty || !shown.isEmpty else { return [] }
+        guard enabled else { return [] }
         let activeRun = streaming ? messages.values.filter { $0.role == .user }.max { $0.createdAt < $1.createdAt }?.agentRunId : nil
         var anchors: [EntityID: Message] = [:]
         for message in messages.values where message.role == .assistant && message.kind == .text && message.status == .complete {
@@ -63,8 +67,10 @@ final class ChatUsage {
         for (run, message) in anchors {
             if let reply = replies[run.description] { next[message.id] = reply }
         }
-        let changed = Set(next.keys).union(shown.keys).filter { next[$0] != shown[$0] }
+        let nextAnchors = Set(anchors.values.map(\.id))
+        let changed = Set(next.keys).union(shown.keys).filter { next[$0] != shown[$0] }.union(nextAnchors.symmetricDifference(self.anchors))
         shown = next
+        self.anchors = nextAnchors
         return changed
     }
 }

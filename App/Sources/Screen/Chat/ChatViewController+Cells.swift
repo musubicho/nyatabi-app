@@ -29,11 +29,12 @@ extension ChatViewController {
         UICollectionView.CellRegistration<UICollectionViewListCell, (Message, Int)> { [unowned self] cell, _, item in
             let (message, index) = item
             let segments = message.segments
-            let reply = index == segments.count - 1 ? usage.shown[message.id] : nil
+            let strip = index == segments.count - 1 && usage.anchors.contains(message.id)
+            let reply = usage.shown[message.id]
             cell.contentConfiguration = UIHostingConfiguration {
                 VStack(alignment: .leading, spacing: 0) {
                     AssistantBubbleView(text: segments.indices.contains(index) ? segments[index] : "", isFirst: index == 0, isLast: index == segments.count - 1)
-                    if let reply { UsageStrip(reply: reply) { [weak self] in self?.presentReplyUsage(reply) } }
+                    if strip { UsageStrip(reply: reply) { [weak self] in reply.map { self?.presentReplyUsage($0) } } }
                 }
             }.margins(.vertical, 2)
         }

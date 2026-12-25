@@ -18,15 +18,16 @@ enum UsageColor {
 }
 
 struct UsageStrip: View {
-    var reply: UsageReply
+    // nil while the numbers load: the same row with dashes, so it keeps its height.
+    var reply: UsageReply?
     var onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: Spacing.m) {
-                item("clock", UsageFormat.seconds(reply.elapsed))
-                item("bolt", UsageFormat.speed(reply.outputSpeed))
-                if reply.cold {
+                item("clock", UsageFormat.seconds(reply?.elapsed))
+                item("bolt", UsageFormat.speed(reply?.outputSpeed))
+                if reply?.cold == true {
                     HStack(spacing: 3) {
                         Image(systemName: "asterisk")
                         Text("cold")
@@ -34,11 +35,11 @@ struct UsageStrip: View {
                     .foregroundStyle(Color.kin)
                 } else {
                     HStack(spacing: 3) {
-                        HitRing(rate: reply.hitRate ?? 0)
-                        Text(UsageFormat.percent(reply.hitRate))
+                        HitRing(rate: reply?.hitRate ?? 0)
+                        Text(UsageFormat.percent(reply?.hitRate))
                     }
                 }
-                Text(UsageFormat.cost(reply.costMicros))
+                Text(UsageFormat.cost(reply?.costMicros))
             }
             .font(.caption.weight(.medium))
             .monospacedDigit()
@@ -49,6 +50,7 @@ struct UsageStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(reply == nil)
         .accessibilityLabel("Usage for this reply")
         .accessibilityIdentifier("usage-strip")
     }
