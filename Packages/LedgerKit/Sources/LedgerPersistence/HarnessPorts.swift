@@ -57,6 +57,7 @@ extension LedgerStore {
                 ] as [String: Any]
             },
             "transfers": try HarnessJSON.rows(db, "SELECT * FROM transfer WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId]),
+            "reimbursements": try HarnessJSON.rows(db, "SELECT * FROM expenseReimbursement WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY rowid", [ledgerId]),
             "plans": try HarnessJSON.rows(db, "SELECT * FROM plan WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY startDate, startTime, rowid", [ledgerId]),
             "alternatives": try HarnessJSON.rows(db, "SELECT * FROM planAlternative WHERE ledgerId = ? AND deletedAt IS NULL ORDER BY planId, sortIndex, rowid", [ledgerId]),
         ]
@@ -98,7 +99,7 @@ extension LedgerStore {
             try HarnessJSON.rows(db, """
                 SELECT m.id, m.kind, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
                 LEFT JOIN ledger l ON l.id = m.targetLedgerId
-                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking')
+                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'expenseChanges', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking')
                 ORDER BY m.createdAt
                 """, [conversationId])
         }

@@ -336,6 +336,38 @@ public struct ExpensePayment: Hashable, Sendable, Codable {
     }
 }
 
+// The part of one person's share that a company or another third party paid back; never part of the journal.
+public struct ExpenseReimbursement: Hashable, Sendable, Codable, Identifiable {
+    public var id: EntityID
+    public var ledgerId: EntityID
+    public var expenseId: EntityID
+    public var participantId: EntityID
+    public var amountMinor: Int64
+    public var currency: String
+    public var createdAt: Date
+    public var updatedAt: Date
+    public var deletedAt: Date?
+    public var version: Int64
+    public var createdBy: EntityID
+    public var updatedBy: EntityID
+
+    public init(id: EntityID, ledgerId: EntityID, expenseId: EntityID, participantId: EntityID, amount: Money, createdAt: Date, updatedAt: Date,
+                deletedAt: Date? = nil, version: Int64, createdBy: EntityID, updatedBy: EntityID) {
+        self.id = id
+        self.ledgerId = ledgerId
+        self.expenseId = expenseId
+        self.participantId = participantId
+        self.amountMinor = amount.minor
+        self.currency = amount.currency
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.deletedAt = deletedAt
+        self.version = version
+        self.createdBy = createdBy
+        self.updatedBy = updatedBy
+    }
+}
+
 public enum TransferKind: String, Sendable, Codable {
     case settlement, refund
 }

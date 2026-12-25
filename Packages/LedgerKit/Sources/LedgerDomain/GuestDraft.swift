@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GuestDraft: Hashable, Sendable, Identifiable {
+public struct GuestDraft: Hashable, Sendable, Codable, Identifiable {
     public var id: EntityID
     public var name: String
 

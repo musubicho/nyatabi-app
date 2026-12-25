@@ -65,7 +65,8 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
     executionLocation: 'client', cloudEnabled: !!harness?.relay,
     emit: event => call('event', event), usage: record => call('usage', record),
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal),
-    searchNearby: (request, toolCallId, signal) => call('port', { target: 'nearby', method: 'search', args: [request, toolCallId] }, signal) };
+    searchNearby: (request, toolCallId, signal) => call('port', { target: 'nearby', method: 'search', args: [request, toolCallId] }, signal),
+    recallFootprint: (request, toolCallId, signal) => call('port', { target: 'footprint', method: 'recall', args: [request, toolCallId] }, signal) };
   if (harness?.relay) {
     const relay = harness.relay;
     host.stream = (kind, fetch) => createRelayStream(relay, fetch, kind);

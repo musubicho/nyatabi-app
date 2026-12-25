@@ -15,6 +15,7 @@ struct ExpenseDetailView: View {
     @State private var selectedReceipt: Receipt?
     @State private var placeError: String?
     @State private var cashbackPayment: ExpenseDetail.Payment?
+    @State private var reimbursing = false
 
     var body: some View {
         Group {
@@ -43,6 +44,12 @@ struct ExpenseDetailView: View {
         .sheet(item: $cashbackPayment) { payment in
             if let detail {
                 CashbackSheet(store: store, expenseId: detail.expense.id, payment: payment, paid: detail.money(payment.amountMinor), occurredAt: detail.expense.occurredAt)
+            }
+        }
+        .sheet(isPresented: $reimbursing) {
+            if let detail, let share = detail.shares.first(where: { $0.participantId == myParticipantId }) {
+                ReimbursementSheet(store: store, expenseId: detail.expense.id, merchant: detail.expense.merchant, share: detail.money(share.owedMinor),
+                                   reimbursed: detail.reimbursements[share.participantId].map(detail.money), occurredAt: detail.expense.occurredAt)
             }
         }
         .fullScreenCover(item: $selectedReceipt) { receipt in
@@ -117,13 +124,16 @@ struct ExpenseDetailView: View {
                     }
                 }
                 ForEach(detail.shares, id: \.self) { share in
-                    PersonRow(
-                        name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
-                        initial: share.participantName,
-                        avatar: share.participantAvatar,
-                        subtitle: String(localized: "Owes · \(shareSubtitle(share, detail))"),
-                        amount: detail.money(share.owedMinor)
-                    )
+                    VStack(alignment: .leading, spacing: 0) {
+                        PersonRow(
+                            name: share.participantId == myParticipantId ? String(localized: "\(share.participantName) (you)") : share.participantName,
+                            initial: share.participantName,
+                            avatar: share.participantAvatar,
+                            subtitle: String(localized: "Owes · \(shareSubtitle(share, detail))"),
+                            amount: detail.money(share.owedMinor)
+                        )
+                        reimbursementRow(share, detail, indent: 28 + Spacing.m)
+                    }
                 }
                 ForEach(detail.treated, id: \.self) { share in
                     PersonRow(
@@ -148,6 +158,9 @@ struct ExpenseDetailView: View {
                     cashbackRow(payment, detail)
                 }
             }
+        }
+        if detail.participantCount <= 1, let mine = detail.shares.first(where: { $0.participantId == myParticipantId }) {
+            Section { reimbursementRow(mine, detail) }
         }
     }
 
@@ -242,6 +255,15 @@ struct ExpenseDetailView: View {
         let label = ExpenseDates.label(expense.occurredAt, expense.endsAt, timeZone: zone)
         guard let name = ExpenseDates.zoneName(zone, at: expense.occurredAt) else { return label }
         return "\(label) · \(name)"
+    }
+
+    @ViewBuilder
+    private func reimbursementRow(_ share: ExpenseDetail.Share, _ detail: ExpenseDetail, indent: CGFloat = 0) -> some View {
+        let reimbursed = detail.reimbursements[share.participantId].map(detail.money)
+        let editable = share.participantId == myParticipantId && !detail.isReadOnly
+        if reimbursed != nil || editable && share.owedMinor > 0 {
+            ReimbursementRow(reimbursed: reimbursed, share: detail.money(share.owedMinor), indent: indent, editable: editable) { reimbursing = true }
+        }
     }
 
     @ViewBuilder

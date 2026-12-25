@@ -6,7 +6,7 @@ import LedgerPersistence
 private let syncTableOrder: [(String, String)] = [
     ("ledger", "id"), ("participant", "id"), ("member", "id"), ("expense", "id"), ("expenseLine", "id"),
     ("lineConsumer", "lineId, participantId"), ("expensePayment", "expenseId, participantId"),
-    ("transfer", "id"), ("place", "id"), ("plan", "id"), ("planAlternative", "id"), ("visit", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
+    ("transfer", "id"), ("place", "id"), ("plan", "id"), ("planAlternative", "id"), ("expenseReimbursement", "id"), ("visit", "id"), ("receipt", "id"), ("exchangeRate", "ledgerId, currency"),
 ]
 
 func syncState(_ store: LedgerStore) throws -> [String: [Row]] {
@@ -63,6 +63,7 @@ func exerciseEveryWrite(_ store: LedgerStore) throws -> EntityID {
     let restored = try store.createExpense(draft)
     try store.deleteExpense(id: restored.id)
     try store.restoreExpense(id: restored.id)
+    try store.setMyReimbursement(expenseId: dinner.id, amountMinor: 1000)
     try store.setExpensePlace(expenseId: dinner.id, candidate: Candidate(name: "Lawson", latitude: 26.2, longitude: 127.7, providerId: "p1"))
     try store.recordTransfer(ledgerId: ledger.id, from: momo.id, to: me.id, amount: Money(minor: 1000, currency: "JPY"))
     let undone = try store.recordTransfer(ledgerId: ledger.id, from: me.id, to: momo.id, amount: Money(minor: 300, currency: "JPY"))

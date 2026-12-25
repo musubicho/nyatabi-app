@@ -8,5 +8,6 @@
   { "concept": "expense", "term": "支出", "avoid": ["出費"] },
   { "concept": "repayment", "term": "返済" },
   { "concept": "settled up", "term": "精算済み" },
+  { "concept": "reimbursed by a company or third party (users often say just 精算 for this when no member is named; 精算 with a member is a repayment)", "term": "経費精算" },
   { "concept": "pending card", "term": "カード" }
 ]

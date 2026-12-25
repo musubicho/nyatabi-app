@@ -16,6 +16,7 @@ enum Migrations {
         registerGroupPhotos(&migrator)
         registerPlanAlternatives(&migrator)
         registerMessageImageUpload(&migrator)
+        registerReimbursements(&migrator)
         return migrator
     }
 

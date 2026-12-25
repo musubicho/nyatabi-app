@@ -4,7 +4,7 @@ import LedgerDomain
 
 public enum ExpenseStoreError: Error, Equatable, Sendable, LocalizedError, CustomNSError {
     // Codes reach exported diagnostics. Append new reasons; never renumber.
-    public enum Reason: Int, Sendable { case edit = 1, update, softDelete, restore, cashback, cashbackPayer, move, expensePlan }
+    public enum Reason: Int, Sendable { case edit = 1, update, softDelete, restore, cashback, cashbackPayer, move, expensePlan, reimbursement }
 
     case notFound(Reason), versionConflict
 
@@ -40,28 +40,30 @@ extension LedgerStore {
 
     @discardableResult
     public func updateExpense(id: EntityID, _ draft: ExpenseDraft, expectedVersion: Int64) throws -> Int64 {
-        try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.update) }
-            guard expense.version == expectedVersion else { throw ExpenseStoreError.versionConflict }
-            expense.merchant = draft.merchant
-            expense.note = draft.note
-            expense.category = draft.category
-            expense.occurredAt = draft.occurredAt
-            expense.endsAt = draft.endsAt
-            expense.timeZone = draft.timeZone
-            expense.currency = draft.currency
-            expense.originalCurrency = draft.original?.currency
-            expense.originalMinor = draft.original?.minor
-            expense.includedTaxMinor = draft.includedTaxMinor
-            if draft.planId != expense.planId {
-                try Self.validatePlan(db, draft.planId, ledgerId: expense.ledgerId)
-                expense.planId = draft.planId
-            } else if let planId = expense.planId, (try? Self.validatePlan(db, planId, ledgerId: expense.ledgerId)) == nil {
-                expense.planId = nil
-            }
-            try Self.replaceContents(db, &expense, draft, actorId: actorId)
-            return expense.version
+        try syncWrite { db in try Self.updateExpense(db, id: id, draft, expectedVersion: expectedVersion, actorId: actorId) }
+    }
+
+    static func updateExpense(_ db: Database, id: EntityID, _ draft: ExpenseDraft, expectedVersion: Int64, actorId: EntityID) throws -> Int64 {
+        guard var expense = try Expense.fetchOne(db, key: id.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.update) }
+        guard expense.version == expectedVersion else { throw ExpenseStoreError.versionConflict }
+        expense.merchant = draft.merchant
+        expense.note = draft.note
+        expense.category = draft.category
+        expense.occurredAt = draft.occurredAt
+        expense.endsAt = draft.endsAt
+        expense.timeZone = draft.timeZone
+        expense.currency = draft.currency
+        expense.originalCurrency = draft.original?.currency
+        expense.originalMinor = draft.original?.minor
+        expense.includedTaxMinor = draft.includedTaxMinor
+        if draft.planId != expense.planId {
+            try Self.validatePlan(db, draft.planId, ledgerId: expense.ledgerId)
+            expense.planId = draft.planId
+        } else if let planId = expense.planId, (try? Self.validatePlan(db, planId, ledgerId: expense.ledgerId)) == nil {
+            expense.planId = nil
         }
+        try Self.replaceContents(db, &expense, draft, actorId: actorId)
+        return expense.version
     }
 
     public func deleteExpense(id: EntityID) throws {
@@ -92,21 +94,23 @@ extension LedgerStore {
 
     @discardableResult
     public func setCashback(expenseId: EntityID, participantId: EntityID, cashback: Money?) throws -> Int64 {
+        try syncWrite { db in try Self.setCashback(db, expenseId: expenseId, participantId: participantId, cashback: cashback, actorId: actorId) }
+    }
+
+    static func setCashback(_ db: Database, expenseId: EntityID, participantId: EntityID, cashback: Money?, actorId: EntityID) throws -> Int64 {
         if let cashback, cashback.minor <= 0 { throw DomainError.invalidAmount }
-        return try syncWrite { db in
-            guard var expense = try Expense.fetchOne(db, key: expenseId.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.cashback) }
-            try db.execute(
-                sql: "UPDATE expensePayment SET cashbackMinor = ?, cashbackCurrency = ? WHERE expenseId = ? AND participantId = ?",
-                arguments: [cashback?.minor, cashback?.currency, expenseId.description, participantId.description]
-            )
-            guard db.changesCount == 1 else { throw ExpenseStoreError.notFound(.cashbackPayer) }
-            expense.updatedAt = Date()
-            expense.updatedBy = actorId
-            expense.version += 1
-            try expense.update(db)
-            try SyncLog.touch(db, .expense, expenseId)
-            return expense.version
-        }
+        guard var expense = try Expense.fetchOne(db, key: expenseId.description), expense.deletedAt == nil else { throw ExpenseStoreError.notFound(.cashback) }
+        try db.execute(
+            sql: "UPDATE expensePayment SET cashbackMinor = ?, cashbackCurrency = ? WHERE expenseId = ? AND participantId = ?",
+            arguments: [cashback?.minor, cashback?.currency, expenseId.description, participantId.description]
+        )
+        guard db.changesCount == 1 else { throw ExpenseStoreError.notFound(.cashbackPayer) }
+        expense.updatedAt = Date()
+        expense.updatedBy = actorId
+        expense.version += 1
+        try expense.update(db)
+        try SyncLog.touch(db, .expense, expenseId)
+        return expense.version
     }
 
     public static func fetchRecentCards(_ db: Database, participantId: EntityID, limit: Int = 3) throws -> [PaymentCard] {

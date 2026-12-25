@@ -23,6 +23,39 @@ enum ChoiceText {
     static func placeDetail(distance: Double?, address: String?) -> String {
         [ChoiceText.distance(distance), address].compactMap { $0 }.joined(separator: " · ")
     }
+
+    // "12:10 – 13:05 · Stayed 55 min · Dotonbori"; days other than today carry their date.
+    static func stay(_ stay: ChoiceCard.Stay, now: Date = .now) -> String {
+        let interval = stay.interval
+        let style: Date.IntervalFormatStyle = Calendar.current.isDate(interval.start, inSameDayAs: now)
+            ? .interval.hour().minute() : .interval.month(.abbreviated).day().hour().minute()
+        let minutes = Duration.seconds(max(60, (interval.duration / 60).rounded() * 60))
+        let stayed = String(localized: "Stayed \(minutes.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))")
+        return [(interval.start..<interval.end).formatted(style), stayed, stay.area].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+private final class ChoiceStayHeader: UILabel {
+    init(_ text: String) {
+        super.init(frame: .zero)
+        self.text = text
+        font = .preferredFont(.footnote, weight: .semibold)
+        textColor = .secondaryLabel
+        numberOfLines = 0
+        accessibilityTraits = .header
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override var intrinsicContentSize: CGSize {
+        let size = super.intrinsicContentSize
+        return CGSize(width: size.width, height: size.height + Spacing.m)
+    }
+
+    override func drawText(in rect: CGRect) {
+        super.drawText(in: rect.inset(by: UIEdgeInsets(top: Spacing.m, left: 0, bottom: 0, right: 0)))
+    }
 }
 
 final class ChoicePlaceCardContentView: ChatCardContentView<ChoicePlaceCardConfiguration> {
@@ -75,16 +108,26 @@ final class ChoicePlaceCardContentView: ChatCardContentView<ChoicePlaceCardConfi
         title.text = choice.question
         title.font = .appPreferredFont(forTextStyle: .headline)
         title.textColor = .label
-        subtitle.text = String(localized: "Apple Maps · Tap a pin or a row")
+        subtitle.text = choice.stays.isEmpty ? String(localized: "Apple Maps · Tap a pin or a row") : String(localized: "Your footprint · Apple Maps · Tap a pin or a row")
         subtitle.isHidden = false
         map.isHidden = false
         mapHeight.constant = 150
         map.onTap = current.enabled ? { [weak self] ref in self?.current.onSelect(ref) } : nil
         map.show(pins: choice.places.map { .init(ref: $0.ref, latitude: $0.latitude, longitude: $0.longitude) },
                  user: choice.center.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }, selected: current.selected, sealed: false)
-        for place in choice.places {
-            if rows.arrangedSubviews.isEmpty == false { rows.addArrangedSubview(ChatCardParts.divider(inset: 38)) }
-            rows.addArrangedSubview(row(place, expanded: place.ref == current.selected))
+        if choice.stays.isEmpty {
+            for place in choice.places {
+                if rows.arrangedSubviews.isEmpty == false { rows.addArrangedSubview(ChatCardParts.divider(inset: 38)) }
+                rows.addArrangedSubview(row(place, expanded: place.ref == current.selected))
+            }
+        } else {
+            for stay in choice.stays {
+                rows.addArrangedSubview(ChoiceStayHeader(ChoiceText.stay(stay)))
+                for (index, place) in stay.refs.compactMap({ ref in choice.places.first { $0.ref == ref } }).enumerated() {
+                    if index > 0 { rows.addArrangedSubview(ChatCardParts.divider(inset: 38)) }
+                    rows.addArrangedSubview(row(place, expanded: place.ref == current.selected))
+                }
+            }
         }
         rows.addArrangedSubview(ChatCardParts.divider(inset: 38))
         rows.addArrangedSubview(otherRow())
@@ -127,6 +170,11 @@ final class ChoicePlaceCardContentView: ChatCardContentView<ChoicePlaceCardConfi
         footnote.isHidden = true
     }
 
+    private var isFootprint: Bool {
+        if case .pending(let choice) = current.phase { return !choice.stays.isEmpty }
+        return false
+    }
+
     private func row(_ place: ChoiceCard.Place, expanded: Bool) -> UIView {
         let number = ChoiceNumberView(ref: place.ref, on: expanded)
         let name = UILabel()
@@ -149,7 +197,7 @@ final class ChoicePlaceCardContentView: ChatCardContentView<ChoicePlaceCardConfi
             address.numberOfLines = 0
             address.isHidden = place.address == nil
             let here = UIButton.capsule(.primary)
-            here.configuration?.title = String(localized: "I'm Here")
+            here.configuration?.title = isFootprint ? String(localized: "I Was Here") : String(localized: "I'm Here")
             here.configuration?.image = UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .small))
             here.configuration?.imagePadding = Spacing.xs
             here.accessibilityIdentifier = "choice-place-here"

@@ -43,12 +43,12 @@ export const askPlaceDefinition: ToolDefinition = {
   name: 'ask_place',
   execution: 'client',
   label: '请你选一个地点',
-  description: 'Show a map card of places from this message\'s nearby lookup so the user taps the one they mean.',
+  description: 'Show a map card of places from this message\'s nearby lookup or footprint recall so the user taps the one they mean.',
   parameters: {
     type: 'object', additionalProperties: false, required: ['question', 'refs'],
     properties: {
       question,
-      refs: { type: 'array', minItems: 2, maxItems: 5, uniqueItems: true, items: { type: 'integer', minimum: 1 }, description: 'Refs from the latest search_nearby_places result, closest or likeliest first.' },
+      refs: { type: 'array', minItems: 2, maxItems: 5, uniqueItems: true, items: { type: 'integer', minimum: 1 }, description: 'Refs from the latest search_nearby_places or recall_footprint result, closest or likeliest first.' },
     },
   },
   instructions: 'When the user asks to record or confirm where they are, or which nearby place they mean, do not ask in text: call search_nearby_places with need="lookup" (even when nearby_places is already in context), then put 2 to 5 plausible places from that result on this card. Write one short sentence before the call; the card ends your reply. The pick comes back as the user\'s next message, with the place they are at.',
@@ -67,13 +67,17 @@ export const askPlaceTool: SceneTool = {
     const input = args(value);
     const nearby = context.turn.nearby;
     // One nearby search runs per message, so once a search has run without a usable lookup the card is out of reach.
-    if (!nearby && !context.turn.nearbySearched) return { error: 'No nearby place list in this message. Call search_nearby_places with need="lookup" first.' };
+    if (!nearby && !context.turn.nearbySearched) return { error: 'No place list in this message. Call search_nearby_places with need="lookup" (where the user is now) or recall_footprint with need="lookup" (where they were) first.' };
     if (!nearby || nearby.backend !== 'mapkit') {
       return { error: 'Only places from a need="lookup" search can go on a pick card, and this message already used its one search. Do not search again: ask in text which place they mean.' };
     }
     const refs = input.refs as number[];
     const places = refs.map(ref => nearby.places.find(place => place.ref === ref) ?? reject(`Ref ${ref} is not in the latest search result.`));
-    const card = { scene: 'place', question: text(input, 'question', 60), center: nearby.center, places };
+    // Footprint places stay under the stay they were found near, in the order the stays came.
+    const stays = nearby.stays?.map(stay => ({ start: stay.start, end: stay.end, area: stay.area, refs: stay.refs.filter(ref => refs.includes(ref)) }))
+      .filter(stay => stay.refs.length > 0);
+    const ordered = stays ? stays.flatMap(stay => stay.refs).map(ref => places.find(place => place.ref === ref)!) : places;
+    const card = { scene: 'place', question: text(input, 'question', 60), center: nearby.center, places: ordered, stays };
     return { text: shown, card: JSON.stringify(card) };
   }),
 };

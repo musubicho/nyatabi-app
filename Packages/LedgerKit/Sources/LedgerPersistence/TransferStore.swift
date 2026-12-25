@@ -37,11 +37,24 @@ extension LedgerStore {
     }
 
     public func deleteTransfer(id: EntityID) throws {
-        try syncWrite { db in
-            try db.execute(sql: "UPDATE transfer SET deletedAt = ?, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ? AND deletedAt IS NULL",
-                           arguments: [Date(), Date(), actorId.description, id.description])
-            try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'transfer' AND sourceId = ?", arguments: [id.description])
-            try SyncLog.touch(db, .transfer, id)
-        }
+        try syncWrite { db in try Self.deleteTransfer(db, id: id, actorId: actorId) }
+    }
+
+    static func deleteTransfer(_ db: Database, id: EntityID, actorId: EntityID) throws {
+        try db.execute(sql: "UPDATE transfer SET deletedAt = ?, updatedAt = ?, updatedBy = ?, version = version + 1 WHERE id = ? AND deletedAt IS NULL",
+                       arguments: [Date(), Date(), actorId.description, id.description])
+        try db.execute(sql: "DELETE FROM journalTx WHERE sourceType = 'transfer' AND sourceId = ?", arguments: [id.description])
+        try SyncLog.touch(db, .transfer, id)
+    }
+
+    static func restoreTransfer(_ db: Database, id: EntityID, actorId: EntityID) throws {
+        guard var transfer = try Transfer.fetchOne(db, key: id.description), transfer.deletedAt != nil else { throw ExpenseStoreError.versionConflict }
+        transfer.deletedAt = nil
+        transfer.updatedAt = Date()
+        transfer.updatedBy = actorId
+        transfer.version += 1
+        try transfer.update(db)
+        try insertJournal(db, for: transfer)
+        try SyncLog.touch(db, .transfer, id)
     }
 }

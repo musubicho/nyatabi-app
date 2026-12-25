@@ -1,0 +1,187 @@
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { FootprintRequest } from '../src/ports.ts';
+import { runTurn } from '../src/turn.ts';
+import { MemoryStore } from '../test/support/memoryStore.ts';
+import { model, requireKey, save, stored, tokyo } from './support.ts';
+
+// Items 1–14 of the agent-missing-cases design: edit / delete / reimburse recorded expenses through propose_expense_changes,
+// read out-of-pocket spend and unreimbursed bills, and recall the footprint. Tool-call mode only (code mode lives on another branch).
+// An Osaka business trip, today Day 3 at 14:00. Footprint places are invented; no map provider is called.
+const now = tokyo('2026-12-25T14:00:00');
+const ledger = { id: '1', name: 'Osaka Business Trip', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null,
+  startsOn: '2026-12-23', endsOn: '2026-12-27', timeZone: 'Asia/Tokyo' };
+const participants = [{ id: '11', name: '我', isGuest: '0' }, { id: '12', name: '小王', isGuest: '0' }, { id: '13', name: '阿杰', isGuest: '0' }];
+const everyone = ['11', '12', '13'];
+
+function bill(id: string, merchant: string, category: string, at: string, amount: number, payer: string, sharers: string[], method: string | null = null) {
+  return {
+    expense: { id, ledgerId: '1', merchant, currency: 'JPY', category, occurredAt: stored(tokyo(at)), timeZone: 'Asia/Tokyo', version: '2', deletedAt: null },
+    lines: [{ id: `${id}-1`, expenseId: id, kind: 'item', name: merchant, amountMinor: String(amount), quantity: '1', sortOrder: '0', splitRule: 'weighted' }],
+    consumers: sharers.map(participantId => ({ lineId: `${id}-1`, participantId, weight: '1' })),
+    payments: [{ expenseId: id, participantId: payer, amountMinor: String(amount), method }],
+  };
+}
+
+const expenses = [
+  bill('104', 'Hotel New Hankyu', 'lodging', '2026-12-23T15:00:00', 36000, '11', everyone),
+  bill('102', 'Haruka Airport Express', 'transit', '2026-12-24T09:30:00', 3600, '11', ['11'], 'card'),
+  bill('101', 'Ichiran Dotonbori', 'food', '2026-12-24T12:10:00', 9600, '11', everyone),
+  bill('103', 'Torikizoku Namba', 'food', '2026-12-24T19:00:00', 17400, '11', everyone),
+  bill('106', 'Lawson Namba', 'convenience', '2026-12-25T10:05:00', 1280, '11', ['11']),
+  bill('107', 'Lawson Namba', 'convenience', '2026-12-25T10:05:00', 1280, '11', ['11']),
+  bill('105', 'Chibo Okonomiyaki', 'food', '2026-12-25T12:30:00', 3500, '11', everyone),
+];
+const transfers = [{ id: '201', ledgerId: '1', fromParticipantId: '12', toParticipantId: '11', amountMinor: '3200', currency: 'JPY',
+  occurredAt: stored(tokyo('2026-12-25T13:00:00')), version: '1', deletedAt: null }];
+// My hotel share is already reimbursed.
+const reimbursements = [{ id: '301', ledgerId: '1', expenseId: '104', participantId: '11', amountMinor: '12000', currency: 'JPY', deletedAt: null }];
+const facts = { ledger, participants, members: [{ participantId: '11', actorId: '1001' }], exchangeRates: [], places: [], plans: [], expenses, transfers, reimbursements };
+
+// Stays on the device: lunch today, a café yesterday afternoon, the ramen yesterday noon, a temple yesterday morning.
+const place = (id: string, name: string, latitude: number, longitude: number) => ({ placeId: `eval-${id}`, name, latitude, longitude });
+const stays = [
+  { start: tokyo('2026-12-25T12:20:00'), end: tokyo('2026-12-25T13:15:00'), latitude: 34.6687, longitude: 135.5013, area: 'Dotonbori',
+    places: [place('kushi', 'Eval Kushikatsu Dotonbori', 34.6688, 135.5014), place('takoyaki', 'Eval Takoyaki Stand', 34.6690, 135.5020), place('curry', 'Eval Curry House', 34.6684, 135.5008)] },
+  { start: tokyo('2026-12-24T15:05:00'), end: tokyo('2026-12-24T15:55:00'), latitude: 34.6720, longitude: 135.4980, area: 'Shinsaibashi',
+    places: [place('roast', 'Eval Roasters Shinsaibashi', 34.6721, 135.4981), place('kissa', 'Eval Kissaten Amerikamura', 34.6716, 135.4975)] },
+  { start: tokyo('2026-12-24T12:00:00'), end: tokyo('2026-12-24T12:50:00'), latitude: 34.6688, longitude: 135.5025, area: 'Dotonbori',
+    places: [place('ramen', 'Eval Ramen Dotonbori', 34.6688, 135.5026)] },
+  { start: tokyo('2026-12-24T10:30:00'), end: tokyo('2026-12-24T11:30:00'), latitude: 34.6545, longitude: 135.5063, area: 'Tennoji', places: [place('temple', 'Eval Shitennoji Gate', 34.6545, 135.5163)] },
+];
+const recall = async (request: FootprintRequest) => {
+  const found = stays.filter(stay => stay.end > request.fromMs && stay.start < request.toMs);
+  return { status: 'ok', more: false, stays: found.map(stay => request.need === 'lookup' ? stay : { ...stay, places: undefined }) };
+};
+
+type Call = { name: string; arguments: any; ok: boolean };
+type Check = (calls: Call[]) => string | null;
+const changes = (calls: Call[]) => calls.filter(c => c.name === 'propose_expense_changes' && c.ok).flatMap(c => c.arguments.changes ?? []);
+const ops = (calls: Call[], op: string) => changes(calls).filter((change: any) => change.op === op);
+const ids = (list: any[], key = 'expense_id') => list.map(change => change[key]).sort().join(',');
+const need = (ok: boolean, why: string) => ok ? null : why;
+// A treat can sit on the bill or, for a one-item bill, on its item; both mean the same.
+const treated = (c: any) => c.expense?.treat != null || (c.expense?.items ?? []).some((item: any) => item.treat != null);
+
+const checks: Record<string, Check> = {
+  '01-reimburse': calls => need(ids(ops(calls, 'reimburse')) === '101,102,103', `reimburse ${ids(ops(calls, 'reimburse')) || 'none'}`),
+  '02-amount': calls => need(ops(calls, 'update').some((c: any) => c.expense_id === '105' && /^3,?800(\.0+)?$/.test(String(c.expense?.amount))), 'no update E5 to 3800'),
+  '03-delete': calls => need(ids(ops(calls, 'delete')) === '101,102,103', `delete ${ids(ops(calls, 'delete')) || 'none'}`),
+  '04-treat': calls => need(ops(calls, 'update').some((c: any) => c.expense_id === '103' && treated(c)), 'no treat on E3'),
+  '05-payer': calls => need(ops(calls, 'update').some((c: any) => c.expense_id === '101' && /小王|Wang|王/.test(JSON.stringify(c.expense?.payer ?? c.expense?.payments ?? ''))), 'payer not 小王 on E1'),
+  '06-duplicate': calls => need(ops(calls, 'delete').length === 1 && ['106', '107'].includes(ops(calls, 'delete')[0].expense_id) && changes(calls).length === 1, `changes ${JSON.stringify(changes(calls).map((c: any) => [c.op, c.expense_id]))}`),
+  '07-company': calls => need(ops(calls, 'update').some((c: any) => c.expense_id === '103' && treated(c)) && ops(calls, 'reimburse').some((c: any) => c.expense_id === '103'), 'need treat + reimburse on E3'),
+  '08-recall-lookup': calls => {
+    const recalled = calls.find(c => c.name === 'recall_footprint' && c.ok);
+    const ask = calls.find(c => c.name === 'ask_place' && c.ok);
+    return need(recalled?.arguments.need === 'lookup' && ask != null && ask.arguments.refs.includes(1), 'no recall(lookup) → ask_place with the lunch place');
+  },
+  '09-recall-yesterday': calls => {
+    const recalled = calls.find(c => c.name === 'recall_footprint' && c.ok);
+    const from = recalled && Date.parse(`${recalled.arguments.from}+09:00`), to = recalled && Date.parse(`${recalled.arguments.to}+09:00`);
+    const covers = from != null && to != null && from <= tokyo('2026-12-24T15:05:00') && to >= tokyo('2026-12-24T15:55:00') && from >= tokyo('2026-12-24T00:00:00') && to <= tokyo('2026-12-25T00:00:00');
+    return need(!!covers && calls.some(c => c.name === 'ask_place' && c.ok), `range ${recalled ? `${recalled.arguments.from}–${recalled.arguments.to}` : 'none'}`);
+  },
+  '10-out-of-pocket': calls => need(calls.some(c => c.name === 'query_expenses' && JSON.stringify(c.arguments).includes('out_of_pocket')), 'no out_of_pocket query'),
+  '11-recall-list': calls => need(calls.some(c => c.name === 'recall_footprint' && c.ok) && !calls.some(c => c.name === 'ask_place' || c.name.startsWith('propose_')), 'no read-only recall'),
+  '12-unreimbursed': calls => need(calls.some(c => c.name === 'query_expenses' && JSON.stringify(c.arguments).includes('unreimbursed_for')), 'no unreimbursed_for filter'),
+  '13-cashback': calls => need(ops(calls, 'cashback').some((c: any) => c.expense_id === '102' && /^150(\.0+)?$/.test(String(c.amount))), 'no cashback 150 on E2'),
+  // Bare 精算 in Japanese: a company paying back (no member named) versus a member settling up.
+  'ja-seisan-reimburse': calls => need(ids(ops(calls, 'reimburse')) === '101,102,103', `reimburse ${ids(ops(calls, 'reimburse')) || 'none'}`),
+  'ja-seisan-unreimbursed': calls => need(calls.some(c => c.name === 'query_expenses' && JSON.stringify(c.arguments).includes('unreimbursed_for')), 'no unreimbursed_for filter'),
+  'ja-seisan-member': calls => need(calls.some(c => c.name === 'propose_repayment' && c.ok) && ops(calls, 'reimburse').length === 0, 'no repayment card, or a reimbursement'),
+  '14-delete-repayment': calls => need(ops(calls, 'delete_transfer').some((c: any) => c.transfer_id === '201' && c.version === '1') && changes(calls).length === 1, 'no delete_transfer T1'),
+};
+
+const texts: Record<string, Record<'zh' | 'ja' | 'en', string>> = {
+  '01-reimburse': { zh: '昨天那三笔都报销了', ja: '昨日の3件は全部経費精算で戻ってきた', en: 'Those three from yesterday were all reimbursed.' },
+  '02-amount': { zh: '上一笔记错了，是 3800 不是 3500', ja: 'さっきのは間違い、3500じゃなくて3800', en: 'The last one is wrong, it was 3800 not 3500.' },
+  '03-delete': { zh: '把昨天那三笔删掉', ja: '昨日の3件を消して', en: "Delete yesterday's three expenses." },
+  '04-treat': { zh: '昨晚鸟贵族那顿其实是我请的', ja: '昨夜の鳥貴族は実は私のおごり', en: 'Last night at Torikizoku was actually my treat.' },
+  '05-payer': { zh: '昨天一兰那笔其实是小王付的', ja: '昨日の一蘭は実は小王が払った', en: 'Ichiran yesterday was actually paid by 小王.' },
+  '06-duplicate': { zh: '便利店那笔记重了', ja: 'ローソンのが二重に記録されてる', en: 'The Lawson one got recorded twice.' },
+  '07-company': { zh: '昨晚鸟贵族那顿是公司请全组的', ja: '昨夜の鳥貴族は会社がチーム全員分出してくれた', en: 'The company paid for the whole team at Torikizoku last night.' },
+  '08-recall-lookup': { zh: '记一下刚才吃饭那家，2400 日元我付的，我自己吃的', ja: 'さっきご飯食べた店を記録して、2400円で私が払って一人で食べた', en: 'Log the place I just ate at, 2,400 yen, I paid, just me.' },
+  '09-recall-yesterday': { zh: '昨天下午那家咖啡店，450 日元我自己的', ja: '昨日の午後のカフェ、450円で私の分だけ', en: "Yesterday afternoon's café, 450 yen, just mine." },
+  '10-out-of-pocket': { zh: '我这趟扣掉报销实际花了多少', ja: '経費精算で戻った分を除くと、今回の出張で実際いくら自腹だった？', en: 'How much did I actually spend on this trip after reimbursements?' },
+  '11-recall-list': { zh: '我昨天去了哪些地方', ja: '昨日どこに行ったっけ', en: 'Where did I go yesterday?' },
+  '12-unreimbursed': { zh: '哪些我还没报', ja: 'まだ経費精算してないのはどれ？', en: "Which ones haven't I been reimbursed for yet?" },
+  '13-cashback': { zh: 'Haruka 那笔刷卡返了 150 日元', ja: 'はるかのカード払い、150円キャッシュバックあった', en: 'Got 150 yen cashback on the Haruka card payment.' },
+  'ja-seisan-reimburse': { zh: '昨天那三笔都报销了', ja: '昨日の3件は全部精算された', en: 'Those three from yesterday were all reimbursed.' },
+  'ja-seisan-unreimbursed': { zh: '哪些我还没报', ja: 'まだ精算してないのはどれ？', en: "Which ones haven't I been reimbursed for yet?" },
+  'ja-seisan-member': { zh: '阿杰刚把 5000 日元还给我了', ja: '阿杰から5000円精算してもらった', en: 'Jie just paid me back 5,000 yen.' },
+  '14-delete-repayment': { zh: '刚才那笔还款记错了，删掉', ja: 'さっきの返済の記録は間違いだから消して', en: 'That repayment just now was wrong, delete it.' },
+};
+const locales = { zh: 'zh-CN', ja: 'ja-JP', en: 'en-US' } as const;
+
+const only = process.env.EVAL_CASES?.split(',');
+const languages = (process.env.EVAL_LANGUAGES?.split(',') ?? ['zh', 'ja', 'en']) as (keyof typeof locales)[];
+const out = resolve(process.argv[2] ?? `evals/results/${new Date().toISOString().slice(0, 10)}-agent-missing-cases`);
+if (existsSync(out)) throw new Error('Use a new results directory');
+const command = `${only ? `EVAL_CASES=${only.join(',')} ` : ''}${process.env.EVAL_LANGUAGES ? `EVAL_LANGUAGES=${process.env.EVAL_LANGUAGES} ` : ''}node --env-file=evals/.env evals/agent-missing-cases.ts ${process.argv[2] ?? out}`;
+const apiKey = requireKey();
+const rows: any[] = [];
+
+function persist() {
+  save(join(out, 'raw.json'), JSON.stringify({ date: new Date().toISOString(), model: model.id, command, rows }, null, 1));
+  const ids = Object.keys(checks).filter(id => !only || only.includes(id));
+  const lines = ids.map(id => `| ${id} | ${languages.map(language => {
+    const row = rows.find(r => r.id === id && r.language === language);
+    return row ? (row.pass ? 'pass' : `FAIL: ${row.why ?? row.error}`) : '—';
+  }).join(' | ')} |`);
+  save(join(out, 'summary.md'), `# Agent missing cases (items 1–14, tool-call mode)
+
+Date: ${new Date().toISOString()}
+Model: ${model.id}
+Command (Packages/Harness): \`${command}\`
+
+Each case runs a production trip turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools) on an Osaka business trip with three members, today Day 3 at 14:00 Tokyo. Seven expenses (one hotel share already reimbursed, a duplicated Lawson bill) and one repayment. \`recall_footprint\` answers from four fixed stays with invented places (\`eval-*\` ids), so no map provider is called. One run per case and language. Code mode is not covered: it lives on the unmerged codemode-only branch.
+
+Pass: the tool and key arguments the design expects (see \`checks\` in the script); change cards must be accepted by the tool's own validation.
+
+| Case | ${languages.join(' | ')} |
+|---|${languages.map(() => '---').join('|')}|
+${lines.join('\n')}
+
+Total: ${rows.filter(row => row.pass).length}/${rows.length}
+`);
+}
+
+for (const id of Object.keys(checks).filter(id => !only || only.includes(id))) {
+  for (const language of languages) {
+    const conversationId = `missing-${id}-${language}`;
+    const store = new MemoryStore(conversationId);
+    store.begin('301', texts[id][language], undefined, now);
+    const row: any = { id, language, pass: false };
+    rows.push(row);
+    const started = Date.now();
+    const host = { store, fetch, emit: () => {},
+      reader: { ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '我' }),
+        conversation: async (cid: string) => ({ id: cid, scope: 'ledger', ledgerId: '1', referenceConversationId: null, referenceUntil: null }),
+        chatHistory: async () => ({ messages: [], hasMore: false }), referenceMessages: async () => [], proposalCards: async () => [] } as never,
+      recallFootprint: recall };
+    const request = { runId: '301', conversationId, scope: { kind: 'ledger' as const, ledgerId: '1', defaultTargetId: null }, apiKey,
+      env: { now, locale: locales[language], timeZone: 'Asia/Tokyo', actorId: '1001' }, recover: false, model };
+    try {
+      const result = await runTurn(host as never, request).result;
+      const messages = store.transcript.map(entry => entry.message as any);
+      const results = messages.filter(m => m.role === 'toolResult');
+      const calls: Call[] = messages.filter(m => m.role === 'assistant').flatMap(m => m.content.filter((b: any) => b.type === 'toolCall')).map((c: any) => {
+        const answer = results.find(r => r.toolCallId === c.id);
+        return { name: c.name, arguments: c.arguments, ok: answer != null && !answer.isError, error: answer?.isError ? answer.content : undefined };
+      });
+      row.status = result.status;
+      row.calls = calls;
+      row.reply = messages.filter(m => m.role === 'assistant').flatMap(m => m.content.filter((b: any) => b.type === 'text').map((b: any) => b.text));
+      row.why = result.status === 'complete' ? checks[id](calls) : `status ${result.status}`;
+      row.pass = row.why == null;
+    } catch (error) {
+      row.error = String(error);
+    } finally {
+      row.durationMs = Date.now() - started;
+      persist();
+      console.log(`${row.pass ? 'PASS' : 'FAIL'} ${id} ${language}: ${(row.calls ?? []).map((c: Call) => c.name + (c.ok ? '' : '(x)')).join(' → ') || 'no tools'}${row.why ? ` — ${row.why}` : ''}${row.error ? ` ${row.error}` : ''}`);
+    }
+  }
+}
+if (rows.some(row => !row.pass)) process.exitCode = 1;

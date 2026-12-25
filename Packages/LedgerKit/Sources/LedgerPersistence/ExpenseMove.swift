@@ -154,6 +154,7 @@ extension LedgerStore {
                 try SyncLog.touch(db, .receipt, copy.id)
             }
 
+            try Self.carryMyReimbursement(db, from: expense, to: created, actorId: actorId)
             try Self.softDeleteExpense(db, id: id, actorId: actorId)
             return MovedExpense(previousId: id, newId: created.id)
         }

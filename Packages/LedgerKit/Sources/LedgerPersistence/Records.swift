@@ -22,6 +22,9 @@ extension LineConsumer: FetchableRecord, PersistableRecord {
 extension ExpensePayment: FetchableRecord, PersistableRecord {
 }
 
+extension ExpenseReimbursement: FetchableRecord, PersistableRecord {
+}
+
 extension Transfer: FetchableRecord, PersistableRecord {
 }
 

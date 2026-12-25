@@ -87,7 +87,7 @@ function expensesText(facts: LedgerFacts, env: Env): string | null {
   if (!rows.length) return null;
   return element('expenses', rows.map(row => {
     const when = formatMonthDayTime(parseStoredDate(row.occurredAt), row.timeZone ?? env.timeZone, env.timeZone);
-    let line = `- ${row.kind} ${row.id}: ${when} ${row.merchant} ${formatDecimal(row.totalMinor, row.currency)} ${row.currency}, paid by ${row.payerNames}, split by ${row.consumerCount}`;
+    let line = `- ${row.kind} ${row.id}${row.version == null ? '' : ` (version ${row.version})`}: ${when} ${row.merchant} ${formatDecimal(row.totalMinor, row.currency)} ${row.currency}, paid by ${row.payerNames}, split by ${row.consumerCount}`;
     if (row.planTitle != null) line += `, for ${row.planTitle}`;
     if (row.placeName != null) {
       line += `, at ${[row.placeName, row.placeBranch].filter(v => v != null).join(' ')}` + (row.placeAddress != null ? ` · ${row.placeAddress}` : '');
@@ -178,7 +178,7 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-export const CARD_KIND: Record<string, string> = { proposal: 'expense', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking' };
+export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking' };
 
 export function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
@@ -197,8 +197,22 @@ export function cardSummary(kind: string, payload: string | null): string | null
       return `${name} booked` + (payment ? `, paid ${payment.amount} ${payment.currency}` : '');
     }
     case 'ledgerProposal': return [text('name'), text('startsOn') && text('endsOn') ? `${text('startsOn')} to ${text('endsOn')}` : ''].filter(Boolean).join(', ');
+    case 'expenseChanges': return expenseChangesSummary(value);
     default: return null;
   }
+}
+
+// What the card asked for, then what the user's answer did: rows applied or skipped, and whether they undid it.
+function expenseChangesSummary(value: Record<string, unknown>): string | null {
+  if (!Array.isArray(value.changes)) return null;
+  const counts = new Map<string, number>();
+  for (const change of value.changes as { op?: unknown }[]) counts.set(String(change.op), (counts.get(String(change.op)) ?? 0) + 1);
+  const asked = `${value.changes.length} changes: ${[...counts].map(([op, count]) => `${op} ${count}`).join(', ')}`;
+  const outcome = value.outcome as { applied?: unknown[]; skipped?: Record<string, unknown>; undone?: boolean } | undefined;
+  if (!outcome) return asked;
+  const skipped = Object.keys(outcome.skipped ?? {}).length;
+  const done = `applied ${outcome.applied?.length ?? 0} of ${value.changes.length}${skipped ? `, ${skipped} skipped` : ''}`;
+  return `${asked}; ${done}${outcome.undone ? '; undone by the user' : ''}`;
 }
 
 export async function proposalCardsText(reader: LedgerReader, conversationId: string): Promise<string | null> {

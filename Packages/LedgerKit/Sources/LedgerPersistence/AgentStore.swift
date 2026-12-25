@@ -373,9 +373,9 @@ extension LedgerStore {
                        arguments: [conversationId.description, source, call.id, call.name, call.arguments, result, proposalId?.description, Date()])
     }
 
-    public static let cardTools: Set<String> = ["propose_expense", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
+    public static let cardTools: Set<String> = ["propose_expense", "propose_expense_changes", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
     public static let askTools: Set<String> = ["ask_place", "ask_date", "ask_people"]
-    public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "search_nearby_places", "query_expenses", "get_expense", "calculate"]
+    public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "search_nearby_places", "recall_footprint", "query_expenses", "get_expense", "calculate"]
 
     enum ProposalOutcome {
         case accepted(MessageKind, targetLedgerId: EntityID?)

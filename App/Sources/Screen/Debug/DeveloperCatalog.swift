@@ -168,6 +168,8 @@ enum DeveloperCatalog {
         if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
         if id == "open-weather-cards" { return try? DebugWeatherCards.make() }
         if id.hasPrefix("open-choice:") { return try? DebugChoiceCards.make(String(id.dropFirst("open-choice:".count))) }
+        if id == "open-detail-reimbursed" { return DebugExpenseChangesCards.reimbursedDetail() }
+        if id.hasPrefix("open-expense-changes:") { return try? DebugExpenseChangesCards.make(String(id.dropFirst("open-expense-changes:".count))) }
         if let nearby = nearbyPushed(id) { return nearby }
         if id == "open-journey-map" { return try? DebugJourneyMap.make() }
         if id == "open-journey-map-cache" { return try? DebugJourneyMap.make(cachedEstimates: true) }
@@ -307,6 +309,14 @@ struct DeveloperCatalogView: View {
                     }
                 } label: {
                     TileRow("Pick Cards", symbol: "mappin.and.ellipse", color: .accentColor) { Text("\(DebugChoiceCards.variants.count) states") }
+                }
+                .tint(.primary)
+                Menu {
+                    ForEach(DebugExpenseChangesCards.variants, id: \.self) { variant in
+                        Button(variant) { onOpen("open-expense-changes:\(variant)") }
+                    }
+                } label: {
+                    TileRow("Expense Change Card", symbol: "pencil", color: .accentColor) { Text("\(DebugExpenseChangesCards.variants.count) states") }
                 }
                 .tint(.primary)
                 row("open-poll-composer", "Poll Composer", "chart.bar.xaxis", subtitle: "New poll sheet on a placeholder ledger")

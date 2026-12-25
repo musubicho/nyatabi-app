@@ -23,6 +23,18 @@ struct ChoiceCard: Decodable, Equatable {
         }
     }
 
+    // A footprint stay heading the places found near it.
+    struct Stay: Decodable, Equatable {
+        let start: Double
+        let end: Double
+        let area: String?
+        let refs: [Int]
+
+        var interval: DateInterval {
+            DateInterval(start: Date(timeIntervalSince1970: start / 1000), end: Date(timeIntervalSince1970: max(start, end) / 1000))
+        }
+    }
+
     struct Person: Decodable, Equatable {
         let id: String
         let name: String
@@ -38,12 +50,13 @@ struct ChoiceCard: Decodable, Equatable {
     let question: String
     let center: Coordinate?
     let places: [Place]
+    let stays: [Stay]
     let dates: [String]
     let people: [Person]
     let preselected: [String]
     let answer: Chosen?
 
-    private enum CodingKeys: String, CodingKey { case scene, question, center, places, dates, people, preselected, answer }
+    private enum CodingKeys: String, CodingKey { case scene, question, center, places, stays, dates, people, preselected, answer }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -51,6 +64,7 @@ struct ChoiceCard: Decodable, Equatable {
         question = try container.decode(String.self, forKey: .question)
         center = try container.decodeIfPresent(Coordinate.self, forKey: .center)
         places = try container.decodeIfPresent([Place].self, forKey: .places) ?? []
+        stays = try container.decodeIfPresent([Stay].self, forKey: .stays) ?? []
         dates = try container.decodeIfPresent([String].self, forKey: .dates) ?? []
         people = try container.decodeIfPresent([Person].self, forKey: .people) ?? []
         preselected = try container.decodeIfPresent([String].self, forKey: .preselected) ?? []
@@ -72,20 +86,28 @@ struct ChoiceCard: Decodable, Equatable {
         }
     }
 
-    var nearestRef: Int? { places.min { ($0.distanceM ?? .infinity) < ($1.distanceM ?? .infinity) }?.ref }
+    // A footprint card opens on the likeliest place of the newest stay; a nearby card on the closest place.
+    var nearestRef: Int? { stays.first?.refs.first ?? places.min { ($0.distanceM ?? .infinity) < ($1.distanceM ?? .infinity) }?.ref }
 
     func hiddenCount(answered chosen: Chosen) -> Int {
         places.count - (places.contains { chosen.values.contains($0.placeId) } ? 1 : 0)
     }
 
     func answer(messageId: EntityID, place: Place) throws -> ChoiceAnswer {
-        try ChoiceAnswer(messageId: messageId, scene: .place, values: [place.placeId], label: place.name, place: place.candidate)
+        try ChoiceAnswer(messageId: messageId, scene: .place, values: [place.placeId], label: place.name, place: place.candidate,
+                         stay: stays.first { $0.refs.contains(place.ref) }?.interval)
+    }
+
+    // A map pick on a footprint card still means where the user was, somewhere in the stays shown.
+    private var staysSpan: DateInterval? {
+        guard let first = stays.map(\.start).min(), let last = stays.map(\.end).max() else { return nil }
+        return DateInterval(start: Date(timeIntervalSince1970: first / 1000), end: Date(timeIntervalSince1970: max(first, last) / 1000))
     }
 
     // A place picked on the full map instead of the card; a dropped pin has no provider id, so its coordinate stands in.
     func answer(messageId: EntityID, picked: Candidate) throws -> ChoiceAnswer {
         try ChoiceAnswer(messageId: messageId, scene: .place, values: [picked.providerId ?? "\(picked.latitude),\(picked.longitude)"],
-                         label: picked.name, place: picked)
+                         label: picked.name, place: picked, stay: staysSpan)
     }
 
     struct Day: Equatable {

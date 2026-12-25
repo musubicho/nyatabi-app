@@ -6171,6 +6171,22 @@
         }
       }
     },
+    "Applies after you confirm. You can undo it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確定すると反映されます。あとで取り消せます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认后才会修改，之后还能撤销。"
+          }
+        }
+      }
+    },
     "Apply %lld": {
       "localizations": {
         "ja": {
@@ -6599,6 +6615,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "返回首页"
+          }
+        }
+      }
+    },
+    "Back to paid by you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自己負担に戻す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改回自己付"
           }
         }
       }
@@ -8055,6 +8087,22 @@
         }
       }
     },
+    "Cashback · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュバック · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返现 · %lld"
+          }
+        }
+      }
+    },
     "Cashback · not split": {
       "localizations": {
         "ja": {
@@ -8179,6 +8227,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "改一下"
+          }
+        }
+      }
+    },
+    "Change %lld expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld件の支出を変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改 %lld 笔账"
           }
         }
       }
@@ -8323,6 +8387,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "已修改"
+          }
+        }
+      }
+    },
+    "Changed %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld件を変更しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已修改 %lld 笔"
+          }
+        }
+      }
+    },
+    "Changed since, so this one was not changed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その後に変更されたため、この件は変更していません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔刚被改过，没有修改"
+          }
+        }
+      }
+    },
+    "Changed since, so this one was not undone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その後に変更されたため、この件は元に戻していません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔之后又被改过，没有撤销"
           }
         }
       }
@@ -8644,6 +8756,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在检查新规则会改变什么…"
+          }
+        }
+      }
+    },
+    "Checking your footprint…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとを確認しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻你的足迹…"
           }
         }
       }
@@ -10318,6 +10446,22 @@
         }
       }
     },
+    "Couldn't change the expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を変更できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能修改这些账"
+          }
+        }
+      }
+    },
     "Couldn't change the plans": {
       "localizations": {
         "ja": {
@@ -11228,6 +11372,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没拍成功，请再试一次。"
+          }
+        }
+      }
+    },
+    "Couldn't undo the changes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更を取り消せませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能撤销修改"
           }
         }
       }
@@ -12426,6 +12586,22 @@
         }
       }
     },
+    "Delete repayment · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返済を削除 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除还款 · %lld"
+          }
+        }
+      }
+    },
     "Delete the backup “%@”?": {
       "localizations": {
         "ja": {
@@ -12502,6 +12678,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "要从 iCloud 删除这个恢复点吗？"
+          }
+        }
+      }
+    },
+    "Delete · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 · %lld"
           }
         }
       }
@@ -12774,6 +12966,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复点下载后会显示详情。"
+          }
+        }
+      }
+    },
+    "Details edited": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容を修正"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改了明细"
           }
         }
       }
@@ -13731,6 +13939,22 @@
         }
       }
     },
+    "Edit · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改 · %lld"
+          }
+        }
+      }
+    },
     "Edited": {
       "localizations": {
         "ja": {
@@ -14527,6 +14751,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "消费地图"
+          }
+        }
+      }
+    },
+    "Expense changes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出の変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改账"
           }
         }
       }
@@ -17037,6 +17277,22 @@
         }
       }
     },
+    "I Was Here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここにいた"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就是这里"
+          }
+        }
+      }
+    },
     "I'm Here": {
       "localizations": {
         "ja": {
@@ -17515,6 +17771,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "包含日常"
+          }
+        }
+      }
+    },
+    "Include “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を含める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改“%@”"
           }
         }
       }
@@ -18057,6 +18329,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只看行程"
+          }
+        }
+      }
+    },
+    "Its item split can't be kept here; change it in the app": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明細ごとの割り勘はここでは保てません。アプリで変更してください"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔有明细分账，这里改不了，请在 App 里改"
           }
         }
       }
@@ -19108,6 +19396,22 @@
         }
       }
     },
+    "Leave “%@” as it is": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はそのままにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”保持不变"
+          }
+        }
+      }
+    },
     "Leaving early? Start now": {
       "localizations": {
         "ja": {
@@ -19426,6 +19730,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本没有日期，要建旅行请用「新旅行」"
+          }
+        }
+      }
+    },
+    "Left as it was": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有改"
           }
         }
       }
@@ -20911,6 +21231,22 @@
         }
       }
     },
+    "Mark Reimbursed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精算済みにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标为已报销"
+          }
+        }
+      }
+    },
     "Mark as Done": {
       "localizations": {
         "ja": {
@@ -20955,6 +21291,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "标为完成"
+          }
+        }
+      }
+    },
+    "Mark reimbursed · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精算済みにする · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标为已报销 · %lld"
           }
         }
       }
@@ -21505,6 +21857,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这里有不止一位「%@」"
+          }
+        }
+      }
+    },
+    "More than your share of %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの負担分 %@ を超えています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超过了你的那份 %@"
           }
         }
       }
@@ -25041,6 +25409,22 @@
         }
       }
     },
+    "On your card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのカードに"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返到你的卡上"
+          }
+        }
+      }
+    },
     "One File": {
       "localizations": {
         "ja": {
@@ -26260,6 +26644,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁付的"
+          }
+        }
+      }
+    },
+    "Paid back by a company or someone outside this ledger. Only your share; balances don't change. Clear it and save to remove.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会社や台帳外の人から精算してもらった金額です。あなたの負担分だけで、精算には影響しません。空にして保存すると取り消せます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公司或账本外的人报销给你的钱。只算你自己那份，不影响结算。清空后保存即可取消。"
           }
         }
       }
@@ -29695,6 +30095,54 @@
         }
       }
     },
+    "Reimbursed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精算済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已报销"
+          }
+        }
+      }
+    },
+    "Reimbursed in full": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全額精算済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已全额报销"
+          }
+        }
+      }
+    },
+    "Reimbursed · you paid %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精算済み · 自己負担 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已报销 · 自付 %@"
+          }
+        }
+      }
+    },
     "Rejected actions": {
       "localizations": {
         "ja": {
@@ -29963,6 +30411,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除地点 %@"
+          }
+        }
+      }
+    },
+    "Remove reimbursed mark · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精算済みを解除 · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消已报销 · %lld"
           }
         }
       }
@@ -37224,6 +37688,22 @@
         }
       }
     },
+    "This change couldn't be applied": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この変更は反映できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这项没能修改"
+          }
+        }
+      }
+    },
     "This deletes only the backup. Your current ledgers and chats stay on this iPhone.": {
       "localizations": {
         "ja": {
@@ -41849,6 +42329,22 @@
         }
       }
     },
+    "Whole bill": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全額"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整单"
+          }
+        }
+      }
+    },
     "Whole trip": {
       "localizations": {
         "ja": {
@@ -42783,6 +43279,22 @@
         }
       }
     },
+    "Your actual spending": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの実際の支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的实际花费"
+          }
+        }
+      }
+    },
     "Your change was undone": {
       "localizations": {
         "ja": {
@@ -42891,6 +43403,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "第一趟旅行，从一句话开始"
+          }
+        }
+      }
+    },
+    "Your footprint · Apple Maps · Tap a pin or a row": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あと · Apple マップ · ピンか行をタップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的足迹 · Apple 地图 · 点针或点行都可以"
           }
         }
       }
@@ -43019,6 +43547,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的真实账本不受影响。"
+          }
+        }
+      }
+    },
+    "Your share": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの負担分"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的那份"
+          }
+        }
+      }
+    },
+    "Your share %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの負担分 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的那份 %@"
+          }
+        }
+      }
+    },
+    "Your share %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Your share %1$@ · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの負担分 %@ · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的那份 %@ · %@"
           }
         }
       }

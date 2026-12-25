@@ -8,8 +8,8 @@ import { inputObject, invalid, ReadToolError, readResult, resultText, utf8 } fro
 import type { SceneTool } from './support/sceneTool.ts';
 
 type Money = { amount: string; currency: string };
-type Measure = { kind: 'expense_total' } | { kind: 'paid' | 'borne'; participant_id: string };
-type Filter = { from_date?: string; before_date?: string; category_ids?: string[]; uncategorized?: true; payer_ids?: string[]; merchant?: string };
+type Measure = { kind: 'expense_total' } | { kind: 'paid' | 'borne' | 'out_of_pocket'; participant_id: string };
+type Filter = { from_date?: string; before_date?: string; category_ids?: string[]; uncategorized?: true; payer_ids?: string[]; merchant?: string; unreimbursed_for?: string };
 type Query = { view: 'list' | 'summary'; filter: Filter; measure: Measure; group_by?: 'day' | 'category'; limit: number; cursor?: string };
 type View = {
   facts: LedgerFacts;
@@ -19,6 +19,8 @@ type View = {
   participants: Map<string, Row>;
   places: Map<string, Row>;
   plans: Map<string, Row>;
+  // expenseId → participantId → reimbursed minor units, before clamping to the share.
+  reimbursed: Map<string, Map<string, bigint>>;
 };
 type Context = { reader: LedgerReader; env: Env; conversationId: string; ledgerId: string | null; signal?: AbortSignal; profile?: (phase: string, milliseconds: number) => void; sha256?: (text: string) => string };
 
@@ -55,7 +57,7 @@ function list(input: unknown, field: string, decode: (v: unknown) => string): st
 function parseQuery(args: unknown): Query {
   const input = inputObject(args, ['view', 'filter', 'measure', 'group_by', 'limit', 'cursor']);
   if (input.view !== 'list' && input.view !== 'summary') invalid('view must be list or summary.');
-  const raw = input.filter === undefined ? {} : inputObject(input.filter, ['from_date', 'before_date', 'category_ids', 'uncategorized', 'payer_ids', 'merchant']);
+  const raw = input.filter === undefined ? {} : inputObject(input.filter, ['from_date', 'before_date', 'category_ids', 'uncategorized', 'payer_ids', 'merchant', 'unreimbursed_for']);
   const filter: Filter = {};
   const from = date(raw.from_date, 'from_date'), before = date(raw.before_date, 'before_date');
   if (from && before && from >= before) invalid('from_date must precede before_date (exclusive).');
@@ -78,14 +80,15 @@ function parseQuery(args: unknown): Query {
     const merchant = fold(raw.merchant.trim());
     if (merchant) filter.merchant = merchant;
   }
+  if (raw.unreimbursed_for !== undefined) filter.unreimbursed_for = id(raw.unreimbursed_for, 'unreimbursed_for');
   const rawMeasure = input.measure === undefined ? { kind: 'expense_total' } : inputObject(input.measure, ['kind', 'participant_id']);
   let measure: Measure;
   if (rawMeasure.kind === 'expense_total') {
     if (rawMeasure.participant_id !== undefined) invalid('expense_total does not accept participant_id.');
     measure = { kind: 'expense_total' };
-  } else if (rawMeasure.kind === 'paid' || rawMeasure.kind === 'borne') {
+  } else if (rawMeasure.kind === 'paid' || rawMeasure.kind === 'borne' || rawMeasure.kind === 'out_of_pocket') {
     measure = { kind: rawMeasure.kind, participant_id: id(rawMeasure.participant_id, 'participant_id') };
-  } else invalid('measure.kind must be expense_total, paid or borne.');
+  } else invalid('measure.kind must be expense_total, paid, borne or out_of_pocket.');
   if (input.view === 'summary') {
     if (input.limit !== undefined || input.cursor !== undefined) invalid('summary does not accept limit or cursor.');
     if (input.group_by !== undefined && input.group_by !== 'day' && input.group_by !== 'category') invalid('group_by must be day or category.');
@@ -165,6 +168,11 @@ async function snapshot(view: Omit<View, 'snapshot'>, signal?: AbortSignal, nati
     return [id, ...['name', 'branch', 'address'].map(key => row ? optional(row, key) : null)];
   }));
   add([...planIds].sort(compareId).map(id => [id, view.plans.get(id)?.title ?? null]));
+  // Appended only when present so snapshots of ledgers without reimbursements stay as they were.
+  if (view.reimbursed.size) {
+    add([...view.reimbursed].sort(([a], [b]) => compareId(a, b))
+      .map(([expenseId, people]) => [expenseId, [...people].sort(([a], [b]) => compareId(a, b)).map(([id, minor]) => [id, String(minor)])]));
+  }
   flush();
   return hex(hash.digest());
 }
@@ -185,6 +193,7 @@ async function load(context: Context): Promise<View> {
     facts, timeZone,
     expenses: facts.expenses.filter(row => row.expense.deletedAt == null).sort((a, b) => byId(a.expense, b.expense)),
     participants: alive(facts.participants), places: alive(facts.places), plans: alive(facts.plans),
+    reimbursed: reimbursedByExpense(facts.reimbursements ?? []),
   };
   const started = Date.now();
   const fingerprint = await snapshot(view, context.signal, context.sha256);
@@ -192,8 +201,29 @@ async function load(context: Context): Promise<View> {
   return { ...view, snapshot: fingerprint };
 }
 
+function reimbursedByExpense(rows: Row[]): Map<string, Map<string, bigint>> {
+  const result = new Map<string, Map<string, bigint>>();
+  for (const row of rows) {
+    if (row.deletedAt != null) continue;
+    const people = result.get(value(row, 'expenseId')) ?? new Map<string, bigint>();
+    people.set(value(row, 'participantId'), BigInt(value(row, 'amountMinor')));
+    result.set(value(row, 'expenseId'), people);
+  }
+  return result;
+}
+
+function borne(row: ExpenseRows, participantId: string): bigint {
+  return journal(row).filter(e => e.lineId != null && e.participantId === participantId).reduce((sum, e) => sum - e.amountMinor, 0n);
+}
+
+function reimbursedPart(view: View, row: ExpenseRows, participantId: string, share: bigint): bigint {
+  const marked = view.reimbursed.get(value(row.expense, 'id'))?.get(participantId) ?? 0n;
+  return share <= 0n ? 0n : marked < share ? marked : share;
+}
+
 function verifyMembers(view: View, query: Query) {
-  const ids = [...(query.filter.payer_ids ?? []), ...(query.measure.kind === 'expense_total' ? [] : [query.measure.participant_id])];
+  const ids = [...(query.filter.payer_ids ?? []), ...(query.filter.unreimbursed_for ? [query.filter.unreimbursed_for] : []),
+    ...(query.measure.kind === 'expense_total' ? [] : [query.measure.participant_id])];
   for (const id of ids) {
     if (!view.participants.has(id)) throw new ReadToolError('invalid_member', 'Use a participant ID from the current ledger.');
   }
@@ -203,15 +233,15 @@ function journal(row: ExpenseRows) {
   return expenseJournal({ expense: row.expense, expenseLine: row.lines, lineConsumer: consumers(row), expensePayment: row.payments });
 }
 
-function measured(row: ExpenseRows, measure: Measure): bigint | null {
+function measured(view: View, row: ExpenseRows, measure: Measure): bigint | null {
   if (measure.kind === 'expense_total') return total(row);
   if (measure.kind === 'paid') {
     const payments = row.payments.filter(p => p.participantId === measure.participant_id);
     return payments.length ? payments.reduce((sum, p) => sum + BigInt(value(p, 'amountMinor')), 0n) : null;
   }
   if (!consumers(row).some(c => c.participantId === measure.participant_id)) return null;
-  return journal(row).filter(e => e.lineId != null && e.participantId === measure.participant_id)
-    .reduce((sum, e) => sum - e.amountMinor, 0n);
+  const share = borne(row, measure.participant_id);
+  return measure.kind === 'borne' ? share : share - reimbursedPart(view, row, measure.participant_id, share);
 }
 
 const addMoney = (totals: Map<string, bigint>, currency: string, minor: bigint) => totals.set(currency, (totals.get(currency) ?? 0n) + minor);
@@ -251,10 +281,14 @@ export async function queryExpenses(args: unknown, context: Context) {
     if (filter.uncategorized && category(e) !== null) continue;
     if (filter.merchant && !fold(value(e, 'merchant')).includes(filter.merchant)) continue;
     if (filter.payer_ids && !row.payments.some(p => filter.payer_ids!.includes(value(p, 'participantId')))) continue;
+    if (filter.unreimbursed_for) {
+      const share = consumers(row).some(c => c.participantId === filter.unreimbursed_for) ? borne(row, filter.unreimbursed_for) : 0n;
+      if (share <= 0n || reimbursedPart(view, row, filter.unreimbursed_for, share) > 0n) continue;
+    }
     const at = parseStoredDate(value(e, 'occurredAt'));
     const day = needsDay ? dates(at) : '';
     if ((filter.from_date && day < filter.from_date) || (filter.before_date && day >= filter.before_date)) continue;
-    const minor = measured(row, query.measure);
+    const minor = measured(view, row, query.measure);
     if (minor === null) continue;
     matches.push({ row, at, day, minor });
     if (query.view === 'summary') {
@@ -282,7 +316,7 @@ export async function queryExpenses(args: unknown, context: Context) {
   let end = Math.min(position + 1 + query.limit, matches.length);
   for (;;) {
     const expenses = matches.slice(position + 1, end).map(({ row, at, day, minor }) => ({
-      id: value(row.expense, 'id'), occurred_at: formatISO8601(at, view.timeZone), local_date: day,
+      id: value(row.expense, 'id'), version: optional(row.expense, 'version'), occurred_at: formatISO8601(at, view.timeZone), local_date: day,
       merchant: value(row.expense, 'merchant'), category_id: category(row.expense),
       total: money(total(row), value(row.expense, 'currency')), measured: money(minor, value(row.expense, 'currency')),
     }));
@@ -307,6 +341,10 @@ export async function getExpense(args: unknown, context: Context) {
   const participant = (id: string) => ({ id, name: view.participants.get(id)?.name as string | undefined ?? null });
   const amounts = (values: Map<string, bigint>) => [...values].sort(([a], [b]) => compareId(a, b))
     .map(([id, minor]) => ({ participant: participant(id), money: money(minor, currency) }));
+  const withReimbursed = (values: Map<string, bigint>) => amounts(values).map(entry => {
+    const reimbursed = reimbursedPart(view, row, entry.participant.id, values.get(entry.participant.id) ?? 0n);
+    return { ...entry, ...(reimbursed > 0n ? { reimbursed: money(reimbursed, currency) } : {}) } as typeof entry & { reimbursed?: Money };
+  });
   const payments = new Map<string, bigint>(), shares = new Map<string, bigint>();
   const lineShares = new Map<string, Map<string, bigint>>();
   for (const p of row.payments) addMoney(payments, value(p, 'participantId'), BigInt(value(p, 'amountMinor')));
@@ -323,12 +361,12 @@ export async function getExpense(args: unknown, context: Context) {
   return {
     snapshot: view.snapshot, time_zone: view.timeZone,
     expense: {
-      id: expenseId, merchant: value(e, 'merchant'), category_id: category(e),
+      id: expenseId, version: optional(e, 'version'), merchant: value(e, 'merchant'), category_id: category(e),
       occurred_at: formatISO8601(parseStoredDate(value(e, 'occurredAt')), view.timeZone),
       ends_at: e.endsAt == null ? null : formatISO8601(parseStoredDate(value(e, 'endsAt')), view.timeZone),
       note: optional(e, 'note'), total: money(total(row), currency),
       original: e.originalMinor != null && e.originalCurrency != null ? money(BigInt(value(e, 'originalMinor')), value(e, 'originalCurrency')) : null,
-      payments: amounts(payments), shares: amounts(shares),
+      payments: amounts(payments), shares: withReimbursed(shares),
       lines: sortedLines(row).map(l => ({
         id: value(l, 'id'), kind: value(l, 'kind'), name: optional(l, 'name'), quantity: String(l.quantity ?? 1),
         subtotal: money(BigInt(value(l, 'amountMinor')), currency), split_rule: value(l, 'splitRule'),
@@ -367,13 +405,14 @@ export const queryExpensesTool: SceneTool = {
             uncategorized: { type: 'boolean', description: 'True selects only uncategorized expenses; cannot combine with category_ids.' },
             payer_ids: { ...idsSchema, description: 'Expenses with a payment by any of these participant IDs. Does not change the measured amount.' },
             merchant: { type: 'string', maxLength: 200, description: 'Case-insensitive merchant substring.' },
+            unreimbursed_for: { ...idSchema, description: 'Only bills where this member bears a share that has not been marked reimbursed by a company or other third party.' },
           },
         },
         measure: {
           type: 'object', additionalProperties: false, required: ['kind'],
           properties: {
-            kind: { type: 'string', enum: ['expense_total', 'paid', 'borne'], description: 'Default expense_total. paid sums actual payments; borne sums final shares, including zero shares.' },
-            participant_id: { ...idSchema, description: 'Member ID for paid or borne; omit for expense_total.' },
+            kind: { type: 'string', enum: ['expense_total', 'paid', 'borne', 'out_of_pocket'], description: 'Default expense_total. paid sums actual payments; borne sums final shares, including zero shares; out_of_pocket is borne minus what a company or other third party reimbursed.' },
+            participant_id: { ...idSchema, description: 'Member ID for paid, borne or out_of_pocket; omit for expense_total.' },
           },
         },
         group_by: { type: 'string', enum: ['day', 'category'], description: 'Only for summary. Totals always keep currencies separate.' },
@@ -382,7 +421,7 @@ export const queryExpensesTool: SceneTool = {
       },
     },
     instructions: `Use for history and statistics beyond the recent 20 activities. Results include recorded expenses; repayments and pending cards are excluded. Summary covers all matches. Dates refer to expense occurrence in the ledger time zone, not the stay dates.
-Copy participant IDs from <participant_refs> or tool results. Distinguish bill totals, payments and borne shares; clarify ambiguous personal-spending requests. payer_ids filters bills while measure chooses the amount. Keep currencies separate. On data_changed, restart the query without a cursor.`,
+Copy participant IDs from <participant_refs> or tool results. Distinguish bill totals, payments, borne shares and out-of-pocket spending after reimbursement; clarify ambiguous personal-spending requests. payer_ids filters bills while measure chooses the amount. Keep currencies separate. On data_changed, restart the query without a cursor.`,
   },
   run: (args, context) => readResult(() => queryExpenses(args, context)),
 };

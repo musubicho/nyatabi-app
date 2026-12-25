@@ -34,6 +34,7 @@ public struct ExpenseDetail: Hashable, Sendable {
     public var shares: [Share]
     public var lineShares: [Share] = []
     public var treated: [Share] = []
+    public var reimbursements: [EntityID: Int64] = [:]
     public var participantCount: Int
     public var settlementCurrency: String
     public var rate: Decimal?
@@ -108,6 +109,7 @@ extension LedgerStore {
         }
         return ExpenseDetail(
             expense: expense, lines: lines, payments: payments, shares: shares, lineShares: lineShares, treated: treated,
+            reimbursements: try fetchReimbursements(db, expenseId: id),
             participantCount: participantCount,
             settlementCurrency: ledger.settlementCurrency, rate: rate, place: place, placeQuery: expense.placeQuery,
             isReadOnly: try isLedgerReadOnly(db, ledgerId: ledger.id)

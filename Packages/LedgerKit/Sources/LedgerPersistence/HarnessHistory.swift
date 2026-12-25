@@ -82,7 +82,7 @@ extension LedgerStore {
             let messages = try Message.fetchAll(db, sql: """
                 SELECT m.* FROM message m LEFT JOIN chatHistoryText h ON h.messageId=m.id
                 WHERE h.messageId IS NULL AND m.status='complete'
-                    AND m.kind IN ('text','proposal','repayment','ledgerProposal','planProposal','planChanges','booking') LIMIT 200
+                    AND m.kind IN ('text','proposal','expenseChanges','repayment','ledgerProposal','planProposal','planChanges','booking') LIMIT 200
                 """)
             for message in messages {
                 try db.execute(sql: "INSERT OR IGNORE INTO chatHistoryText(messageId,normalized) VALUES (?,?)",
@@ -173,7 +173,7 @@ extension LedgerStore {
             SELECT m.*, EXISTS(SELECT 1 FROM messageImage WHERE messageId=m.id) AS images,
                 EXISTS(SELECT 1 FROM chatHistoryText WHERE messageId=m.id) AS cached
             FROM message m WHERE conversationId=? AND status='complete'
-                AND kind IN ('text','proposal','repayment','ledgerProposal','planProposal','planChanges','booking')
+                AND kind IN ('text','proposal','expenseChanges','repayment','ledgerProposal','planProposal','planChanges','booking')
                 AND (createdAt,id) < (?,?) AND (? IS NULL OR createdAt < ?)
             ORDER BY createdAt,id
             """, arguments: [conversation.id.description, upper.createdAt, upper.id.description, originUntil, originUntil])
@@ -274,7 +274,8 @@ extension LedgerStore {
     private static func historyBody(_ message: Message) throws -> String {
         guard message.kind != .text, let payload = message.payload else { return message.text }
         let object = try JSONSerialization.jsonObject(with: Data(payload.utf8))
-        let excluded: Set<String> = ["id", "version", "status", "state", "kind", "type"]
+        // outcome holds a change card's undo snapshots, not words anyone would search for.
+        let excluded: Set<String> = ["id", "version", "status", "state", "kind", "type", "outcome"]
         func values(_ value: Any) -> [String] {
             if let rows = value as? [Any] { return rows.flatMap(values) }
             if let fields = value as? [String: Any] {

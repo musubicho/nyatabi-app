@@ -9,6 +9,13 @@ export interface ApplePlaceSearch {
   language: string;
 }
 
+// The device answers with the stays it recorded in [fromMs, toMs], newest first; lookup adds nearby places.
+export interface FootprintRequest {
+  fromMs: number;
+  toMs: number;
+  need: 'lookup' | 'list';
+}
+
 export interface Env {
   now: number;
   locale: string;
@@ -53,6 +60,7 @@ export interface LedgerFacts {
   transfers: Row[];
   plans: Row[];
   alternatives?: Row[];
+  reimbursements?: Row[];
 }
 
 export interface ProposalCard {
@@ -167,7 +175,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null } | { text: string; card?: string } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null } | { text: string; card?: string } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

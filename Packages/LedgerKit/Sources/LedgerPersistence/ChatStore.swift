@@ -35,7 +35,7 @@ public enum MessageStatus: String, Sendable, Codable {
 }
 
 public enum MessageKind: String, Sendable, Codable {
-    case executionLocation, text, proposal, repayment, ledgerProposal, planProposal, planChanges, booking, compaction, memoryUsed, memoryWritten, nearbyResult, weatherNotice
+    case executionLocation, text, proposal, expenseChanges, repayment, ledgerProposal, planProposal, planChanges, booking, compaction, memoryUsed, memoryWritten, nearbyResult, weatherNotice
     // A pick card from an ask_* tool; proposalState pending until the next user message accepts or dismisses it.
     case choice
 }
@@ -128,13 +128,15 @@ extension LedgerStore {
         }
     }
 
-    public func appendProposal(conversationId: EntityID, payload: String) throws {
+    @discardableResult
+    public func appendProposal(conversationId: EntityID, payload: String, kind: MessageKind = .proposal) throws -> EntityID {
         let now = Date()
         let proposal = Message(
             id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .complete,
-            createdAt: now, updatedAt: now, kind: .proposal, payload: payload, proposalState: .pending
+            createdAt: now, updatedAt: now, kind: kind, payload: payload, proposalState: .pending
         )
         try writer.write { try proposal.insert($0) }
+        return proposal.id
     }
 
     public func discardEmptyTurn(messageId: EntityID) throws {

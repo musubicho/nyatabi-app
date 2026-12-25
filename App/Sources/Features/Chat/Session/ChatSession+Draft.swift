@@ -47,6 +47,7 @@ extension ChatSession {
     static func cardKind(_ tool: String) -> MessageKind? {
         switch tool {
         case "propose_expense": .proposal
+        case "propose_expense_changes": .expenseChanges
         case "propose_repayment": .repayment
         case "propose_ledger": .ledgerProposal
         case "propose_plans": .planProposal

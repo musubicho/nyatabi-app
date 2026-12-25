@@ -1,5 +1,5 @@
 import type { UserLocation } from '../../context/location.ts';
-import type { ApplePlaceSearch, Env, LedgerReader, ToolOutcome } from '../../ports.ts';
+import type { ApplePlaceSearch, Env, FootprintRequest, LedgerReader, ToolOutcome } from '../../ports.ts';
 import type { NearbyBackend, NearbyRequest } from '../nearby.ts';
 import type { ToolDefinition } from './types.ts';
 
@@ -13,11 +13,19 @@ export interface TurnPlace {
   distanceM: number;
 }
 
+// A stay from the footprint, with the refs of the places near it.
+export interface TurnStay {
+  start: number;
+  end: number;
+  area?: string;
+  refs: number[];
+}
+
 export interface TurnState {
   nearbySearched: boolean;
   locationRequest?: Promise<UserLocation>;
-  // The places this message's nearby search showed, so a pick card can offer them by ref.
-  nearby?: { backend: NearbyBackend; center: { latitude: number; longitude: number }; places: TurnPlace[] };
+  // The places this message's nearby search or footprint recall showed, so a pick card can offer them by ref.
+  nearby?: { backend: NearbyBackend; center?: { latitude: number; longitude: number }; places: TurnPlace[]; stays?: TurnStay[] };
 }
 
 export interface ToolContext {
@@ -34,6 +42,7 @@ export interface ToolContext {
     requestLocation?(toolCallId: string, signal: AbortSignal): Promise<UserLocation>;
     searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
     searchApplePlaces?(request: ApplePlaceSearch, toolCallId: string, signal: AbortSignal): Promise<unknown>;
+    recallFootprint?(request: FootprintRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
   };
   turn: TurnState;
 }

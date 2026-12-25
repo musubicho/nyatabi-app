@@ -42,4 +42,10 @@ public enum FootprintTimeline {
         }
         return segments
     }
+
+    // The stays touching the window, newest first; more says older ones were cut.
+    public static func recall(_ assessments: [FootprintAssessment], in window: DateInterval, limit: Int = 20) -> (stays: [FootprintSegment], more: Bool) {
+        let stays = make(assessments).filter { $0.kind == .stay && $0.range.end > window.start && $0.range.start < window.end }.reversed()
+        return (Array(stays.prefix(limit)), stays.count > limit)
+    }
 }

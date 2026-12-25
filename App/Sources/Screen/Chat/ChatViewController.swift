@@ -338,7 +338,7 @@ final class ChatViewController: UIViewController {
         let repayment = repaymentConfigure()
         let failed = failedRegistration()
         let execution = executionRegistration()
-        let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
+        let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .expenseChanges: expenseChangesConfigure(), .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
                                                        .booking: bookingConfigure(), .nearbyResult: nearbyConfigure(), .weatherNotice: weatherConfigure(),
                                                        .choice: choiceConfigure()]
         // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.

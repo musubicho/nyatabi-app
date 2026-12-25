@@ -1,6 +1,6 @@
 import Foundation
 
-public struct LineDraft: Hashable, Sendable {
+public struct LineDraft: Hashable, Sendable, Codable {
     public var kind: LineKind
     public var name: String
     public var quantity: Int64
@@ -20,7 +20,7 @@ public struct LineDraft: Hashable, Sendable {
     }
 }
 
-public struct ConsumerDraft: Hashable, Sendable {
+public struct ConsumerDraft: Hashable, Sendable, Codable {
     public var participantId: EntityID
     public var weight: Int64
     public var exactMinor: Int64?
@@ -32,7 +32,7 @@ public struct ConsumerDraft: Hashable, Sendable {
     }
 }
 
-public struct PaymentDraft: Hashable, Sendable {
+public struct PaymentDraft: Hashable, Sendable, Codable {
     public var participantId: EntityID
     public var amountMinor: Int64
     public var method: String?
@@ -50,7 +50,7 @@ public struct PaymentDraft: Hashable, Sendable {
     }
 }
 
-public struct ExpenseDraft: Hashable, Sendable {
+public struct ExpenseDraft: Hashable, Sendable, Codable {
     public var ledgerId: EntityID
     public var merchant: String
     public var note: String?

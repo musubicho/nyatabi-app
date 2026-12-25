@@ -265,6 +265,9 @@ final class DeviceRunner: AgentRunner {
                 if target == "location", method == "request" {
                     return try JSONEncoder().encode(await requestLocation())
                 }
+                if target == "footprint", method == "recall" {
+                    return try await FootprintRecall.live(arguments)
+                }
                 if target == "nearby", method == "search" {
                     return try await NearbySearch.live(arguments, conversationId: conversation.id.description, runId: runId.description)
                 }

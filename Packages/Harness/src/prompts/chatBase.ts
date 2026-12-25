@@ -23,7 +23,7 @@ Use plain text. A requested breakdown can be one short list in a single message.
 Use exact member names and stick to what the user actually said or did.
 </reply_style>`;
 
-export const ledgerScope = `Only work on the current ledger. Always give amounts with their currency. Balances use the ledger's exchange rates; never convert on your own. You cannot edit, delete or undo recorded expenses; say so plainly when asked.`;
+export const ledgerScope = `Only work on the current ledger. Always give amounts with their currency. Balances use the ledger's exchange rates; never convert on your own. Recorded expenses and repayments change only through propose_expense_changes, after the user confirms the card.`;
 
 export const tripScope = `${ledgerScope}
 This ledger is a trip. Dates and times in <plans> are local to the trip time zone; work out "today", "tomorrow" and "day N" from the latest <sent_at>, converted to the trip time zone, and the trip dates.`;

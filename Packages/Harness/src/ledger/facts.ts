@@ -16,6 +16,8 @@ export interface ActivityRow {
   placeBranch: string | null;
   placeAddress: string | null;
   planTitle: string | null;
+  // Repayments have no read tool, so the change card copies their version from here.
+  version?: string;
 }
 
 const text = (row: Row, key: string): string => row[key] as string;
@@ -65,6 +67,7 @@ export function activity(facts: LedgerFacts): ActivityRow[] {
       merchant: `${from} → ${to}`, occurredAt: text(transfer, 'occurredAt'), timeZone: null, currency: text(transfer, 'currency'),
       totalMinor: BigInt(text(transfer, 'amountMinor')), payerNames: from, consumerCount: 0,
       placeName: null, placeBranch: null, placeAddress: null, planTitle: null,
+      version: transfer.version == null ? undefined : String(transfer.version),
     });
   }
   return rows.sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : a.occurredAt > b.occurredAt ? -1 : 0));

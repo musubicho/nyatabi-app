@@ -4,7 +4,7 @@ import LedgerDomain
 
 public enum SyncEntity: String, Sendable, Codable, CaseIterable {
     // Case order is flush order: referenced rows get smaller action ids, so peers applying in id order never miss a foreign key.
-    case ledger, exchangeRate, participant, member, place, plan, planAlternative, expense, transfer, receipt, visit
+    case ledger, exchangeRate, participant, member, place, plan, planAlternative, expense, expenseReimbursement, transfer, receipt, visit
 
     var table: String { rawValue }
 }

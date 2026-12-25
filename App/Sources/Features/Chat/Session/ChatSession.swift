@@ -219,6 +219,16 @@ final class ChatSession {
         AcceptedPlaces.relocate(relocations, ledgerId: ledger.id, store: store)
     }
 
+    func acceptExpenseChanges(_ proposal: Message, selected: Set<Int>) throws {
+        guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
+        try store.acceptExpenseChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
+        runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
+    }
+
+    func undoExpenseChanges(_ proposal: Message) throws {
+        try store.undoExpenseChanges(messageId: proposal.id)
+    }
+
     func acceptBooking(_ proposal: Message) throws {
         guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
         let hint = try BookingProposal.decode(proposal.payload ?? "").booking.place

@@ -92,6 +92,7 @@ enum BackupRows {
             "expense": (month("t", "occurredAt"), ""),
             "expenseLine": (month("e", "occurredAt"), "LEFT JOIN expense e ON e.id = t.expenseId"),
             "expensePayment": (month("e", "occurredAt"), "LEFT JOIN expense e ON e.id = t.expenseId"),
+            "expenseReimbursement": (month("e", "occurredAt"), "LEFT JOIN expense e ON e.id = t.expenseId"),
             "lineConsumer": (month("e", "occurredAt"), "LEFT JOIN expenseLine l ON l.id = t.lineId LEFT JOIN expense e ON e.id = l.expenseId"),
             "transfer": (month("t", "occurredAt"), ""),
             "journalTx": (month("t", "occurredAt"), ""),

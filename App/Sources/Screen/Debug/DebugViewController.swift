@@ -64,6 +64,7 @@ struct DebugView: View {
             row("open-detail", "Latest Expense Detail", "doc.text.magnifyingglass")
             row("open-detail-receipt", "Latest Expense · Receipt", "doc.richtext", subtitle: "Attaches a QA receipt with the sample dataset on")
             row("open-detail-place", "Expense with a Place", "mappin.and.ellipse")
+            row("open-detail-reimbursed", "Expense Partly Reimbursed", "checkmark.seal", subtitle: "Marks half of your share on the latest expense")
             row("open-ledger-settings", "Ledger Settings / FX", "gearshape")
             row("open-chat", "Agent Chat", "sparkles")
             row("open-home-chat", "Home Chat", "house")

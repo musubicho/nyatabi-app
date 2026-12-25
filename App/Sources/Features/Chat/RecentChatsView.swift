@@ -134,6 +134,7 @@ extension RecentConversation {
         if !lastMessage.places.isEmpty { return lastMessage.places.map(\.name).joined(separator: " · ") }
         return switch lastMessage.kind {
         case .proposal: String(localized: "Expense")
+        case .expenseChanges: String(localized: "Expense changes")
         case .repayment: String(localized: "Repayment")
         case .booking: String(localized: "Booking")
         case .ledgerProposal: String(localized: "New Trip")

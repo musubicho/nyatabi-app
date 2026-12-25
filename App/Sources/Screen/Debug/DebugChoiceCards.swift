@@ -4,9 +4,21 @@ import UIKit
 
 // Pick cards on the real chat page over an in-memory trip; replies are canned, nothing reaches a model.
 @MainActor enum DebugChoiceCards {
-    static let variants = ["place", "place-answered", "place-dismissed", "date", "date-answered", "date-dismissed", "people", "people-answered", "people-dismissed"]
+    static let variants = ["place", "place-footprint", "place-answered", "place-dismissed", "date", "date-answered", "date-dismissed", "people", "people-answered", "people-dismissed"]
 
     static let placeCard = #"{"scene":"place","question":"Where are you right now?","center":{"latitude":35.0007,"longitude":135.7790},"places":[{"ref":1,"placeId":"debug-arabica","name":"% Arabica Kyoto Higashiyama","address":"87-5 Hoshinocho, Higashiyama Ward, Kyoto","latitude":35.0010,"longitude":135.7806,"distanceM":40},{"ref":2,"placeId":"debug-yasaka","name":"Yasaka Pagoda (Hokan-ji)","address":"388 Yasakakamimachi, Higashiyama Ward, Kyoto","latitude":34.9986,"longitude":135.7794,"distanceM":130},{"ref":3,"placeId":"debug-starbucks","name":"Starbucks Ninenzaka Yasaka Chaya","address":"349 Masuyacho, Higashiyama Ward, Kyoto","latitude":34.9981,"longitude":135.7811,"distanceM":210}]}"#
+
+    // Two stays from the footprint: lunch in Gion an hour ago, and a coffee stop earlier.
+    static var footprintCard: String {
+        let now = Date().timeIntervalSince1970 * 1000
+        let minute = 60_000.0
+        let lunch = (now - 95 * minute, now - 40 * minute), coffee = (now - 170 * minute, now - 135 * minute)
+        return #"{"scene":"place","question":"Where did you have lunch?","places":["#
+            + #"{"ref":1,"placeId":"debug-gion-duck","name":"Gion Duck Noodles","address":"Gionmachi Kitagawa, Higashiyama Ward","latitude":35.0037,"longitude":135.7752,"distanceM":25},"#
+            + #"{"ref":2,"placeId":"debug-yasaka-udon","name":"Yasaka Udon","address":"Gionmachi Minamigawa, Higashiyama Ward","latitude":35.0030,"longitude":135.7766,"distanceM":110},"#
+            + #"{"ref":4,"placeId":"debug-arabica","name":"% Arabica Kyoto Higashiyama","address":"87-5 Hoshinocho, Higashiyama Ward","latitude":35.0010,"longitude":135.7806,"distanceM":15}],"#
+            + #""stays":[{"start":\#(lunch.0),"end":\#(lunch.1),"area":"Gion","refs":[1,2]},{"start":\#(coffee.0),"end":\#(coffee.1),"area":"Higashiyama","refs":[4]}]}"#
+    }
 
     private static func day(_ offset: Int) -> String {
         Date().addingTimeInterval(Double(offset) * 86_400).formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day().dateSeparator(.dash))
@@ -38,6 +50,8 @@ import UIKit
         case "people": ("Dinner 12,000 yen", "Who shares this dinner?",
                         #"{"scene":"people","question":"Split with whom?","people":[{"id":"\#(me?.description ?? "")","name":"Me"},"# + friends.map { #"{"id":"\#($0.id)","name":"\#($0.name)"}"# }.joined(separator: ",")
                             + #"],"preselected":["\#(me?.description ?? "")","\#(friends[0].id)"]}"#)
+        case "place" where variant == "place-footprint":
+            ("Record the place I just had lunch at", "I checked your footprint. Where did you eat?", footprintCard)
         default: ("Record where I am right now", "There are a few places nearby. Which one are you at? Just tap it.", placeCard)
         }
         _ = try add(.user, ask)

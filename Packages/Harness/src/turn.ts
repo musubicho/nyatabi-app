@@ -16,7 +16,7 @@ import { aboutUser, type MemoryUse, memoryUsage, type MemoryView } from './memor
 import { type JevCall, type JevConfig, JevError, JEV_LIMITS } from './jev.ts';
 import { classify, type JevMessage, type Routing } from './memory/jev.ts';
 import { operatorInput, parseOps, relatedMemories } from './memory/operator.ts';
-import type { ApplePlaceSearch, Env, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
+import type { ApplePlaceSearch, Env, FootprintRequest, HarnessStore, LedgerReader, SnapshotEntry } from './ports.ts';
 import { compactionInstruction, compactionLimits } from './prompts/compaction.ts';
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { chatKind, chatScene, type FormKind, formScene, formToolDefinitions, type LedgerFormDraft, type PlanFormDraft, type PlanTrip, type UsageKind } from './scenes/index.ts';
@@ -44,6 +44,7 @@ export interface HarnessHost {
   requestLocation?(toolCallId: string, signal: AbortSignal): Promise<UserLocation>;
   searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
   searchApplePlaces?(request: ApplePlaceSearch, toolCallId: string, signal: AbortSignal): Promise<unknown>;
+  recallFootprint?(request: FootprintRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
 }
 
 export type { FormKind, UsageKind } from './scenes/index.ts';

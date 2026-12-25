@@ -100,6 +100,7 @@ struct AmountHeader: View {
     var locked: Bool
     var focus: FocusState<Bool>.Binding
     var onMoreCurrencies: () -> Void
+    var currencyFixed = false
     @State private var text = ""
 
     var body: some View {
@@ -136,13 +137,13 @@ struct AmountHeader: View {
                 } label: {
                     HStack(spacing: 3) {
                         Text(currency)
-                        if !locked { Image(systemName: "chevron.down").font(.caption.weight(.bold)) }
+                        if !locked && !currencyFixed { Image(systemName: "chevron.down").font(.caption.weight(.bold)) }
                     }
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(locked ? Color(uiColor: .secondaryLabel) : Color.accentColor)
+                    .foregroundStyle(locked || currencyFixed ? Color(uiColor: .secondaryLabel) : Color.accentColor)
                     .frame(minHeight: 44)
                 }
-                .disabled(locked)
+                .disabled(locked || currencyFixed)
                 .accessibilityLabel("Currency \(currency)")
             }
             if locked {
