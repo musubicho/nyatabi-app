@@ -1,4 +1,5 @@
 import type { Row } from './journal.ts';
+import type { ResolvedPlace } from './tools/support/turnPlaces.ts';
 
 export type { Row };
 
@@ -177,7 +178,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null } | { text: string; card?: string; cardKind?: 'expenseBackfill' } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace> } | { text: string; card?: string; cardKind?: 'expenseBackfill' } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

@@ -84,3 +84,14 @@ private func card(_ trip: Trip) throws -> Message {
     #expect(applied.title == "Hotel Collective" && applied.startDate == "2026-11-02" && applied.startTime == nil && applied.endDate == nil)
     #expect(applied.confirmation == "OLD")
 }
+
+@Test func aBookingPaymentKeepsThePlaceTheAgentAttached() throws {
+    let trip = try trip(#"{"plan":"那霸住宿","booking":\#(hotel),"payment":\#(payment)}"#)
+    let attached = #"{"payment/place":{"address":"那霸市 1-2","latitude":26.21,"longitude":127.68,"name":"Hotel Collective","placeId":"apple-hc","provider":"apple"}}"#
+    try trip.store.writer.write { try $0.execute(sql: "UPDATE message SET resolvedPlaces = ? WHERE id = ?", arguments: [attached, trip.card.description]) }
+    let (_, expense) = try trip.store.acceptBooking(messageId: trip.card, ledgerId: trip.ledger.id)
+    let paid = try #require(expense)
+    let placeId = try #require(paid.placeId)
+    let place = try #require(try trip.store.writer.read { try Place.fetchOne($0, key: placeId.description) })
+    #expect(place.providerId == "apple-hc" && place.latitude == 26.21 && place.name == "Hotel Collective")
+}

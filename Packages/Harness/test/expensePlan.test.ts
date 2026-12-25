@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { withPlaceRef } from '../src/tools/support/turnPlaces.ts';
 import { test } from 'node:test';
 
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
@@ -67,15 +68,15 @@ test('an expense plan must be one dated, live plan of this trip', async () => {
 
 test('only trips get the plan fields and the plan instructions', () => {
   const schema = (kind: 'trip' | 'ledger') => toolDefinitions(kind).find(tool => tool.name === 'propose_expense')!.parameters;
-  assert.deepEqual(schema('ledger'), expenseSchema);
-  assert.deepEqual(schema('trip'), {
+  assert.deepEqual(schema('ledger'), withPlaceRef(expenseSchema));
+  assert.deepEqual(schema('trip'), withPlaceRef({
     ...expenseSchema,
     properties: {
       ...expenseSchema.properties,
       plan: { type: 'string', description: 'Title of the plan in <plans> this expense belongs to; omit when unsure or none fits.' },
       plan_date: { type: 'string', description: 'Start date yyyy-MM-dd of that plan; only when two plans share the title.' },
     },
-  });
+  }));
   const tripInstructions = toolDefinitions('trip').find(tool => tool.name === 'propose_expense')!.instructions!;
   assert.ok(chatSystemPrompt('trip').includes(tripInstructions));
   assert.ok(!chatSystemPrompt('ledger').includes(tripInstructions));

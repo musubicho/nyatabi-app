@@ -216,6 +216,8 @@ final class DeviceRunner: AgentRunner {
             let runtime = try await makeSession(prepared, excludedLedgerIds: excludedLedgerIds)
             self.runtime = runtime
             let location = await ChatLocationProvider.shared.automatic()
+            // Name-only place searches for this message's cards start around here; see RunLocation.
+            try? store.recordRunLocation(runId: runId, location)
             #if DEBUG
             let hold = UserDefaults.standard.double(forKey: "debug-reply-delay")
             if !recover, hold > 0 {
@@ -228,7 +230,7 @@ final class DeviceRunner: AgentRunner {
             let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
                                                    scope: harnessScope, recover: recover,
                                                    environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
-                                                   location: try JSONEncoder().encode(location))
+                                                   location: try JSONEncoder().encode(location), placeRefs: try store.placeRefs(runId: runId))
             switch result {
             case .complete: outcome.status = .complete
             case .aborted: outcome.status = .aborted

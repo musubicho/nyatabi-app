@@ -44,6 +44,8 @@ final class ChatViewController: UIViewController {
     var placeLookups: [EntityID: PlaceLookup] = [:]
     var planRoutes: [EntityID: PlanRouteModel] = [:]
     var placeOverrides: [EntityID: ProposalPlaceChoice] = [:]
+    // The place the agent attached to an expense card by ref, once known; it leads that card's candidates.
+    var attachedPlaces: [EntityID: Candidate] = [:]
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     var cardErrors: [EntityID: String] = [:]
     var memoryCards: [EntityID: MemoryCardState] = [:]

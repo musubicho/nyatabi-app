@@ -4,6 +4,7 @@ import { planSchema } from './support/planSchema.ts';
 import { expenseSchema, validateExpense } from './proposeExpense.ts';
 import { trimSwift } from '../foundation.ts';
 import type { SceneTool, ValidationContext } from './support/sceneTool.ts';
+import { PLACE_REF_NOTE, withPlaceRef } from './support/turnPlaces.ts';
 import { type Json, fail, findPlan, malformed, object, optionalString, planNotFound, string, validatePlanItem } from './support/parse.ts';
 
 export const bookingSchema = {
@@ -13,13 +14,13 @@ export const bookingSchema = {
   properties: {
     plan: text('Title of the plan in <plans> this booking fills; omit to add a new plan.'),
     plan_date: text('Start date yyyy-MM-dd of that plan; only when two plans share the title.'),
-    booking: { ...planSchema, required: [...planSchema.required, 'startDate'], description: 'What the confirmation says.' },
-    payment: { ...expenseSchema, description: 'Amount already charged; omit when unpaid or paid at the property.' },
+    booking: { ...withPlaceRef(planSchema), required: [...planSchema.required, 'startDate'], description: 'What the confirmation says.' },
+    payment: { ...withPlaceRef(expenseSchema), description: 'Amount already charged; omit when unpaid or paid at the property.' },
   },
 };
 
 const bookingInstructions = `Use for booking confirmations in images or text. Link the matching plan in <plans>, including an idea; omit plan to add a new one. booking holds the confirmed title, dates, local times, confirmation number, and place with the hotel or venue name and city.
-Include payment only for an amount the user says was already charged; never invent one. Use the payment date, and the current user as payer unless specified otherwise.`;
+Include payment only for an amount the user says was already charged; never invent one. Use the payment date, and the current user as payer unless specified otherwise. ${PLACE_REF_NOTE}`;
 
 export const proposeBookingDefinition: ToolDefinition = {
   name: 'propose_booking',

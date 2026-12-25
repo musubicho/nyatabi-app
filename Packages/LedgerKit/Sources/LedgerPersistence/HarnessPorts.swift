@@ -241,7 +241,19 @@ extension LedgerStore {
             return .nearby(text, card)
         }
         guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage(.outcomeKind) }
-        return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init))
+        return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init), places: try resolvedPlaces(outcome["places"]))
+    }
+
+    // At most one place per card field (the expense, a booking and its payment, up to 8 plans).
+    static func resolvedPlaces(_ value: Any?) throws -> String? {
+        guard let value, !(value is NSNull) else { return nil }
+        guard let object = value as? [String: Any], (1...10).contains(object.count),
+              object.keys.allSatisfy({ ["place", "booking/place", "payment/place"].contains($0) || $0.wholeMatch(of: /plans\/[0-7]\/place/) != nil }),
+              let places = try? JSONDecoder().decode([String: ResolvedPlace].self, from: JSONSerialization.data(withJSONObject: object)),
+              places.values.allSatisfy(\.isValid) else { throw AgentStoreError.invalidMessage(.resolvedPlaces) }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return String(decoding: try encoder.encode(places), as: UTF8.self)
     }
 
     public func harnessCommitToolExecution(_ commit: [String: Any], proposalId: EntityID? = nil) throws -> [String: Any] {

@@ -113,7 +113,7 @@ enum BackupRows {
         for table in ["messageImage", "planRoute", "chatTurn", "chatHistoryText"] {
             rules[table] = (chat("m"), "LEFT JOIN message m ON m.id = t.messageId")
         }
-        for table in ["agentCapsule", "agentExecutionState", "usage", "chatHistoryCursor"] {
+        for table in ["agentCapsule", "agentExecutionState", "usage", "chatHistoryCursor", "agentRunLocation"] {
             rules[table] = (chat("r"), "LEFT JOIN agentRun r ON r.id = t.runId")
         }
         return rules

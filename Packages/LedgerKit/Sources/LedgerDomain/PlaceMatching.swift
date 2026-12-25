@@ -47,6 +47,11 @@ public enum PlaceMatching {
         }
     }
 
+    // A place the agent attached by ref leads the list and stays the pick; search results that are the same place drop out.
+    public static func leading(_ attached: Candidate, in results: [Candidate]) -> [Candidate] {
+        [attached] + results.filter { !$0.representsSamePlace(as: attached) }
+    }
+
     public static func confident(_ candidates: [Candidate]) -> Candidate? {
         candidates.count == 1 && candidates[0].providerId != nil ? candidates[0] : nil
     }

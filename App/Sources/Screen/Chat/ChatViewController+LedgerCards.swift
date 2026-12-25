@@ -15,6 +15,7 @@ extension ChatViewController {
         do {
             try session.setTarget(message, ledgerId: ledger.id)
             placeLookups[message.id] = nil
+            attachedPlaces[message.id] = nil
             placeOverrides[message.id] = nil
             planOverrides[message.id] = nil
         } catch { showFailure(String(localized: "Couldn't change it"), error) }

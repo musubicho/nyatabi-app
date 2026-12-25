@@ -73,6 +73,15 @@ enum PlaceSearch {
         return captured == nil ? await openStreetMap(hint) : []
     }
 
+    // The place the agent attached by ref, as a candidate: an Apple place as it is; a Google place (only its id and the search centre are kept)
+    // is matched by name around where that search ran.
+    static func attached(_ place: ResolvedPlace?, name: String) async -> Candidate? {
+        guard let place else { return nil }
+        if let candidate = place.candidate { return candidate }
+        guard place.googleId != nil, let near = place.near else { return nil }
+        return await search(named: name, near: CLLocationCoordinate2D(latitude: near.latitude, longitude: near.longitude), within: 2_000).first
+    }
+
     static func search(named name: String, near coordinate: CLLocationCoordinate2D, within meters: CLLocationDistance = 200) async -> [Candidate] {
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = name
@@ -196,8 +205,13 @@ enum PlaceSearch {
                 WHERE r.id = ? OR m.expenseId = ?
                 """, arguments: [runId?.description, expenseId?.description])
         }
-        return ids?.lazy.compactMap { try? AppServices.store.messageImageData(id: $0) }
+        let photo = ids?.lazy.compactMap { try? AppServices.store.messageImageData(id: $0) }
             .compactMap { ReceiptPhotoMetadata.location(in: $0, occurredAt: occurredAt) }.first
+        if let photo { return photo }
+        // No photo says where: the phone's position when the message was sent, if what it records happened within two hours of that.
+        guard let runId, let sent = try? store.runLocation(runId: runId), sent.applies(to: occurredAt) else { return nil }
+        return CLLocation(coordinate: CLLocationCoordinate2D(latitude: sent.latitude, longitude: sent.longitude), altitude: 0,
+                          horizontalAccuracy: sent.accuracyM, verticalAccuracy: -1, timestamp: sent.capturedAt)
     }
 
     static func biasRegion(ledgerId: EntityID, occurredAt: Date) -> MKCoordinateRegion? {

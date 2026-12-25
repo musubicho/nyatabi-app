@@ -1,4 +1,5 @@
 import type { ToolDefinition } from './support/types.ts';
+import { PLACE_REF_NOTE, withPlaceRef } from './support/turnPlaces.ts';
 import { text, names } from './support/schema.ts';
 import { CATEGORY_IDS } from '../ledger/context.ts';
 import { caseInsensitiveEqual, graphemeCount, trimSwift } from '../foundation.ts';
@@ -103,7 +104,7 @@ For a readable receipt, create the card in the same turn instead of describing t
 Payer is who paid; consumers are who shared. Paying alone does not imply treating. For a treat, retain the consumers and set treat.by; default payer to the treater unless specified otherwise. Use treat.for when covering particular people, item-level treat for particular items, and shares when multiple people cover others on the same line.
 Resolve names and references from context. Clarify ambiguous item ownership before creating a card, including after a receipt arrives; an earlier assistant guess is not evidence. Explicitly named participants limit the split to those people. Shared items use the established meal participants.
 Regular companions are the default participants. Past guests join only when explicitly included. Declare a new outsider in guests and select them separately as a consumer if they share; a payer can be a non-consumer. If a new person's status is unclear, ask whether they are a trip companion or joining only this meal. Guests stay out of later default splits and trip headcounts.
-Use supplied place details. An inferred district belongs in area. Search for a missing address only when a branch or phone uniquely identifies the shop, and mention the search.
+Use supplied place details. ${PLACE_REF_NOTE} An inferred district belongs in area. Search for a missing address only when a branch or phone uniquely identifies the shop, and mention the search.
 Use a category ID from the schema. For multi-day lodging or rentals, set ends_at. Record the currency actually paid; original_amount and original_currency hold a listed price in another currency.`;
 
 const tripExpenseInstructions = `Link to a dated, active plan in <plans> when its time or place matches, including the relevant stay for lodging and the future activity for prepayments. Copy its title into plan and add plan_date for duplicate titles. Omit the link when uncertain. Booking confirmations use propose_booking.`;
@@ -114,7 +115,7 @@ export function proposeExpenseDefinition(trip = false): ToolDefinition {
   execution: 'either',
     label: "记账卡片",
     description: 'Create one pending expense card for one bill; use items for per-item splits and shares for exact amounts.',
-    parameters: trip ? tripExpenseSchema : expenseSchema,
+    parameters: withPlaceRef(trip ? tripExpenseSchema : expenseSchema),
     instructions: trip ? `${expenseInstructions}\n${tripExpenseInstructions}` : expenseInstructions,
   };
 }

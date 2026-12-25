@@ -108,6 +108,17 @@ test('runTurn seals context, validates and commits a proposal, then prepares the
   assert.ok(events.some(e => e.type === 'tool_end'));
 });
 
+test('runTurn attaches the place the user picked on an earlier card when the proposal refers to it', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', '就在这家吃了 1200');
+  const earlier = [{ ref: 1002, name: 'Ichiran', address: '道頓堀 1', latitude: 34.668, longitude: 135.501, placeId: 'apple-1', provider: 'apple' as const }];
+  const turn = runTurn(host(store, [toolCall('propose_expense', { merchant: 'Ichiran', amount: '1200', currency: 'JPY', payer: '小明', place: { name: 'Ichiran', ref: 1002 } }), say('好了。')]),
+    { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false, placeRefs: { base: 2000, earlier } });
+  assert.deepEqual(await turn.result, { status: 'complete' });
+  const commit = store.ops.find(op => op.op === 'commitToolExecution') as { commit: { outcome: { places?: unknown } } };
+  assert.deepEqual(commit.commit.outcome.places, { place: { provider: 'apple', placeId: 'apple-1', name: 'Ichiran', address: '道頓堀 1', latitude: 34.668, longitude: 135.501 } });
+});
+
 test('runTurn returns a rejected proposal to the model as a tool error', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', '记一笔');

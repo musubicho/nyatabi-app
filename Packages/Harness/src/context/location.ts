@@ -1,4 +1,6 @@
 import { StoreError } from '../errors.ts';
+import type { TurnState } from '../tools/support/sceneTool.ts';
+import { addTurnPlaces, keepTurnPlaces } from '../tools/support/turnPlaces.ts';
 import type { Contribution } from '../ports.ts';
 import type { Middleware } from './pipeline.ts';
 import { attr } from './tags.ts';
@@ -66,7 +68,14 @@ export function freshPosition(location: UserLocation, now: number): { latitude: 
 const attrs = (values: Record<string, string | number | undefined>) => Object.entries(values)
   .filter(([, value]) => value !== undefined).map(([key, value]) => ` ${key}="${attr(String(value))}"`).join('');
 
-export function locationText(location: UserLocation, now: number, once = false): string {
+// The nearby places locationText shows: a fresh position and a fresh lookup.
+export function shownNearby(location: UserLocation, now: number): NearbyPlace[] {
+  if (location.status !== 'available' || !fresh(location.capturedAt, now) || !location.nearbyPlaces || !fresh(location.fetchedAt, now)) return [];
+  return location.nearbyPlaces;
+}
+
+// refs: the ref of each shown nearby place, in order; a place without one is shown without a ref.
+export function locationText(location: UserLocation, now: number, once = false, refs: number[] = []): string {
   const scope = once ? 'current_turn' : undefined;
   if (location.status !== 'available' || !fresh(location.capturedAt, now)) {
     const status = location.status === 'available' ? 'unavailable' : location.status;
@@ -75,20 +84,29 @@ export function locationText(location: UserLocation, now: number, once = false):
   const user = `<user_location${attrs({ status: 'available', scope, latitude: location.latitude, longitude: location.longitude,
     accuracy_m: location.accuracyM, captured_at: new Date(location.capturedAt!).toISOString() })}/>`;
   if (!location.nearbyPlaces || !fresh(location.fetchedAt, now)) return `${user}\n<nearby_places${attrs({ status: 'unavailable', scope })}/>`;
-  const places = location.nearbyPlaces.map(p => `<place${attrs({ name: p.name, address: p.address, category: p.category,
+  const places = location.nearbyPlaces.map((p, index) => `<place${attrs({ ref: refs[index], name: p.name, address: p.address, category: p.category,
     latitude: p.latitude, longitude: p.longitude, distance_m: p.distanceM, url: p.url })}/>`).join('\n');
   return `${user}\n<nearby_places${attrs({ scope, radius_m: location.radiusM, fetched_at: new Date(location.fetchedAt!).toISOString() })}>\n${places}\n</nearby_places>`;
 }
 
-export function locationMiddleware(input: UserLocation | undefined, now: number, runId: string): Middleware {
+const placeOf = (place: NearbyPlace) => ({ provider: 'apple' as const, name: place.name, address: place.address, latitude: place.latitude, longitude: place.longitude });
+
+// Numbers the nearby places it shows into turn's place list. Places already shown unchanged keep the refs they were shown with.
+export function locationMiddleware(input: UserLocation | undefined, now: number, runId: string, turn?: TurnState): Middleware {
   return {
     id: 'location',
     async collect(context) {
       const previous = context.previousContributions.findLast(c => c.source === 'user-location');
       const location = input ? parseUserLocation(input) : { status: 'removed' } as const;
       if (location.status === 'removed' && !previous) return [];
-      const text = locationText(location, now);
-      if (previous?.content[0]?.type === 'text' && previous.content[0].text === text) return [];
+      const nearby = location.status === 'removed' ? [] : shownNearby(location, now);
+      const sent = previous?.content[0]?.type === 'text' ? previous.content[0].text : null;
+      if (sent != null && sent.replace(/ ref="\d+"/g, '') === locationText(location, now)) {
+        const shown = [...sent.matchAll(/<place ref="(\d+)"/g)].map(match => Number(match[1]));
+        if (turn && shown.length === nearby.length) keepTurnPlaces(turn, nearby.map((place, index) => ({ ...placeOf(place), ref: shown[index] })));
+        return [];
+      }
+      const text = locationText(location, now, false, turn ? addTurnPlaces(turn, nearby.map(placeOf)) : []);
       const item: Contribution = { id: runId, source: 'user-location', kind: 'systemReminder', placement: 'beforeCurrentUserMessage', content: [{ type: 'text', text }] };
       return [item];
     },

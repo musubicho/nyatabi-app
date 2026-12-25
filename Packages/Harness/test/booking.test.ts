@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { withPlaceRef } from '../src/tools/support/turnPlaces.ts';
 import { test } from 'node:test';
 
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
@@ -78,8 +79,8 @@ test('only trips get propose_booking, with the plan schema, the expense schema a
   assert.equal(tool('ledger'), undefined);
   assert.equal(tool('trip')!.label, '预订卡片');
   assert.deepEqual(tool('trip')!.parameters, bookingSchema);
-  assert.deepEqual(bookingSchema.properties.booking, { ...planSchema, required: ['kind', 'title', 'startDate'], description: 'What the confirmation says.' });
-  assert.deepEqual(bookingSchema.properties.payment, { ...expenseSchema, description: 'Amount already charged; omit when unpaid or paid at the property.' });
+  assert.deepEqual(bookingSchema.properties.booking, { ...withPlaceRef(planSchema), required: ['kind', 'title', 'startDate'], description: 'What the confirmation says.' });
+  assert.deepEqual(bookingSchema.properties.payment, { ...withPlaceRef(expenseSchema), description: 'Amount already charged; omit when unpaid or paid at the property.' });
   assert.ok(chatSystemPrompt('trip').includes(tool('trip')!.instructions!));
   assert.doesNotMatch(chatSystemPrompt('ledger'), /propose_booking/);
 });

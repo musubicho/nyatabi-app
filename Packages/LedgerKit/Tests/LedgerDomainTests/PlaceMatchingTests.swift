@@ -45,3 +45,11 @@ import Testing
     let auto = Candidate(name: "五味八珍", latitude: 35.0, longitude: 139.0)
     #expect(PlaceMatching.resolvedPlace(explicit: .declined, auto: auto) == nil)
 }
+
+@Test func anAttachedPlaceLeadsTheSearchResultsWithoutADuplicate() {
+    let attached = Candidate(name: "Ichiran", latitude: 34.668, longitude: 135.501, providerId: "apple-1", provider: "apple")
+    let same = Candidate(name: "一蘭 道頓堀店", latitude: 34.668, longitude: 135.501, providerId: "apple-1", provider: "apple")
+    let other = Candidate(name: "Ichiran Namba", latitude: 34.665, longitude: 135.502, providerId: "apple-2", provider: "apple")
+    #expect(PlaceMatching.leading(attached, in: [other, same]) == [attached, other])
+    #expect(PlaceMatching.leading(attached, in: []) == [attached])
+}

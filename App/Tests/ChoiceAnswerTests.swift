@@ -27,7 +27,7 @@ private func message(_ conversation: EntityID, _ kind: MessageKind, run: EntityI
     let access = LedgerAccess(protectedIds: [], authenticate: { true }, save: { _ in }, updatePrivacy: { _ in })
     let runner = try DeviceRunner(scope: .ledger(ledger), defaultTargetId: nil, store: store,
                                   requestLocation: { .init(status: .unavailable) }, report: { _ in }, access: access)
-    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: [choice.places[0].placeId], label: place.name, place: place)
+    let answer = try choice.answer(messageId: card.id, place: choice.places[0])
     let userId = try runner.send("我在 % Arabica", images: [], answer: answer)
     await runner.shutdown()
     let (user, settled) = try await store.writer.read { db in

@@ -10,7 +10,7 @@ extension ChatViewController {
     func accept(_ message: Message) {
         guard acceptingProposal == nil, let ledger = session.targetLedger(for: message) else { return }
         let candidate = decodedProposal(message)?.place.flatMap { hint in
-            ProposalPlaceRow.chosen(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id])
+            ProposalPlaceRow.chosen(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id], attached: attachedPlaces[message.id])
         }
         acceptingProposal = message.id
         refreshPlaceRow(for: message.id)
@@ -46,7 +46,7 @@ extension ChatViewController {
         guard let hint = decodedProposal(message)?.place else { return nil }
         if message.proposalState == .drafting { return ProposalPlaceRow(hint: hint, candidates: nil, choice: nil) }
         startPlaceSearchIfNeeded(message: message, hint: hint, occurredAt: occurredAt)
-        return ProposalPlaceRow(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id])
+        return ProposalPlaceRow(hint: hint, candidates: placeCandidates(message), choice: placeOverrides[message.id], attached: attachedPlaces[message.id])
     }
 
     func placeCandidates(_ message: Message) -> [Candidate]? {
@@ -66,10 +66,18 @@ extension ChatViewController {
             placeLookups[message.id] = .candidates([])
             return
         }
+        let resolved = message.resolvedPlace("place")
+        // An Apple place the agent attached shows at once; the name search only fills the other choices.
+        if let apple = resolved?.candidate {
+            attachedPlaces[message.id] = apple
+            placeLookups[message.id] = .candidates([apple])
+        }
         Task { [weak self] in
+            let attached = await PlaceSearch.attached(resolved, name: hint.name)
             let results = await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: occurredAt, runId: message.agentRunId)
             guard let self else { return }
-            placeLookups[message.id] = .candidates(results)
+            attachedPlaces[message.id] = attached
+            placeLookups[message.id] = .candidates(attached.map { PlaceMatching.leading($0, in: results) } ?? results)
             refreshPlaceRow(for: message.id)
         }
     }

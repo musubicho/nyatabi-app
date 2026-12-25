@@ -22,6 +22,7 @@ import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts'
 import { chatKind, chatScene, type FormKind, formScene, formToolDefinitions, type LedgerFormDraft, type PlanFormDraft, type PlanTrip, type UsageKind } from './scenes/index.ts';
 import type { NearbyRequest } from './tools/nearby.ts';
 import { type SceneTool, type ToolContext, ToolRejection, type TurnState } from './tools/support/sceneTool.ts';
+import { type PlaceRefs, startTurnPlaces } from './tools/support/turnPlaces.ts';
 import type { ToolDefinition } from './tools/support/types.ts';
 import { validateCard } from './tools/support/card.ts';
 
@@ -108,6 +109,8 @@ export interface Credentials {
 
 export interface TurnRequest extends Credentials {
   location?: UserLocation;
+  // This message's ref base and the places on earlier cards; see PlaceRefs.
+  placeRefs?: PlaceRefs;
   runId: string;
   conversationId: string;
   scope: ChatScope;
@@ -200,7 +203,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const { store, reader } = host;
   const { runId, conversationId, scope, env } = request;
   const context = { reader, env, conversationId };
-  const turn: TurnState = { nearbySearched: false };
+  const turn: TurnState = { nearbySearched: false, ...startTurnPlaces(request.placeRefs) };
   let sceneTools: SceneTool[] = [];
   let tools: ToolDefinition[] = [];
   const resolve = async (name: string, args: unknown, toolCallId: string, messageId: string) => {
@@ -218,7 +221,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) {
       throw new ExecutionLocationRequired({ location: tool.execution, runId, messageId, toolCallId, toolName: name });
     }
-    return sceneTool.run ? sceneTool.run(args, toolContext) : validateCard(sceneTool, args, context);
+    return sceneTool.run ? sceneTool.run(args, toolContext) : validateCard(sceneTool, args, { ...context, turn });
   };
   const result = (async (): Promise<RunResult> => {
     try {
@@ -233,6 +236,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       sceneTools = scene.tools(options);
       tools = sceneTools.map(tool => tool.definition);
       if (request.recover) {
+        turn.recovering = true;
         for (const pending of await store.pendingCalls(conversationId)) {
           const saved = pending.committedResultJSON ? JSON.parse(pending.committedResultJSON) : null;
           const savedText = saved?.content.filter((block: { type: string }) => block.type === 'text').map((block: { text: string }) => block.text).join('\n');
@@ -241,6 +245,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
           await store.commitToolExecution({ conversationId, runId, assistantMessageId: pending.assistantMessageId, toolCallId: pending.id,
             name: pending.name, arguments: pending.arguments, outcome, recoveredRunId: runId });
         }
+        turn.recovering = false;
       }
       let memory: MemoryView | null = null;
       if (scene.memory === 'participants') {
@@ -266,7 +271,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       const prepared = await prepareContext(store, {
         runId, afterTools, configurationKey: key, systemPrompt, userContext: user, timeZone: env.timeZone, compaction,
         middleware: afterTools ? [ledgerMiddleware(reader, env, scope, runId, memory)]
-          : [...chatMiddleware(reader, env, scope, runId, memory), locationMiddleware(request.location, env.now, runId)], newId: () => newEntityId(env.now),
+          : [...chatMiddleware(reader, env, scope, runId, memory), locationMiddleware(request.location, env.now, runId, turn)], newId: () => newEntityId(env.now),
       });
       if (compaction) await host.emit({ type: 'compaction_end' });
       const used = memory ? memoryUsage(memory, prepared.sessionId) : [];

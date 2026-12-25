@@ -1,4 +1,5 @@
 import { freshPosition, parseUserLocation } from '../context/location.ts';
+import { keepTurnPlaces, numberCard } from './support/turnPlaces.ts';
 import { StoreError } from '../errors.ts';
 import { type SceneTool, type ToolContext, ToolRejection, type TurnPlace } from './support/sceneTool.ts';
 
@@ -103,7 +104,8 @@ export function distanceM(a: { latitude: number; longitude: number }, b: { latit
   return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
-export function nearbyResult(request: NearbyRequest, response: NearbyResponse): { text: string; card: string } {
+// firstRef: where this message's numbering stands, so refs stay unique in the conversation.
+export function nearbyResult(request: NearbyRequest, response: NearbyResponse, firstRef = 1): { text: string; card: string } {
   const conditions = Object.fromEntries(FILTERS.filter(key => request[key] != null).map(key => [key, request[key]]));
   if (response.status !== 'ok') {
     const notes = {
@@ -122,7 +124,7 @@ export function nearbyResult(request: NearbyRequest, response: NearbyResponse): 
   const keepsRefs = given.every(ref => ref != null) && new Set(given).size === given.length;
   const places = response.candidates.map((candidate, index) => {
     const distance = Math.round(distanceM(request, candidate));
-    return { candidate, ref: keepsRefs ? candidate.ref! : index + 1, distance, within: distance <= request.radiusM };
+    return { candidate, ref: firstRef - 1 + (keepsRefs ? candidate.ref! : index + 1), distance, within: distance <= request.radiusM };
   });
   const passes = ({ candidate, within }: typeof places[number]) => within && (response.backend !== 'places' || (
     (request.minRating == null || (candidate.rating != null && candidate.rating >= request.minRating))
@@ -130,7 +132,7 @@ export function nearbyResult(request: NearbyRequest, response: NearbyResponse): 
     && (!request.openNow || candidate.openNow === true)));
   const eligible = places.filter(passes);
   if (response.backend === 'places' && request.sortByRating) eligible.sort((a, b) => (b.candidate.rating ?? -1) - (a.candidate.rating ?? -1));
-  const summary = response.backend === 'lite' ? response.summary?.replace(/\[(\d+)\]/g, (_, n: string) => `[${Number(n) + 1}]`) : undefined;
+  const summary = response.backend === 'lite' ? response.summary?.replace(/\[(\d+)\]/g, (_, n: string) => `[${firstRef + Number(n)}]`) : undefined;
   const refs = eligible.map(place => place.ref);
   return {
     text: JSON.stringify({
@@ -143,6 +145,7 @@ export function nearbyResult(request: NearbyRequest, response: NearbyResponse): 
     }),
     card: JSON.stringify({
       status: 'ok', backend: response.backend, query: request.query, fetchedAt: response.fetchedAt, summary, conditions, points: response.points, eligible: refs,
+      center: { latitude: request.latitude, longitude: request.longitude },
       places: places.map(({ candidate, ref, distance }) => ({ ref, placeId: candidate.placeId, name: candidate.name, address: candidate.address,
         latitude: candidate.latitude, longitude: candidate.longitude, distanceM: distance, rating: candidate.rating, reviewCount: candidate.reviewCount,
         openNow: candidate.openNow, url: candidate.url })),
@@ -165,12 +168,17 @@ async function searchNearby(args: NearbyArguments, context: ToolContext) {
     if (context.signal.aborted) throw error;
     return { error: 'The nearby search failed or returned an invalid result. Do not claim that no places exist.' };
   }
-  const result = nearbyResult(nearby, response);
+  const result = numberCard(context.turn, first => nearbyResult(nearby, response, first),
+    shown => (JSON.parse(shown.card) as { places?: TurnPlace[] }).places?.map(place => place.ref) ?? []);
   if (response.status === 'ok') {
-    // Only places inside the search radius can be where the user is.
     const card = JSON.parse(result.card) as { places: TurnPlace[]; eligible: number[] };
+    // Only places inside the search radius can be where the user is.
     const places = card.places.filter(place => card.eligible.includes(place.ref));
     context.turn.nearby = { backend: response.backend, center: { latitude: nearby.latitude, longitude: nearby.longitude }, places };
+    const near = { latitude: nearby.latitude, longitude: nearby.longitude };
+    keepTurnPlaces(context.turn, places.map(place => response.backend === 'mapkit'
+      ? { ref: place.ref, provider: 'apple' as const, placeId: place.placeId, name: place.name, address: place.address, latitude: place.latitude, longitude: place.longitude }
+      : { ref: place.ref, provider: 'google' as const, placeId: place.placeId, near }));
   }
   return result;
 }

@@ -64,8 +64,15 @@ public struct Message: Hashable, Sendable, Codable, Identifiable, FetchableRecor
     public var agentRunId: EntityID?
     public var agentMessageId: String?
     public var targetLedgerId: EntityID?
+    // JSON object, path in the card → ResolvedPlace; see resolvedPlace(_:).
+    public var resolvedPlaces: String?
 
     public static let draftId = EntityID(rawValue: 2)
+
+    public func resolvedPlace(_ path: String) -> ResolvedPlace? {
+        guard let resolvedPlaces, let all = try? JSONDecoder().decode([String: ResolvedPlace].self, from: Data(resolvedPlaces.utf8)) else { return nil }
+        return all[path].flatMap { $0.isValid ? $0 : nil }
+    }
 
     public static func draft(conversationId: EntityID, kind: MessageKind, payload: String?, targetLedgerId: EntityID?) -> Message {
         let now = Date()

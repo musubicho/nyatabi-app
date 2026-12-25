@@ -130,7 +130,8 @@ extension LedgerStore {
                   message.proposalState == .pending, let payload = message.payload,
                   let conversation = try Conversation.fetchOne(db, key: message.conversationId.description),
                   conversation.ledgerId == ledgerId else { throw ProposalError.notPending(.bookingCard) }
-            let (plan, expense) = try applyBooking(db, payload: payload, createdAt: message.createdAt, ledgerId: ledgerId, timeZone: timeZone)
+            let (plan, expense) = try applyBooking(db, payload: payload, createdAt: message.createdAt, ledgerId: ledgerId, timeZone: timeZone,
+                                                   paymentPlace: message.resolvedPlace("payment/place")?.candidate)
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', expenseId = ?, updatedAt = ? WHERE id = ?",
                            arguments: [expense?.id.description, Date(), messageId.description])
             return (plan, expense)
@@ -138,7 +139,7 @@ extension LedgerStore {
     }
 
     func applyBooking(_ db: Database, payload: String, createdAt: Date, ledgerId: EntityID, timeZone: TimeZone,
-                      ids: CardIDs = .fresh) throws -> (plan: Plan, expense: Expense?) {
+                      ids: CardIDs = .fresh, paymentPlace: Candidate? = nil) throws -> (plan: Plan, expense: Expense?) {
         let proposal = try BookingProposal.decode(payload)
         var plan: Plan
         if proposal.plan != nil {
@@ -156,7 +157,7 @@ extension LedgerStore {
         var expense: Expense?
         if let payment = proposal.payment {
             expense = try insertProposalExpense(db, proposal: payment, now: createdAt, ledgerId: ledgerId, planId: plan.id, timeZone: timeZone,
-                                                ids: ids, slot: 1)
+                                                place: paymentPlace, ids: ids, slot: 1)
         }
         return (plan, expense)
     }

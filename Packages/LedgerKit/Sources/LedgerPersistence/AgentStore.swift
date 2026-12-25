@@ -70,8 +70,9 @@ extension LedgerStore {
             guard try Self.pendingCalls(history).isEmpty else { throw AgentStoreError.needsRecovery }
             try Self.settleChoices(db, conversationId, answer: answer)
             let now = Date()
+            let numbered = try MessageAttachments(places: places, sources: sources, answer: Self.numberedAnswer(db, conversationId: conversationId, answer))
             let user = Message(id: EntityID(), conversationId: conversationId, role: .user, text: text,
-                               status: .complete, createdAt: now, updatedAt: now, payload: try attachments.payload)
+                               status: .complete, createdAt: now, updatedAt: now, payload: try numbered.payload)
             try user.insert(db)
             for image in stored { try Self.insertImage(db, image, messageId: user.id, at: now) }
             return try Self.startRun(db, directory, user, images: stored.map { ($0.id, $0.mimeType) }, history: history)
@@ -378,7 +379,8 @@ extension LedgerStore {
     public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "search_nearby_places", "recall_footprint", "query_expenses", "get_expense", "calculate"]
 
     enum ProposalOutcome {
-        case accepted(MessageKind, targetLedgerId: EntityID?)
+        // places: JSON object of the places the card attached by ref, already checked.
+        case accepted(MessageKind, targetLedgerId: EntityID?, places: String? = nil)
         case read(String)
         case nearby(String, String)
         // A card the tool built from device data (not the model's arguments): text for the model, the card payload, its kind.
@@ -396,7 +398,7 @@ extension LedgerStore {
         var errorText: String?
         let text: String
         switch outcome {
-        case .accepted(let kind, let targetLedgerId):
+        case .accepted(let kind, let targetLedgerId, let places):
             let id = requested ?? EntityID()
             proposalId = id
             if kind == .ledgerProposal {
@@ -405,7 +407,7 @@ extension LedgerStore {
             }
             let proposal = Message(id: id, conversationId: conversationId, role: .assistant, text: "", status: .complete,
                                    createdAt: now, updatedAt: now, kind: kind, payload: call.arguments, proposalState: .pending,
-                                   targetLedgerId: targetLedgerId)
+                                   targetLedgerId: targetLedgerId, resolvedPlaces: places)
             try proposal.insert(db)
             try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
                            arguments: [conversationId.description, source, id.description])

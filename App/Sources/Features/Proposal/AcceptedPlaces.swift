@@ -4,14 +4,17 @@ import LedgerDomain
 import LedgerPersistence
 
 @MainActor enum AcceptedPlaces {
-    static func fill(_ plans: [Plan], items: [PlanProposal.Item], selected: [Int], resolved: [Int: Candidate], ledgerId: EntityID, store: LedgerStore) {
+    // attached: the places the agent attached by ref, by plan index; they win over the route and the name search.
+    // runId: the message the card came from; its send-time position helps only plans that start within two hours of it.
+    static func fill(_ plans: [Plan], items: [PlanProposal.Item], selected: [Int], resolved: [Int: Candidate], attached: [Int: ResolvedPlace] = [:],
+                     runId: EntityID? = nil, ledgerId: EntityID, store: LedgerStore) {
         let indices = Set(selected).sorted().filter(items.indices.contains)
         Task {
             var missed = 0
             for (plan, index) in zip(plans, indices) {
                 guard let place = items[index].place else { continue }
-                let match = if let hit = resolved[index] { hit } else {
-                    PlaceMatching.confident(await PlaceSearch.search(hint: PlaceHint(name: place.name, area: place.area), ledgerId: ledgerId, occurredAt: Date()))
+                let match = if let exact = await PlaceSearch.attached(attached[index], name: place.name) { exact } else if let hit = resolved[index] { hit } else {
+                    await search(PlaceHint(name: place.name, area: place.area), plan: plan, runId: runId, ledgerId: ledgerId, store: store)
                 }
                 guard let match else { missed += 1; continue }
                 guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
@@ -42,15 +45,29 @@ import LedgerPersistence
         }
     }
 
-    static func fill(booking plan: Plan, hint: PlaceHint?, ledgerId: EntityID, store: LedgerStore) {
+    static func fill(booking plan: Plan, hint: PlaceHint?, attached: ResolvedPlace? = nil, runId: EntityID? = nil, ledgerId: EntityID, store: LedgerStore) {
         guard let hint else { return }
         Task {
-            let found = await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: Date())
-            guard let match = PlaceMatching.confident(found) else { return reportMissed(1) }
+            let exact = await PlaceSearch.attached(attached, name: hint.name)
+            let found = if let exact { exact } else { await search(hint, plan: plan, runId: runId, ledgerId: ledgerId, store: store) }
+            guard let match = found else { return reportMissed(1) }
             guard let current = try? await store.writer.read({ try Plan.fetchOne($0, key: plan.id.description) }),
                   current.deletedAt == nil else { return }
             _ = try? store.savePlan(id: current.id, current.draft, place: match, endPlace: nil)
         }
+    }
+
+    // A plan with a start time searches around that time, so the send-time position counts when the plan is about now; one without a time never uses it.
+    private static func search(_ hint: PlaceHint, plan: Plan, runId: EntityID?, ledgerId: EntityID, store: LedgerStore) async -> Candidate? {
+        let zone = (try? await store.writer.read { try Ledger.fetchOne($0, key: ledgerId.description) })?.timeZone ?? TimeZone.current.identifier
+        let moment = searchMoment(plan, timeZone: zone, runId: runId)
+        return PlaceMatching.confident(await PlaceSearch.search(hint: hint, ledgerId: ledgerId, occurredAt: moment.occurredAt, runId: moment.runId))
+    }
+
+    static func searchMoment(_ plan: Plan, timeZone: String, runId: EntityID?, now: Date = Date()) -> (occurredAt: Date, runId: EntityID?) {
+        // startInstant needs both a date and a time.
+        guard let start = plan.draft.startInstant(defaultTimeZone: timeZone) else { return (now, nil) }
+        return (start, runId)
     }
 
     private static func reportMissed(_ count: Int) {

@@ -95,7 +95,7 @@ struct ChoiceCard: Decodable, Equatable {
 
     func answer(messageId: EntityID, place: Place) throws -> ChoiceAnswer {
         try ChoiceAnswer(messageId: messageId, scene: .place, values: [place.placeId], label: place.name, place: place.candidate,
-                         stay: stays.first { $0.refs.contains(place.ref) }?.interval)
+                         stay: stays.first { $0.refs.contains(place.ref) }?.interval, ref: place.ref)
     }
 
     // A map pick on a footprint card still means where the user was, somewhere in the stays shown.

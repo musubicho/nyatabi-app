@@ -209,7 +209,9 @@ final class ChatSession {
         let plans = try store.acceptPlans(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
         let resolved = PlanRouteLoader.places(for: (try? store.planRoute(messageId: proposal.id)) ?? PlanRoute())
-        AcceptedPlaces.fill(plans, items: items, selected: selected, resolved: resolved, ledgerId: ledger.id, store: store)
+        let attached = Dictionary(uniqueKeysWithValues: items.indices.compactMap { index in proposal.resolvedPlace("plans/\(index)/place").map { (index, $0) } })
+        AcceptedPlaces.fill(plans, items: items, selected: selected, resolved: resolved, attached: attached, runId: proposal.agentRunId,
+                            ledgerId: ledger.id, store: store)
     }
 
     func acceptPlanChanges(_ proposal: Message, selected: [Int]) throws {
@@ -244,7 +246,8 @@ final class ChatSession {
         let hint = try BookingProposal.decode(proposal.payload ?? "").booking.place
         let (plan, expense) = try store.acceptBooking(messageId: proposal.id, ledgerId: ledger.id)
         runner.accepted(proposal, expenseId: expense?.id, ledgerId: nil, planId: plan.id)
-        AcceptedPlaces.fill(booking: plan, hint: hint, ledgerId: ledger.id, store: store)
+        AcceptedPlaces.fill(booking: plan, hint: hint, attached: proposal.resolvedPlace("booking/place"), runId: proposal.agentRunId,
+                            ledgerId: ledger.id, store: store)
     }
 
     func acceptLedger(_ proposal: Message, myName: String? = nil) throws -> Ledger {

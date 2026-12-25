@@ -128,11 +128,17 @@ final class DebugChatScrollRegression: UIViewController {
                 }
             } else if scenario.contains("card") {
                 let items = (1...24).map { #"{"name":"Grocery item \#($0)","amount":"3"}"# }.joined(separator: ",")
+                let attached = scenario.hasPrefix("attached-") // a place the agent attached by ref: Apple as is, Google by id + search centre
                 let payload = scenario == "long-card"
                     ? #"{"merchant":"Scroll QA Market","amount":"72","currency":"CNY","payer":"Tester","category":"groceries","items":[\#(items)]}"#
+                    : attached ? #"{"merchant":"% Arabica","amount":"88","currency":"CNY","payer":"Tester","category":"drinks","place":{"name":"% Arabica","area":"Kyoto","ref":1}}"#
                     : #"{"merchant":"Scroll QA Cafe","amount":"88","currency":"CNY","payer":"Tester","category":"food","note":"A mock expense with enough detail to reproduce the confirmation card shrinking."}"#
+                let places = scenario == "attached-google-card"
+                    ? #"{"place":{"near":{"latitude":39.9327,"longitude":116.4547},"placeId":"debug-google","provider":"google"}}"#
+                    : #"{"place":{"address":"87-5 Hoshinocho, Higashiyama, Kyoto","latitude":35.004,"longitude":135.779,"name":"% Arabica Kyoto Higashiyama","placeId":"debug-apple","provider":"apple"}}"#
                 try session.store.writer.write { db in
-                    try db.execute(sql: "UPDATE message SET kind = 'proposal', payload = ?, proposalState = 'pending', status = 'complete' WHERE id = ?", arguments: [payload, assistantId.description])
+                    try db.execute(sql: "UPDATE message SET kind = 'proposal', payload = ?, proposalState = 'pending', status = 'complete', resolvedPlaces = ? WHERE id = ?",
+                                   arguments: [payload, attached ? places : nil, assistantId.description])
                 }
                 session.finishMockReply()
                 if scenario == "long-card" {

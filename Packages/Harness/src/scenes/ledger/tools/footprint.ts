@@ -1,4 +1,5 @@
 import { localTime } from '../../../context/tags.ts';
+import { keepTurnPlaces, numberCard } from '../../../tools/support/turnPlaces.ts';
 import { StoreError } from '../../../errors.ts';
 import type { FootprintRequest } from '../../../ports.ts';
 import { distanceM } from '../../../tools/nearby.ts';
@@ -50,9 +51,9 @@ const notes = {
 
 type RecallRequest = FootprintRequest & { need: 'lookup' | 'list' };
 
-export function footprintResult(request: RecallRequest, response: FootprintResponse, timeZone: string): { text: string; stays: TurnStay[]; places: TurnPlace[] } {
+export function footprintResult(request: RecallRequest, response: FootprintResponse, timeZone: string, firstRef = 1): { text: string; stays: TurnStay[]; places: TurnPlace[] } {
   if (response.status !== 'ok') return { text: JSON.stringify({ status: response.status, note: notes[response.status] }), stays: [], places: [] };
-  let next = 1;
+  let next = firstRef;
   const places: TurnPlace[] = [];
   const stays: TurnStay[] = response.stays.map(stay => {
     const nearby = stay.places.map(place => ({ ...place, distanceM: Math.round(distanceM(stay, place)) })).sort((a, b) => a.distanceM - b.distanceM);
@@ -125,9 +126,11 @@ For lookup, follow with ask_place on refs from this result; the user's pick come
       if (context.signal.aborted) throw error;
       response = { status: 'failed' };
     }
-    const result = footprintResult(request, response, context.env.timeZone);
+    const result = numberCard(context.turn, first => footprintResult(request, response, context.env.timeZone, first), shown => shown.places.map(place => place.ref));
     if (request.need === 'lookup' && result.places.length > 0) {
       context.turn.nearby = { backend: 'mapkit', places: result.places, stays: result.stays };
+      keepTurnPlaces(context.turn, result.places.map(place => ({ ref: place.ref, provider: 'apple' as const, placeId: place.placeId, name: place.name,
+        address: place.address, latitude: place.latitude, longitude: place.longitude })));
     }
     return { text: result.text };
   },

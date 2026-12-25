@@ -66,7 +66,7 @@ private let arabica = Candidate(name: "% Arabica", address: "京都市东山区�
     let card = try askTurn(store, conversation, text: "记录一下我现在在哪")
     #expect(try store.writer.read { try Message.fetchOne($0, key: older.id.description) }?.proposalState == .dismissed)
 
-    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica)
+    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica, ref: 1)
     let next = try store.beginAgentRun(conversationId: conversation, text: "我在这里", answer: answer)
     let settled = try #require(try store.writer.read { try Message.fetchOne($0, key: card.id.description) })
     #expect(settled.proposalState == .accepted)
@@ -81,7 +81,7 @@ private let arabica = Candidate(name: "% Arabica", address: "京都市东山区�
     let store = try LedgerStore.inMemory()
     let conversation = try chat(store)
     let card = try askTurn(store, conversation, text: "我在哪")
-    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica)
+    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica, ref: 1)
     let prepared = try store.beginAgentRun(conversationId: conversation, text: "我在这里", answer: answer)
     let input = try object(prepared.inputJSON)
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: try #require(input["id"] as? String),
@@ -97,7 +97,7 @@ private let arabica = Candidate(name: "% Arabica", address: "京都市东山区�
     let store = try LedgerStore.inMemory()
     let conversation = try chat(store)
     let card = try askTurn(store, conversation, text: "我在哪")
-    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica)
+    let answer = try ChoiceAnswer(messageId: card.id, scene: .place, values: ["A"], label: "% Arabica", place: arabica, ref: 1)
     let turn = try store.appendUserTurn(conversationId: conversation, text: "我在这里", answer: answer)
     #expect(turn.user.answer == answer)
     #expect(try store.writer.read { try Message.fetchOne($0, key: card.id.description) }?.proposalState == .accepted)

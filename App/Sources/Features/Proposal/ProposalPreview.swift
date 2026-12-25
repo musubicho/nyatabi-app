@@ -96,10 +96,11 @@ enum ProposalPlaceRow {
     case unresolved
     case fixed(name: String, subtitle: String?)
 
-    init(hint: PlaceHint, candidates list: [Candidate]?, choice: ProposalPlaceChoice?) {
+    // attached: the place the agent attached by ref, which leads the list and is picked unless the user chose otherwise.
+    init(hint: PlaceHint, candidates list: [Candidate]?, choice: ProposalPlaceChoice?, attached: Candidate? = nil) {
         guard let list else { self = .searching; return }
         guard !list.isEmpty else { self = .unresolved; return }
-        let auto = Self.auto(list, hint: hint)
+        let auto = attached ?? Self.auto(list, hint: hint)
         let selected = PlaceMatching.resolvedPlace(explicit: choice, auto: auto)
         self = auto == nil ? .multiple(hintName: hint.name, candidates: list, selected: selected) : .auto(candidates: list, selected: selected)
     }
@@ -110,8 +111,8 @@ enum ProposalPlaceRow {
         return list.count == 1 || (phone != nil && first.phone.map(PlaceMatching.normalizePhone) == phone) ? first : nil
     }
 
-    static func chosen(hint: PlaceHint, candidates list: [Candidate]?, choice: ProposalPlaceChoice?) -> Candidate? {
+    static func chosen(hint: PlaceHint, candidates list: [Candidate]?, choice: ProposalPlaceChoice?, attached: Candidate? = nil) -> Candidate? {
         guard let list, !list.isEmpty else { return nil }
-        return PlaceMatching.resolvedPlace(explicit: choice, auto: auto(list, hint: hint))
+        return PlaceMatching.resolvedPlace(explicit: choice, auto: attached ?? auto(list, hint: hint))
     }
 }

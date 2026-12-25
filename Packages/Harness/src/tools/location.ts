@@ -1,4 +1,5 @@
-import { locationText, parseUserLocation } from '../context/location.ts';
+import { locationText, parseUserLocation, shownNearby } from '../context/location.ts';
+import { addTurnPlaces } from './support/turnPlaces.ts';
 import { type SceneTool, ToolRejection } from './support/sceneTool.ts';
 
 export const getCurrentLocationTool: SceneTool = {
@@ -16,6 +17,11 @@ export const getCurrentLocationTool: SceneTool = {
   },
   run: async (_args, context) => {
     context.turn.locationRequest ??= context.host.requestLocation?.(context.toolCallId, context.signal) ?? Promise.resolve({ status: 'unavailable' });
-    return { text: locationText(parseUserLocation(await context.turn.locationRequest), Date.now(), true) };
+    const location = parseUserLocation(await context.turn.locationRequest);
+    const now = Date.now();
+    // The places it shows join this message's list once, so a proposal can attach them by the refs shown here.
+    context.turn.sharedRefs ??= addTurnPlaces(context.turn, shownNearby(location, now).map(place => ({ provider: 'apple' as const, name: place.name,
+      address: place.address, latitude: place.latitude, longitude: place.longitude })));
+    return { text: locationText(location, now, true, context.turn.sharedRefs) };
   },
 };

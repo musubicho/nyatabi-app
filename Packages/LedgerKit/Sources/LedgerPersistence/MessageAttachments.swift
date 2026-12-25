@@ -56,8 +56,10 @@ public struct ChoiceAnswer: Codable, Hashable, Sendable {
     public let place: Candidate?
     // Set when the place came from the footprint: when the user was there.
     public let stay: DateInterval?
+    // The ref the place has in the agent's place list: its ref on the card, or for a map pick the first ref of the message carrying it.
+    public let ref: Int?
 
-    public init(messageId: EntityID, scene: Scene, values: [String], label: String, place: Candidate? = nil, stay: DateInterval? = nil) throws {
+    public init(messageId: EntityID, scene: Scene, values: [String], label: String, place: Candidate? = nil, stay: DateInterval? = nil, ref: Int? = nil) throws {
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (1...12).contains(values.count), values.allSatisfy({ !$0.isEmpty && $0.count <= 300 }), !label.isEmpty, label.count <= 300,
               (scene == .place) == (place != nil) else { throw AgentStoreError.invalidMessage(.choiceAnswer) }
@@ -68,15 +70,21 @@ public struct ChoiceAnswer: Codable, Hashable, Sendable {
         self.label = label
         self.place = place
         self.stay = place == nil ? nil : stay
+        self.ref = place == nil ? nil : ref.flatMap { $0 > 0 ? $0 : nil }
     }
 
-    private enum CodingKeys: String, CodingKey { case messageId, scene, values, label, place, stay }
+    func withRef(_ ref: Int) throws -> ChoiceAnswer {
+        try ChoiceAnswer(messageId: messageId, scene: scene, values: values, label: label, place: place, stay: stay, ref: ref)
+    }
+
+    private enum CodingKeys: String, CodingKey { case messageId, scene, values, label, place, stay, ref }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(messageId: container.decode(EntityID.self, forKey: .messageId), scene: container.decode(Scene.self, forKey: .scene),
                       values: container.decode([String].self, forKey: .values), label: container.decode(String.self, forKey: .label),
-                      place: container.decodeIfPresent(Candidate.self, forKey: .place), stay: container.decodeIfPresent(DateInterval.self, forKey: .stay))
+                      place: container.decodeIfPresent(Candidate.self, forKey: .place), stay: container.decodeIfPresent(DateInterval.self, forKey: .stay),
+                      ref: container.decodeIfPresent(Int.self, forKey: .ref))
     }
 
     // yyyy-MM-ddTHH:mm in the device time zone, the form recall_footprint shows and occurred_at takes.
@@ -85,15 +93,17 @@ public struct ChoiceAnswer: Codable, Hashable, Sendable {
                                                 timeZone: .current, calendar: Calendar(identifier: .gregorian)))
     }
 
+    private var refNote: String { ref.map { " Its ref is \($0)." } ?? "" }
+
     var modelText: String {
         get throws {
             switch scene {
             case .place:
                 if let stay {
                     "The user picked on your ask_place card: this is where they were from \(Self.local(stay.start)) to \(Self.local(stay.end)) local time, "
-                        + "found in their footprint; not their current location.\n" + String(decoding: try JSONEncoder().encode(place), as: UTF8.self)
+                        + "found in their footprint; not their current location.\(refNote)\n" + String(decoding: try JSONEncoder().encode(place), as: UTF8.self)
                 } else {
-                    "The user picked on your ask_place card: this is where they are now, their current location.\n"
+                    "The user picked on your ask_place card: this is where they are now, their current location.\(refNote)\n"
                         + String(decoding: try JSONEncoder().encode(place), as: UTF8.self)
                 }
             case .date: "The user picked on your ask_date card: \(values.joined(separator: ", ")) (\(label))."
