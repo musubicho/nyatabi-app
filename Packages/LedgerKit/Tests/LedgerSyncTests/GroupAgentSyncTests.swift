@@ -100,6 +100,12 @@ private func decodeRows(_ rows: String) throws -> [GroupMessage] {
     #expect(throws: (any Error).self) { try SyncInbound.decode(#"{"type":"group.agent.typing","ledgerId":"77","invokedBy":"p1"}"#) }
 }
 
+@Test func encodesARetryOfAFailedMentionAsTheServerReadsIt() throws {
+    let retry = try object(.groupAgentRetry(msgId: "t", ledgerId: ledger, triggerId: EntityID(rawValue: 503),
+                                            context: GroupRequestContext(locale: "ja-JP", timeZone: "Asia/Tokyo")))
+    #expect(retry as NSDictionary == ["type": "group.agent.retry", "msgId": "t", "ledgerId": "77", "id": "503", "locale": "ja-JP", "timeZone": "Asia/Tokyo"])
+}
+
 @Test func encodesTheAgentFramesAndTheRequestContextOnSendAndAsk() throws {
     let context = GroupRequestContext(locale: "zh-Hans-CN", timeZone: "Asia/Tokyo")
     let draft = GroupDraft(id: EntityID(rawValue: 9), ledgerId: ledger, body: "@Musubi lunch?", mentions: ["agent"], replyTo: nil, images: [], participantId: "p",

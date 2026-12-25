@@ -22,8 +22,9 @@ enum Toast {
         center.present(ToastModel.Item(message: message, detail: detail, style: style, action: action, merge: merge, labels: merge.map { [$0.label] } ?? []))
     }
 
-    static func show(_ message: String, detail: String? = nil, style: Style = .plain, action title: String, perform: @escaping () -> Void) {
-        center.present(ToastModel.Item(message: message, detail: detail, style: style, action: ToastModel.Action(title: title, run: perform), merge: nil))
+    static func show(_ message: String, detail: String? = nil, style: Style = .plain, action title: String, icon: String = "arrow.uturn.backward",
+                     perform: @escaping () -> Void) {
+        center.present(ToastModel.Item(message: message, detail: detail, style: style, action: ToastModel.Action(title: title, icon: icon, run: perform), merge: nil))
     }
 
     static func clear() { center.clear() }
@@ -35,6 +36,7 @@ enum Toast {
 final class ToastModel {
     struct Action {
         let title: String
+        var icon = "arrow.uturn.backward"
         let run: () -> Void
     }
 
@@ -424,7 +426,7 @@ private struct ToastBody: View {
                 }
             }
             if let action = item.action {
-                Button(action: onAction) { Label(action.title, musubi: "arrow.uturn.backward", size: 18) }
+                Button(action: onAction) { Label(action.title, musubi: action.icon, size: 18) }
                     .labelStyle(.titleAndIcon)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)

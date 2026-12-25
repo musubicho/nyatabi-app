@@ -180,6 +180,10 @@ final class GroupAgentRowTests: XCTestCase {
         for code in [GroupAgentError.Code.busy, .failed] {
             XCTAssertNil(GroupAgentFeedback(code).notice)
             XCTAssertNotNil(GroupAgentFeedback(code).toast)
+            XCTAssertTrue(GroupAgentFeedback(code).retryable, "the toast offers Try Again")
+        }
+        for code in [GroupAgentError.Code.quotaExceeded, .signInRequired, .cloudRequired, .suggestionExpired] {
+            XCTAssertFalse(GroupAgentFeedback(code).retryable)
         }
         let expired = GroupAgentFeedback(.suggestionExpired)
         XCTAssertNil(expired.toast)

@@ -30,6 +30,7 @@ public enum SyncOutbound: Sendable {
     case groupRecall(msgId: String, ledgerId: EntityID, id: EntityID)
     case groupLiveStop(msgId: String, ledgerId: EntityID, id: EntityID)
     case groupAgentAsk(msgId: String, ledgerId: EntityID, suggestionId: EntityID, context: GroupRequestContext)
+    case groupAgentRetry(msgId: String, ledgerId: EntityID, triggerId: EntityID, context: GroupRequestContext)
     case groupAgentDismiss(ledgerId: EntityID, suggestionId: EntityID)
     case groupAgentResolve(msgId: String, ledgerId: EntityID, id: EntityID, state: GroupCardResolution)
     case groupWeatherResolve(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, state: GroupCardResolution)
@@ -60,6 +61,7 @@ public enum SyncOutbound: Sendable {
         case .groupRecall: "group.recall"
         case .groupLiveStop: "group.live.stop"
         case .groupAgentAsk: "group.agent.ask"
+        case .groupAgentRetry: "group.agent.retry"
         case .groupAgentDismiss: "group.agent.dismiss"
         case .groupAgentResolve: "group.agent.resolve"
         case .groupWeatherResolve: "group.weather.resolve"

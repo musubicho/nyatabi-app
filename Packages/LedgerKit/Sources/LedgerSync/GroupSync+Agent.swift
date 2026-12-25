@@ -49,6 +49,18 @@ extension GroupSync {
         dropSuggestion(ledgerId, suggestionId)
     }
 
+    // Runs a mention of Musubi again after its turn failed. A refusal (an old server, or not the mention's author) throws; a turn that fails
+    // again arrives on agentErrors like the first one.
+    public func retryAgent(ledgerId: EntityID, triggerId: EntityID) async throws {
+        var msgId: String?
+        defer { if let msgId { asks[msgId] = nil } }
+        try await request { id in
+            msgId = id
+            asks[id] = PendingAsk(ledgerId: ledgerId, triggerId: triggerId)
+            return .groupAgentRetry(msgId: id, ledgerId: ledgerId, triggerId: triggerId, context: .current)
+        }
+    }
+
     public func dismiss(ledgerId: EntityID, suggestionId: EntityID) {
         dropSuggestion(ledgerId, suggestionId)
         guard isOnline else { return }

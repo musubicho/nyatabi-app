@@ -48,6 +48,7 @@ struct GroupAgentFeedback: Equatable {
     var toast: String?
     var detail: String?
     var notice: GroupAgentNotice?
+    var retryable = false
 
     init(_ code: GroupAgentError.Code) {
         let blocked = String(localized: "Couldn't ask Musubi")
@@ -59,17 +60,18 @@ struct GroupAgentFeedback: Equatable {
         case .cloudRequired:
             self.init(toast: blocked, detail: String(localized: "Musubi in group chats needs Cloud AI"), notice: .cloud)
         case .busy:
-            self.init(toast: String(localized: "Musubi is busy"), detail: String(localized: "Too many questions in this chat. Try again in a moment."))
+            self.init(toast: String(localized: "Musubi is busy"), detail: String(localized: "Too many questions in this chat. Try again in a moment."), retryable: true)
         case .failed:
-            self.init(toast: String(localized: "Musubi couldn't reply"), detail: String(localized: "No points were used. Try again."))
+            self.init(toast: String(localized: "Musubi couldn't reply"), detail: String(localized: "No points were used. Try again."), retryable: true)
         case .suggestionExpired:
             self.init()
         }
     }
 
-    private init(toast: String? = nil, detail: String? = nil, notice: GroupAgentNotice? = nil) {
+    private init(toast: String? = nil, detail: String? = nil, notice: GroupAgentNotice? = nil, retryable: Bool = false) {
         self.toast = toast
         self.detail = detail
         self.notice = notice
+        self.retryable = retryable
     }
 }

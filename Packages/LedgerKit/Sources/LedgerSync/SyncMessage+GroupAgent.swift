@@ -66,6 +66,8 @@ extension SyncOutbound {
         switch self {
         case let .groupAgentAsk(msgId, ledgerId, suggestionId, context):
             ["msgId": msgId, "ledgerId": ledgerId.description, "suggestionId": suggestionId.description, "locale": context.locale, "timeZone": context.timeZone]
+        case let .groupAgentRetry(msgId, ledgerId, triggerId, context):
+            ["msgId": msgId, "ledgerId": ledgerId.description, "id": triggerId.description, "locale": context.locale, "timeZone": context.timeZone]
         case let .groupAgentDismiss(ledgerId, suggestionId):
             ["ledgerId": ledgerId.description, "suggestionId": suggestionId.description]
         case let .groupAgentResolve(msgId, ledgerId, id, state):
