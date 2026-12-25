@@ -211,7 +211,7 @@ struct AIPrivacyView: View {
     }
 
     private func refresh() async {
-        do { disclosure = try await AIPrivacy.shared.disclosure(); message = nil }
+        do { disclosure = try await AIPrivacy.shared.disclosure(refresh: true); message = nil }
         catch { message = NetworkFailure.message(error) }
     }
 }

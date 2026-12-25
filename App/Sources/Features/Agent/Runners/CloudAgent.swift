@@ -119,10 +119,21 @@ final class CloudAgent {
         case "UNAUTHORIZED":
             if let token = AISource.sessionToken { AccountModel.shared.sessionRejected(token) }
             return "unauthorized"
-        case "AI_CONSENT_REQUIRED": return "aiConsentRequired"
-        case "AI_CONSENT_CHANGED": return "aiConsentChanged"
+        case "AI_CONSENT_REQUIRED":
+            consentRefused()
+            return "aiConsentRequired"
+        case "AI_CONSENT_CHANGED":
+            consentRefused()
+            return "aiConsentChanged"
         default: return error.message
         }
+    }
+
+    // The stored grant was stale (withdrawn on another device, or the receivers changed): drop it and show the consent sheet again
+    // right away; once allowed, the failed message can be retried.
+    private func consentRefused() {
+        AIPrivacy.shared.forgetCloudGrant()
+        Task { _ = try? await AIPrivacy.shared.authorizeFromTop() }
     }
 
     private static func used(_ memories: Data) -> Data {

@@ -10,11 +10,17 @@ final class AIPrivacy {
     static let shared = AIPrivacy()
     private let recordsKey = "privacy.ai.grants"
     private let blockedCloudKey = "privacy.ai.cloudBlocked"
-    private var cloudDisclosure: Disclosure?
+    static let cloudGrantKey = "privacy.ai.cloudGrant"
+    // The last cloud grant the server confirmed, kept across launches so an AI action doesn't wait on GET /privacy/ai. The server still
+    // checks consent on every model request: a refused reply calls forgetCloudGrant, and Settings → Privacy always asks the server.
+    private var cloudDisclosure: Disclosure? {
+        didSet { storeCloudGrant() }
+    }
     private var pending: Task<Bool, Error>?
     private weak var prompt: UIViewController?
     private var decision: CheckedContinuation<(allowed: Bool, cloudSync: Bool), Never>?
     private var cancellations: [UUID: () -> Void] = [:]
+    private var warming = false
 
     struct Disclosure {
         var source: AISource
@@ -28,6 +34,23 @@ final class AIPrivacy {
     private struct Grant: Codable {
         var grantedAt: Date
         var processors: [AIProcessor]
+    }
+
+    private struct CloudGrant: Codable {
+        var account: String
+        var version: String
+        var processors: [AIProcessor]
+    }
+
+    init() {
+        cloudDisclosure = Keychain.read(account: Self.cloudGrantKey)
+            .flatMap { try? JSONDecoder().decode(CloudGrant.self, from: Data($0.utf8)) }
+            .map { Disclosure(source: .cloud, account: $0.account, version: $0.version, processors: $0.processors, granted: true) }
+    }
+
+    private func storeCloudGrant() {
+        let grant = cloudDisclosure.flatMap { $0.granted ? CloudGrant(account: $0.account, version: $0.version, processors: $0.processors) : nil }
+        Keychain.write(grant.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) } ?? "", account: Self.cloudGrantKey)
     }
 
     private var records: [String: Grant] {
@@ -77,9 +100,11 @@ final class AIPrivacy {
         return disclosure
     }
 
-    func disclosure() async throws -> Disclosure {
+    // A known cloud grant answers without the network; refresh asks the server anyway (Settings → Privacy).
+    func disclosure(refresh: Bool = false) async throws -> Disclosure {
         if AISource.isCloud {
             guard let token = AISource.sessionToken else { throw RelayError.notSignedIn }
+            if !refresh, let known = knownDisclosure, known.granted { return known }
             let status = try await AppServices.relay.aiConsent(sessionToken: token)
             guard token == AISource.sessionToken, AISource.isCloud else { throw CancellationError() }
             Keychain.write(status.userId, account: AccountModel.userIdKey)
@@ -107,6 +132,21 @@ final class AIPrivacy {
         guard AISource.isCloud else { return try? localDisclosure() }
         guard let accountId, cloudDisclosure?.account == accountId else { return nil }
         return cloudDisclosure
+    }
+
+    // Asks the server before the first AI action when no grant is stored yet, so that tap usually finds it known and runs at once.
+    func warmUp() {
+        guard AISource.isCloud, AISource.sessionToken != nil, knownDisclosure == nil, pending == nil, !warming else { return }
+        warming = true
+        Task {
+            defer { warming = false }
+            _ = try? await disclosure()
+        }
+    }
+
+    // The server refused a reply for consent: the stored grant is stale, so the next AI action asks again.
+    func forgetCloudGrant() {
+        cloudDisclosure = nil
     }
 
     func require() async throws {
@@ -234,15 +274,24 @@ enum AIPrivacyError: LocalizedError {
 }
 
 extension UIViewController {
-    func withAIConsent(_ work: @escaping @MainActor () -> Void) {
+    // A grant already known runs the work in the tap's frame; the server checks consent again on every model request, so a
+    // stale grant only fails that reply (CloudAgent then forgets it). Otherwise the work waits for the server or the consent sheet, and
+    // declined runs when that ends without it, so a caller that showed progress on the tap can put its UI back.
+    // reportsErrors: false leaves a failed check to the caller's own mark (a held message shows a red ! instead of an alert).
+    func withAIConsent(_ work: @escaping @MainActor () -> Void, declined: @escaping @MainActor () -> Void = {}, reportsErrors: Bool = true) {
         #if DEBUG
         if PromoScene.launched != nil { return work() }
         #endif
+        if AIPrivacy.shared.isAuthorized { return work() }
         Task { [weak self] in
             guard let self else { return }
-            do { if try await AIPrivacy.shared.authorize(from: self) { work() } }
-            catch is CancellationError { }
-            catch {
+            do {
+                if try await AIPrivacy.shared.authorize(from: self) { work() } else { declined() }
+            } catch is CancellationError {
+                declined()
+            } catch {
+                declined()
+                guard reportsErrors else { return }
                 let alert = UIAlertController(title: String(localized: "Couldn't check AI permission"), message: NetworkFailure.message(error), preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
                 present(alert, animated: true)
