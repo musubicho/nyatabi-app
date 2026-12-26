@@ -49,3 +49,13 @@ private func fetch(_ store: LedgerStore, _ id: EntityID) throws -> Ledger? {
     try store.setLedgerCover(id: ledger.id, cover: "rocket")
     #expect(try fetch(store, ledger.id)?.type == "hotpot")
 }
+
+@Test func renamingALedgerTrimsTheNameAndBumpsItsVersion() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, _) = try store.createLedger(name: "大阪", currency: "JPY", myName: "我")
+    try store.setLedgerName(id: ledger.id, name: "  大阪 · 京都  ")
+    let renamed = try #require(try fetch(store, ledger.id))
+    #expect(renamed.name == "大阪 · 京都" && renamed.version == ledger.version + 1)
+    #expect(throws: LedgerInputError.emptyName) { try store.setLedgerName(id: ledger.id, name: "   ") }
+    #expect(try fetch(store, ledger.id)?.name == "大阪 · 京都")
+}

@@ -39,6 +39,12 @@ extension LedgerStore {
         try updateLedger(id: id, deleted: false) { $0.timeZone = timeZone }
     }
 
+    public func setLedgerName(id: EntityID, name: String) throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw LedgerInputError.emptyName }
+        try updateLedger(id: id, deleted: false) { $0.name = name }
+    }
+
     public func setLedgerCover(id: EntityID, cover: String) throws {
         guard LedgerCovers.all.contains(cover) else { return }
         try updateLedger(id: id, deleted: false) { $0.type = cover }
