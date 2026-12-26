@@ -32,6 +32,28 @@ final class AIPrivacyCacheTests: XCTestCase {
         try await AIPrivacy.shared.require()
         XCTAssertEqual(ConsentCountingProtocol.gets.withLock { $0 }, 2, "a refused reply makes the next action ask the server")
     }
+
+    // A grant saved under one model (keyed by an older build's hash of the setup) still stands after switching model or endpoint.
+    func testSwitchingTheLocalModelKeepsTheGrant() throws {
+        let defaults = UserDefaults.standard
+        let previousSource = defaults.object(forKey: AISource.debugKey)
+        let previous = AgentSettings.load()
+        let previousGrants = Keychain.read(account: "privacy.ai.grants")
+        defer {
+            previous.save()
+            defaults.set(previousSource, forKey: AISource.debugKey)
+            Keychain.write(previousGrants ?? "{}", account: "privacy.ai.grants")
+        }
+        defaults.set(AISource.local.rawValue, forKey: AISource.debugKey)
+        AgentSettings(provider: .openai, model: "model-a", baseURL: "https://one.example/v1", apiKey: previous.apiKey).save()
+        let grant = #"{"grantedAt":0,"processors":[]}"#
+        Keychain.write(#"{"local:\#(AppServices.store.actorId.description):a-hash-from-an-older-build":\#(grant)}"#, account: "privacy.ai.grants")
+        XCTAssertTrue(AIPrivacy.shared.isAuthorized)
+        AgentSettings(provider: .openai, model: "model-b", baseURL: "https://two.example/v1", apiKey: previous.apiKey).save()
+        XCTAssertTrue(AIPrivacy.shared.isAuthorized, "switching model or endpoint asked for consent again")
+        Keychain.write("{}", account: "privacy.ai.grants")
+        XCTAssertFalse(AIPrivacy.shared.isAuthorized)
+    }
 }
 
 private final class ConsentCountingProtocol: URLProtocol, @unchecked Sendable {

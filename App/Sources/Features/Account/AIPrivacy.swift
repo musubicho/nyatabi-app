@@ -1,5 +1,4 @@
 import LedgerPersistence
-import CryptoKit
 import Foundation
 import LedgerSync
 import SwiftUI
@@ -69,9 +68,7 @@ final class AIPrivacy {
         let source = AISource.current
         let account: String
         let endpoint: String
-        let model: String
         let name: String
-        let credential: String
         switch source {
         case .cloud: throw AIPrivacyError.required
         case .lobehub:
@@ -80,24 +77,27 @@ final class AIPrivacy {
                   let chosen = LobeHub.storedModel else { throw AIPrivacyError.required }
             account = subject
             endpoint = LobeHub.client.baseURL.absoluteString
-            model = chosen.id
             // The selected provider is shown alongside LobeHub, which routes the request.
             let provider = chosen.id.hasPrefix("deepseek") ? "DeepSeek" : chosen.id.hasPrefix("gemini") ? "Google" : chosen.id.hasPrefix("claude") ? "Anthropic" : chosen.name
             name = "LobeHub · \(provider) · \(chosen.name)"
-            credential = "lobehub"
         case .local:
             let settings = AgentSettings.load()
             account = AppServices.store.actorId.description
             endpoint = settings.provider == .anthropic ? "https://api.anthropic.com" : settings.baseURL
-            model = settings.model
             name = URL(string: endpoint)?.host ?? endpoint
-            credential = settings.apiKey
         }
-        let version = SHA256.hash(data: Data("2026-10-07.1|\(endpoint)|\(model)|\(credential)".utf8)).map { String(format: "%02x", $0) }.joined()
-        var disclosure = Disclosure(source: source, account: account, version: version,
+        // Switching model, endpoint or key keeps the grant (2026-12-26): only another source or account asks again. Grants saved
+        // before then are keyed by a hash of the setup, so any grant of this source and account counts.
+        var disclosure = Disclosure(source: source, account: account, version: Self.localConsentVersion,
                                     processors: [AIProcessor(kind: "model", name: name, host: URL(string: endpoint)?.host ?? endpoint)], granted: false)
-        disclosure.granted = records[disclosure.key] != nil
+        disclosure.granted = hasLocalGrant(disclosure)
         return disclosure
+    }
+
+    private static let localConsentVersion = "local-1"
+
+    private func hasLocalGrant(_ disclosure: Disclosure) -> Bool {
+        records.keys.contains { $0.hasPrefix("\(disclosure.source.rawValue):\(disclosure.account):") }
     }
 
     // A known cloud grant answers without the network; refresh asks the server anyway (Settings → Privacy).
@@ -233,7 +233,7 @@ final class AIPrivacy {
         return { @MainActor in
             guard AISource.current == granted.source,
                   try self.localDisclosure().key == granted.key,
-                  self.records[granted.key] != nil else { throw AIPrivacyError.required }
+                  self.hasLocalGrant(granted) else { throw AIPrivacyError.required }
             try Task.checkCancellation()
         }
     }

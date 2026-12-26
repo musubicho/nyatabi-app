@@ -12,7 +12,8 @@ extension ChatViewController {
             let photos = userImages(message.id)
             let files = (try? session.store.messageFiles(messageId: message.id)) ?? []
             let uploads = photoUploadOverlays(message.id), failure = photoFailureActions(message)
-            let unsent = unsentActions(message), held = pendingTaps.held.contains(message.id)
+            let unsent = unsentActions(message)
+            let held = pendingTaps.held.contains(message.id) || consentFailure(answering: message).map(waitsOnConsent) == true
             cell.contentConfiguration = UIHostingConfiguration {
                 UserBubbleView(text: message.text, photos: photos, uploads: uploads, failure: failure, unsent: unsent, held: held,
                                places: message.bubblePlaces, sources: message.sources, files: files,
@@ -134,7 +135,8 @@ extension ChatViewController {
     }
 
     func items(_ message: Message) -> [Item] {
-        guard !waitingCards.contains(message.id), !hiddenCards.contains(message.id), message.kind != .executionLocation else { return [] }
+        guard !waitingCards.contains(message.id), !hiddenCards.contains(message.id), message.kind != .executionLocation,
+              session.fakeReply != nil || !Self.hidesConsentFailure(message) else { return [] }
         guard message.role == .assistant, message.kind == .text, message.status != .failed else { return [Item(id: message.id)] }
         return message.segments.indices.map { Item(id: message.id, bubble: $0) }
     }

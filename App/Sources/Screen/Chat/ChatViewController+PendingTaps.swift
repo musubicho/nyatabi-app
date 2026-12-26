@@ -9,6 +9,11 @@ import UIKit
     var photos: Set<EntityID> = []
     var choices: [EntityID: ChoiceAnswer] = [:]
     var held: Set<EntityID> = []
+    // Failed replies (by message id) whose consent sheet is up; once allowed they are retried.
+    var consent: Set<EntityID> = []
+    // Consent failures already asked about on their own, so a second refusal leaves the red ! instead of asking again.
+    var consentAsked: Set<EntityID> = []
+    var consentChecked = false
 }
 
 extension ChatViewController {
@@ -40,6 +45,7 @@ extension ChatViewController {
     func endRetry(_ messageId: EntityID) {
         guard pendingTaps.retries.remove(messageId) != nil else { return }
         refreshPlaceRow(for: messageId)
+        if let failed = messages[messageId], Self.hidesConsentFailure(failed) { refreshConsentRow(failed) }
     }
 
     func endRetriesIfSettled() {
@@ -78,6 +84,10 @@ extension ChatViewController {
 
     // The latest message, from the user, with no turn: sent before consent was allowed and then declined (or the app quit meanwhile).
     func unsentActions(_ message: Message) -> UnsentActions? {
+        if let failed = consentFailure(answering: message) {
+            guard !waitsOnConsent(failed), !session.isStreaming, !isReadOnlyLedger else { return nil }
+            return UnsentActions(onRetry: { [weak self] in self?.askConsent(retrying: failed) }, onDelete: nil)
+        }
         guard session.fakeReply == nil, !session.isStreaming, !isReadOnlyLedger, !pendingTaps.held.contains(message.id),
               let latest = messages.values.max(by: { ($0.createdAt, $0.id.rawValue) < ($1.createdAt, $1.id.rawValue) }), latest.id == message.id,
               photoUploads.states[message.id]?.allSatisfy({ $0.state == .uploaded }) ?? true,

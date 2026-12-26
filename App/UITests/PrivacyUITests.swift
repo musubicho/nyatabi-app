@@ -94,6 +94,52 @@ final class PrivacyUITests: XCTestCase {
         await fulfillment(of: [expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: setting)], timeout: 10)
     }
 
+    // Consent the server no longer holds (withdrawn on another device, or the AI receivers changed): the chat asks on arrival,
+    // before anything is sent.
+    @MainActor func testOpeningTheChatAsksForConsentTheServerNoLongerHolds() async throws {
+        try await resetAccount()
+        let app = try launch("open-ledger-chat:日本旅行 2026.09")
+        XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20), "chat did not open")
+        let allow = app.buttons["ai-consent-allow"]
+        XCTAssertTrue(allow.waitForExistence(timeout: 15), "the chat did not ask for consent on arrival")
+        keep(app, "asks-on-arrival")
+        allow.tap()
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 10))
+        let granted = try await consent("GET")
+        XCTAssertTrue(granted)
+    }
+
+    // This device still holds a grant the server has dropped: the refused reply shows no failure card, the sheet asks again,
+    // and the reply comes once consent is allowed.
+    @MainActor func testARefusedReplyAsksForConsentAndThenReplies() async throws {
+        try await resetAccount()
+        try await grantConsent()
+        let app = try launch("open-ledger-chat:日本旅行 2026.09")
+        let input = app.textViews.firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 20), "chat did not open")
+        let allow = app.buttons["ai-consent-allow"]
+        XCTAssertFalse(allow.waitForExistence(timeout: 5), "consent was asked for while the server held it")
+        _ = try await consent("DELETE")
+        input.tap()
+        input.typeText("In five words, why visit Nara?")
+        app.buttons["发送给饭团"].tap()
+        XCTAssertTrue(allow.waitForExistence(timeout: 30), "the refused reply did not ask for consent")
+        XCTAssertFalse(app.staticTexts["没能回复"].exists, "the refusal showed as a failed reply")
+        keep(app, "refused-reply-asks")
+        allow.tap()
+        XCTAssertTrue(app.staticTexts.matching(identifier: "assistant-bubble").firstMatch.waitForExistence(timeout: 120), "no reply after allowing")
+        XCTAssertFalse(app.staticTexts["没能回复"].exists)
+        XCTAssertFalse(app.buttons["message-unsent"].exists)
+        keep(app, "replied-after-consent")
+    }
+
+    @MainActor private func grantConsent() async throws {
+        let session = try XCTUnwrap(env["E2E_SESSION"])
+        let disclosure = try await request("GET", "/api/privacy/ai", token: session)
+        let version = try XCTUnwrap((disclosure as? [String: Any])?["version"] as? String)
+        _ = try await request("PUT", "/api/privacy/ai", token: session, body: ["version": version])
+    }
+
     @MainActor private func launch(_ route: String) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-debug-fresh", "-debug-seed", "-onboarded", "YES", "-AppleLanguages", "(zh-Hans)",
@@ -133,12 +179,7 @@ final class PrivacyUITests: XCTestCase {
 
     @MainActor private func restoreAccount() async throws {
         guard let original else { return }
-        let session = try XCTUnwrap(env["E2E_SESSION"])
-        if original.consent {
-            let disclosure = try await request("GET", "/api/privacy/ai", token: session)
-            let version = try XCTUnwrap((disclosure as? [String: Any])?["version"] as? String)
-            _ = try await request("PUT", "/api/privacy/ai", token: session, body: ["version": version])
-        }
+        if original.consent { try await grantConsent() }
         _ = try await request("PUT", "/api/account/cloud-sync", token: try await deviceToken(), body: ["enabled": original.cloudSync])
     }
 

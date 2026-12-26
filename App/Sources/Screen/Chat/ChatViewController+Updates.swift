@@ -92,6 +92,10 @@ extension ChatViewController {
             let shown = items(message).filter(existing.contains)
             if previous[message.id].map(cellKind) != cellKind(message) { reload += shown } else { reconfigure += shown }
         }
+        // The latest user message draws its consent state (sending, or the red !) from the reply after it.
+        if let user = list.last(where: { $0.role == .user }), list.last.map({ previous[$0.id] != $0 }) == true || previous.count != list.count {
+            reconfigure += items(user).filter { existing.contains($0) && !reload.contains($0) && !reconfigure.contains($0) }
+        }
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
         let animated = handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil
@@ -120,6 +124,7 @@ extension ChatViewController {
             collectionView.layoutIfNeeded()
             collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: draft)
         }
+        askConsentForNewFailure(list, previous: previous)
     }
 
     // The draft and stored layouts don't line up, so the stored card wipes over the draft rather than morphing from it. The draft's own
