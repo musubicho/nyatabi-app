@@ -26,7 +26,8 @@ test('the classic trip chat stays within its fixed-text budget', () => {
 // characters before declarations were shared and made lazy (2026-12-26). Expense changes and recall stay whole (see LAZY).
 test('the code-mode trip chat stays within its budget, well under the classic one', () => {
   const chars = fixedChars('code');
-  assert.ok(chars <= 29_700, `code-mode trip chat sends ${chars} characters of prompt and tools`);
+  // propose_action's line adds 0.2k on top of feedback's.
+  assert.ok(chars <= 29_900, `code-mode trip chat sends ${chars} characters of prompt and tools`);
   // 0.74, not 0.7: classic lost its footprint tool when the footprint became code-mode-only (2026-12-26), so it shrank, and
   // the app catalog adds the same 2.8k to both.
   assert.ok(chars < fixedChars('classic') * 0.74);
