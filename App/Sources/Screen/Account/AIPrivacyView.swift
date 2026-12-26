@@ -46,7 +46,7 @@ struct AIPrivacyView: View {
             Section {
                 ForEach(disclosure?.processors ?? [Self.placeholderProcessor]) { processor in
                     TileRow(processor.name, subtitle: processor.name == processor.host ? Self.kindTitle(processor.kind) : "\(Self.kindTitle(processor.kind)) · \(processor.host)",
-                            symbol: processor.kind == "memory" ? "bookmark" : "cpu", color: .secondary)
+                            symbol: Self.kindSymbol(processor.kind), color: .secondary)
                 }
                 .redacted(reason: disclosure == nil ? .placeholder : [])
             } header: {
@@ -179,7 +179,19 @@ struct AIPrivacyView: View {
     }
 
     private static func kindTitle(_ kind: String) -> String {
-        kind == "memory" ? String(localized: "Memory") : String(localized: "Model")
+        switch kind {
+        case "memory": String(localized: "Memory")
+        case "web": String(localized: "Web Search & Pages")
+        default: String(localized: "Model")
+        }
+    }
+
+    private static func kindSymbol(_ kind: String) -> String {
+        switch kind {
+        case "memory": "bookmark"
+        case "web": "magnifyingglass"
+        default: "cpu"
+        }
     }
 
     private func allow() {

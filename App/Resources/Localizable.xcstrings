@@ -41940,6 +41940,22 @@
         }
       }
     },
+    "Web Search & Pages": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウェブ検索・ページ閲覧"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网页搜索与读取"
+          }
+        }
+      }
+    },
     "Wedding": {
       "localizations": {
         "ja": {
