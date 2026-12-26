@@ -10,23 +10,25 @@ struct OpenScreenCardConfiguration: UIContentConfiguration {
 }
 
 final class OpenScreenCardContentView: ChatCardContentView<OpenScreenCardConfiguration> {
-    private let header = CardHeaderView()
-    private let footerSlot = UIStackView()
+    private let row = UIStackView()
 
     override init(configuration: OpenScreenCardConfiguration) {
         super.init(configuration: configuration)
-        footerSlot.axis = .vertical
-        for view in [header, footerSlot] { card.stack.addArrangedSubview(view) }
+        row.alignment = .center
+        row.spacing = Spacing.s
+        card.stack.addArrangedSubview(row)
         apply()
     }
 
     override func apply() {
-        header.show(current.title, symbol: "gearshape")
-        footerSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        row.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let header = ChatCardParts.header(current.title, symbol: "gearshape")
+        header.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        row.addArrangedSubview(header)
         if let onOpen = current.onOpen {
-            footerSlot.addArrangedSubview(ChatCardParts.trailing([ChatCardParts.button(String(localized: "Open"), prominent: true, identifier: "open-screen") { onOpen() }]))
+            row.addArrangedSubview(ChatCardParts.button(String(localized: "Open"), prominent: true, identifier: "open-screen") { onOpen() })
         } else {
-            footerSlot.addArrangedSubview(ChatCardParts.note(String(localized: "Not available in this version")))
+            row.addArrangedSubview(ChatCardParts.note(String(localized: "Not available in this version")))
         }
     }
 }
