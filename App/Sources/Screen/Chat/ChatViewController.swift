@@ -29,6 +29,7 @@ final class ChatViewController: UIViewController {
     var jumpBottom: NSLayoutConstraint!
     var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     let composer: ChatComposerView
+    var startingSend = false
     var pendingSend: (id: EntityID, origin: ChatSendOrigin, arcs: Bool)?
     var cancelSendAnimation: (() -> Void)?
     private var focusOnArrival: Bool
@@ -294,12 +295,14 @@ final class ChatViewController: UIViewController {
                       origin: ChatSendOrigin? = nil, held: Bool = false) throws -> EntityID {
         loadViewIfNeeded()
         minimumBottomOffset = nil
+        // The runner can announce thinking synchronously, before the user row is observed.
+        startingSend = true
+        defer { startingSend = false }
         let id = held ? try session.hold(text, images: images, places: places, sources: sources)
             : try session.send(text, images: images, places: places, sources: sources, answer: answer)
         if let origin {
             // A send from another screen lands while this chat is pushed; the arc doubles as the page transition.
             pendingSend = (id, origin, view.window == nil)
-            refreshStatus()
         }
         pinnedToBottom = true
         return id
@@ -319,7 +322,7 @@ final class ChatViewController: UIViewController {
         cancelSendAnimation = flySend(origin, into: collectionView, at: index, risingFrom: start, arcs: arcs) { [weak self] in
             self?.cancelSendAnimation = nil
             self?.refreshStatus()
-            self?.scrollToBottomIfPinned()
+            self?.followReply()
         }
         if cancelSendAnimation == nil { refreshStatus() }
     }
@@ -382,8 +385,36 @@ final class ChatViewController: UIViewController {
         }
     }
 
+    private var canFollowReply: Bool {
+        cancelSendAnimation == nil && pendingSend == nil && pinnedToBottom &&
+            !collectionView.isTracking && !collectionView.isDecelerating
+    }
+
+    // Move the viewport while the inserted rows animate. A tall card starts at its
+    // heading and leaves automatic following off until the reader returns to the end.
+    func followReply(card: Item? = nil) {
+        guard canFollowReply else { return }
+        collectionView.layoutIfNeeded()
+        updateBottomInset()
+        var target = bottomOffset
+        if let card, let path = dataSource.indexPath(for: card),
+           let frame = collectionView.layoutAttributesForItem(at: path)?.frame {
+            let inset = collectionView.adjustedContentInset
+            if frame.height > collectionView.bounds.height - inset.top - inset.bottom {
+                target = max(collectionView.contentOffset.y, frame.minY - inset.top)
+                pinnedToBottom = false
+            }
+        }
+        guard target > collectionView.contentOffset.y + 0.5 else { return }
+        collectionView.preservedOffset = nil
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.3, delay: 0,
+                       options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
+            self.collectionView.contentOffset.y = target
+        }
+    }
+
     func scrollToBottomIfPinned() {
-        guard cancelSendAnimation == nil, pendingSend == nil, pinnedToBottom else { return }
+        guard canFollowReply else { return }
         updateBottomInset()
         scrollToBottom()
     }

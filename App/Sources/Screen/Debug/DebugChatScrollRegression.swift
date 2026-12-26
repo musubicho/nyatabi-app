@@ -127,36 +127,20 @@ final class DebugChatScrollRegression: UIViewController {
                     }
                 }
             } else if scenario.contains("card") {
-                let items = (1...24).map { #"{"name":"Grocery item \#($0)","amount":"3"}"# }.joined(separator: ",")
-                let attached = scenario.hasPrefix("attached-") // a place the agent attached by ref: Apple as is, Google by id + search centre
-                let payload = scenario == "long-card"
-                    ? #"{"merchant":"Scroll QA Market","amount":"72","currency":"CNY","payer":"Tester","category":"groceries","items":[\#(items)]}"#
-                    : attached ? #"{"merchant":"% Arabica","amount":"88","currency":"CNY","payer":"Tester","category":"drinks","place":{"name":"% Arabica","area":"Kyoto","ref":1}}"#
-                    : #"{"merchant":"Scroll QA Cafe","amount":"88","currency":"CNY","payer":"Tester","category":"food","note":"A mock expense with enough detail to reproduce the confirmation card shrinking."}"#
-                let places = scenario == "attached-google-card"
-                    ? #"{"place":{"near":{"latitude":39.9327,"longitude":116.4547},"placeId":"debug-google","provider":"google"}}"#
-                    : #"{"place":{"address":"87-5 Hoshinocho, Higashiyama, Kyoto","latitude":35.004,"longitude":135.779,"name":"% Arabica Kyoto Higashiyama","placeId":"debug-apple","provider":"apple"}}"#
-                try session.store.writer.write { db in
-                    try db.execute(sql: "UPDATE message SET kind = 'proposal', payload = ?, proposalState = 'pending', status = 'complete', resolvedPlaces = ? WHERE id = ?",
-                                   arguments: [payload, attached ? places : nil, assistantId.description])
-                }
-                session.finishMockReply()
                 if scenario == "long-card" {
-                    let replies = ["I've read all 24 items; the total matches the paid amount.", "Tap Record if it looks right, or tell me what to change."]
-                    try session.store.writer.write { db in
-                        for (index, text) in replies.enumerated() {
-                            let at = Date().addingTimeInterval(Double(index + 1))
-                            try db.execute(sql: "INSERT INTO message (id, conversationId, role, text, status, createdAt, updatedAt) VALUES (?, ?, 'assistant', ?, 'complete', ?, ?)",
-                                           arguments: [EntityID().description, session.conversation.id.description, text, at, at])
-                        }
+                    // Let the thinking row reach the screen before the card and trailing text arrive.
+                    Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: .milliseconds(500))
+                        guard let self else { return }
+                        do {
+                            try showProposal(assistantId)
+                            try await Task.sleep(for: .milliseconds(700))
+                            result.accessibilityValue = "ready"
+                        } catch { result.text = error.localizedDescription }
                     }
+                    return
                 }
-                if scenario == "scrolled-card" {
-                    for index in 0..<5 {
-                        let turn = try session.store.appendUserTurn(conversationId: session.conversation.id, text: "Later message \(index)")
-                        try session.store.updateAssistantTurn(messageId: turn.assistant.id, text: "A later reply that makes the earlier card scrollable.", status: .complete)
-                    }
-                }
+                try showProposal(assistantId)
             } else {
                 reply = scenario.hasPrefix("long-reply") ? (1...16).map { "Paragraph \($0). A streaming reply fills the viewport while we keep reading the latest response." }.joined(separator: "<next/>") : "A short reply with space underneath."
                 try session.store.updateAssistantTurn(messageId: assistantId, text: reply, status: scenario == "long-reply-usage" ? .complete : .streaming)
@@ -166,6 +150,39 @@ final class DebugChatScrollRegression: UIViewController {
                 self?.result.accessibilityValue = "ready"
             }
         } catch { result.text = error.localizedDescription }
+    }
+
+    private func showProposal(_ assistantId: EntityID) throws {
+        let items = (1...24).map { #"{"name":"Grocery item \#($0)","amount":"3"}"# }.joined(separator: ",")
+        let attached = scenario.hasPrefix("attached-") // a place the agent attached by ref: Apple as is, Google by id + search centre
+        let payload = scenario == "long-card"
+            ? #"{"merchant":"Scroll QA Market","amount":"72","currency":"CNY","payer":"Tester","category":"groceries","items":[\#(items)]}"#
+            : attached ? #"{"merchant":"% Arabica","amount":"88","currency":"CNY","payer":"Tester","category":"drinks","place":{"name":"% Arabica","area":"Kyoto","ref":1}}"#
+            : #"{"merchant":"Scroll QA Cafe","amount":"88","currency":"CNY","payer":"Tester","category":"food","note":"A mock expense with enough detail to reproduce the confirmation card shrinking."}"#
+        let places = scenario == "attached-google-card"
+            ? #"{"place":{"near":{"latitude":39.9327,"longitude":116.4547},"placeId":"debug-google","provider":"google"}}"#
+            : #"{"place":{"address":"87-5 Hoshinocho, Higashiyama, Kyoto","latitude":35.004,"longitude":135.779,"name":"% Arabica Kyoto Higashiyama","placeId":"debug-apple","provider":"apple"}}"#
+        try session.store.writer.write { db in
+            try db.execute(sql: "UPDATE message SET kind = 'proposal', payload = ?, proposalState = 'pending', status = 'complete', resolvedPlaces = ? WHERE id = ?",
+                           arguments: [payload, attached ? places : nil, assistantId.description])
+        }
+        session.finishMockReply()
+        if scenario == "long-card" {
+            let replies = ["I've read all 24 items; the total matches the paid amount.", "Tap Record if it looks right, or tell me what to change."]
+            try session.store.writer.write { db in
+                for (index, text) in replies.enumerated() {
+                    let at = Date().addingTimeInterval(Double(index + 1))
+                    try db.execute(sql: "INSERT INTO message (id, conversationId, role, text, status, createdAt, updatedAt) VALUES (?, ?, 'assistant', ?, 'complete', ?, ?)",
+                                   arguments: [EntityID().description, session.conversation.id.description, text, at, at])
+                }
+            }
+        }
+        if scenario == "scrolled-card" {
+            for index in 0..<5 {
+                let turn = try session.store.appendUserTurn(conversationId: session.conversation.id, text: "Later message \(index)")
+                try session.store.updateAssistantTurn(messageId: turn.assistant.id, text: "A later reply that makes the earlier card scrollable.", status: .complete)
+            }
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -190,7 +207,7 @@ final class DebugChatScrollRegression: UIViewController {
         link.add(to: .main, forMode: .common)
         displayLink = link
         if !scenario.contains("card"), let assistantId {
-            if scenario == "streaming-reply" {
+            if scenario == "streaming-reply" || scenario == "long-reply-growth" {
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     for index in 1...3 {
@@ -215,12 +232,17 @@ final class DebugChatScrollRegression: UIViewController {
             // A collapsing long card has to move; report the largest share of that travel taken in a single frame.
             let travel = abs((samples.last ?? 0) - (samples.first ?? 0))
             let step = zip(samples, samples.dropFirst()).map { abs($1 - $0) }.max() ?? 0
-            let drift = scenario == "long-card" ? (travel > 0 ? step / travel : 0) : (samples.max() ?? 0) - (samples.min() ?? 0)
+            let drift: CGFloat
+            if scenario == "long-reply-growth" {
+                drift = step
+            } else {
+                drift = scenario == "long-card" ? (travel > 0 ? step / travel : 0) : (samples.max() ?? 0) - (samples.min() ?? 0)
+            }
             result.text = String(format: "Δ %.1f pt · %d frames", drift, samples.count)
             let low = heights.min() ?? 0
             let high = heights.max() ?? 0
             let intermediate = heights.filter { $0 > low + 2 && $0 < high - 2 }.count
-            let gap = Self.progressGap(geometry)
+            let gap = scenario == "long-reply-growth" ? travel : Self.progressGap(geometry)
             result.accessibilityValue = "done:\(drift):\(samples.count):\(intermediate):\(gap)"
             print("SCROLL_QA \(scenario) drift=\(drift) frames=\(samples.count) intermediate=\(intermediate)")
             let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "scroll-\(scenario).json")

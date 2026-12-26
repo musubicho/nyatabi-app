@@ -5,6 +5,7 @@ final class ChatScrollUITests: XCTestCase {
     @MainActor func testLongReplyCompletion() { check("long-reply") }
     @MainActor func testLongReplyCompletionWithUsage() { check("long-reply-usage") }
     @MainActor func testStreamingKeepsUserAtTop() { check("streaming-reply") }
+    @MainActor func testStreamingFollowsWithoutJumping() { check("long-reply-growth") }
     @MainActor func testCardDismissal() { check("dismiss-card") }
     @MainActor func testCardConfirmation() { check("card") }
     @MainActor func testScrolledCardConfirmation() { check("scrolled-card") }
@@ -43,6 +44,12 @@ final class ChatScrollUITests: XCTestCase {
         XCTAssertTrue(probe.waitForExistence(timeout: 15))
         XCTAssertTrue(wait(probe, "value == 'ready'"))
         let card = app.buttons[scenario == "dismiss-card" ? "proposal-dismiss" : "proposal-accept"]
+        if scenario == "long-card" {
+            XCTAssertTrue(app.staticTexts["Grocery item 1"].isHittable, "Show the start of the new card")
+            let jump = app.buttons["chat-scroll-bottom"]
+            XCTAssertTrue(jump.isHittable)
+            if jump.isHittable { jump.tap() }
+        }
         if scenario == "scrolled-card" || scenario == "long-card" {
             for _ in 0..<6 where !card.isHittable { app.collectionViews.firstMatch.swipeDown(velocity: .slow) }
         }
@@ -60,7 +67,10 @@ final class ChatScrollUITests: XCTestCase {
         guard parts.count == 5, let drift = Double(parts[1]), let frames = Int(parts[2]), let gap = Double(parts[4]) else { return }
         print("SCROLL_QA \(scenario) \(parts.joined(separator: ":"))")
         XCTAssertGreaterThan(frames, 20, "Must sample the actual transition")
-        if scenario == "long-card" {
+        if scenario == "long-reply-growth" {
+            XCTAssertGreaterThan(gap, 90, "The viewport must follow all three new paragraphs")
+            XCTAssertLessThan(drift, 25, "A single frame jumped by most of a paragraph")
+        } else if scenario == "long-card" {
             XCTAssertLessThanOrEqual(drift, 0.2, "long-card: one frame carried \(drift) of the card's travel")
             XCTAssertLessThanOrEqual(gap, 0.05, "long-card: height and scroll position drifted \(gap) apart in progress")
         } else {

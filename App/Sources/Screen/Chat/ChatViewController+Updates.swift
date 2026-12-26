@@ -55,7 +55,6 @@ extension ChatViewController {
             dataSource.indexPath(for: Item(id: message.id)).flatMap { collectionView.layoutAttributesForItem(at: $0)?.frame }.map { (Item(id: message.id), $0) }
         }
         retainVisibleBottom()
-        let followsReply = list.contains { previous[$0.id] == nil || previous[$0.id]?.text != $0.text }
         messages = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
         if !pinnedToBottom, previous.values.first?.conversationId == list.first?.conversationId {
             unseenCount += list.count(where: { previous[$0.id] == nil && $0.role == .assistant && !Self.unannouncedKinds.contains($0.kind) })
@@ -76,7 +75,7 @@ extension ChatViewController {
         snapshot.appendSections([.main])
         if session.conversation.referenceConversationId != nil { snapshot.appendItems([Self.referenceItem]) }
         snapshot.appendItems(list.flatMap(items))
-        let status = visibleStatus
+        let status = session.status
         if status != nil { snapshot.appendItems([Self.statusItem]) }
         if status != shownStatus, shownStatus != nil, status != nil {
             if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
@@ -94,9 +93,17 @@ extension ChatViewController {
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
         let animated = handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil
+        let card = list.last { message in
+            guard message.role == .assistant, message.kind != .text else { return false }
+            let item = Item(id: message.id)
+            return (!existing.contains(item) || previous[message.id]?.kind != message.kind)
+                && snapshot.indexOfItem(item) != nil
+        }
+        let followsReply = card != nil || list.contains { previous[$0.id]?.text != $0.text }
+        let follow = followsReply && view.window != nil && !previous.isEmpty && settling.isEmpty
         let update = { [self] in
             dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
-                if followsReply { self?.scrollToBottomIfPinned() }
+                if followsReply && !follow { self?.scrollToBottomIfPinned() }
                 self?.finishSendAnimation()
                 self?.updateJumpButton()
             }
@@ -105,6 +112,7 @@ extension ChatViewController {
             settle(settling, from: offset, update: update)
         } else {
             update()
+            if follow { followReply(card: card.map { Item(id: $0.id) }) }
         }
         if let handOff, let path = dataSource.indexPath(for: Item(id: handOff.id)) {
             collectionView.layoutIfNeeded()
@@ -190,19 +198,23 @@ extension ChatViewController {
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    var visibleStatus: AgentStatus? {
-        pendingSend == nil && cancelSendAnimation == nil ? session.status : nil
-    }
-
     func refreshStatus() {
-        let status = visibleStatus
+        guard !startingSend, pendingSend == nil else { return }
+        let status = session.status
         if Self.statusCard(status) == nil { planRoutes[Message.draftId] = nil }
         var snapshot = dataSource.snapshot()
         guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
         retainVisibleBottom()
         switch (shownStatus, status) {
         case (nil, .some): snapshot.appendItems([Self.statusItem])
-        case (.some, nil): snapshot.deleteItems([Self.statusItem])
+        case (.some, nil):
+            // UIKit clamps the offset immediately when the status row disappears. Reserve
+            // its height before deletion so an in-flight bounds animation never jumps back.
+            if collectionView.preservedOffset != nil, let path = dataSource.indexPath(for: Self.statusItem),
+               let frame = collectionView.layoutAttributesForItem(at: path)?.frame {
+                collectionView.contentInset.bottom += max(0, frame.height - (bottomOffset - collectionView.contentOffset.y))
+            }
+            snapshot.deleteItems([Self.statusItem])
         default:
             if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
         }
@@ -214,9 +226,8 @@ extension ChatViewController {
                 .map { $0.convert($0.bounds, to: collectionView) }
             : nil
         shownStatus = status
-        dataSource.apply(snapshot, animatingDifferences: grows || opensCard) { [weak self] in
-            if status != nil, !grows, !opensCard { self?.scrollToBottomIfPinned() }
-        }
+        dataSource.apply(snapshot, animatingDifferences: grows || opensCard)
+        if status != nil, !grows, !opensCard { followReply() }
         if let bubble, let path = dataSource.indexPath(for: Self.statusItem), let cell = collectionView.cellForItem(at: path) {
             TypingBubbleView.morph(from: bubble, into: cell, in: collectionView) { self.scrollToBottomIfPinned() }
         } else if grows || opensCard {
