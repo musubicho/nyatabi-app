@@ -256,18 +256,18 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   const trip = await system(true, 'ledger');
   assert.match(trip.prompt, /This ledger is a trip/);
   assert.match(trip.prompt, /<tool name="propose_plans">/);
-  assert.deepEqual(trip.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'app_guide', 'open_screen', 'propose_settings_change', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(trip.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'query_expenses', 'get_expense', 'calculate']);
   assert.doesNotMatch(trip.prompt, /read_reference_conversation/);
   const fromHome = await system(true, 'ledger', true);
-  assert.deepEqual(fromHome.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'app_guide', 'open_screen', 'propose_settings_change', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(fromHome.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'query_expenses', 'get_expense', 'calculate']);
   assert.match(fromHome.prompt, /<tool name="read_chat_history">/);
   const flat = await system(false, 'ledger');
   assert.doesNotMatch(flat.prompt, /This ledger is a trip|propose_plans/);
   assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
-  assert.deepEqual(flat.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(flat.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'query_expenses', 'get_expense', 'calculate']);
   const home = await system(false, 'home');
   assert.doesNotMatch(home.prompt, /<tool name="propose_expense">/);
-  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'calculate']);
+  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'calculate']);
 });
 
 test('the model can read further back in the home chat the ledger came from', async () => {
@@ -392,7 +392,7 @@ test('completed ledger retains analysis, rejects stale proposals, and regains to
   const base = host(store, [toolCall('query_expenses', { view: 'summary' }), say('Analysis complete.')], requests);
   const request = { runId: 'completed', conversationId: '2', scope: { ...scope, ledgerId: '1' }, model, apiKey: 'k', env: context.env, recover: false };
   assert.deepEqual(await runTurn({ ...base, reader: context.reader }, request).result, { status: 'complete' });
-  assert.ok(requests[0].tools.every((t: any) => !t.function.name.startsWith('propose_')));
+  assert.ok(requests[0].tools.every((t: any) => !t.function.name.startsWith('propose_') || t.function.name === 'propose_action'));
   assert.ok(store.transcript.some(e => e.message.role === 'toolResult' && !e.message.isError));
   const { validateTool } = await import('./support/validateTool.ts');
   for (const name of ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking']) {

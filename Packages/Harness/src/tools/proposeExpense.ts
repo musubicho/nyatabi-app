@@ -270,8 +270,8 @@ export async function resolveLedger(reader: LedgerReader, args: Json): Promise<s
   if (!name) malformed();
   const key = name.toLowerCase();
   const matches = (await reader.activeLedgers()).filter(l => trimSwift(l.name as string, 'whitespacesAndNewlines').toLowerCase() === key);
-  if (!matches.length) fail(`找不到进行中的账本「${name}」，请向用户确认记到哪个账本`);
-  if (matches.length > 1) fail(`有多个叫「${name}」的账本，请向用户确认是哪一个`);
+  if (!matches.length) fail(`No ongoing ledger is named "${name}"; use a name from <home>, or ask the user which ledger.`);
+  if (matches.length > 1) fail(`Several ongoing ledgers are named "${name}"; ask the user which one.`);
   return matches[0].id as string;
 }
 

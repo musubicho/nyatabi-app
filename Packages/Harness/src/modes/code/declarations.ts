@@ -8,7 +8,7 @@ import { money, participant, PROPOSAL_RETURNS, RETURNS } from './returns.ts';
 // Expense changes and the footprint reads stay whole: with one line each, the code-mode agent-missing-cases eval missed every
 // footprint recall and move (2026-12-26-agent-missing-cases-code).
 // read_file and propose_import matter only in a chat with a file, whose attachment text names them.
-export const LAZY = new Set(['propose_booking', 'propose_plan_changes', 'search_chat_history', 'read_chat_history', 'propose_backfill', 'read_file',
+export const LAZY = new Set(['propose_booking', 'propose_plan_changes', 'search_chat_history', 'read_chat_history', 'propose_backfill', 'propose_action', 'read_file',
   'propose_import', 'feedback']);
 
 type Schema = {

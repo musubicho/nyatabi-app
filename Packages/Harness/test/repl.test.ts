@@ -120,7 +120,9 @@ test('home, ledger and trip chats offer only repl and poll; reads and proposals 
   assert.match(description, /\ntype Proposal = \{ proposalId: string; status: 'pending_confirmation' \};/);
   assert.match(description, /\ntype Treat = \{/, 'a named type another one uses is declared too');
   const readOnly = toolDefinitions('trip', true, true).find(tool => tool.name === 'repl')!.description;
-  assert.doesNotMatch(readOnly, /propose_/);
+  // A completed ledger can still export or be reopened; every other proposal is gone.
+  assert.doesNotMatch(readOnly, /propose_(?!action\b)/);
+  assert.match(readOnly, /\n  propose_action\(/);
 });
 
 test('each repl call is a fresh function body: return sends the value back, await works, and nothing carries over', async () => {

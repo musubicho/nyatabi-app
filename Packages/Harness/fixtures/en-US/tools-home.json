@@ -1913,10 +1913,10 @@
         "timeZone" : "America/Los_Angeles"
       },
       "expected" : {
-        "errorMessage" : "找不到进行中的账本「巴黎」，请向用户确认记到哪个账本",
+        "errorMessage" : "No ongoing ledger is named \"巴黎\"; use a name from <home>, or ask the user which ledger.",
         "hasProposal" : false,
         "isError" : true,
-        "text" : "找不到进行中的账本「巴黎」，请向用户确认记到哪个账本"
+        "text" : "No ongoing ledger is named \"巴黎\"; use a name from <home>, or ask the user which ledger."
       },
       "input" : {
         "arguments" : "{\"ledger\":\"巴黎\",\"merchant\":\"打车\",\"amount\":\"3000\",\"currency\":\"JPY\",\"payer\":\"小明\"}",
@@ -2874,10 +2874,10 @@
         "timeZone" : "America/Los_Angeles"
       },
       "expected" : {
-        "errorMessage" : "有多个叫「东京」的账本，请向用户确认是哪一个",
+        "errorMessage" : "Several ongoing ledgers are named \"东京\"; ask the user which one.",
         "hasProposal" : false,
         "isError" : true,
-        "text" : "有多个叫「东京」的账本，请向用户确认是哪一个"
+        "text" : "Several ongoing ledgers are named \"东京\"; ask the user which one."
       },
       "input" : {
         "arguments" : "{\"ledger\":\"东京\",\"merchant\":\"打车\",\"amount\":\"3000\",\"currency\":\"JPY\",\"payer\":\"小明\"}",

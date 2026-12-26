@@ -178,7 +178,7 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings', importProposal: 'import', feedback: 'feedback report' };
+export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings', actionProposal: 'action', importProposal: 'import', feedback: 'feedback report' };
 
 export function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
@@ -202,6 +202,7 @@ export function cardSummary(kind: string, payload: string | null): string | null
     case 'feedback': return text('title') || null;
     case 'settingsChange': return Array.isArray(value.changes)
       ? value.changes.map(change => `${(change as { id?: unknown }).id}=${(change as { value?: unknown }).value}`).join(', ') : null;
+    case 'actionProposal': return [text('action'), text('date'), text('ledger') && `→ ${text('ledger')}`].filter(Boolean).join(' ') || null;
     case 'importProposal': {
       const count = (key: string) => (Array.isArray(value[key]) ? (value[key] as unknown[]).length : 0);
       const into = value.new_ledger && typeof value.new_ledger === 'object' ? `new ledger ${(value.new_ledger as { name?: unknown }).name}` : text('ledger') || 'this ledger';
