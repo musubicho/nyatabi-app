@@ -271,24 +271,6 @@ final class HomeViewController: UICollectionViewController {
         render(rows)
     }
 
-    func confirmArchive(_ row: HomeRow) {
-        if LedgerAccess.shared.isLocked(row.id) {
-            withLedgerAccess(row.id) { [weak self] in self?.confirmArchive(row) }
-            return
-        }
-        let archive = { [weak self] in
-            guard let self, performLedgerChange({ try AppServices.store.archiveLedger(id: row.id) }) else { return }
-            Toast.show(String(localized: "“\(row.ledger.name)” is done")) {
-                try AppServices.store.unarchiveLedger(id: row.id)
-            }
-        }
-        guard row.tone != .neutral else { return archive() }
-        let alert = UIAlertController(title: String(localized: "There are unsettled balances"), message: String(localized: "“\(row.ledger.name)” isn't settled up: \(row.status). Mark it as done anyway?"), preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.addAction(UIAlertAction(title: String(localized: "Mark as Done"), style: .default) { _ in archive() })
-        present(alert, animated: true)
-    }
-
     func reload() {
         guard isViewLoaded else { return }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()

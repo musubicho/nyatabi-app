@@ -7,19 +7,7 @@ import UIKit
 
 extension LedgerViewController {
     func exportLedger(to destination: LedgerExportController.Destination) {
-        guard AISource.current != .local else { return startExport(to: destination) }
-        guard AccountModel.shared.isSignedIn else {
-            let alert = UIAlertController(title: String(localized: "Export is a Nyatabi Pro feature"), message: String(localized: "Sign in to Nyatabi and subscribe to Pro to export Excel spreadsheets."), preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-            alert.addAction(UIAlertAction(title: String(localized: "Sign In"), style: .default) { [weak self] _ in
-                self?.navigationController?.pushViewController(AgentSettingsViewController(), animated: true)
-            })
-            return present(alert, animated: true)
-        }
-        Task {
-            await BillingModel.shared.refresh()
-            if BillingModel.shared.isPro { startExport(to: destination) } else { present(PaywallViewController(context: .export, onFinish: { [weak self] in self?.startExport(to: destination) }), animated: true) }
-        }
+        LedgerExportController.requireAccess(from: self) { [weak self] in self?.startExport(to: destination) }
     }
 
     func startExport(to destination: LedgerExportController.Destination) {

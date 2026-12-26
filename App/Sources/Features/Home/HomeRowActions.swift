@@ -1,3 +1,4 @@
+import LedgerDomain
 import LedgerPersistence
 import UIKit
 
@@ -19,6 +20,35 @@ extension UIViewController {
             showError(error)
             return false
         }
+    }
+
+    // Marks a ledger done after unlocking it, asking first when balances are unsettled; done runs once it is marked.
+    func confirmArchive(_ row: HomeRow, done: (@MainActor () -> Void)? = nil) {
+        if LedgerAccess.shared.isLocked(row.id) {
+            withLedgerAccess(row.id) { [weak self] in self?.confirmArchive(row, done: done) }
+            return
+        }
+        let archive = { [weak self] in
+            guard let self, performLedgerChange({ try AppServices.store.archiveLedger(id: row.id) }) else { return }
+            Toast.show(String(localized: "“\(row.ledger.name)” is done")) {
+                try AppServices.store.unarchiveLedger(id: row.id)
+            }
+            done?()
+        }
+        guard row.tone != .neutral else { return archive() }
+        let alert = UIAlertController(title: String(localized: "There are unsettled balances"), message: String(localized: "“\(row.ledger.name)” isn't settled up: \(row.status). Mark it as done anyway?"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Mark as Done"), style: .default) { _ in archive() })
+        present(alert, animated: true)
+    }
+
+    // Reopens a done ledger after unlocking it; a free plan at its ledger limit gets the paywall instead (showError).
+    func reopenLedger(_ id: EntityID, done: (@MainActor () -> Void)? = nil) {
+        if LedgerAccess.shared.isLocked(id) {
+            withLedgerAccess(id) { [weak self] in self?.reopenLedger(id, done: done) }
+            return
+        }
+        if performLedgerChange({ try AppServices.store.unarchiveLedger(id: id) }) { done?() }
     }
 
     func confirmDeleteLedger(_ row: HomeRow) {

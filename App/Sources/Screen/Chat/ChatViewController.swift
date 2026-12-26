@@ -52,6 +52,8 @@ final class ChatViewController: UIViewController {
     var memoryCards: [EntityID: MemoryCardState] = [:]
     var expandedImports: Set<EntityID> = []
     var acceptingProposal: EntityID?
+    // An action card's export, kept while its progress and share sheet are up.
+    var exportController: LedgerExportController?
     var images: [EntityID: [BubblePhoto]] = [:]
     let photoUploads = ChatPhotoUploads()
     var shownStatus: AgentStatus?
@@ -347,7 +349,8 @@ final class ChatViewController: UIViewController {
         let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .expenseChanges: expenseChangesConfigure(), .expenseBackfill: expenseBackfillConfigure(), .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
                                                        .booking: bookingConfigure(), .nearbyResult: nearbyConfigure(), .weatherNotice: weatherConfigure(),
                                                        .choice: choiceConfigure(), .openScreen: openScreenConfigure(), .settingsChange: settingsChangeConfigure(),
-                                                       .importProposal: importProposalConfigure(), .feedback: feedbackConfigure()]
+                                                       .importProposal: importProposalConfigure(), .feedback: feedbackConfigure(),
+                                                       .actionProposal: actionProposalConfigure()]
         // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
             if message.payload == nil { cell.contentConfiguration = DraftShellConfiguration() } else { configures[message.kind]?(cell, path, message) }

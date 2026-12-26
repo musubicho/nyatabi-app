@@ -62,11 +62,16 @@ final class InviteModel {
                 return
             }
             #endif
-            AppServices.startSync()
-            try await AppServices.sync.share(ledgerId: ledger.id)
-            inviteURL = JoinLink.url(token: try await AppServices.relay.createInvite(ledgerId: ledger.id, kind: .link).token)
+            inviteURL = try await Self.makeLink(ledgerId: ledger.id)
             try await reloadMembers()
         }
+    }
+
+    // A join link for the ledger, sharing it to the relay first (sign-in and cloud sync, or the error that says why).
+    static func makeLink(ledgerId: EntityID) async throws -> URL {
+        AppServices.startSync()
+        try await AppServices.sync.share(ledgerId: ledgerId)
+        return JoinLink.url(token: try await AppServices.relay.createInvite(ledgerId: ledgerId, kind: .link).token)
     }
 
     func refreshMembers() async {

@@ -3761,6 +3761,38 @@
         }
       }
     },
+    "A link that lets someone join this ledger.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このリンクから誰でもこの家計簿に参加できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个链接，别人点开就能加入这个账本。"
+          }
+        }
+      }
+    },
+    "A link that lets someone join this trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このリンクから誰でもこの旅行に参加できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个链接，别人点开就能加入这趟旅行。"
+          }
+        }
+      }
+    },
     "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint.": {
       "localizations": {
         "ja": {
@@ -3805,6 +3837,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "一张分享的小票暂时无法入账，已保留，将在下次打开时重试。"
+          }
+        }
+      }
+    },
+    "A web page of the itinerary that updates as plans change.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定の変更に合わせて更新される行程のウェブページです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个行程网页，行程有变化时会同步更新。"
+          }
+        }
+      }
+    },
+    "A web page of this day's route.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この日のルートを表示するウェブページです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个展示这一天路线的网页。"
           }
         }
       }
@@ -10772,6 +10836,22 @@
         }
       }
     },
+    "Couldn't create the link": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを作成できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能生成链接"
+          }
+        }
+      }
+    },
     "Couldn't create the trip": {
       "localizations": {
         "ja": {
@@ -12478,6 +12558,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %1$lld/%2$lld 天"
+          }
+        }
+      }
+    },
+    "Day route · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この日のルート · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单日路线 · %@"
           }
         }
       }
@@ -14553,6 +14649,22 @@
         }
       }
     },
+    "Every itinerary and day-route link for this trip stops working. Invitations are unaffected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅行の行程リンクと日別ルートのリンクはすべて使えなくなります。招待リンクには影響しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这趟旅行的所有行程和单日路线链接都会失效，邀请链接不受影响。"
+          }
+        }
+      }
+    },
     "Everyday": {
       "localizations": {
         "ja": {
@@ -15145,6 +15257,22 @@
         }
       }
     },
+    "Expenses, splits, and settlements as a spreadsheet to share or save.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出・割り勘・精算をスプレッドシートにまとめ、共有または保存できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把支出、分摊和结算生成表格，可以分享或保存。"
+          }
+        }
+      }
+    },
     "Experimental Features": {
       "localizations": {
         "ja": {
@@ -15177,6 +15305,22 @@
         }
       }
     },
+    "Export": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出"
+          }
+        }
+      }
+    },
     "Export %@": {
       "localizations": {
         "ja": {
@@ -15189,6 +15333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出 %@"
+          }
+        }
+      }
+    },
+    "Export Again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度書き出す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次导出"
           }
         }
       }
@@ -18487,6 +18647,22 @@
         }
       }
     },
+    "Invite Link": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待リンク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请链接"
+          }
+        }
+      }
+    },
     "Invite links you've sent will no longer work. Members who already joined aren't affected.": {
       "localizations": {
         "ja": {
@@ -18627,6 +18803,38 @@
         }
       }
     },
+    "It's already done.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでに完了しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经标记为完成了。"
+          }
+        }
+      }
+    },
+    "It's already open.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでに再開しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经是进行中了。"
+          }
+        }
+      }
+    },
     "Italic": {
       "localizations": {
         "ja": {
@@ -18719,6 +18927,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只看行程"
+          }
+        }
+      }
+    },
+    "Itinerary links aren't available with sample data.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルデータでは行程リンクを作成できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "示例数据下不能生成行程链接。"
           }
         }
       }
@@ -20348,6 +20572,22 @@
         }
       }
     },
+    "Link created": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを作成しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已生成链接"
+          }
+        }
+      }
+    },
     "Link created. Later itinerary changes will appear at the same link.": {
       "localizations": {
         "ja": {
@@ -21745,6 +21985,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已标记为%@"
+          }
+        }
+      }
+    },
+    "Marked as done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了にしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已标记为完成"
           }
         }
       }
@@ -26221,6 +26477,22 @@
         }
       }
     },
+    "Only the ledger's creator can do this.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家計簿の作成者だけが操作できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有账本的创建者可以这样做。"
+          }
+        }
+      }
+    },
     "Only the ledger's owner can change this.": {
       "localizations": {
         "ja": {
@@ -26281,6 +26553,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只包含这台 iPhone 记录的轨迹，不会导出同行的轨迹。"
+          }
+        }
+      }
+    },
+    "Only the trip's creator can do this.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行の作成者だけが操作できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有旅行的创建者可以这样做。"
           }
         }
       }
@@ -31163,6 +31451,38 @@
         }
       }
     },
+    "Reopen it first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に再開してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先重新打开。"
+          }
+        }
+      }
+    },
+    "Reopened": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再開しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重新打开"
+          }
+        }
+      }
+    },
     "Repayment": {
       "localizations": {
         "ja": {
@@ -33836,6 +34156,22 @@
         }
       }
     },
+    "Share Again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次分享"
+          }
+        }
+      }
+    },
     "Share Day Route": {
       "localizations": {
         "ja": {
@@ -34196,6 +34532,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享设置"
+          }
+        }
+      }
+    },
+    "Sharing stopped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有を停止しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止分享"
           }
         }
       }
@@ -36095,6 +36447,22 @@
         }
       }
     },
+    "Spreadsheet created": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スプレッドシートを作成しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已生成表格"
+          }
+        }
+      }
+    },
     "Spreadsheet saved": {
       "localizations": {
         "ja": {
@@ -36477,6 +36845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止语音输入"
+          }
+        }
+      }
+    },
+    "Stop Itinerary Shares": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程の共有を停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止行程分享"
           }
         }
       }
@@ -37960,6 +38344,38 @@
         }
       }
     },
+    "The ledger becomes read-only. You can reopen it later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家計簿は閲覧のみになります。あとで再開できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本会变成只读，之后可以重新打开。"
+          }
+        }
+      }
+    },
+    "The ledger takes new expenses again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家計簿に再び支出を記録できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本可以重新记账。"
+          }
+        }
+      }
+    },
     "The line grows at an even pace": {
       "localizations": {
         "ja": {
@@ -38218,6 +38634,22 @@
         }
       }
     },
+    "The trip becomes read-only. You can reopen it later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行は閲覧のみになります。あとで再開できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行会变成只读，之后可以重新打开。"
+          }
+        }
+      }
+    },
     "The trip owner may have turned this link off. Ask them for a new one.": {
       "localizations": {
         "ja": {
@@ -38230,6 +38662,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行的创建者可能已关闭此链接，请向对方索要新的链接。"
+          }
+        }
+      }
+    },
+    "The trip takes new expenses and plans again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行に再び支出や予定を追加できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行可以重新记账、添加行程。"
           }
         }
       }
@@ -38646,6 +39094,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本已结束"
+          }
+        }
+      }
+    },
+    "This ledger is no longer available.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この家計簿はもう利用できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个账本已经不在了。"
           }
         }
       }
@@ -43767,6 +44231,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个账本只能查看"
+          }
+        }
+      }
+    },
+    "You can only view this ledger now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この家計簿は閲覧のみできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你现在只能查看这个账本。"
           }
         }
       }

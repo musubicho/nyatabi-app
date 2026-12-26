@@ -28,7 +28,7 @@ final class DoneLedgersViewController: UICollectionViewController {
                 done(false)
             }
             let reopen = UIContextualAction(style: .normal, title: String(localized: "Reopen")) { [weak self] _, _, done in
-                self?.reopen(row)
+                self?.reopenLedger(row.id)
                 done(false)
             }
             reopen.backgroundColor = .kin
@@ -86,14 +86,6 @@ final class DoneLedgersViewController: UICollectionViewController {
         dataSource.itemIdentifier(for: indexPath).flatMap { id in rows.first { $0.id == id } }
     }
 
-    private func reopen(_ row: HomeRow) {
-        if LedgerAccess.shared.isLocked(row.id) {
-            withLedgerAccess(row.id) { [weak self] in self?.reopen(row) }
-            return
-        }
-        performLedgerChange { try AppServices.store.unarchiveLedger(id: row.id) }
-    }
-
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard let row = row(at: indexPath) else { return }
         navigationController?.pushViewController(LedgerViewController(ledger: row.ledger), animated: true)
@@ -103,7 +95,7 @@ final class DoneLedgersViewController: UICollectionViewController {
         guard let indexPath = indexPaths.first, let row = row(at: indexPath), !row.isMembershipReadOnly, row.isOwner else { return nil }
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
             UIMenu(children: [
-                UIAction(title: String(localized: "Reopen"), musubi: "arrow.uturn.backward") { [weak self] _ in self?.reopen(row) },
+                UIAction(title: String(localized: "Reopen"), musubi: "arrow.uturn.backward") { [weak self] _ in self?.reopenLedger(row.id) },
                 UIMenu(options: .displayInline, children: [
                     UIAction(title: row.ledger.isTrip ? String(localized: "Delete Trip") : String(localized: "Delete Ledger"), musubi: "trash", attributes: .destructive) { [weak self] _ in self?.confirmDeleteLedger(row) }
                 ]),

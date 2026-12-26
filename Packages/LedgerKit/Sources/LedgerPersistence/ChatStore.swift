@@ -48,6 +48,8 @@ public enum MessageKind: String, Sendable, Codable {
     case importProposal
     // A feedback card: a problem report the user sends to the developers with one tap. Pending until sent; the message records the answer.
     case feedback
+    // A propose_action card: one app action (export, a link, mark done, reopen) run by the app on the tap; the message records the answer.
+    case actionProposal
 }
 
 public enum ProposalState: String, Sendable, Codable {
@@ -345,6 +347,21 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ? AND kind = 'feedback' AND proposalState = 'pending'",
                            arguments: [Date(), messageId.description])
             guard db.changesCount == 1 else { throw ProposalError.notPending(.feedbackCard) }
+        }
+    }
+
+    // The app has run the card's action. A repeatable action (export, a link) may run again from an answered card, so
+    // only a pending card changes state.
+    public func acceptAction(messageId: EntityID) throws {
+        try writer.write { db in
+            guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .actionProposal else {
+                throw ProposalError.malformed(.actionCard)
+            }
+            guard message.proposalState == .pending else {
+                if message.proposalState == .accepted { return }
+                throw ProposalError.notPending(.actionCard)
+            }
+            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
         }
     }
 

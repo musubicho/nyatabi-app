@@ -167,15 +167,19 @@ final class JourneyShareManageController: UIViewController {
         Task {
             defer { setWorking(false) }
             do {
-                AppServices.startSync()
-                try await AppServices.sync.share(ledgerId: ledger.id)
-                let token = try await AppServices.relay.createJourneyShare(ledgerId: ledger.id, date: date)
-                let activity = UIActivityViewController(activityItems: [JourneyShareLink.url(token: token)], applicationActivities: nil)
+                let activity = UIActivityViewController(activityItems: [try await Self.makeLink(ledgerId: ledger.id, date: date)], applicationActivities: nil)
                 activity.popoverPresentationController?.sourceView = shareButton
                 present(activity, animated: true)
                 showStatus(String(localized: "Link created. Later itinerary changes will appear at the same link."))
             } catch { showStatus(AppServices.syncMessage(for: error)) }
         }
+    }
+
+    // A web link to the trip's itinerary, or to one day's route when date is set; the ledger is shared to the relay first.
+    static func makeLink(ledgerId: EntityID, date: String?) async throws -> URL {
+        AppServices.startSync()
+        try await AppServices.sync.share(ledgerId: ledgerId)
+        return JourneyShareLink.url(token: try await AppServices.relay.createJourneyShare(ledgerId: ledgerId, date: date))
     }
 
     private func confirmStop() {

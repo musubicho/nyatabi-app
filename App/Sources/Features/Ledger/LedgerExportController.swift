@@ -11,6 +11,28 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
     private var directory: URL?
     private var finished: (() -> Void)?
 
+    // Export is Pro, so it asks to sign in, then shows the paywall; Local AI mode skips both. start runs once allowed.
+    static func requireAccess(from presenter: UIViewController, then start: @escaping @MainActor () -> Void) {
+        guard AISource.current != .local else { return start() }
+        guard AccountModel.shared.isSignedIn else {
+            let alert = UIAlertController(title: String(localized: "Export is a Nyatabi Pro feature"), message: String(localized: "Sign in to Nyatabi and subscribe to Pro to export Excel spreadsheets."), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+            alert.addAction(UIAlertAction(title: String(localized: "Sign In"), style: .default) { [weak presenter] _ in
+                guard let presenter else { return }
+                if let navigation = presenter.navigationController {
+                    navigation.pushViewController(AgentSettingsViewController(), animated: true)
+                } else {
+                    presenter.present(UINavigationController(rootViewController: AgentSettingsViewController()), animated: true)
+                }
+            })
+            return presenter.present(alert, animated: true)
+        }
+        Task {
+            await BillingModel.shared.refresh()
+            if BillingModel.shared.isPro { start() } else { presenter.present(PaywallViewController(context: .export, onFinish: { start() }), animated: true) }
+        }
+    }
+
     func start(from presenter: UIViewController, ledger: Ledger, destination: Destination, finished: @escaping () -> Void) {
         if LedgerAccess.shared.isLocked(ledger.id) {
             Task { [self] in

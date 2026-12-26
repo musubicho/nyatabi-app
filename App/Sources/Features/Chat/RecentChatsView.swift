@@ -145,6 +145,7 @@ extension RecentConversation {
         case .openScreen, .settingsChange: String(localized: "Settings")
         case .importProposal: String(localized: "Import")
         case .feedback: String(localized: "Report a Problem")
+        case .actionProposal: String(localized: "Action")
         default: String(localized: "Photo")
         }
     }
