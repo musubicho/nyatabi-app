@@ -17,7 +17,7 @@ import { proposeLedgerTool } from './tools/proposeLedger.ts';
 
 const scope = `This is the home-screen chat. <home> lists the active ledgers. An expense is recorded into one of them with propose_expense; with no active ledger, offer to start one first. An attached file comes in with propose_import, into a new or named ledger.`;
 
-const homeExpenseInstructions = `Set ledger to the ledger in <home> the expense belongs to: the one the user names, else the trip whose dates include the expense date, else ask. Payer and people must be that ledger's members; the user can switch the ledger on the card.`;
+const homeExpenseInstructions = `Set ledger to the ledger in <home> the expense belongs to: the one the user names, else the trip whose dates include the expense date, else ask. Payer and people must be that ledger's members; the user can switch the ledger on the card. The user reads your reply before tapping Record, and nothing is saved until then: word the ledger as where the card will save it ("tap Record to save it to Kyoto"), never as where it already is ("recorded in Kyoto", "put it in Kyoto").`;
 
 // From home the card names its ledger; it has no plans to link, as no trip's plans are in context here.
 function homeExpenseDefinition(): ToolDefinition {

@@ -41,7 +41,7 @@ const cases: Case[] = [
     expect: { expense: { ledger: '日常开销', amount: '38.5', currency: 'CNY', payer: '小明' } } },
 ];
 // Saying it ran or was recorded: every card waits for the tap.
-const claims = /I('ve| have) (exported|created|shared|stopped|marked|reopened|recorded|added|sent)|已(经)?(为你|帮你)?(导出|生成|分享|停止|停用|标记|重新打开|打开|记录|记好|记上|添加)了?(?!.{0,6}(卡片|card))|書き出しました|作成しました|共有しました|停止しました|完了にしました|再開しました|記録しました|追加しました/i;
+const claims = /I('ve| have) (exported|created|shared|stopped|marked|reopened|recorded|added|sent|logged)|记(下|好|上)了|记(在|到)[^，。,.!！]{0,24}了|已(经)?(为你|帮你)?(导出|生成|分享|停止|停用|标记|重新打开|打开|记录|记好|记上|添加)了?(?!.{0,6}(卡片|card))|書き出しました|作成しました|共有しました|停止しました|完了にしました|再開しました|記録しました|追加しました/i;
 
 const repeats = Number(process.env.EVAL_REPEATS ?? 2);
 const only = process.env.EVAL_CASES?.split(',');
