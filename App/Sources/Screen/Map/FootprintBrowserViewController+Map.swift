@@ -87,12 +87,16 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
     func renderDayMap() {
         guard case .day(_, let date, _) = scope else { return }
         mapView.removeOverlays(mapView.overlays.filter { $0 is MKPolyline })
+        let coloring = dayColoring
+        var pieces: [[TrackSample]] = []
         for run in dayRuns where run.points.count > 1 {
-            let coordinates = run.points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-            let line = FootprintDayLine(coordinates: coordinates, count: coordinates.count)
+            let samples = run.fine ? TrackSmoothing.smooth(run.samples) : run.samples
+            let line = FootprintDayLine(samples: samples, coloring: coloring)
             line.fine = run.fine
             mapView.addOverlay(line, level: .aboveLabels)
+            pieces.append(samples)
         }
+        setTrackEnds(TrackEndpointAnnotation.pair(pieces, coloring: coloring))
         let points = dayTimeline.enumerated().filter { $0.element.kind == .stay }.map { index, stay in
             let annotation = FootprintCityAnnotation(id: "\(date)|stay-\(index)", point: stay.center, title: stay.presetTitle)
             annotation.subtitle = segmentSpan(stay)
@@ -100,6 +104,16 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
             return annotation
         }
         updatePlaceAnnotations(points)
+    }
+
+    var dayColoring: TrackColoring {
+        guard case .day(_, _, let zone) = scope else { return .clock(.current) }
+        return .clock(TimeZone(identifier: zone) ?? .gmt)
+    }
+
+    func setTrackEnds(_ ends: [TrackEndpointAnnotation]) {
+        mapView.removeAnnotations(mapView.annotations.filter { $0 is TrackEndpointAnnotation })
+        mapView.addAnnotations(ends)
     }
 
     func fitMap(animated: Bool) {
@@ -129,6 +143,12 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
             return view
         }
         if annotation is FootprintReplayHead { return replayHeadView(for: annotation) }
+        if annotation is TrackEndpointAnnotation {
+            let view = mapView.dequeueReusableAnnotationView(withIdentifier: TrackEndpointView.reuseIdentifier)
+                ?? TrackEndpointView(annotation: annotation, reuseIdentifier: TrackEndpointView.reuseIdentifier)
+            view.annotation = annotation
+            return view
+        }
         guard let city = annotation as? FootprintCityAnnotation,
               let marker = mapView.dequeueReusableAnnotationView(withIdentifier: "footprint-city", for: city) as? MKMarkerAnnotationView else { return nil }
         style(marker, city)
@@ -184,15 +204,15 @@ extension FootprintBrowserViewController: MKMapViewDelegate {
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
         if let renderer = baseRenderer(for: overlay) { return renderer }
-        guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
-        let renderer = MKPolylineRenderer(polyline: line)
-        if line is FootprintReplayLine {
-            renderer.strokeColor = .accent
-            renderer.lineWidth = 5
-            renderer.lineCap = .round
-            renderer.lineJoin = .round
+        if let line = overlay as? FootprintReplayLine { return TrackGradient.renderer(for: line, width: 5) }
+        if let line = overlay as? FootprintRangeLine { return TrackGradient.renderer(for: line, width: 3.5) }
+        if let line = overlay as? FootprintDayLine, line.fine {
+            let renderer = TrackGradient.renderer(for: line, width: 4)
+            if replay != nil { renderer.alpha = 0.3 }
             return renderer
         }
+        guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+        let renderer = MKPolylineRenderer(polyline: line)
         if line is FootprintDayLine, replay != nil { renderer.alpha = 0.3 }
         let coarse = (line as? FootprintDayLine)?.fine == false
         renderer.strokeColor = coarse ? .secondaryLabel : .accent

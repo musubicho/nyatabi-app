@@ -89,6 +89,7 @@ extension FootprintBrowserViewController: UISheetPresentationControllerDelegate,
         mapView.removeOverlays(mapView.overlays.filter { !($0 is FootprintTileOverlay) })
         highlightKey = nil
         removePlaceAnnotations(mapView.annotations.compactMap { $0 as? FootprintCityAnnotation })
+        setTrackEnds([])
         fitted = false
         render()
         updatePanelBackground()

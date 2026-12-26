@@ -5,6 +5,11 @@ enum DayTrackStyle {
     struct Run: Equatable {
         var fine: Bool
         var points: [GeoPoint]
+        var times: [Date] = []
+
+        var samples: [TrackSample] {
+            zip(points, times).map { TrackSample(latitude: $0.latitude, longitude: $0.longitude, at: $1) }
+        }
     }
 
     static func isFine(_ source: TrackSource) -> Bool {
@@ -21,16 +26,18 @@ enum DayTrackStyle {
             let fine = isFine(point.source)
             defer { previous = point }
             guard let last = previous, point.at.timeIntervalSince(last.at) <= LifetimeTrack.gap, point.segmentID == last.segmentID else {
-                runs.append(Run(fine: fine, points: [point.point]))
+                runs.append(Run(fine: fine, points: [point.point], times: [point.at]))
                 continue
             }
             if runs[runs.count - 1].fine == fine {
                 runs[runs.count - 1].points.append(point.point)
+                runs[runs.count - 1].times.append(point.at)
             } else if fine {
                 runs[runs.count - 1].points.append(point.point)
-                runs.append(Run(fine: true, points: [point.point]))
+                runs[runs.count - 1].times.append(point.at)
+                runs.append(Run(fine: true, points: [point.point], times: [point.at]))
             } else {
-                runs.append(Run(fine: false, points: [last.point, point.point]))
+                runs.append(Run(fine: false, points: [last.point, point.point], times: [last.at, point.at]))
             }
         }
         return runs
@@ -42,9 +49,8 @@ enum DayTrackStyle {
         let step = Int((Double(total) / Double(budget)).rounded(.up))
         return runs.map { run in
             guard run.points.count > 2 else { return run }
-            var kept = stride(from: 0, to: run.points.count - 1, by: step).map { run.points[$0] }
-            kept.append(run.points[run.points.count - 1])
-            return Run(fine: run.fine, points: kept)
+            let kept = Array(stride(from: 0, to: run.points.count - 1, by: step)) + [run.points.count - 1]
+            return Run(fine: run.fine, points: kept.map { run.points[$0] }, times: run.times.count == run.points.count ? kept.map { run.times[$0] } : [])
         }
     }
 }
@@ -63,6 +69,6 @@ extension DayTimelineLayout {
     }
 }
 
-final class FootprintDayLine: MKPolyline {
+final class FootprintDayLine: TimedTrackLine {
     var fine = true
 }

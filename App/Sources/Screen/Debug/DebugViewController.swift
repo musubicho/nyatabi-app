@@ -263,6 +263,9 @@ final class DebugViewController: UIHostingController<DebugView> {
         if let style = options.first(where: { $0.hasPrefix("style=") }).flatMap({ FootprintMapStyle(rawValue: String($0.dropFirst("style=".count))) }) {
             FootprintMapStyle.stored = style
         }
+        if let day = options.first(where: { $0 == "day" || $0.hasPrefix("day=") }) {
+            return FootprintBrowserViewController.day(day == "day" ? LocalClock.string(.now, in: .current) : String(day.dropFirst("day=".count)))
+        }
         let key = options.first { $0.hasPrefix("range=") }.map { String($0.dropFirst("range=".count)) }
         let map = FootprintBrowserViewController(range: FootprintRange.presets.first { $0.key == key } ?? .all)
         if options.contains("custom") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { map.presentCustomRange() } }

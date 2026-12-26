@@ -29,7 +29,7 @@ final class FootprintBrowserViewController: UIViewController {
     let rangeStack = UIStackView()
     private var hasAppeared = false
     var trips: [FootprintTrip] = []
-    var rangeTrack: [TrackSegment] = []
+    var rangeTrack: [[TrackSample]] = []
     var rangeMeters: Double?
     var rangeTrackKey: String?
     var rangeTask: Task<Void, Never>?
@@ -72,6 +72,7 @@ final class FootprintBrowserViewController: UIViewController {
     var replayTask: Task<Void, Never>?
     var replayRecenterAfter = Date.distantPast
     var replayLine: FootprintReplayLine?
+    var replaySamples: [TrackSample] = []
     var replayDrawnAt = Date.distantPast
     var fittedDay: String?
 

@@ -23,6 +23,7 @@ final class JourneyMapView: UIView {
     private var legAnnotations: [String: JourneyLegAnnotation] = [:]
     private var lines: [String: JourneyLegLine] = [:]
     private var trackLine: FootprintTrackLine?
+    private var trackEnds: [TrackEndpointAnnotation] = []
     private var companionAnnotations: [EntityID: CompanionAnnotation] = [:]
 
     init(model: JourneyMapModel, interactive: Bool) {
@@ -81,10 +82,13 @@ final class JourneyMapView: UIView {
         fit(model.markers(date: date).map(\.place), animated: animated)
     }
 
-    var trackCoordinates: [CLLocationCoordinate2D] {
+    private var trackPoints: [TrackPoint] {
         guard showsTrack else { return [] }
         return FootprintRecorder.shared.track(for: model.ledger, within: date.flatMap { FootprintPlan.day($0, in: model.ledger) })
-            .map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+    }
+
+    var trackCoordinates: [CLLocationCoordinate2D] {
+        trackPoints.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
     }
 
     func fit(_ places: [Place], animated: Bool) {
@@ -143,16 +147,24 @@ final class JourneyMapView: UIView {
     }
 
     private func renderTrack() {
-        let coordinates = trackCoordinates
-        let key = coordinates.count > 1 ? coordinates.last.map { "\(coordinates.count)|\($0.latitude)|\($0.longitude)" } : nil
+        let points = trackPoints
+        let key = points.count > 1 ? points.last.map { "\(date ?? "")|\(points.count)|\($0.latitude)|\($0.longitude)" } : nil
         guard key != trackLine?.key else { return }
         if let trackLine { mapView.removeOverlay(trackLine) }
-        trackLine = key.map { key in
-            let line = FootprintTrackLine(coordinates: coordinates, count: coordinates.count)
+        mapView.removeAnnotations(trackEnds)
+        trackEnds = []
+        trackLine = key.flatMap { key in
+            guard let first = points.first?.at, let last = points.last?.at else { return nil }
+            // A day reads by clock time; the whole trip by progress, since clock colours would repeat every day.
+            let coloring: TrackColoring = date != nil || first >= last ? .clock(HomePicker.zone(of: model.ledger)) : .span(DateInterval(start: first, end: last))
+            let samples = TrackSmoothing.smooth(points.map(TrackSample.init))
+            let line = FootprintTrackLine(samples: samples, coloring: coloring)
             line.key = key
+            trackEnds = TrackEndpointAnnotation.pair([samples], coloring: coloring)
             return line
         }
         if let trackLine { mapView.addOverlay(trackLine, level: .aboveRoads) }
+        mapView.addAnnotations(trackEnds)
     }
 
     var companionCoordinates: [CLLocationCoordinate2D] { companionAnnotations.values.map(\.coordinate) }
@@ -227,6 +239,12 @@ extension JourneyMapView: MKMapViewDelegate {
             configure(view, for: annotation)
             return view
         }
+        if annotation is TrackEndpointAnnotation {
+            let view = mapView.dequeueReusableAnnotationView(withIdentifier: TrackEndpointView.reuseIdentifier)
+                ?? TrackEndpointView(annotation: annotation, reuseIdentifier: TrackEndpointView.reuseIdentifier)
+            view.annotation = annotation
+            return view
+        }
         if annotation is JourneyLegAnnotation {
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: JourneyLegChipView.reuseIdentifier, for: annotation)
             configure(view, for: annotation)
@@ -245,14 +263,7 @@ extension JourneyMapView: MKMapViewDelegate {
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-        if let track = overlay as? FootprintTrackLine {
-            let renderer = MKPolylineRenderer(polyline: track)
-            renderer.strokeColor = .kin
-            renderer.lineWidth = 4
-            renderer.lineCap = .round
-            renderer.lineJoin = .round
-            return renderer
-        }
+        if let track = overlay as? FootprintTrackLine { return TrackGradient.renderer(for: track, width: 4) }
         guard let line = overlay as? JourneyLegLine else { return MKOverlayRenderer(overlay: overlay) }
         let renderer = MKPolylineRenderer(polyline: line)
         renderer.strokeColor = line.isTransport ? .secondaryLabel : .accent
@@ -291,7 +302,7 @@ extension JourneyMapView: UIGestureRecognizerDelegate {
     }
 }
 
-final class FootprintTrackLine: MKPolyline {
+final class FootprintTrackLine: TimedTrackLine {
     var key = ""
 }
 

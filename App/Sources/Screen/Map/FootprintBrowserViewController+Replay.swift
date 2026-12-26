@@ -42,7 +42,7 @@ enum DayCamera {
     }
 }
 
-final class FootprintReplayLine: MKPolyline {}
+final class FootprintReplayLine: TimedTrackLine {}
 
 final class FootprintReplayHead: NSObject, MKAnnotation {
     @objc dynamic var coordinate = CLLocationCoordinate2D()
@@ -63,6 +63,7 @@ extension FootprintBrowserViewController {
         mapView.removeAnnotation(replayHead)
         if let replayLine { mapView.removeOverlay(replayLine) }
         replayLine = nil
+        replaySamples = []
         dimDayLines(false)
         dayTimelineView.playhead = nil
         updateReplayControls()
@@ -75,6 +76,7 @@ extension FootprintBrowserViewController {
         let trip = TrailTrip(title: "", timeZone: .current, points: dayPoints.filter { range.contains($0.at) }, expenses: [], places: [], checkIns: [], countries: 0)
         let playback = TrailPlayback(trip: trip, motion: .realTime)
         replay = playback
+        replaySamples = TrackSmoothing.smooth(trip.points.map(TrackSample.init))
         mapView.setUserTrackingMode(.none, animated: false)
         replayHead.coordinate = trip.coordinate(0)
         mapView.addAnnotation(replayHead)
@@ -104,7 +106,7 @@ extension FootprintBrowserViewController {
         let coordinate = CLLocationCoordinate2D(latitude: from.latitude + (to.latitude - from.latitude) * fraction,
                                                 longitude: from.longitude + (to.longitude - from.longitude) * fraction)
         replayHead.coordinate = coordinate
-        drawReplayLine(playback, upTo: lower, head: coordinate)
+        drawReplayLine(playback, head: coordinate)
         dayTimelineView.playhead = playback.headTime
         dayTimelineView.reveal(playback.headTime)
         if Date() > replayRecenterAfter, !mapView.visibleMapRect.contains(MKMapPoint(coordinate)) {
@@ -114,12 +116,13 @@ extension FootprintBrowserViewController {
         updateReplayControls()
     }
 
-    private func drawReplayLine(_ playback: TrailPlayback, upTo lower: Int, head: CLLocationCoordinate2D) {
+    private func drawReplayLine(_ playback: TrailPlayback, head: CLLocationCoordinate2D) {
         let now = Date()
         guard now.timeIntervalSince(replayDrawnAt) >= 0.1 || !playback.isPlaying else { return }
         replayDrawnAt = now
-        let coordinates = (0...lower).map { playback.trip.coordinate($0) } + [head]
-        let line = FootprintReplayLine(coordinates: coordinates, count: coordinates.count)
+        let time = playback.headTime
+        let samples = replaySamples.prefix { $0.at < time } + [TrackSample(latitude: head.latitude, longitude: head.longitude, at: time)]
+        let line = FootprintReplayLine(samples: Array(samples), coloring: dayColoring)
         mapView.addOverlay(line, level: .aboveLabels)
         if let replayLine { mapView.removeOverlay(replayLine) }
         replayLine = line

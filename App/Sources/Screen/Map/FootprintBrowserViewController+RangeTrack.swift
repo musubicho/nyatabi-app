@@ -2,7 +2,27 @@ import LedgerDomain
 import MapKit
 import UIKit
 
-final class FootprintRangeLine: MKPolyline {}
+final class FootprintRangeLine: TimedTrackLine {}
+
+enum RangeTrackPieces {
+    static func make(_ points: [TrackPoint], budget: Int) -> [[TrackSample]] {
+        var runs: [[TrackPoint]] = []
+        for point in points {
+            if let last = runs.last?.last, point.at.timeIntervalSince(last.at) <= LifetimeTrack.gap, point.segmentID == last.segmentID {
+                runs[runs.count - 1].append(point)
+            } else {
+                runs.append([point])
+            }
+        }
+        var tolerance = 1.0
+        var result = runs
+        while result.map(\.count).reduce(0, +) > budget, tolerance < 1_000_000 {
+            result = runs.map { run in LifetimeTrack.kept(run.map(\.point), tolerance: tolerance).map { run[$0] } }
+            tolerance *= 2
+        }
+        return result.map { TrackSmoothing.smooth($0.map(TrackSample.init)) }
+    }
+}
 
 extension FootprintBrowserViewController {
     var showsRangeTrack: Bool {
@@ -27,11 +47,11 @@ extension FootprintBrowserViewController {
         rangeTask?.cancel()
         let store = recorder.store
         rangeTask = Task { [weak self] in
-            let (segments, meters) = await Task.detached(priority: .userInitiated) { () -> ([TrackSegment], Double) in
+            let (segments, meters) = await Task.detached(priority: .userInitiated) { () -> ([[TrackSample]], Double) in
                 let points = (try? store.points(in: [interval])) ?? []
                 let full = LifetimeTrack.segments(points, trips: [])
                 let meters = full.reduce(0) { total, segment in total + zip(segment.points, segment.points.dropFirst()).reduce(0) { $0 + $1.0.meters(to: $1.1) } }
-                return (LifetimeTrack.simplify(full, budget: 3_000), meters)
+                return (RangeTrackPieces.make(points, budget: 3_000), meters)
             }.value
             guard let self, !Task.isCancelled, rangeTrackKey == key else { return }
             rangeTrack = segments
@@ -47,11 +67,21 @@ extension FootprintBrowserViewController {
 
     func drawRangeTrack() {
         mapView.removeOverlays(mapView.overlays.filter { $0 is FootprintRangeLine })
-        guard showsRangeTrack else { return }
-        for segment in rangeTrack where segment.points.count > 1 {
-            let coordinates = segment.points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-            mapView.addOverlay(FootprintRangeLine(coordinates: coordinates, count: coordinates.count), level: .aboveLabels)
+        guard showsRangeTrack else {
+            if scope == .overview { setTrackEnds([]) }
+            return
         }
+        let coloring = rangeColoring
+        for piece in rangeTrack where piece.count > 1 {
+            mapView.addOverlay(FootprintRangeLine(samples: piece, coloring: coloring), level: .aboveLabels)
+        }
+        setTrackEnds(TrackEndpointAnnotation.pair(rangeTrack, coloring: coloring))
+    }
+
+    // Clock colours would repeat every day, so a longer range colours by progress.
+    private var rangeColoring: TrackColoring {
+        guard !rangeIsOneDay, let first = rangeTrack.first?.first?.at, let last = rangeTrack.last?.last?.at, first < last else { return .clock(.current) }
+        return .span(DateInterval(start: first, end: last))
     }
 
     func rangeSummary(cities: Int, countries: Int, stays: Int) -> String {

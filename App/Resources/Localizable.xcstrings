@@ -39118,6 +39118,22 @@
         }
       }
     },
+    "Track end": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軌跡の終点"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轨迹终点"
+          }
+        }
+      }
+    },
     "Track everyday spending too?": {
       "localizations": {
         "ja": {
@@ -39162,6 +39178,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "记日常开销，分摊共同消费"
+          }
+        }
+      }
+    },
+    "Track start": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軌跡の始点"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轨迹起点"
           }
         }
       }
