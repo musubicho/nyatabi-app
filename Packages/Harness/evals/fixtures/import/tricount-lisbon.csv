@@ -1,0 +1,7 @@
+Title,Amount,Currency,Exchange rate,Amount in default currency,Paid by,Paid for Ana,Paid for Ben,Paid for Innei,Date & time,Category,Transaction type
+Pastéis de Belém,12.60,EUR,1,12.60,Ana,4.20,4.20,4.20,2026-05-02 10:15,Food & drink,Expense
+Airbnb Alfama,420.00,EUR,1,420.00,Innei,140.00,140.00,140.00,2026-05-01 15:00,Accommodation,Expense
+Tram 28 tickets,9.00,EUR,1,9.00,Ben,3.00,3.00,3.00,2026-05-02 11:30,Transport,Expense
+Fado dinner,86.50,EUR,1,86.50,Innei,43.25,0.00,43.25,2026-05-02 21:00,Food & drink,Expense
+Sintra day trip,45.10,EUR,1,45.10,Ana,15.03,15.03,15.04,2026-05-03 09:00,Transport,Expense
+Ben to Innei,140.00,EUR,1,140.00,Ben,0.00,0.00,140.00,2026-05-04 18:00,,Money transfer

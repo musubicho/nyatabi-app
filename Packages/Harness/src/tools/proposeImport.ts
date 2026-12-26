@@ -52,7 +52,7 @@ export const proposeImportSchema = {
     expenses: { type: 'array', maxItems: IMPORT_LIMITS.expenses, items: importExpenseSchema },
     plans: { type: 'array', maxItems: IMPORT_LIMITS.plans, items: importPlanSchema, description: 'Trips only: itinerary rows.' },
     unrecognized: {
-      type: 'array', maxItems: IMPORT_LIMITS.unrecognized, description: 'Every data row left out (repayments, totals, rows you could not read), so the user sees what was skipped.',
+      type: 'array', maxItems: IMPORT_LIMITS.unrecognized, description: 'Every data row left out (repayments, totals, rows you could not read), so the user sees what was skipped; not headers or blank rows.',
       items: { type: 'object', additionalProperties: false, required: ['row', 'reason'], properties: { row, reason: text('Short, in <response_language>.') } },
     },
   },

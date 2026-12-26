@@ -75,6 +75,19 @@ private func csv(_ text: String, _ encoding: String.Encoding = .utf8) throws -> 
     #expect(rows == [["Lawson & <Co>", "", "1620.5"], ["", "Lawson & <Co>"]])
 }
 
+// The import eval (Packages/Harness/evals/file-import.ts) feeds the model these rows; they must be what the app reads.
+@Test func evalSamplesReadAsTheEvalServesThem() throws {
+    let samples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("Harness/evals/fixtures/import")
+    let document = try TableFile.read(try Data(contentsOf: samples.appendingPathComponent("kyoto-plan.xlsx")), kind: .xlsx)
+    let expected = try JSONDecoder().decode([String: [[String]]].self, from: Data(contentsOf: samples.appendingPathComponent("kyoto-plan.rows.json")))
+    #expect(document.sheets.map(\.name) == ["费用", "行程"])
+    for sheet in document.sheets { #expect(sheet.rows == expected[sheet.name], "\(sheet.name)") }
+    let gbk = try TableFile.read(try Data(contentsOf: samples.appendingPathComponent("suishouji-daily-gbk.csv")), kind: .csv).sheets[0].rows
+    #expect(gbk.first == ["交易类型", "日期", "一级分类", "二级分类", "账户", "金额", "成员", "商家", "备注"])
+    #expect(gbk.count == 7 && gbk[3][5] == "12000.00")
+}
+
 @Test func otherFilesAreRejected() {
     #expect(throws: TableFileError.unsupported) { try TableFile.read(Data([0xD0, 0xCF, 0x11, 0xE0, 0, 0, 0, 0]), kind: .xlsx) }
     #expect(throws: TableFileError.unreadable) { try TableFile.read(Data("not a zip".utf8), kind: .xlsx) }
