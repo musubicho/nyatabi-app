@@ -113,11 +113,20 @@ final class ShareImportTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
     }
 
+    func testSharedTableOpensAChatCarryingTheFile() async throws {
+        let directory = try makeItem(trip, note: "", content: .table(file: "table.csv", name: "Splitwise export.csv"))
+        let csv = Data("Date,Description,Cost\n2026-10-14,Ramen,2980\n".utf8)
+        try csv.write(to: directory.appending(path: "table.csv"))
+        let imported = try await XCTUnwrapAsync(await ShareImport.importItem(at: directory, store: store, fallback: nil, resolver: FakeResolver()))
+        XCTAssertEqual(imported.landing, .chat(text: String(localized: "Import this file"), places: [], sources: [],
+                                               files: [AgentFile(name: "Splitwise export.csv", kind: .csv, data: csv)]))
+    }
+
     func testLongSharedTitlesAreClampedToFitTheMessage() async throws {
         let title = String(repeating: "t", count: 600)
         let directory = try makeItem(trip, note: "", content: .link(url: "https://example.com/" + String(repeating: "p", count: 5000), title: title))
         let imported = try await XCTUnwrapAsync(await ShareImport.importItem(at: directory, store: store, fallback: nil, resolver: FakeResolver()))
-        guard case .chat(_, _, let sources) = imported.landing, let source = sources.first else { return XCTFail("\(imported.landing)") }
+        guard case .chat(_, _, let sources, _) = imported.landing, let source = sources.first else { return XCTFail("\(imported.landing)") }
         XCTAssertNoThrow(try MessageAttachments(sources: [source]))
         XCTAssertEqual(source.title.count, 512)
     }
@@ -219,7 +228,7 @@ final class ShareImportTests: XCTestCase {
                           "Departure 2026-10-18 18:30", "Booking reference 8KQ2TX", "Fare JPY 18450"])
             .write(to: directory.appending(path: "document.pdf"))
         let imported = try await XCTUnwrapAsync(await ShareImport.importItem(at: directory, store: store, fallback: nil, resolver: FakeResolver()))
-        guard case .chat(_, _, let sources) = imported.landing, let source = sources.first else { return XCTFail("\(imported.landing)") }
+        guard case .chat(_, _, let sources, _) = imported.landing, let source = sources.first else { return XCTFail("\(imported.landing)") }
         XCTAssertEqual(source.kind, .document)
         XCTAssertEqual(source.title, "E-ticket_NH920.pdf")
         XCTAssertTrue(source.excerpt.contains("8KQ2TX"))

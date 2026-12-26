@@ -21,6 +21,8 @@ enum ShareInbox {
     enum Content: Codable, Hashable, Sendable {
         case pages([String])
         case pdf(file: String, name: String)
+        // A CSV, TSV or xlsx the assistant reads in the chat and can import.
+        case table(file: String, name: String)
         case link(url: String, title: String?)
         case text(String)
     }
@@ -32,7 +34,9 @@ enum ShareInbox {
         var createdAt: Date
     }
 
-    enum Kind: Equatable { case pages, pdf, link, text }
+    enum Kind: Equatable { case pages, pdf, table, link, text }
+
+    static let tableTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, UTType("org.openxmlformats.spreadsheetml.sheet")].compactMap { $0 }
 
     static func kind(of providers: [[String]]) -> Kind? {
         func any(_ type: UTType) -> Bool {
@@ -40,6 +44,7 @@ enum ShareInbox {
         }
         if any(.image) { return .pages }
         if any(.pdf) { return .pdf }
+        if tableTypes.contains(where: any) { return .table }
         if any(.url) { return .link }
         if any(.plainText) { return .text }
         return nil

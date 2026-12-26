@@ -147,6 +147,22 @@
         }
       }
     },
+    "Add a note, like “make it a new trip”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモを追加（例：「新しい旅にして」）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加一句说明，比如“建成一个新旅行”"
+          }
+        }
+      }
+    },
     "Add a note, like “outbound, two people”": {
       "localizations": {
         "ja": {

@@ -5,7 +5,7 @@ import Synchronization
 
 // A table file the user sends with a chat message. The model sees its name and first rows in the message; a code-mode
 // script reads the rest page by page through the harness port reader.readFile.
-public struct AgentFile: Sendable {
+public struct AgentFile: Hashable, Sendable {
     public static let byteLimit = MessageFiles.byteLimit
     public static let countLimit = MessageFiles.countLimit
 

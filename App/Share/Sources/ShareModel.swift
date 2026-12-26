@@ -31,9 +31,15 @@ final class ShareModel {
         }
     }
 
+    struct Table {
+        let data: Data
+        let name: String
+    }
+
     enum Content {
         case pages([Page])
         case pdf(Document)
+        case table(Table)
         case link(Link)
         case text(String)
     }
@@ -85,6 +91,13 @@ final class ShareModel {
             let name = provider.suggestedName.map { $0.hasSuffix(".pdf") ? $0 : "\($0).pdf" } ?? "Document.pdf"
             let thumbnail = document.page(at: 0)?.thumbnail(of: CGSize(width: 280, height: 400), for: .mediaBox)
             content = .pdf(Document(data: data, name: name, pageCount: document.pageCount, thumbnail: thumbnail))
+        case .table:
+            guard let (provider, type) = providers.lazy.compactMap({ provider in
+                ShareInbox.tableTypes.first { provider.hasItemConformingToTypeIdentifier($0.identifier) }.map { (provider, $0) }
+            }).first, let data = await Self.data(provider, type: type) else { return }
+            let ext = type.preferredFilenameExtension ?? "csv"
+            let name = provider.suggestedName.map { ($0 as NSString).pathExtension.isEmpty ? "\($0).\(ext)" : $0 } ?? "Table.\(ext)"
+            content = .table(Table(data: data, name: name))
         case .link:
             guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }),
                   let url = await Self.url(provider), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
@@ -117,6 +130,10 @@ final class ShareModel {
         case .pdf(let document):
             try document.data.write(to: directory.appending(path: "document.pdf"))
             stored = .pdf(file: "document.pdf", name: document.name)
+        case .table(let table):
+            let file = "table." + ((table.name as NSString).pathExtension.isEmpty ? "csv" : (table.name as NSString).pathExtension.lowercased())
+            try table.data.write(to: directory.appending(path: file))
+            stored = .table(file: file, name: table.name)
         case .link(let link):
             stored = .link(url: link.url.absoluteString, title: link.place.name ?? link.title)
         case .text(let text):

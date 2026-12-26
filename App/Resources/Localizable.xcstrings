@@ -17769,6 +17769,22 @@
         }
       }
     },
+    "Import this file": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルを取り込んで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入这个文件"
+          }
+        }
+      }
+    },
     "Import your history or start recording to see your places here.": {
       "localizations": {
         "ja": {

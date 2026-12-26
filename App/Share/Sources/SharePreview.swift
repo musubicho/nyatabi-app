@@ -97,6 +97,19 @@ struct ShareDocumentPreview: View {
     }
 }
 
+struct ShareTablePreview: View {
+    var table: ShareModel.Table
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(table.name).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
+            Text(table.data.count.formatted(.byteCount(style: .file))).font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct ShareTextPreview: View {
     var text: String
 

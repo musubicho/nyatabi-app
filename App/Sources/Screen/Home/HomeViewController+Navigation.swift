@@ -30,11 +30,11 @@ extension HomeViewController {
                                                       readOnly: false, note: note)
             ledger.navigationController?.pushViewController(receipt, animated: true)
             return true
-        case .chat(let text, let places, let sources):
+        case .chat(let text, let places, let sources, let files):
             let beside = (ledger.navigationController as? NavigationController)?.spread?.rightRoot as? ChatViewController
             guard let chat = beside ?? (try? ChatViewController(ledger: shared.ledger)) else { return false }
             ledger.navigationController?.pushViewController(chat, animated: true)
-            return chat.send(text, places: places, sources: sources)
+            return chat.send(text, files: files, places: places, sources: sources)
         case .idea(let planId, _):
             Toast.show(String(localized: "Added to ideas")) {
                 try AppServices.store.deletePlan(id: planId)

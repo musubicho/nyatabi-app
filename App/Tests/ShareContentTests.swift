@@ -7,6 +7,7 @@ final class ShareContentTests: XCTestCase {
         let contents: [ShareInbox.Content] = [
             .pages(["page-1", "page-2"]),
             .pdf(file: "document.pdf", name: "E-ticket_NH920.pdf"),
+            .table(file: "table.csv", name: "Splitwise export.csv"),
             .link(url: "https://maps.apple.com/place?name=Fushimi", title: "Fushimi Inari Taisha"),
             .text("ご予約ありがとうございます"),
         ]
@@ -21,6 +22,9 @@ final class ShareContentTests: XCTestCase {
         XCTAssertEqual(ShareInbox.kind(of: [text, url, image]), .pages)
         XCTAssertEqual(ShareInbox.kind(of: [url, pdf]), .pdf)
         XCTAssertEqual(ShareInbox.kind(of: [text, url]), .link)
+        // Files offers a CSV as text too; the table wins, so the assistant can read every row.
+        XCTAssertEqual(ShareInbox.kind(of: [text, [UTType.commaSeparatedText.identifier]]), .table)
+        XCTAssertEqual(ShareInbox.kind(of: [["org.openxmlformats.spreadsheetml.sheet"]]), .table)
         XCTAssertEqual(ShareInbox.kind(of: [text]), .text)
         XCTAssertNil(ShareInbox.kind(of: [[UTType.vCard.identifier]]))
     }

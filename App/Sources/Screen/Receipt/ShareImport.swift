@@ -21,7 +21,7 @@ protocol ShareResolving {
 enum ShareImport {
     enum Landing: Equatable {
         case receipt(EntityID, note: String)
-        case chat(text: String, places: [Candidate], sources: [SharedSource])
+        case chat(text: String, places: [Candidate], sources: [SharedSource], files: [AgentFile] = [])
         case idea(EntityID, silent: Bool)
     }
 
@@ -185,6 +185,10 @@ enum ShareImport {
             case .pages(let images):
                 return try receipt(images.map { (image: $0, original: nil) }, item: item, ledger: ledger, store: store)
             }
+        case .table(let file, let name):
+            guard let kind = TableFileKind(filename: name) ?? TableFileKind(filename: file) else { throw ImportError.unreadableDocument }
+            let table = AgentFile(name: name, kind: kind, data: try Data(contentsOf: directory.appending(path: file)))
+            return .chat(text: note.isEmpty ? String(localized: "Import this file") : note, places: [], sources: [], files: [table])
         case .text(let text):
             return .chat(text: [note, String(text.prefix(ShareInbox.textLimit))].filter { !$0.isEmpty }.joined(separator: "\n"), places: [], sources: [])
         case .link(let raw, let title):

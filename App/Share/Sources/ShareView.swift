@@ -88,6 +88,7 @@ struct ShareView: View {
                 }
             case .pages(let pages): SharePagesPreview(pages: pages)
             case .pdf(let document): ShareDocumentPreview(document: document)
+            case .table(let table): ShareTablePreview(table: table)
             case .link(let link):
                 if link.mapProvider != nil { SharePlacePreview(link: link) } else { ShareLinkPreview(link: link) }
             case .text(let text): ShareTextPreview(text: text)
@@ -108,6 +109,7 @@ struct ShareView: View {
     private var notePrompt: String {
         switch model.content {
         case .pdf: String(localized: "Add a note, like “outbound, two people”")
+        case .table: String(localized: "Add a note, like “make it a new trip”")
         case .text: String(localized: "Add a note, like “already paid”")
         case .link(let link) where link.mapProvider != nil:
             model.addsIdeaQuietly ? String(localized: "Add a note, like “go early, before the crowds”") : String(localized: "Add a note, like “lunch, ¥3,200”")
@@ -119,7 +121,7 @@ struct ShareView: View {
     private var action: String {
         switch model.content {
         case .pages: String(localized: "Read Receipt")
-        case .pdf, nil: String(localized: "Open Nyatabi to Read")
+        case .pdf, .table, nil: String(localized: "Open Nyatabi to Read")
         case .link(let link) where link.mapProvider != nil:
             model.addsIdeaQuietly ? String(localized: "Add to Ideas") : String(localized: "Open Nyatabi to Record")
         case .link, .text: String(localized: "Open Nyatabi")
