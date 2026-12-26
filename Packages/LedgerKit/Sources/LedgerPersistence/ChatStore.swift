@@ -44,6 +44,8 @@ public enum MessageKind: String, Sendable, Codable {
     case openScreen
     // A propose_settings_change card: app settings the user applies with one tap. The app writes them; the message only records the answer.
     case settingsChange
+    // A propose_import card: an attached file's rows as expenses and plans, written in one transaction (acceptImport).
+    case importProposal
 }
 
 public enum ProposalState: String, Sendable, Codable {

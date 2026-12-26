@@ -82,7 +82,7 @@ extension LedgerStore {
             let messages = try Message.fetchAll(db, sql: """
                 SELECT m.* FROM message m LEFT JOIN chatHistoryText h ON h.messageId=m.id
                 WHERE h.messageId IS NULL AND m.status='complete'
-                    AND m.kind IN ('text','proposal','expenseChanges','expenseBackfill','repayment','ledgerProposal','planProposal','planChanges','booking','settingsChange') LIMIT 200
+                    AND m.kind IN ('text','proposal','expenseChanges','expenseBackfill','repayment','ledgerProposal','planProposal','planChanges','booking','settingsChange','importProposal') LIMIT 200
                 """)
             for message in messages {
                 try db.execute(sql: "INSERT OR IGNORE INTO chatHistoryText(messageId,normalized) VALUES (?,?)",
@@ -173,7 +173,7 @@ extension LedgerStore {
             SELECT m.*, EXISTS(SELECT 1 FROM messageImage WHERE messageId=m.id) AS images,
                 EXISTS(SELECT 1 FROM chatHistoryText WHERE messageId=m.id) AS cached
             FROM message m WHERE conversationId=? AND status='complete'
-                AND kind IN ('text','proposal','expenseChanges','expenseBackfill','repayment','ledgerProposal','planProposal','planChanges','booking','settingsChange')
+                AND kind IN ('text','proposal','expenseChanges','expenseBackfill','repayment','ledgerProposal','planProposal','planChanges','booking','settingsChange','importProposal')
                 AND (createdAt,id) < (?,?) AND (? IS NULL OR createdAt < ?)
             ORDER BY createdAt,id
             """, arguments: [conversation.id.description, upper.createdAt, upper.id.description, originUntil, originUntil])

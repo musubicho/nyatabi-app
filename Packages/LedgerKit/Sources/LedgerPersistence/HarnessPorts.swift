@@ -99,7 +99,7 @@ extension LedgerStore {
             try HarnessJSON.rows(db, """
                 SELECT m.id, m.kind, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
                 LEFT JOIN ledger l ON l.id = m.targetLedgerId
-                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'expenseChanges', 'expenseBackfill', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking', 'settingsChange')
+                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'expenseChanges', 'expenseBackfill', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking', 'settingsChange', 'importProposal')
                 ORDER BY m.createdAt
                 """, [conversationId])
         }
