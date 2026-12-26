@@ -91,7 +91,7 @@ public enum SyncOutbound: Sendable {
                 }
                 return item
             }
-            return try json(["ledgers": items, "chatCursor": chatCursor, "features": Self.features])
+            return try json(["ledgers": items, "chatCursor": chatCursor, "features": Self.features, "messageKinds": MessageKind.allCases.map(\.rawValue)])
         case let .push(msgId, restore, actions):
             var head: [String: Any] = ["type": type, "msgId": msgId]
             if restore { head["restore"] = true }

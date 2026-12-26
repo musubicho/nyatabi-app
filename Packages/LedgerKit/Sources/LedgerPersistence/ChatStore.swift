@@ -34,7 +34,8 @@ public enum MessageStatus: String, Sendable, Codable {
     case streaming, complete, failed
 }
 
-public enum MessageKind: String, Sendable, Codable {
+// Decoded strictly: the relay keeps kinds a device does not list in its hello (SyncOutbound.hello) away from it.
+public enum MessageKind: String, Sendable, Codable, CaseIterable {
     case executionLocation, text, proposal, expenseChanges, repayment, ledgerProposal, planProposal, planChanges, booking, compaction, memoryUsed, memoryWritten, nearbyResult, weatherNotice
     // A pick card from an ask_* tool; proposalState pending until the next user message accepts or dismisses it.
     case choice
