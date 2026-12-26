@@ -110,3 +110,15 @@ test('app_guide for an unknown topic lists the topics it knows', () => {
   assert.match(guide.error, /footprint/);
   assert.match(guide.error, /liveActivity/);
 });
+
+test('an open card tells the model it was shown, and is not listed with the proposal cards', async () => {
+  const { MemoryStore } = await import('./support/memoryStore.ts');
+  const store = new MemoryStore('C1');
+  store.begin('R1', 'where are widget settings');
+  await store.checkpoint('C1', 'R1', 'A1', JSON.stringify({ role: 'assistant', stopReason: 'toolUse', timestamp: 1,
+    content: [{ type: 'toolCall', id: 'T1', name: 'open_screen', arguments: { screen: 'settings.widgets' } }] }));
+  const shown = await store.commitToolExecution({ conversationId: 'C1', runId: 'R1', assistantMessageId: 'A1', toolCallId: 'T1', name: 'open_screen',
+    arguments: '{"screen":"settings.widgets"}', outcome: { kind: 'openScreen', targetLedgerId: null } });
+  assert.match(shown.resultJSON, /\\"status\\":\\"shown\\"/);
+  assert.deepEqual(store.cards, []);
+});

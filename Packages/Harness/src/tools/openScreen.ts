@@ -16,7 +16,7 @@ export const openScreenTool: SceneTool = {
         setting: { type: 'string', description: 'A setting id on that screen to highlight.' },
       },
     },
-    instructions: 'When the user asks where something is, wants to do something only a screen can do, or asks to change a setting marked [N]. ledger.* screens open the current ledger, so only in a ledger chat. The card only offers an Open button; never say you opened or changed anything. Say in one short message what to do there.',
+    instructions: 'When the user asks where something is, wants to do something only a screen can do, or asks to change a setting marked [N]. ledger.* screens open the current ledger, so only in a ledger chat. The user still has to tap Open on the card: say what to do there in one message; never say you opened, located or changed anything.',
   },
   async card(args, { scope }) {
     const input = object(args);
