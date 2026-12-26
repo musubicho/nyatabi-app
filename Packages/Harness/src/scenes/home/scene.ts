@@ -1,5 +1,6 @@
 import { chatPrompt } from '../../prompts/chatBase.ts';
 import { appGuideTool } from '../../tools/appGuide.ts';
+import { openScreenTool } from '../../tools/openScreen.ts';
 import { askDateTool, askPlaceTool } from '../../tools/ask.ts';
 import { readChatHistoryTool, searchChatHistoryTool } from '../../tools/history.ts';
 import { getCurrentLocationTool } from '../../tools/location.ts';
@@ -10,7 +11,7 @@ import { proposeLedgerTool } from './tools/proposeLedger.ts';
 
 const scope = `This is the home-screen chat. <home> lists the active ledgers. No expenses are recorded here: when the user wants to record one, ask them to open that trip or ledger from the home screen first.`;
 
-const tools: readonly SceneTool[] = [getCurrentLocationTool, searchNearbyPlacesTool, askPlaceTool, askDateTool, proposeLedgerTool, searchChatHistoryTool, readChatHistoryTool, appGuideTool];
+const tools: readonly SceneTool[] = [getCurrentLocationTool, searchNearbyPlacesTool, askPlaceTool, askDateTool, proposeLedgerTool, searchChatHistoryTool, readChatHistoryTool, appGuideTool, openScreenTool];
 
 export const homeScene: ChatScene = {
   kind: 'home',

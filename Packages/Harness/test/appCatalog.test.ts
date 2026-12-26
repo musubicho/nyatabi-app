@@ -3,6 +3,37 @@ import { test } from 'node:test';
 
 import { appGuide, catalog, catalogIndex } from '../src/app/catalog.ts';
 import { chatFunctions, chatSystemPrompt } from '../src/scenes/index.ts';
+import { openScreenTool } from '../src/tools/openScreen.ts';
+import type { CardContext } from '../src/tools/support/sceneTool.ts';
+import { ProposalFailure } from '../src/tools/support/parse.ts';
+
+const cardContext = (scope: 'home' | 'ledger') => ({ scope, ledgerId: scope === 'ledger' ? 'L1' : null } as CardContext);
+const openScreen = async (args: unknown, scope: 'home' | 'ledger' = 'home') => {
+  try {
+    return await openScreenTool.card!(args, cardContext(scope));
+  } catch (error) {
+    if (error instanceof ProposalFailure) return { error: error.message };
+    throw error;
+  }
+};
+
+test('open_screen makes an open card for a catalog screen, optionally at one of its settings', async () => {
+  assert.deepEqual(await openScreen({ screen: 'settings.widgets' }), { kind: 'openScreen', targetLedgerId: null });
+  assert.deepEqual(await openScreen({ screen: 'settings.widgets', setting: 'widget.showAmounts.lock' }), { kind: 'openScreen', targetLedgerId: null });
+  assert.deepEqual(await openScreen({ screen: 'ledger.settings', setting: 'ledger.locked' }, 'ledger'), { kind: 'openScreen', targetLedgerId: null });
+});
+
+test('open_screen refuses screens the catalog lacks, settings on another screen, and ledger screens outside a ledger', async () => {
+  assert.match((await openScreen({ screen: 'settings.teleport' }) as { error: string }).error, /Unknown screen/);
+  assert.match((await openScreen({ screen: 'settings.widgets', setting: 'footprint.everyday' }) as { error: string }).error, /settings\.footprint/);
+  assert.match((await openScreen({ screen: 'ledger.settings' }, 'home') as { error: string }).error, /ledger chat/);
+});
+
+for (const kind of ['home', 'ledger', 'trip'] as const) {
+  test(`the ${kind} chat can open screens`, () => {
+    assert.ok(chatFunctions(kind).some(tool => tool.definition.name === 'open_screen'));
+  });
+}
 
 test('every setting opens on a screen the catalog lists', () => {
   const screens = new Set(catalog.screens.map(screen => screen.id));

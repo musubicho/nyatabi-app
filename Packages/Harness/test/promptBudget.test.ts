@@ -12,18 +12,19 @@ function fixedChars(mode: ModeName): number {
   return prompt.length + JSON.stringify(tools).length;
 }
 
-// The app catalog index and app_guide added about 2.1k characters to both (2026-12-26, a choice: the assistant has to know the app).
+// The app catalog index, app_guide and open_screen added about 2.8k characters to both (2026-12-26, a choice: the assistant has to know the app).
 // Shared tool text was 51,725 characters before it was slimmed (2026-12-26); a change that grows it past this must be a choice.
 test('the classic trip chat stays within its fixed-text budget', () => {
   const chars = fixedChars('classic');
-  assert.ok(chars <= 40_000, `classic trip chat sends ${chars} characters of prompt and tools`);
+  assert.ok(chars <= 41_000, `classic trip chat sends ${chars} characters of prompt and tools`);
 });
 
 // Code mode declares the common functions whole and the rare ones in a line (tools.describe gives the rest); it was 34,009
 // characters before declarations were shared and made lazy (2026-12-26). Expense changes and recall stay whole (see LAZY).
 test('the code-mode trip chat stays within its budget, well under the classic one', () => {
   const chars = fixedChars('code');
-  assert.ok(chars <= 28_000, `code-mode trip chat sends ${chars} characters of prompt and tools`);
-  // 0.72, not 0.7: classic lost its footprint tool when the footprint became code-mode-only (2026-12-26), so it shrank.
-  assert.ok(chars < fixedChars('classic') * 0.72);
+  assert.ok(chars <= 29_000, `code-mode trip chat sends ${chars} characters of prompt and tools`);
+  // 0.74, not 0.7: classic lost its footprint tool when the footprint became code-mode-only (2026-12-26), so it shrank, and
+  // the app catalog adds the same 2.8k to both.
+  assert.ok(chars < fixedChars('classic') * 0.74);
 });
