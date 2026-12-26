@@ -183,6 +183,7 @@ extension ChatViewController {
         if message.kind == .choice { return 14 }
         if message.kind == .expenseChanges { return 15 }
         if message.kind == .expenseBackfill { return 16 }
+        if message.kind == .openScreen { return 17 }
         if message.kind == .compaction { return 8 }
         if message.kind == .memoryWritten { return 9 }
         if message.kind == .memoryUsed { return 10 }

@@ -24400,6 +24400,22 @@
         }
       }
     },
+    "Not available in this version": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンでは開けません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本无法打开"
+          }
+        }
+      }
+    },
     "Not available with sample data.": {
       "localizations": {
         "ja": {

@@ -372,7 +372,8 @@ extension LedgerStore {
                        arguments: [conversationId.description, source, call.id, call.name, call.arguments, result, proposalId?.description, Date()])
     }
 
-    public static let cardTools: Set<String> = ["propose_expense", "propose_expense_changes", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
+    public static let cardTools: Set<String> = ["propose_expense", "propose_expense_changes", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking",
+                                                "open_screen"]
     // Classic pick-card tools, called by the model directly; in code mode the same cards come from repl and say choice.
     public static let askTools: Set<String> = ["ask_place", "ask_date", "ask_people"]
     // repl and poll are code mode's two tools: their result is read text, or the card a script made.
@@ -403,7 +404,7 @@ extension LedgerStore {
             let id = try insertProposal(db, conversationId, source, kind: kind, targetLedgerId: targetLedgerId, payload: call.arguments, places: places,
                                         id: requested ?? EntityID(), at: now)
             proposalId = id
-            text = try AgentJSON.encode(["proposalId": id.description, "status": "pending_confirmation"])
+            text = try AgentJSON.encode(["proposalId": id.description, "status": Self.cardStatus(kind)])
         case .read(let content):
             guard readTools.contains(call.name) else { throw AgentStoreError.invalidMessage(.readTool) }
             text = content

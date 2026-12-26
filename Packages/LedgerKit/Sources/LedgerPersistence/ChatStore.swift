@@ -40,6 +40,8 @@ public enum MessageKind: String, Sendable, Codable {
     case choice
     // A propose_backfill card: footprint stays with no spend yet, filled in by the user.
     case expenseBackfill
+    // An open_screen card: a button to a screen in the app. Nothing to confirm, so it has no proposal state.
+    case openScreen
 }
 
 public enum ProposalState: String, Sendable, Codable {

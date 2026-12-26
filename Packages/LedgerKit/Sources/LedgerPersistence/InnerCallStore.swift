@@ -3,7 +3,10 @@ import GRDB
 import LedgerDomain
 
 extension LedgerStore {
-    // A pending card, linked to the run of the assistant message that made it.
+    // What a card tool tells the model: a proposal waits for the user; an open card is simply shown.
+    static func cardStatus(_ kind: MessageKind) -> String { kind == .openScreen ? "shown" : "pending_confirmation" }
+
+    // A pending card (an open card has no state), linked to the run of the assistant message that made it.
     static func insertProposal(_ db: Database, _ conversationId: EntityID, _ source: String, kind: MessageKind, targetLedgerId: EntityID?,
                                payload: String, places: String? = nil, id: EntityID, at now: Date) throws -> EntityID {
         if kind == .ledgerProposal {
@@ -11,7 +14,8 @@ extension LedgerStore {
                            arguments: [now, conversationId.description])
         }
         let proposal = Message(id: id, conversationId: conversationId, role: .assistant, text: "", status: .complete,
-                               createdAt: now, updatedAt: now, kind: kind, payload: payload, proposalState: .pending, targetLedgerId: targetLedgerId,
+                               createdAt: now, updatedAt: now, kind: kind, payload: payload, proposalState: kind == .openScreen ? nil : .pending,
+                               targetLedgerId: targetLedgerId,
                                resolvedPlaces: places)
         try proposal.insert(db)
         try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
@@ -38,7 +42,7 @@ extension LedgerStore {
                                         id: EntityID(), at: now)
             let result = try AgentJSON.encode([
                 "role": "toolResult", "toolCallId": innerId, "toolName": name,
-                "content": [["type": "text", "text": try AgentJSON.encode(["proposalId": id.description, "status": "pending_confirmation"])]],
+                "content": [["type": "text", "text": try AgentJSON.encode(["proposalId": id.description, "status": Self.cardStatus(kind)])]],
                 "details": [:] as [String: String], "isError": false, "timestamp": now.timeIntervalSince1970 * 1000,
             ])
             try Self.saveExecution(db, conversationId, source.id, AgentJSON.Call(id: innerId, name: name, arguments: canonical), result: result, proposalId: id)
