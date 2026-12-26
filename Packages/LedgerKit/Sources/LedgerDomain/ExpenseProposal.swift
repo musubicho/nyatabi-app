@@ -127,6 +127,7 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError, CustomNSE
         case weatherJSON, weatherCard
         case expenseChangesJSON, expenseChangesCard
         case expenseBackfillJSON, expenseBackfillCard
+        case settingsChangeCard
     }
 
     case malformed(Reason)

@@ -42,6 +42,8 @@ public enum MessageKind: String, Sendable, Codable {
     case expenseBackfill
     // An open_screen card: a button to a screen in the app. Nothing to confirm, so it has no proposal state.
     case openScreen
+    // A propose_settings_change card: app settings the user applies with one tap. The app writes them; the message only records the answer.
+    case settingsChange
 }
 
 public enum ProposalState: String, Sendable, Codable {
@@ -321,6 +323,15 @@ extension LedgerStore {
         let items = try PlanProposal.decode(payload).plans
         return try Set(selected).sorted().filter(items.indices.contains).map {
             try Self.insertPlan(db, items[$0].draft(ledgerId: ledgerId), actorId: actorId, id: ids.id($0))
+        }
+    }
+
+    // The app has written the card's settings; this records the answer. A card that is not pending was answered already.
+    public func acceptSettingsChange(messageId: EntityID) throws {
+        try writer.write { db in
+            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ? AND kind = 'settingsChange' AND proposalState = 'pending'",
+                           arguments: [Date(), messageId.description])
+            guard db.changesCount == 1 else { throw ProposalError.notPending(.settingsChangeCard) }
         }
     }
 

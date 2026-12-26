@@ -120,3 +120,20 @@ private func commit(_ store: LedgerStore, _ conversation: EntityID, _ run: Entit
     let card = try #require(try store.writer.read { try Message.filter(Column("kind") == "openScreen").fetchOne($0) })
     #expect(card.proposalState == nil && card.payload == payload && card.agentRunId == run)
 }
+
+@Test func aSettingsCardWaitsInCardsUntilTheUserAppliesIt() throws {
+    let (store, conversation, run, source) = try setup()
+    let payload = #"{"changes":[{"id":"widget.showAmounts.lock","value":"false"}]}"#
+    let decoded = try LedgerStore.toolOutcome(["kind": "settingsChange", "targetLedgerId": NSNull()])
+    let made = try store.commitInnerCall(conversationId: conversation, runId: run, assistantMessageId: source, toolCallId: "call-0", innerId: "call-0:1",
+                                         name: "propose_settings_change", arguments: payload, outcome: decoded)
+    let id = try #require(made.proposalId)
+    #expect(!made.isError && made.resultJSON.contains("pending_confirmation"))
+    let listed = try store.harnessProposalCards(conversationId: conversation.description)
+    #expect(listed.map { $0["kind"] as? String } == ["settingsChange"] && listed.first?["state"] as? String == "pending")
+
+    try store.acceptSettingsChange(messageId: id)
+    #expect(try store.harnessProposalCards(conversationId: conversation.description).first?["state"] as? String == "accepted")
+    // Applied once: a second tap, or a dismissed card, is refused.
+    #expect(throws: ProposalError.self) { try store.acceptSettingsChange(messageId: id) }
+}
