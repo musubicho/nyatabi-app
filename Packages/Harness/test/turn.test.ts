@@ -236,7 +236,7 @@ test('the usage callback reports every model response with its kind and run', as
   assert.match(JSON.parse(records[1].prompt).messages.at(-1).content, /<sent_at>.*<\/sent_at>\n再说一句$/);
 });
 
-test('the prompt and tools follow the ledger: trips get trip rules and plans, other ledgers only expenses, home no expense rules, and only ledgers made from a home chat can read it back', async () => {
+test('the prompt and tools follow the ledger: trips get trip rules and plans, other ledgers only expenses, home records into a named ledger without trip rules, and only ledgers made from a home chat can read it back', async () => {
   const system = async (trip: boolean, scopeKind: 'ledger' | 'home', reference = false) => {
     const store = new MemoryStore('C1');
     store.begin('R1', '你好');
@@ -266,8 +266,9 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
   assert.deepEqual(flat.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'query_expenses', 'get_expense', 'calculate']);
   const home = await system(false, 'home');
-  assert.doesNotMatch(home.prompt, /<tool name="propose_expense">/);
-  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'calculate']);
+  assert.match(home.prompt, /<tool name="propose_expense">[\s\S]*Set ledger to the ledger in <home>/);
+  assert.doesNotMatch(home.prompt, /This ledger is a trip|Link a dated, active plan/);
+  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'propose_expense', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'calculate']);
 });
 
 test('the model can read further back in the home chat the ledger came from', async () => {

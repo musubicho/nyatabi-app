@@ -43,8 +43,14 @@ test('stays need trip dates, an area, a checkout after check-in, the trip range 
     { error: '「恩纳」和「那霸」的日期重叠了' });
 });
 
-test('the home chat only starts trips and ledgers, it no longer records expenses', async () => {
-  assert.deepEqual(chatFunctions('home').map(t => t.definition.name), ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'propose_import', 'read_file', 'feedback']);
+test('the home chat records an expense into the ledger it names, without plan links', async () => {
+  assert.deepEqual(chatFunctions('home').map(t => t.definition.name), ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'propose_expense', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'propose_import', 'read_file', 'feedback']);
+  const expense = chatFunctions('home').find(t => t.definition.name === 'propose_expense')!.definition;
+  const parameters = expense.parameters as { required: string[]; properties: Record<string, unknown> };
+  assert.ok(parameters.required.includes('ledger') && 'ledger' in parameters.properties);
+  assert.ok(!('plan' in parameters.properties));
+  const ledgerExpense = chatFunctions('ledger').find(t => t.definition.name === 'propose_expense')!.definition;
+  assert.ok(!('ledger' in (ledgerExpense.parameters as { properties: Record<string, unknown> }).properties), 'a ledger chat records into itself');
   const { homeText } = await import('../src/ledger/context.ts');
   const text = await homeText(reader, env);
   assert.doesNotMatch(text, /propose_expense|默认记到/);
