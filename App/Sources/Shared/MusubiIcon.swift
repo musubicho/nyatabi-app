@@ -78,6 +78,7 @@ struct MusubiIcon: View {
         "suitcase": "musubi-suitcase", "suitcase.fill": "musubi-suitcase",
         "square.and.arrow.up": "musubi-share",
         "folder": "musubi-folder",
+        "exclamationmark.bubble": "musubi-feedback",
         "chart.pie": "musubi-stats",
         "map": "musubi-map",
         "gearshape": "musubi-settings",

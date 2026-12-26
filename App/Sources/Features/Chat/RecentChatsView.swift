@@ -144,6 +144,7 @@ extension RecentConversation {
         case .choice: ChoiceCard.decode(lastMessage.payload)?.question ?? String(localized: "Question")
         case .openScreen, .settingsChange: String(localized: "Settings")
         case .importProposal: String(localized: "Import")
+        case .feedback: String(localized: "Report a Problem")
         default: String(localized: "Photo")
         }
     }

@@ -46,6 +46,8 @@ public enum MessageKind: String, Sendable, Codable {
     case settingsChange
     // A propose_import card: an attached file's rows as expenses and plans, written in one transaction (acceptImport).
     case importProposal
+    // A feedback card: a problem report the user sends to the developers with one tap. Pending until sent; the message records the answer.
+    case feedback
 }
 
 public enum ProposalState: String, Sendable, Codable {
@@ -334,6 +336,15 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ? AND kind = 'settingsChange' AND proposalState = 'pending'",
                            arguments: [Date(), messageId.description])
             guard db.changesCount == 1 else { throw ProposalError.notPending(.settingsChangeCard) }
+        }
+    }
+
+    // The report reached the server; this records it. A card that is not pending was sent or dismissed already.
+    public func markFeedbackSent(messageId: EntityID) throws {
+        try writer.write { db in
+            try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ? AND kind = 'feedback' AND proposalState = 'pending'",
+                           arguments: [Date(), messageId.description])
+            guard db.changesCount == 1 else { throw ProposalError.notPending(.feedbackCard) }
         }
     }
 

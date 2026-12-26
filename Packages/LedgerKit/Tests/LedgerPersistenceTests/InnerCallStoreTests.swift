@@ -137,3 +137,20 @@ private func commit(_ store: LedgerStore, _ conversation: EntityID, _ run: Entit
     // Applied once: a second tap, or a dismissed card, is refused.
     #expect(throws: ProposalError.self) { try store.acceptSettingsChange(messageId: id) }
 }
+
+@Test func aFeedbackCardWaitsForTheUserToSendIt() throws {
+    let (store, conversation, run, source) = try setup()
+    let payload = #"{"title":"Card said updated, place did not change","happened":"h","expected":"e","actual":"a"}"#
+    let made = try store.commitInnerCall(conversationId: conversation, runId: run, assistantMessageId: source, toolCallId: "call-0", innerId: "call-0:1",
+                                         name: "feedback", arguments: payload, outcome: try LedgerStore.toolOutcome(["kind": "feedback", "targetLedgerId": NSNull()]))
+    let id = try #require(made.proposalId)
+    #expect(!made.isError && made.resultJSON.contains("awaiting_tap"))
+    let card = try #require(try store.writer.read { try Message.fetchOne($0, key: id.description) })
+    #expect(card.kind == .feedback && card.proposalState == .pending && card.agentRunId == run)
+    #expect(try store.harnessProposalCards(conversationId: conversation.description).map { $0["kind"] as? String } == ["feedback"])
+
+    try store.markFeedbackSent(messageId: id)
+    #expect(try store.harnessProposalCards(conversationId: conversation.description).first?["state"] as? String == "accepted")
+    // Sent once: a second send, like a dismissed card, is refused.
+    #expect(throws: ProposalError.notPending(.feedbackCard)) { try store.markFeedbackSent(messageId: id) }
+}

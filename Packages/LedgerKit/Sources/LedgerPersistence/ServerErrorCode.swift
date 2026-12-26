@@ -28,6 +28,7 @@ public enum ServerErrorCode: String, CaseIterable, Sendable {
     case inviteGone = "INVITE_GONE"
     case locateThrottled = "LOCATE_THROTTLED"
     case locateLimitReached = "LOCATE_LIMIT_REACHED"
+    case feedbackLimitReached = "FEEDBACK_LIMIT_REACHED"
     case nearbyThrottled = "NEARBY_THROTTLED"
     case notMember = "NOT_MEMBER"
     case notOwner = "NOT_OWNER"
@@ -105,6 +106,8 @@ extension ServerErrorCode {
             String(localized: "This invite has expired. Ask them to share it again.", bundle: .module)
         case .locateThrottled:
             String(localized: "This companion was just asked. Try again in a few seconds.", bundle: .module)
+        case .feedbackLimitReached:
+            String(localized: "You've sent today's problem reports. Try again tomorrow.", bundle: .module)
         case .locateLimitReached:
             String(localized: "This companion was asked too often today. Showing the last location.", bundle: .module)
         case .nearbyThrottled:

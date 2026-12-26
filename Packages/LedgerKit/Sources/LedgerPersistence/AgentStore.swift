@@ -382,7 +382,7 @@ extension LedgerStore {
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_expense_changes", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking",
-                                                "open_screen", "propose_settings_change", "propose_import"]
+                                                "open_screen", "propose_settings_change", "propose_import", "feedback"]
     // Classic pick-card tools, called by the model directly; in code mode the same cards come from repl and say choice.
     public static let askTools: Set<String> = ["ask_place", "ask_date", "ask_people"]
     // repl and poll are code mode's two tools: their result is read text, or the card a script made.

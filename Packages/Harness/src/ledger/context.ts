@@ -178,7 +178,7 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings', importProposal: 'import' };
+export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings', importProposal: 'import', feedback: 'feedback report' };
 
 export function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
@@ -199,6 +199,7 @@ export function cardSummary(kind: string, payload: string | null): string | null
     case 'ledgerProposal': return [text('name'), text('startsOn') && text('endsOn') ? `${text('startsOn')} to ${text('endsOn')}` : ''].filter(Boolean).join(', ');
     case 'expenseChanges': return expenseChangesSummary(value);
     case 'expenseBackfill': return backfillSummary(value);
+    case 'feedback': return text('title') || null;
     case 'settingsChange': return Array.isArray(value.changes)
       ? value.changes.map(change => `${(change as { id?: unknown }).id}=${(change as { value?: unknown }).value}`).join(', ') : null;
     case 'importProposal': {
@@ -236,7 +237,9 @@ export async function proposalCardsText(reader: LedgerReader, conversationId: st
   const cards = await reader.proposalCards(conversationId);
   if (!cards.length) return null;
   return element('cards', cards.map(card => {
-    const label = [CARD_KIND[card.kind] ?? card.kind, card.state ?? 'pending'].join(', ')
+    // A feedback card is accepted by sending it.
+    const state = card.kind === 'feedback' && card.state === 'accepted' ? 'sent' : card.state ?? 'pending';
+    const label = [CARD_KIND[card.kind] ?? card.kind, state].join(', ')
       + (card.requestedBy ? `; asked by ${card.requestedBy}` : '')
       + (card.targetLedgerName != null ? `; ledger: ${card.targetLedgerName}` : '');
     const summary = cardSummary(card.kind, card.payload);

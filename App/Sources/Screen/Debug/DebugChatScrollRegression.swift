@@ -153,6 +153,15 @@ final class DebugChatScrollRegression: UIViewController {
     }
 
     private func showProposal(_ assistantId: EntityID) throws {
+        if scenario == "feedback-card" {
+            let payload = #"{"title":"Plan change said updated, but the place stayed","happened":"Confirmed the card that moves dinner to Haiwei Chanshi","expected":"Dinner's place becomes the Waimao Road shop","actual":"The card says Updated; the plan still shows the old place","cards":[]}"#
+            try session.store.writer.write { db in
+                try db.execute(sql: "UPDATE message SET kind = 'feedback', payload = ?, proposalState = 'pending', status = 'complete' WHERE id = ?",
+                               arguments: [payload, assistantId.description])
+            }
+            session.finishMockReply()
+            return
+        }
         let items = (1...24).map { #"{"name":"Grocery item \#($0)","amount":"3"}"# }.joined(separator: ",")
         let attached = scenario.hasPrefix("attached-") // a place the agent attached by ref: Apple as is, Google by id + search centre
         let payload = scenario == "long-card"

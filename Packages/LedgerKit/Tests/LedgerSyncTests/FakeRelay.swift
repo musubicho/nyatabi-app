@@ -50,6 +50,8 @@ final class FakeRelay: @unchecked Sendable {
     var agentActiveRunId: String?
     var cloudImages: [String: Data] = [:]
     var cardActions: [String] = []
+    var feedback: [[String: Any]] = []
+    var feedbackLimitReached = false
     var importReply: (_ conversation: [String: Any]) -> (Int, String?) = { _ in (200, nil) }
     private var agentConversations: [String: [String: Any]] = [:]
     var chatEvents: [(user: String, seq: Int64, event: [String: Any])] = []
@@ -323,6 +325,11 @@ final class FakeRelay: @unchecked Sendable {
             let ids = (body["ids"] as? [String] ?? []).filter { cloudImages[$0] != nil }
             for id in ids { cloudImages[id] = nil }
             return ok(200, ["deleted": ids])
+        case ("POST", ["api", "feedback"]):
+            if feedbackLimitReached { return error(429, "FEEDBACK_LIMIT_REACHED") }
+            let sent = feedback.contains { $0["clientId"] as? String == body["clientId"] as? String }
+            if !sent { feedback.append(body.merging(["user": user]) { first, _ in first }) }
+            return ok(200, ["id": "00000000-0000-4000-8000-\(String(format: "%012d", feedback.count))", "created": !sent])
         case ("POST", ["api", "agent", "import"]):
             let conversations = body["conversations"] as? [[String: Any]] ?? []
             var imported: [String] = []

@@ -1847,6 +1847,22 @@
         }
       }
     },
+    "%lld cards": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カード %lld 枚"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 张卡片"
+          }
+        }
+      }
+    },
     "%lld changes weren't saved": {
       "localizations": {
         "en": {
@@ -3517,6 +3533,22 @@
     "0": {
       "shouldTranslate": false
     },
+    "1 card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カード 1 枚"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 张卡片"
+          }
+        }
+      }
+    },
     "1 day left": {
       "localizations": {
         "ja": {
@@ -4367,6 +4399,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "离开常活动区域后又返回"
+          }
+        }
+      }
+    },
+    "Actual": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実際"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际"
           }
         }
       }
@@ -5818,6 +5866,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已经记过 %lld 处：%@"
+          }
+        }
+      }
+    },
+    "Also sends: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一緒に送るもの：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将附带：%@"
           }
         }
       }
@@ -11478,6 +11542,22 @@
         }
       }
     },
+    "Couldn't send the report": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートを送信できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈没有发出去"
+          }
+        }
+      }
+    },
     "Couldn't share live location": {
       "localizations": {
         "ja": {
@@ -14869,6 +14949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "飞机、火车或巴士出发前展开一次灵动岛，不响铃。"
+          }
+        }
+      }
+    },
+    "Expected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期待"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期望"
           }
         }
       }
@@ -31404,6 +31500,22 @@
         }
       }
     },
+    "Report a Problem": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題を報告"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈问题"
+          }
+        }
+      }
+    },
     "Request timing and error codes": {
       "localizations": {
         "ja": {
@@ -34661,6 +34773,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录喵旅"
+          }
+        }
+      }
+    },
+    "Sign In to Send": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインして送信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后发送"
           }
         }
       }
@@ -42539,6 +42667,22 @@
         }
       }
     },
+    "What happened": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起きたこと"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发生了什么"
+          }
+        }
+      }
+    },
     "What should I say?": {
       "localizations": {
         "ja": {
@@ -45224,6 +45368,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "天留下足迹"
+          }
+        }
+      }
+    },
+    "device and app version": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末とアプリのバージョン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备与版本"
+          }
+        }
+      }
+    },
+    "diagnostics from the last 2 hours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直近 2 時間の診断記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 2 小时诊断记录"
           }
         }
       }
