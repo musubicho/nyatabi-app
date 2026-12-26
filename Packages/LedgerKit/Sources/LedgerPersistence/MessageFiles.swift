@@ -74,7 +74,9 @@ enum MessageFiles {
         let size = String(format: "%.1f KB", Double(stored.file.data.count) / 1024)
         var lines = [
             "The user attached a \(stored.file.kind.rawValue) file \"\(stored.file.name)\" (\(size)), file id \(id.description). "
-                + "Read it in repl with tools.read_file; below are its sheets and first rows, cells cut to \(previewCellLimit) characters.",
+                + "Read it in repl: tools.read_file({ file: \"\(id.description)\", sheet?, offset?, limit? (at most 500) }) returns "
+                + "{ rows, total_rows, next_offset? }; tools.describe(\"read_file\") has the details. Its sheets and first rows, "
+                + "cells cut to \(previewCellLimit) characters:",
         ]
         for sheet in stored.document.sheets.prefix(previewSheets) {
             let columns = sheet.rows.map(\.count).max() ?? 0

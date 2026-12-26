@@ -87,6 +87,8 @@ export interface LedgerReader {
   proposalCards(conversationId: string): Promise<ProposalCard[]>;
   /** Current values of the catalog's settings by id: global ones, plus that ledger's when ledgerId is set. Hosts without settings omit it. */
   appSettings?(ledgerId: string | null): Promise<Record<string, string | number | boolean | null> | null>;
+  /** A page of a table file attached in the run's chat ({ file, sheet?, offset?, limit? }); mistakes the script can fix come back as { error }. */
+  readFile?(runId: string, arguments_: Record<string, unknown>): Promise<Record<string, unknown> & { error?: unknown }>;
 }
 
 export interface ContextSession {

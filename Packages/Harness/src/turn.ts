@@ -120,6 +120,8 @@ export interface TurnRequest extends Credentials {
   scope: ChatScope;
   recover: boolean;
   memory?: { jev: JevConfig };
+  /** The chat has a file the user attached (any message); see TurnState.attachedFiles. */
+  attachedFiles?: boolean;
 }
 
 function jevCall(host: HarnessHost, runId: string, config: JevConfig): JevCall {
@@ -207,7 +209,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
   const { store, reader } = host;
   const { runId, conversationId, scope, env } = request;
   const context = { reader, env, conversationId };
-  const turn: TurnState = { nearbySearched: false, ...startTurnPlaces(request.placeRefs) };
+  const turn: TurnState = { nearbySearched: false, ...startTurnPlaces(request.placeRefs), ...(request.attachedFiles ? { attachedFiles: true } : {}) };
   let sceneTools: SceneTool[] = [];
   let tools: ToolDefinition[] = [];
   const resolve = async (name: string, args: unknown, toolCallId: string, messageId: string) => {

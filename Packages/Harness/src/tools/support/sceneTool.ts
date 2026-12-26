@@ -38,6 +38,8 @@ export interface TurnState {
   sharedRefs?: number[];
   // Recovering pending calls from an earlier session: a ref the new list lacks attaches nothing instead of failing the card.
   recovering?: boolean;
+  // The chat has a file the user attached, in this message or an earlier one: scripts get FILE_CODE_LIMITS.
+  attachedFiles?: boolean;
   // The scripts code mode ran in this turn.
   code?: CodeState;
   // A call made inside a tool (a script) ended the reply, so the turn stops after this result.

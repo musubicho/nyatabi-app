@@ -24,12 +24,14 @@ type Step = { repl: string } | { poll: string };
 /** The value after "Result: " in a repl or poll answer. */
 const resultValue = (text: string) => { try { return JSON.parse(/^Result: (.*)$/m.exec(text)![1]); } catch { return undefined; } };
 
-async function turn(steps: Step[], options: { code?: CodeHost | false; slowReads?: number; host?: Partial<HarnessHost>; location?: unknown } = {}) {
+async function turn(steps: Step[], options: { code?: CodeHost | false; slowReads?: number; host?: Partial<HarnessHost>; location?: unknown;
+  reader?: Partial<LedgerReader>; attachedFiles?: boolean } = {}) {
   const store = new MemoryStore('2');
   store.begin('R', 'How much did we spend?');
   const context = analysisContext();
-  const reader: LedgerReader = options.slowReads ? { ...context.reader,
-    ledgerFacts: async id => { await new Promise(resolve => setTimeout(resolve, options.slowReads)); return context.reader.ledgerFacts(id); } } : context.reader;
+  const base: LedgerReader = { ...context.reader, ...options.reader };
+  const reader: LedgerReader = options.slowReads ? { ...base,
+    ledgerFacts: async id => { await new Promise(resolve => setTimeout(resolve, options.slowReads)); return base.ledgerFacts(id); } } : base;
   const requests: any[] = [], events: any[] = [];
   const replies = steps.map((step, index) => {
     const [name, args] = 'repl' in step ? ['repl', { code: step.repl }] : ['poll', { id: step.poll }];
@@ -42,10 +44,66 @@ async function turn(steps: Step[], options: { code?: CodeHost | false; slowReads
     ...options.host,
   };
   const result = await runTurn(host, { runId: 'R', conversationId: '2', scope: { kind: 'ledger', ledgerId: '1', defaultTargetId: null },
-    model, apiKey: 'k', env: context.env, recover: false, ...(options.location ? { location: options.location as never } : {}) }).result;
+    model, apiKey: 'k', env: context.env, recover: false, ...(options.location ? { location: options.location as never } : {}),
+    ...(options.attachedFiles ? { attachedFiles: true } : {}) }).result;
   const tools = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message as any);
   return { store, result, tools, texts: tools.map(tool => tool.content?.[0]?.text as string), values: tools.map(tool => resultValue(tool.content?.[0]?.text ?? '')), requests, events };
 }
+
+// A 1,234-row sheet served the way the app's reader.readFile pages it.
+function fileReader(calls: Record<string, unknown>[]): Partial<LedgerReader> {
+  const rows = Array.from({ length: 1234 }, (_, index) => [`2026-09-${String(index % 28 + 1).padStart(2, '0')}`, `Item ${index}`, String(index * 10)]);
+  return {
+    readFile: async (runId, args) => {
+      calls.push({ runId, ...args });
+      if (args.file !== 'F1') return { error: `No file ${String(args.file)} in this chat.` };
+      if (args.sheet !== undefined && args.sheet !== 'Sheet1') return { error: `No sheet "${String(args.sheet)}". Sheets: "Sheet1".` };
+      const offset = Number(args.offset ?? 0), limit = Number(args.limit ?? 200), end = Math.min(rows.length, offset + limit);
+      return { name: 'export.csv', sheet: 'Sheet1', sheets: [{ name: 'Sheet1', rows: rows.length }], total_rows: rows.length, offset,
+        rows: rows.slice(offset, end), ...(end < rows.length ? { next_offset: end } : {}) };
+    },
+  };
+}
+
+test('a script pages through an attached file with read_file and sums it', async () => {
+  const calls: Record<string, unknown>[] = [];
+  const { values } = await turn([{ repl: `let offset = 0, count = 0, total = 0, page;
+do {
+  page = tools.read_file({ file: 'F1', offset, limit: 500 });
+  for (const row of page.rows) { count++; total += Number(row[2]); }
+  offset = page.next_offset;
+} while (offset !== undefined);
+return { count, total };` }], { reader: fileReader(calls), attachedFiles: true });
+  assert.deepEqual(values[0], { count: 1234, total: 7_607_610 });
+  assert.deepEqual(calls.map(call => [call.runId, call.offset]), [['R', 0], ['R', 500], ['R', 1000]]);
+});
+
+test('read_file mistakes reach the script as errors it can catch, without a host call for bad arguments', async () => {
+  const calls: Record<string, unknown>[] = [];
+  const { values } = await turn([{ repl: `const errors = [];
+for (const args of [{ file: 'F9' }, { file: 'F1', sheet: 'Other' }, { file: 'F1', offset: 1.5 }, { offset: 0 }]) {
+  try { tools.read_file(args); errors.push('ok'); } catch (error) { errors.push(error.message); }
+}
+return errors;` }], { reader: fileReader(calls), attachedFiles: true });
+  const messages = (values[0] as string[]).map(text => { try { return JSON.parse(text).message; } catch { return text; } });
+  assert.match(messages[0], /No file F9 in this chat/);
+  assert.match(messages[1], /No sheet "Other"/);
+  assert.match(messages[2], /offset must be an integer|offset/);
+  assert.match(messages[3], /file/);
+  assert.equal(calls.length, 2, 'only well-formed calls reach the app');
+});
+
+test('scripts in a chat with an attached file get the file limits', async () => {
+  for (const [attachedFiles, cpuMs, hostCalls] of [[false, 2000, 50], [true, 10_000, 200]] as const) {
+    const seen: { cpuMs: number; hostCalls: number }[] = [];
+    const code: CodeHost = {
+      run: async request => { seen.push(request.limits); return { status: 'ok', output: JSON.stringify({ ok: true, value: 1, logs: [] }) }; },
+      close: () => {},
+    };
+    await turn([{ repl: 'return 1;' }], { code, attachedFiles });
+    assert.deepEqual(seen.map(({ cpuMs: cpu, hostCalls: calls }) => [cpu, calls]), [[cpuMs, hostCalls]], String(attachedFiles));
+  }
+});
 
 test('home, ledger and trip chats offer only repl and poll; reads and proposals are typed functions; group keeps its tools', () => {
   for (const kind of ['home', 'ledger', 'trip'] as const) assert.deepEqual(toolDefinitions(kind).map(tool => tool.name), ['repl', 'poll'], kind);

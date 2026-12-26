@@ -13,6 +13,8 @@ export interface CodeLimits {
 }
 
 export const CODE_LIMITS: CodeLimits = { cpuMs: 2000, hostCalls: 50, outputChars: 16_000, memoryBytes: 32 * 1024 * 1024 };
+/** In a chat with an attached file: an import pages through thousands of rows and maps each one. */
+export const FILE_CODE_LIMITS: CodeLimits = { ...CODE_LIMITS, cpuMs: 10_000, hostCalls: 200 };
 
 /**
  * One evaluation in a session. The engine keeps one context per session: on the first request it installs a global
@@ -225,7 +227,7 @@ ${declared.text}`,
       if (current.current && !current.current.outcome) return { error: `Script ${current.current.id} is still running. Call poll with id ${current.current.id} first.` };
       const { code: source } = args as { code: string };
       const found: Found = { cards: [], endsTurn: false, committed: [] };
-      const limits = CODE_LIMITS;
+      const limits = context.turn.attachedFiles ? FILE_CODE_LIMITS : CODE_LIMITS;
       const script: Script = { id: String(++current.next), done: Promise.resolve({ error: '' }), found };
       script.done = code.run({ session: context.runId, setup: prelude, source: body(source), limits }, call(tools, context, limits, found), context.signal)
         .then(outcome => result(outcome, limits, found))
