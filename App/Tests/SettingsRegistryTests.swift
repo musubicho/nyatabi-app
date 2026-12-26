@@ -56,6 +56,12 @@ final class SettingsRegistryTests: XCTestCase {
         }
     }
 
+    // The assistant proposes covers from this list and the store rejects any other, so the two must be the same.
+    func testCatalogCoversAreTheAppCovers() throws {
+        let covers = try catalog().settings.first { $0.id == "ledger.cover" }?.values
+        XCTAssertEqual(covers, LedgerCovers.all)
+    }
+
     func testAppOpensExactlyTheCatalogScreens() throws {
         XCTAssertEqual(Set(SettingsScreen.allCases.map(\.rawValue)), Set(try catalog().screens.map(\.id)))
     }

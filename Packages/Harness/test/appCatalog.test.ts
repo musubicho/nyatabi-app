@@ -71,6 +71,19 @@ test('the index marks ledger, Pro and open-only settings', () => {
   assert.equal(marks.get('ledger.locked'), 'LN');
 });
 
+test('Pro-only values are values of their setting, and mark it Pro', () => {
+  const withProValues = catalog.settings.filter(setting => setting.proValues);
+  assert.ok(withProValues.length);
+  for (const setting of withProValues) {
+    assert.ok(Array.isArray(setting.values) && setting.proValues!.every(value => (setting.values as unknown[]).includes(value)), setting.id);
+    assert.equal(indexedSettings().get(setting.id), 'P', setting.id);
+  }
+});
+
+test('every enum setting lists its values, so the assistant can only pick real ones', () => {
+  assert.deepEqual(catalog.settings.filter(setting => setting.type === 'enum' && !Array.isArray(setting.values)).map(setting => setting.id), []);
+});
+
 test('app_guide by setting id gives its values, default and screen path', () => {
   const guide = appGuide('liveActivity.reminderMinutes');
   assert.ok(!('error' in guide));

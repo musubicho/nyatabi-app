@@ -19,6 +19,8 @@ export interface CatalogSetting {
   values?: SettingValue[] | string;
   default?: SettingValue;
   pro?: boolean;
+  /** Values only Pro can pick; the others stay free. */
+  proValues?: SettingValue[];
   requires?: string;
   /** change: the assistant may propose a new value; navigate: it only opens the screen. */
   risk: 'change' | 'navigate';
@@ -51,7 +53,7 @@ export function catalogIndex(): string {
   const settingGroups = new Map<string, string[]>();
   for (const setting of catalog.settings) {
     const [name, ...rest] = setting.id.split('.');
-    const marks = `${setting.scope === 'ledger' ? 'L' : ''}${setting.pro ? 'P' : ''}${setting.risk === 'navigate' ? 'N' : ''}`;
+    const marks = `${setting.scope === 'ledger' ? 'L' : ''}${setting.pro || setting.proValues ? 'P' : ''}${setting.risk === 'navigate' ? 'N' : ''}`;
     settingGroups.set(name, [...settingGroups.get(name) ?? [], `${rest.join('.')}${marks ? `[${marks}]` : ''}`]);
   }
   index = [

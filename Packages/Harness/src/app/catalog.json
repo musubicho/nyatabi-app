@@ -31,8 +31,8 @@
     { "id": "groupSuggestions.enabled", "scope": "global", "screen": "settings", "type": "bool", "default": true, "pro": true, "requires": "Cloud AI and signed in", "risk": "change", "summary": "Let the assistant suggest things in trip group chats." },
     { "id": "tripView.default", "scope": "global", "screen": "settings", "type": "enum", "values": ["automatic", "travel", "ledger", "overview"], "default": "automatic", "risk": "change", "summary": "Which page a trip opens on." },
 
-    { "id": "footprint.tripDefault", "scope": "global", "screen": "settings.footprint", "type": "enum", "values": ["saver", "fine"], "default": "saver", "risk": "change", "summary": "Track detail during trips. fine records a denser track and uses more battery." },
-    { "id": "footprint.everyday", "scope": "global", "screen": "settings.footprint", "type": "enum", "values": ["off", "saver", "fine"], "default": "off", "risk": "change", "summary": "Record a footprint outside trips too." },
+    { "id": "footprint.tripDefault", "scope": "global", "screen": "settings.footprint", "type": "enum", "values": ["saver", "fine"], "default": "saver", "proValues": ["fine"], "risk": "change", "summary": "Track detail during trips. fine records a denser track and uses more battery." },
+    { "id": "footprint.everyday", "scope": "global", "screen": "settings.footprint", "type": "enum", "values": ["off", "saver", "fine"], "default": "off", "proValues": ["saver", "fine"], "risk": "change", "summary": "Record a footprint outside trips too." },
     { "id": "footprint.pauseWhenStill", "scope": "global", "screen": "settings.footprint", "type": "bool", "default": true, "risk": "change", "summary": "Pause location while staying in one place for about ten minutes, to save battery." },
     { "id": "footprint.autoFine", "scope": "global", "screen": "settings.footprint", "type": "bool", "default": false, "pro": true, "risk": "change", "summary": "Switch to fine detail automatically when moving fast or exploring." },
     { "id": "footprint.readWorkouts", "scope": "global", "screen": "settings.footprint", "type": "bool", "default": false, "pro": true, "risk": "change", "summary": "Add Apple Watch workout routes to the footprint." },
@@ -57,7 +57,7 @@
     { "id": "pro.active", "scope": "global", "screen": "settings.pro", "type": "bool", "risk": "navigate", "summary": "Whether Nyatabi Pro is active. Purchases happen only on that screen." },
 
     { "id": "ledger.name", "scope": "ledger", "screen": "ledger.settings", "type": "text", "risk": "change", "summary": "The ledger's name." },
-    { "id": "ledger.cover", "scope": "ledger", "screen": "ledger.settings", "type": "enum", "values": "cover ids", "risk": "change", "summary": "The cover icon; app_guide lists the cover ids." },
+    { "id": "ledger.cover", "scope": "ledger", "screen": "ledger.settings", "type": "enum", "values": ["fuji","torii","sakura","onsen","city","island","snow","camping","themepark","car","train","suitcase","hotpot","ramen","cafe","cake","beer","concert","wedding","couple","family","baby","pet","apartment","study","football","hongbao","cart","notebook"], "risk": "change", "summary": "The cover icon." },
     { "id": "ledger.settlementCurrency", "scope": "ledger", "screen": "ledger.settings", "type": "currency", "risk": "change", "requires": "owner", "summary": "Currency balances are settled in. Changing it clears the exchange rates." },
     { "id": "ledger.dates", "scope": "ledger", "screen": "ledger.settings", "type": "dateRange", "risk": "change", "summary": "Departure and return dates. With dates the ledger is a trip; clearing them turns it into a plain ledger." },
     { "id": "ledger.timeZone", "scope": "ledger", "screen": "ledger.settings", "type": "timeZone", "risk": "change", "summary": "IANA time zone plans and days are shown in." },
