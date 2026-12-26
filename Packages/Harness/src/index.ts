@@ -1,7 +1,8 @@
 export * from './journal.ts';
 export * from './ports.ts';
 export { createRelayStream, relayEvent, relaySnapshot, type RelayKind, type RelayTransport } from './agent/relay.ts';
-export { createRuntimeStreamFn } from './agent/modelsRuntime.ts';
+export { createRuntimeStreamFn, hasWebSearch } from './agent/modelsRuntime.ts';
+export type { ServerToolUsage, ServerTools } from './agent/serverTools.ts';
 export { route as routeMemory, type JevMessage, type Routing } from './memory/jev.ts';
 export { routeShare, type ShareIntent, type SharePage } from './scenes/share/router.ts';
 export { parseUserLocation, type UserLocation, type NearbyPlace } from './context/location.ts';

@@ -53,7 +53,6 @@ struct AIPrivacyView: View {
                 if showsGranted { Text("Processed By") } else { Text("Would Be Processed By") }
             } footer: {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    if let keeper = disclosure?.photoKeeper { Text("\(keeper.name) keeps photos you send for up to 30 days so later replies can see them.") }
                     if !showsGranted { Text("Nothing is sent until you allow AI.") }
                 }
             }

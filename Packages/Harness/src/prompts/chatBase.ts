@@ -1,7 +1,7 @@
 import type { ChatOptions } from '../scenes/types.ts';
 import type { SceneTool } from '../tools/support/sceneTool.ts';
 import type { ToolDefinition } from '../tools/support/types.ts';
-import { webSearchInstructions } from '../tools/webSearch.ts';
+import { webFetchInstructions, webSearchInstructions } from '../tools/webSearch.ts';
 
 const common = `You are Nyatabi's assistant for trips and shared expenses. Keep amounts, currencies and member names exact. Use <response_language> for every reply, including tool introductions, and the terms in <glossary>.
 The latest <sent_at> is the user's local time and UTC offset; use it as now without echoing it. The ledger, members and current user come from <context>.
@@ -35,6 +35,7 @@ function toolsBlock(tools: (Pick<ToolDefinition, 'name' | 'instructions'>)[]): s
 }
 
 export function chatPrompt(scope: string, subject: 'trip' | 'ledger', options: ChatOptions, tools: readonly SceneTool[]): string {
-  const listed = [...tools.map(tool => tool.definition), ...(options.webSearch ? [{ name: 'web_search', instructions: webSearchInstructions }] : [])];
+  const listed = [...tools.map(tool => tool.definition), ...(options.webSearch
+    ? [{ name: 'web_search', instructions: webSearchInstructions }, { name: 'web_fetch', instructions: webFetchInstructions }] : [])];
   return [common, businessScope, replyStyle, scope, options.readOnly ? `This ${subject} is completed and read-only. Only analyze and explain existing records, expenses, splits, balances and trip history. Do not offer data entry, changes, bookings, new plans or recording repayments; do not create proposal cards or claim any data was changed. If asked to change records, explain that the user must reopen it in the app first. Historical pending proposal cards are not actionable while it is completed.` : '', toolsBlock(listed)].filter(Boolean).join('\n\n');
 }

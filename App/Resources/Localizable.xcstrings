@@ -574,22 +574,6 @@
         }
       }
     },
-    "%@ keeps photos you send for up to 30 days so later replies can see them.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "送信した写真は、後の返信でも参照できるよう %@ に最長 30 日間保存されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 会保留你发送的照片最多 30 天，方便后续回复继续查看。"
-          }
-        }
-      }
-    },
     "%@ km": {
       "localizations": {
         "ja": {
@@ -43783,22 +43767,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的消息、附件照片，以及金额、人员和行程等相关账本信息。共享位置时也包括你的位置。"
-          }
-        }
-      }
-    },
-    "Your messages, attached photos and related ledger details like amounts, people and itinerary. Your location too, if you share it. %@ keeps photos for up to 30 days so later replies can see them.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "メッセージ、添付写真、金額・参加者・旅程などの関連する帳簿情報。位置情報を共有した場合は現在地も含みます。写真は後の返信でも参照できるよう %@ に最長 30 日間保存されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的消息、附件照片，以及金额、人员和行程等相关账本信息。共享位置时也包括你的位置。照片会在 %@ 保留最多 30 天，方便后续回复继续查看。"
           }
         }
       }

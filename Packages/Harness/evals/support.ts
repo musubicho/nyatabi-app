@@ -9,7 +9,7 @@ import { type ChatKind, chatFunctions } from '../src/scenes/index.ts';
 import { quickjsCode } from '../test/support/quickjsCode.ts';
 import { scriptCall } from '../test/support/script.ts';
 
-export const apiKey = process.env.EVAL_API_KEY ?? process.env.DEEPSEEK_API_KEY ?? '';
+export const apiKey = process.env.EVAL_API_KEY ?? process.env.AI_GATEWAY_API_KEY ?? '';
 
 const thinking = process.env.EVAL_THINKING;
 if (thinking) {
@@ -26,11 +26,11 @@ if (thinking) {
 }
 
 export const model: ModelConfig = {
-  id: process.env.EVAL_MODEL ?? 'deepseek-flash',
-  name: process.env.EVAL_MODEL ?? 'deepseek-flash',
-  provider: process.env.EVAL_PROVIDER ?? 'deepseek',
+  id: process.env.EVAL_MODEL ?? 'deepseek/deepseek-v4.1-flash',
+  name: process.env.EVAL_MODEL ?? 'deepseek/deepseek-v4.1-flash',
+  provider: process.env.EVAL_PROVIDER ?? 'vercel',
   api: (process.env.EVAL_API ?? 'anthropic-messages') as ModelConfig['api'],
-  baseUrl: process.env.EVAL_BASE_URL ?? 'https://api.deepseek.com/anthropic',
+  baseUrl: process.env.EVAL_BASE_URL ?? 'https://ai-gateway.vercel.sh',
   reasoning: false,
   input: ['text', 'image'],
   contextWindow: Number(process.env.EVAL_CONTEXT_WINDOW ?? 1_000_000),
@@ -39,7 +39,7 @@ export const model: ModelConfig = {
 };
 
 export function requireKey(): string {
-  if (!apiKey) throw new Error('Set EVAL_API_KEY (or DEEPSEEK_API_KEY) to run a live eval');
+  if (!apiKey) throw new Error('Set EVAL_API_KEY (or AI_GATEWAY_API_KEY) to run a live eval');
   return apiKey;
 }
 
