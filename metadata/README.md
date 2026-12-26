@@ -1,3 +1,9 @@
+# Current release — 2026-12-26
+
+Nyatabi **1.2.4 (3)**, source `1140389cb939edf2e46fb370d6b0686cac8407ea`, was submitted at **11:17 Singapore** and is **Waiting for Review**, with **automatic release after approval**. Submission `598fccbc-d760-459a-9723-8a4b1d8abd58` contains the iOS App. [TestFlight CI](https://github.com/musubicho/Nyatabi/actions/runs/51887123502) and [full test CI](https://github.com/musubicho/Nyatabi/actions/runs/51887123600) passed. 1.2.3 is Ready for Distribution. [Submission evidence](review/2026-12-26-1.2.4/README.md) records the copy, review notes, App Clip experience and the remaining limits.
+
+---
+
 # Current release — 2026-12-25
 
 Nyatabi **1.2.3 (4)**, source `bdfe98ebbcb81c42a389a7d23613d9b71dc04fc2`, was submitted at **00:34 Singapore** and is **Waiting for Review**, with **automatic release after approval**. Submission `52cf047d-55da-4c57-82f5-e6a79f278734` contains the iOS App. [TestFlight CI](https://github.com/musubicho/Nyatabi/actions/runs/51517405209) and [full test CI](https://github.com/musubicho/Nyatabi/actions/runs/51517405363) passed. 1.2.2 is Ready for Distribution. [Submission evidence](review/2026-12-25-1.2.3/README.md) records the copy, review notes, App Clip experience, the newly answered age rating questions and the remaining limits.
