@@ -229,6 +229,22 @@
         }
       }
     },
+    "%@ can't take that value.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ にはこの値を設定できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不能设为这个值。"
+          }
+        }
+      }
+    },
     "%@ closes in 5 minutes. Tap to vote.": {
       "extractionState": "manual",
       "localizations": {
@@ -258,6 +274,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 确认了"
+          }
+        }
+      }
+    },
+    "%@ couldn't be changed. Try it in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を変更できませんでした。設定から試してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没能修改，请到设置里试试。"
           }
         }
       }
@@ -2255,6 +2287,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 条消息 · 未保存 system"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟"
           }
         }
       }
@@ -6237,6 +6285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "确认后才会修改，之后还能撤销。"
+          }
+        }
+      }
+    },
+    "Apply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
           }
         }
       }
@@ -10548,6 +10612,22 @@
         }
       }
     },
+    "Couldn't change the settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を変更できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能修改设置"
+          }
+        }
+      }
+    },
     "Couldn't change this": {
       "localizations": {
         "ja": {
@@ -11650,6 +11730,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "情侣"
+          }
+        }
+      }
+    },
+    "Cover": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カバー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "封面"
           }
         }
       }
@@ -15833,6 +15929,38 @@
         }
       }
     },
+    "Footprint · During Trips": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あと · 旅行中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹 · 旅行期间"
+          }
+        }
+      }
+    },
+    "Footprint · Everyday": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あと · 日常"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹 · 日常"
+          }
+        }
+      }
+    },
     "Footprints": {
       "localizations": {
         "ja": {
@@ -19576,6 +19704,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "账本内容"
+          }
+        }
+      }
+    },
+    "Ledger Name": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿の名前"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本名称"
           }
         }
       }
@@ -25837,6 +25981,22 @@
         }
       }
     },
+    "Only the ledger's owner can change this.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿のオーナーだけが変更できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有账本的创建者可以修改。"
+          }
+        }
+      }
+    },
     "Only the owner can change the dates and settlement currency.": {
       "localizations": {
         "ja": {
@@ -30379,6 +30539,22 @@
         }
       }
     },
+    "Remind Before Departure": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発前のリマインド"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出发前提醒"
+          }
+        }
+      }
+    },
     "Remind Me": {
       "localizations": {
         "ja": {
@@ -33202,6 +33378,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置"
+          }
+        }
+      }
+    },
+    "Settings changed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を変更しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置已修改"
           }
         }
       }
@@ -37924,6 +38116,22 @@
         }
       }
     },
+    "This card can't be read.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このカードを読み込めません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这张卡片。"
+          }
+        }
+      }
+    },
     "This change couldn't be applied": {
       "localizations": {
         "ja": {
@@ -38288,6 +38496,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本次搜索没有返回符合条件的地点。"
+          }
+        }
+      }
+    },
+    "This setting is only for trips.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この設定は旅行専用です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个设置只适用于旅行。"
           }
         }
       }

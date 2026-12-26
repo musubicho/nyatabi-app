@@ -171,22 +171,13 @@ extension ChatViewController {
         refreshPlaceRow(for: messageId)
     }
 
+    private static let cardKinds: [MessageKind: Int] = [
+        .proposal: 3, .repayment: 4, .ledgerProposal: 5, .planProposal: 6, .planChanges: 7, .compaction: 8, .memoryWritten: 9, .memoryUsed: 10,
+        .booking: 11, .nearbyResult: 12, .weatherNotice: 13, .choice: 14, .expenseChanges: 15, .expenseBackfill: 16, .openScreen: 17, .settingsChange: 18,
+    ]
+
     func cellKind(_ message: Message) -> Int {
-        if message.kind == .ledgerProposal { return 5 }
-        if message.kind == .proposal { return 3 }
-        if message.kind == .repayment { return 4 }
-        if message.kind == .planProposal { return 6 }
-        if message.kind == .planChanges { return 7 }
-        if message.kind == .booking { return 11 }
-        if message.kind == .nearbyResult { return 12 }
-        if message.kind == .weatherNotice { return 13 }
-        if message.kind == .choice { return 14 }
-        if message.kind == .expenseChanges { return 15 }
-        if message.kind == .expenseBackfill { return 16 }
-        if message.kind == .openScreen { return 17 }
-        if message.kind == .compaction { return 8 }
-        if message.kind == .memoryWritten { return 9 }
-        if message.kind == .memoryUsed { return 10 }
+        if let kind = Self.cardKinds[message.kind] { return kind }
         return switch (message.role, message.status) {
         case (.user, _): 0
         case (.assistant, .failed): 1

@@ -33,10 +33,12 @@ extension ChatViewController {
     func observe() {
         let store = session.store
         if let ledger = session.scope.ledger {
+            // The name too: the assistant can rename the ledger from this chat.
             ledgerObservation = ValueObservation.tracking { db in
-                try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id)
-            }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] _ in
+                (try LedgerStore.isLedgerReadOnly(db, ledgerId: ledger.id), try String.fetchOne(db, sql: "SELECT name FROM ledger WHERE id = ?", arguments: [ledger.id.description]))
+            }.start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] _, name in
                 guard let self else { return }
+                if let name { title = name }
                 setNeedsUpdateProperties()
                 var snapshot = dataSource.snapshot()
                 snapshot.reconfigureItems(snapshot.itemIdentifiers)
