@@ -5,5 +5,5 @@ import { getExpenseTool, queryExpensesTool } from '../../tools/expenses.ts';
 import type { ChatMode } from '../types.ts';
 
 export const classicMode: ChatMode = {
-  tools: (scene, reads) => [...scene, ...(reads === 'ledger' ? [queryExpensesTool, getExpenseTool] : []), calculateTool],
+  tools: (scene, reads) => [...scene.filter(tool => !tool.codeOnly), ...(reads === 'ledger' ? [queryExpensesTool, getExpenseTool] : []), calculateTool],
 };

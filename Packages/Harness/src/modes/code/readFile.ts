@@ -24,7 +24,7 @@ export const readFileTool: SceneTool = {
     name: 'read_file',
     execution: 'client',
     label: 'Read file',
-    description: 'Rows of one sheet of a file the user attached in this chat (CSV, TSV or xlsx), as arrays of cell text, a page at a time.',
+    description: 'A page of rows of a file attached in this chat.',
     parameters: {
       type: 'object', additionalProperties: false, required: ['file'],
       properties: {

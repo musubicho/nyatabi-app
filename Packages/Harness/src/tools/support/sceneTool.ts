@@ -96,6 +96,8 @@ export interface SceneTool {
   card?: (args: unknown, context: CardContext) => Promise<ToolOutcome>;
   // A successful call is the reply's last word: the turn ends without asking the model again.
   endsTurn?: boolean;
+  // Takes what only a script can gather (the rows read_file pages); a chat without code mode leaves it out.
+  codeOnly?: boolean;
   /** For a tool that runs other tools (repl): the tools it calls. */
   functions?: readonly SceneTool[];
 }

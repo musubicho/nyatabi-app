@@ -183,7 +183,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces' | 'openScreen' | 'settingsChange'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace> } | { text: string; card?: string; cardKind?: 'expenseBackfill'; choice?: boolean } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces' | 'openScreen' | 'settingsChange' | 'importProposal'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace> } | { text: string; card?: string; cardKind?: 'expenseBackfill'; choice?: boolean } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

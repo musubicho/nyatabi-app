@@ -178,7 +178,7 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings' };
+export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings', importProposal: 'import' };
 
 export function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
@@ -201,6 +201,11 @@ export function cardSummary(kind: string, payload: string | null): string | null
     case 'expenseBackfill': return backfillSummary(value);
     case 'settingsChange': return Array.isArray(value.changes)
       ? value.changes.map(change => `${(change as { id?: unknown }).id}=${(change as { value?: unknown }).value}`).join(', ') : null;
+    case 'importProposal': {
+      const count = (key: string) => (Array.isArray(value[key]) ? (value[key] as unknown[]).length : 0);
+      const into = value.new_ledger && typeof value.new_ledger === 'object' ? `new ledger ${(value.new_ledger as { name?: unknown }).name}` : text('ledger') || 'this ledger';
+      return `${count('expenses')} expenses, ${count('plans')} plans, ${count('unrecognized')} rows skipped → ${into}`;
+    }
     default: return null;
   }
 }

@@ -4,7 +4,7 @@ import { text, names } from './support/schema.ts';
 import { CATEGORY_IDS } from '../ledger/context.ts';
 import { caseInsensitiveEqual, graphemeCount, trimSwift } from '../foundation.ts';
 import { isGuest } from '../ledger/facts.ts';
-import type { LedgerFacts, LedgerReader } from '../ports.ts';
+import type { Env, LedgerFacts, LedgerReader, Row } from '../ports.ts';
 import { parseExpenseDate } from './support/dates.ts';
 import type { SceneTool, ValidationContext } from './support/sceneTool.ts';
 import { type Json, type Treat, asString, code, fail, findPlan, invalidAmount, invalidCurrency, invalidDate, invalidTreat, malformed, object, optionalArray, optionalInteger, optionalString, optionalTreat, parseMinor, planNotFound, resolver, string } from './support/parse.ts';
@@ -144,7 +144,12 @@ export async function decodeReceiptExpense(args: unknown, ledgerId: string, cont
 export async function validateExpense(args: Json, ledgerId: string, context: ValidationContext): Promise<void> {
   const facts = await context.reader.ledgerFacts(ledgerId);
   if (facts?.ledger.archivedAt != null) fail('This ledger is completed and read-only. Reopen it in the app before making changes.');
-  const participants = (facts?.participants ?? []).filter(p => p.deletedAt == null);
+  checkExpense(args, facts, (facts?.participants ?? []).filter(p => p.deletedAt == null), context.env);
+}
+
+/** One expense against a member list: a ledger's participants, or the people of a ledger an import card will create (facts null). */
+export function checkExpense(args: Json, facts: LedgerFacts | null, ledgerParticipants: Row[], env: Env): void {
+  const participants = [...ledgerParticipants];
   const proposal = object(args);
   string(proposal, 'merchant');
   const amount = string(proposal, 'amount');
@@ -247,8 +252,8 @@ export async function validateExpense(args: Json, ledgerId: string, context: Val
   for (const name of guestNames) {
     if (!referenced.has(resolve(name))) fail(`来宾「${name}」还没有选择付款或分摊`);
   }
-  const parse = (raw: string) => parseExpenseDate(raw, context.env.timeZone) ?? invalidDate(raw);
-  const occurred = occurredAt !== undefined ? parse(occurredAt) : context.env.now;
+  const parse = (raw: string) => parseExpenseDate(raw, env.timeZone) ?? invalidDate(raw);
+  const occurred = occurredAt !== undefined ? parse(occurredAt) : env.now;
   const ends = endsAt !== undefined ? parse(endsAt) : undefined;
   if (ends !== undefined && ends < occurred) invalidDate(endsAt!);
   if (originalAmount !== undefined) {
@@ -258,7 +263,7 @@ export async function validateExpense(args: Json, ledgerId: string, context: Val
   }
 }
 
-async function resolveLedger(reader: LedgerReader, args: Json): Promise<string> {
+export async function resolveLedger(reader: LedgerReader, args: Json): Promise<string> {
   const target = object(args).ledger;
   if (typeof target !== 'string') malformed();
   const name = trimSwift(target as string, 'whitespacesAndNewlines');

@@ -75,7 +75,8 @@ enum MessageFiles {
         var lines = [
             "The user attached a \(stored.file.kind.rawValue) file \"\(stored.file.name)\" (\(size)), file id \(id.description). "
                 + "Read it in repl: tools.read_file({ file: \"\(id.description)\", sheet?, offset?, limit? (at most 500) }) returns "
-                + "{ rows, total_rows, next_offset? }; tools.describe(\"read_file\") has the details. Its sheets and first rows, "
+                + "{ rows, total_rows, next_offset? }; to import it, tools.propose_import makes the card. Before the first call to either, "
+                + "return tools.describe(name) for its details. Its sheets and first rows, "
                 + "cells cut to \(previewCellLimit) characters:",
         ]
         for sheet in stored.document.sheets.prefix(previewSheets) {
