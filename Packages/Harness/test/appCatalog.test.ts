@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { appGuide, catalog, catalogIndex } from '../src/app/catalog.ts';
+import { chatFunctions, chatSystemPrompt } from '../src/scenes/index.ts';
 
 test('every setting opens on a screen the catalog lists', () => {
   const screens = new Set(catalog.screens.map(screen => screen.id));
@@ -14,19 +15,31 @@ test('ids are unique across screens, settings and actions', () => {
   assert.deepEqual(ids.filter(id => seen.has(id) || !seen.add(id)), []);
 });
 
-test('the index names every screen, setting and action once', () => {
-  const index = catalogIndex();
-  for (const { id } of [...catalog.screens, ...catalog.settings, ...catalog.actions]) {
-    assert.equal(index.split('\n').filter(line => line.startsWith(`${id}:`) || line.startsWith(`${id} `)).length, 1, id);
+// The index writes settings as group.{key[marks], ...}; expand it back to ids.
+function indexedSettings(): Map<string, string> {
+  const ids = new Map<string, string>();
+  for (const match of catalogIndex().matchAll(/^([\w]+)\.\{(.*)\}$/gm)) {
+    for (const key of match[2].split(', ')) {
+      const [, name, marks = ''] = /^([\w.]+)(?:\[(\w+)\])?$/.exec(key)!;
+      ids.set(`${match[1]}.${name}`, marks);
+    }
   }
+  return ids;
+}
+
+test('the index names every setting once, and every screen and action', () => {
+  assert.deepEqual([...indexedSettings().keys()].sort(), catalog.settings.map(setting => setting.id).sort());
+  const index = catalogIndex();
+  for (const { id } of [...catalog.screens, ...catalog.actions]) assert.match(index, new RegExp(`[ :]${id.replace('.', '\\.')}(,|\\n)`), id);
 });
 
-test('the index marks settings the assistant can only open, and Pro and ledger ones', () => {
-  const line = (id: string) => catalogIndex().split('\n').find(text => text.startsWith(`${id} `) || text.startsWith(`${id}:`))!;
-  assert.match(line('account.cloudSync'), /open only/);
-  assert.doesNotMatch(line('widget.showAmounts.lock'), /open only/);
-  assert.match(line('weatherReminders.enabled'), /Pro/);
-  assert.match(line('ledger.timeZone'), /ledger/);
+test('the index marks ledger, Pro and open-only settings', () => {
+  const marks = indexedSettings();
+  assert.equal(marks.get('account.cloudSync'), 'N');
+  assert.equal(marks.get('widget.showAmounts.lock'), '');
+  assert.equal(marks.get('weatherReminders.enabled'), 'P');
+  assert.equal(marks.get('ledger.trackDetail'), 'LP');
+  assert.equal(marks.get('ledger.locked'), 'LN');
 });
 
 test('app_guide by setting id gives its values, default and screen path', () => {
@@ -51,6 +64,14 @@ test('app_guide by group prefix gives every setting in the group', () => {
   assert.ok(guide.settings.length >= 5);
   assert.ok(guide.settings.every(s => s.id.startsWith('footprint.')));
 });
+
+for (const kind of ['home', 'ledger', 'trip'] as const) {
+  test(`the ${kind} chat carries the catalog and can call app_guide`, () => {
+    assert.ok(chatSystemPrompt(kind).includes(catalogIndex()));
+    assert.ok(chatFunctions(kind).some(tool => tool.definition.name === 'app_guide'));
+    assert.ok(chatFunctions(kind, true, true).some(tool => tool.definition.name === 'app_guide'), 'read-only chats can still look things up');
+  });
+}
 
 test('app_guide for an unknown topic lists the topics it knows', () => {
   const guide = appGuide('teleport');

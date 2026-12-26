@@ -41,23 +41,25 @@ export const findSetting = (id: string) => settings.get(id);
 
 const groups = [...new Set([...catalog.settings, ...catalog.actions].map(entry => entry.id.split('.')[0]))];
 
-function settingLine(setting: CatalogSetting): string {
-  const marks = [setting.scope === 'ledger' ? 'ledger' : '', setting.pro ? 'Pro' : '', setting.risk === 'navigate' ? 'open only' : ''].filter(Boolean);
-  return `${setting.id}${marks.length ? ` [${marks.join(', ')}]` : ''}: ${setting.summary}`;
-}
-
 let index: string | undefined;
 
-/** One line per screen, setting and action; app_guide gives values, defaults and paths. */
+// Ids only, grouped, so the whole app costs about 1.5k characters of prompt; app_guide gives summaries, values, defaults and paths.
+// Marks: L a ledger setting (current ledger only), P needs Pro, N the assistant may only open its screen.
+/** Every screen, setting and action id, grouped. */
 export function catalogIndex(): string {
-  index ??= [
+  if (index) return index;
+  const settingGroups = new Map<string, string[]>();
+  for (const setting of catalog.settings) {
+    const [name, ...rest] = setting.id.split('.');
+    const marks = `${setting.scope === 'ledger' ? 'L' : ''}${setting.pro ? 'P' : ''}${setting.risk === 'navigate' ? 'N' : ''}`;
+    settingGroups.set(name, [...settingGroups.get(name) ?? [], `${rest.join('.')}${marks ? `[${marks}]` : ''}`]);
+  }
+  index = [
     '<app_catalog>',
-    'Screens:',
-    ...catalog.screens.map(screen => `${screen.id}: ${screen.summary}`),
-    'Settings:',
-    ...catalog.settings.map(settingLine),
-    'Actions:',
-    ...catalog.actions.map(action => `${action.id}: ${action.summary}`),
+    `screens: ${catalog.screens.map(screen => screen.id).join(', ')}`,
+    'settings ([L] ledger, [P] Pro, [N] open only):',
+    ...[...settingGroups].map(([name, keys]) => `${name}.{${keys.join(', ')}}`),
+    `actions: ${catalog.actions.map(action => action.id).join(', ')}`,
     '</app_catalog>',
   ].join('\n');
   return index;
