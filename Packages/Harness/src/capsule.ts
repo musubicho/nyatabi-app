@@ -34,8 +34,8 @@ export interface CapsuleSnapshot {
   };
 }
 
-// What a card tool tells the model, as the iOS store does: a proposal waits for the user; an open card is simply shown.
-const cardStatus = (kind: string) => (kind === 'openScreen' ? 'shown' : 'pending_confirmation');
+// What a card tool tells the model, as the iOS store does: a proposal waits for the user; an open card waits for the user to tap Open.
+const cardStatus = (kind: string) => (kind === 'openScreen' ? 'awaiting_tap' : 'pending_confirmation');
 
 export class CapsuleStore implements HarnessStore {
   transcript: Entry[] = [];

@@ -117,7 +117,7 @@ test('an open card tells the model it was shown, and is not listed with the prop
     content: [{ type: 'toolCall', id: 'T1', name: 'open_screen', arguments: { screen: 'settings.widgets' } }] }));
   const shown = await store.commitToolExecution({ conversationId: 'C1', runId: 'R1', assistantMessageId: 'A1', toolCallId: 'T1', name: 'open_screen',
     arguments: '{"screen":"settings.widgets"}', outcome: { kind: 'openScreen', targetLedgerId: null } });
-  assert.match(shown.resultJSON, /\\"status\\":\\"shown\\"/);
+  assert.match(shown.resultJSON, /\\"status\\":\\"awaiting_tap\\"/);
   assert.deepEqual(store.cards, []);
 });
 

@@ -96,6 +96,6 @@ export const RETURNS: Record<string, ReturnSchema> = {
   ask_place: shown,
   ask_date: shown,
   ask_people: shown,
-  open_screen: object({ proposalId: string, status: literal('shown') }),
+  open_screen: object({ proposalId: string, status: literal('awaiting_tap') }),
   app_guide: object({ screens: array(record), settings: array(record), actions: array(record) }),
 };

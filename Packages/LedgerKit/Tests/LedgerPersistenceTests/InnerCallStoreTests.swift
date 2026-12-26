@@ -116,7 +116,7 @@ private func commit(_ store: LedgerStore, _ conversation: EntityID, _ run: Entit
     let decoded = try LedgerStore.toolOutcome(["kind": "openScreen", "targetLedgerId": NSNull()])
     let shown = try store.commitInnerCall(conversationId: conversation, runId: run, assistantMessageId: source, toolCallId: "call-0", innerId: "call-0:1",
                                           name: "open_screen", arguments: payload, outcome: decoded)
-    #expect(!shown.isError && shown.resultJSON.contains(#"\"status\":\"shown\""#) && !shown.resultJSON.contains("pending_confirmation"))
+    #expect(!shown.isError && shown.resultJSON.contains(#"\"status\":\"awaiting_tap\""#) && !shown.resultJSON.contains("pending_confirmation"))
     let card = try #require(try store.writer.read { try Message.filter(Column("kind") == "openScreen").fetchOne($0) })
     #expect(card.proposalState == nil && card.payload == payload && card.agentRunId == run)
 }

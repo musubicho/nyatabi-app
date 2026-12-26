@@ -25,10 +25,13 @@ final class OpenScreenCardContentView: ChatCardContentView<OpenScreenCardConfigu
         let header = ChatCardParts.header(current.title, symbol: "gearshape")
         header.setContentHuggingPriority(.defaultLow, for: .horizontal)
         row.addArrangedSubview(header)
-        if let onOpen = current.onOpen {
-            row.addArrangedSubview(ChatCardParts.button(String(localized: "Open"), prominent: true, identifier: "open-screen") { onOpen() })
+        let trailing: UIView = if let onOpen = current.onOpen {
+            ChatCardParts.button(String(localized: "Open"), prominent: true, identifier: "open-screen") { onOpen() }
         } else {
-            row.addArrangedSubview(ChatCardParts.note(String(localized: "Not available in this version")))
+            ChatCardParts.note(String(localized: "Not available in this version"))
         }
+        // The title takes the spare width, so a short one ("Stats") does not stretch the button.
+        trailing.setContentHuggingPriority(.required, for: .horizontal)
+        row.addArrangedSubview(trailing)
     }
 }

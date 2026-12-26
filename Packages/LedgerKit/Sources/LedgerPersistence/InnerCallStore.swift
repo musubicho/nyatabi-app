@@ -3,8 +3,8 @@ import GRDB
 import LedgerDomain
 
 extension LedgerStore {
-    // What a card tool tells the model: a proposal waits for the user; an open card is simply shown.
-    static func cardStatus(_ kind: MessageKind) -> String { kind == .openScreen ? "shown" : "pending_confirmation" }
+    // What a card tool tells the model: a proposal waits for the user; an open card waits for the user to tap Open.
+    static func cardStatus(_ kind: MessageKind) -> String { kind == .openScreen ? "awaiting_tap" : "pending_confirmation" }
 
     // A pending card (an open card has no state), linked to the run of the assistant message that made it.
     static func insertProposal(_ db: Database, _ conversationId: EntityID, _ source: String, kind: MessageKind, targetLedgerId: EntityID?,
