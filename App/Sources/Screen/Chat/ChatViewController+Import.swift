@@ -38,8 +38,11 @@ extension ChatViewController {
         refreshPlaceRow(for: id)
     }
 
+    // Like an expense card, every currency gets its rate: before writing into an existing ledger (a cancelled rate prompt
+    // imports nothing), and right after a new ledger is created, since its settlement currency exists only then.
     private func acceptImport(_ message: Message) {
-        guard acceptingProposal == nil else { return }
+        guard acceptingProposal == nil, let proposal = try? ImportProposal.decode(message.payload ?? "") else { return }
+        let existing = proposal.newLedger == nil ? message.targetLedgerId ?? session.scope.ledger?.id : nil
         acceptingProposal = message.id
         reconfigure(kind: .importProposal)
         Task {
@@ -47,8 +50,21 @@ extension ChatViewController {
                 acceptingProposal = nil
                 reconfigure(kind: .importProposal)
             }
-            await session.syncCards()
-            do { try session.acceptImport(message) } catch { showFailure(String(localized: "Couldn't import the file"), error) }
+            do {
+                if let existing {
+                    for currency in proposal.currencies {
+                        guard try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: existing, from: self, store: session.store) else { return }
+                    }
+                }
+                await session.syncCards()
+                let ledgerId = try session.acceptImport(message)
+                guard existing == nil else { return }
+                for currency in proposal.currencies {
+                    _ = try await ExpenseRateCompletion.ensure(currency: currency, ledgerId: ledgerId, from: self, store: session.store)
+                }
+            } catch {
+                showFailure(String(localized: "Couldn't import the file"), error)
+            }
         }
     }
 }

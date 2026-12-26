@@ -11,7 +11,8 @@ struct ImportProposalCardConfiguration: UIContentConfiguration {
         let totals: String
         let dates: String?
         let people: String?
-        let skipped: Int
+        // Every row left out, listed apart so a long file's rows never push them past the detail limit.
+        let skipped: [String]
         let details: [String]
     }
 
@@ -49,12 +50,12 @@ struct ImportProposalCardConfiguration: UIContentConfiguration {
              "\(entry.value.currency.uppercased()) \(entry.value.amount)", entry.value.payer].compactMap { $0 }.joined(separator: " · ")
         } + proposal.plans.map { entry in
             [row(entry.row), entry.value.startDate, entry.value.title].compactMap { $0 }.joined(separator: " · ")
-        } + proposal.unrecognized.map { String(localized: "Row \($0.row) skipped · \($0.reason)") }
+        }
         return Summary(
             target: target, counts: counts,
             totals: totals.keys.sorted().map { (totals[$0] ?? 0).formatted(.currency(code: $0)) }.joined(separator: " · "),
             dates: days.min().flatMap { first in days.max().map { first == $0 ? first : "\(first) – \($0)" } },
-            people: people, skipped: proposal.unrecognized.count, details: details)
+            people: people, skipped: proposal.unrecognized.map { String(localized: "Row \($0.row) skipped · \($0.reason)") }, details: details)
     }
 }
 
@@ -89,8 +90,9 @@ final class ImportProposalCardContentView: ChatCardContentView<ImportProposalCar
         bodySlot.addArrangedSubview(label(summary.counts, style: .headline))
         let facts = [summary.totals, summary.dates, summary.people].compactMap { $0 }.filter { !$0.isEmpty }
         for fact in facts { bodySlot.addArrangedSubview(label(fact, style: .subheadline)) }
-        if summary.skipped > 0 {
-            let text = current.state == .accepted ? String(localized: "\(summary.skipped) rows skipped") : String(localized: "\(summary.skipped) rows will be skipped")
+        if !summary.skipped.isEmpty {
+            let count = summary.skipped.count
+            let text = current.state == .accepted ? String(localized: "\(count) rows skipped") : String(localized: "\(count) rows will be skipped")
             bodySlot.addArrangedSubview(ChatCardParts.warning(text))
         }
         let toggle = ChatCardParts.button(current.expanded ? String(localized: "Hide Rows") : String(localized: "Show Rows"), identifier: "import-rows") { [weak self] in
@@ -98,6 +100,7 @@ final class ImportProposalCardContentView: ChatCardContentView<ImportProposalCar
         }
         bodySlot.addArrangedSubview(ChatCardParts.trailing([toggle]))
         guard current.expanded else { return }
+        for line in summary.skipped { bodySlot.addArrangedSubview(label(line, style: .footnote, color: .secondaryLabel)) }
         let shown = summary.details.prefix(ImportProposalCardConfiguration.detailLimit)
         for line in shown { bodySlot.addArrangedSubview(label(line, style: .footnote)) }
         if summary.details.count > shown.count {

@@ -1,0 +1,7375 @@
+{
+"expenses": [
+{
+"row": 2,
+"date": "2026-09-01",
+"amount": "300",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "100",
+"Alice": "100",
+"Bob": "100"
+}
+},
+{
+"row": 3,
+"date": "2026-09-01",
+"amount": "390",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "130",
+"Alice": "130",
+"Bob": "130"
+}
+},
+{
+"row": 4,
+"date": "2026-09-01",
+"amount": "480",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "160",
+"Alice": "160",
+"Bob": "160"
+}
+},
+{
+"row": 5,
+"date": "2026-09-01",
+"amount": "570",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "190",
+"Alice": "190",
+"Bob": "190"
+}
+},
+{
+"row": 6,
+"date": "2026-09-01",
+"amount": "680",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "340",
+"Alice": "340"
+}
+},
+{
+"row": 7,
+"date": "2026-09-01",
+"amount": "780",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "260",
+"Alice": "260",
+"Bob": "260"
+}
+},
+{
+"row": 8,
+"date": "2026-09-01",
+"amount": "870",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "290",
+"Alice": "290",
+"Bob": "290"
+}
+},
+{
+"row": 9,
+"date": "2026-09-01",
+"amount": "960",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "320",
+"Alice": "320",
+"Bob": "320"
+}
+},
+{
+"row": 10,
+"date": "2026-09-01",
+"amount": "1050",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "350",
+"Alice": "350",
+"Bob": "350"
+}
+},
+{
+"row": 11,
+"date": "2026-09-01",
+"amount": "1160",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "580",
+"Alice": "580"
+}
+},
+{
+"row": 12,
+"date": "2026-09-01",
+"amount": "1260",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "420",
+"Alice": "420",
+"Bob": "420"
+}
+},
+{
+"row": 13,
+"date": "2026-09-01",
+"amount": "1350",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "450",
+"Alice": "450",
+"Bob": "450"
+}
+},
+{
+"row": 14,
+"date": "2026-09-01",
+"amount": "1440",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "480",
+"Alice": "480",
+"Bob": "480"
+}
+},
+{
+"row": 15,
+"date": "2026-09-01",
+"amount": "1560",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "520",
+"Alice": "520",
+"Bob": "520"
+}
+},
+{
+"row": 16,
+"date": "2026-09-01",
+"amount": "1640",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "820",
+"Alice": "820"
+}
+},
+{
+"row": 17,
+"date": "2026-09-01",
+"amount": "1740",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "580",
+"Alice": "580",
+"Bob": "580"
+}
+},
+{
+"row": 18,
+"date": "2026-09-02",
+"amount": "1830",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "610",
+"Alice": "610",
+"Bob": "610"
+}
+},
+{
+"row": 19,
+"date": "2026-09-02",
+"amount": "1920",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "640",
+"Alice": "640",
+"Bob": "640"
+}
+},
+{
+"row": 20,
+"date": "2026-09-02",
+"amount": "2040",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "680",
+"Alice": "680",
+"Bob": "680"
+}
+},
+{
+"row": 21,
+"date": "2026-09-02",
+"amount": "2140",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1070",
+"Alice": "1070"
+}
+},
+{
+"row": 22,
+"date": "2026-09-02",
+"amount": "2220",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "740",
+"Alice": "740",
+"Bob": "740"
+}
+},
+{
+"row": 23,
+"date": "2026-09-02",
+"amount": "2310",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "770",
+"Alice": "770",
+"Bob": "770"
+}
+},
+{
+"row": 24,
+"date": "2026-09-02",
+"amount": "2430",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "810",
+"Alice": "810",
+"Bob": "810"
+}
+},
+{
+"row": 25,
+"date": "2026-09-02",
+"amount": "2520",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "840",
+"Alice": "840",
+"Bob": "840"
+}
+},
+{
+"row": 26,
+"date": "2026-09-02",
+"amount": "2620",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1310",
+"Alice": "1310"
+}
+},
+{
+"row": 27,
+"date": "2026-09-02",
+"amount": "2700",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "900",
+"Alice": "900",
+"Bob": "900"
+}
+},
+{
+"row": 28,
+"date": "2026-09-02",
+"amount": "2820",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "940",
+"Alice": "940",
+"Bob": "940"
+}
+},
+{
+"row": 29,
+"date": "2026-09-02",
+"amount": "2910",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "970",
+"Alice": "970",
+"Bob": "970"
+}
+},
+{
+"row": 30,
+"date": "2026-09-02",
+"amount": "3000",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1000",
+"Alice": "1000",
+"Bob": "1000"
+}
+},
+{
+"row": 31,
+"date": "2026-09-02",
+"amount": "3100",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1550",
+"Alice": "1550"
+}
+},
+{
+"row": 32,
+"date": "2026-09-02",
+"amount": "3210",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1070",
+"Alice": "1070",
+"Bob": "1070"
+}
+},
+{
+"row": 33,
+"date": "2026-09-02",
+"amount": "3300",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1100",
+"Alice": "1100",
+"Bob": "1100"
+}
+},
+{
+"row": 34,
+"date": "2026-09-03",
+"amount": "3390",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1130",
+"Alice": "1130",
+"Bob": "1130"
+}
+},
+{
+"row": 35,
+"date": "2026-09-03",
+"amount": "3480",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1160",
+"Alice": "1160",
+"Bob": "1160"
+}
+},
+{
+"row": 36,
+"date": "2026-09-03",
+"amount": "3580",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1790",
+"Alice": "1790"
+}
+},
+{
+"row": 37,
+"date": "2026-09-03",
+"amount": "3690",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1230",
+"Alice": "1230",
+"Bob": "1230"
+}
+},
+{
+"row": 39,
+"date": "2026-09-03",
+"amount": "3870",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1290",
+"Alice": "1290",
+"Bob": "1290"
+}
+},
+{
+"row": 40,
+"date": "2026-09-03",
+"amount": "3960",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1320",
+"Alice": "1320",
+"Bob": "1320"
+}
+},
+{
+"row": 41,
+"date": "2026-09-03",
+"amount": "4080",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2040",
+"Alice": "2040"
+}
+},
+{
+"row": 42,
+"date": "2026-09-03",
+"amount": "4170",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1390",
+"Alice": "1390",
+"Bob": "1390"
+}
+},
+{
+"row": 43,
+"date": "2026-09-03",
+"amount": "4260",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1420",
+"Alice": "1420",
+"Bob": "1420"
+}
+},
+{
+"row": 44,
+"date": "2026-09-03",
+"amount": "4350",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1450",
+"Alice": "1450",
+"Bob": "1450"
+}
+},
+{
+"row": 45,
+"date": "2026-09-03",
+"amount": "4470",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1490",
+"Alice": "1490",
+"Bob": "1490"
+}
+},
+{
+"row": 46,
+"date": "2026-09-03",
+"amount": "4560",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2280",
+"Alice": "2280"
+}
+},
+{
+"row": 47,
+"date": "2026-09-03",
+"amount": "4650",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1550",
+"Alice": "1550",
+"Bob": "1550"
+}
+},
+{
+"row": 48,
+"date": "2026-09-03",
+"amount": "4740",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1580",
+"Alice": "1580",
+"Bob": "1580"
+}
+},
+{
+"row": 49,
+"date": "2026-09-03",
+"amount": "4830",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1610",
+"Alice": "1610",
+"Bob": "1610"
+}
+},
+{
+"row": 50,
+"date": "2026-09-04",
+"amount": "4950",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1650",
+"Alice": "1650",
+"Bob": "1650"
+}
+},
+{
+"row": 51,
+"date": "2026-09-04",
+"amount": "5040",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2520",
+"Alice": "2520"
+}
+},
+{
+"row": 52,
+"date": "2026-09-04",
+"amount": "5130",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1710",
+"Alice": "1710",
+"Bob": "1710"
+}
+},
+{
+"row": 53,
+"date": "2026-09-04",
+"amount": "5220",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1740",
+"Alice": "1740",
+"Bob": "1740"
+}
+},
+{
+"row": 54,
+"date": "2026-09-04",
+"amount": "5340",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1780",
+"Alice": "1780",
+"Bob": "1780"
+}
+},
+{
+"row": 55,
+"date": "2026-09-04",
+"amount": "5430",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1810",
+"Alice": "1810",
+"Bob": "1810"
+}
+},
+{
+"row": 56,
+"date": "2026-09-04",
+"amount": "5520",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2760",
+"Alice": "2760"
+}
+},
+{
+"row": 57,
+"date": "2026-09-04",
+"amount": "5610",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1870",
+"Alice": "1870",
+"Bob": "1870"
+}
+},
+{
+"row": 58,
+"date": "2026-09-04",
+"amount": "5730",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1910",
+"Alice": "1910",
+"Bob": "1910"
+}
+},
+{
+"row": 59,
+"date": "2026-09-04",
+"amount": "5820",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1940",
+"Alice": "1940",
+"Bob": "1940"
+}
+},
+{
+"row": 60,
+"date": "2026-09-04",
+"amount": "5910",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1970",
+"Alice": "1970",
+"Bob": "1970"
+}
+},
+{
+"row": 61,
+"date": "2026-09-04",
+"amount": "6020",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3010",
+"Alice": "3010"
+}
+},
+{
+"row": 62,
+"date": "2026-09-04",
+"amount": "6120",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2040",
+"Alice": "2040",
+"Bob": "2040"
+}
+},
+{
+"row": 63,
+"date": "2026-09-04",
+"amount": "6210",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2070",
+"Alice": "2070",
+"Bob": "2070"
+}
+},
+{
+"row": 64,
+"date": "2026-09-04",
+"amount": "6300",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2100",
+"Alice": "2100",
+"Bob": "2100"
+}
+},
+{
+"row": 65,
+"date": "2026-09-04",
+"amount": "6390",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2130",
+"Alice": "2130",
+"Bob": "2130"
+}
+},
+{
+"row": 66,
+"date": "2026-09-05",
+"amount": "6500",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3250",
+"Alice": "3250"
+}
+},
+{
+"row": 67,
+"date": "2026-09-05",
+"amount": "6600",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2200",
+"Alice": "2200",
+"Bob": "2200"
+}
+},
+{
+"row": 68,
+"date": "2026-09-05",
+"amount": "6690",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2230",
+"Alice": "2230",
+"Bob": "2230"
+}
+},
+{
+"row": 69,
+"date": "2026-09-05",
+"amount": "6780",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2260",
+"Alice": "2260",
+"Bob": "2260"
+}
+},
+{
+"row": 70,
+"date": "2026-09-05",
+"amount": "6870",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2290",
+"Alice": "2290",
+"Bob": "2290"
+}
+},
+{
+"row": 71,
+"date": "2026-09-05",
+"amount": "6980",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3490",
+"Alice": "3490"
+}
+},
+{
+"row": 72,
+"date": "2026-09-05",
+"amount": "7080",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2360",
+"Alice": "2360",
+"Bob": "2360"
+}
+},
+{
+"row": 73,
+"date": "2026-09-05",
+"amount": "7170",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2390",
+"Alice": "2390",
+"Bob": "2390"
+}
+},
+{
+"row": 74,
+"date": "2026-09-05",
+"amount": "7260",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2420",
+"Alice": "2420",
+"Bob": "2420"
+}
+},
+{
+"row": 76,
+"date": "2026-09-05",
+"amount": "7460",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3730",
+"Alice": "3730"
+}
+},
+{
+"row": 77,
+"date": "2026-09-05",
+"amount": "7560",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2520",
+"Alice": "2520",
+"Bob": "2520"
+}
+},
+{
+"row": 78,
+"date": "2026-09-05",
+"amount": "7650",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2550",
+"Alice": "2550",
+"Bob": "2550"
+}
+},
+{
+"row": 79,
+"date": "2026-09-05",
+"amount": "7740",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2580",
+"Alice": "2580",
+"Bob": "2580"
+}
+},
+{
+"row": 80,
+"date": "2026-09-05",
+"amount": "7860",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2620",
+"Alice": "2620",
+"Bob": "2620"
+}
+},
+{
+"row": 81,
+"date": "2026-09-05",
+"amount": "7960",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3980",
+"Alice": "3980"
+}
+},
+{
+"row": 82,
+"date": "2026-09-06",
+"amount": "8040",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2680",
+"Alice": "2680",
+"Bob": "2680"
+}
+},
+{
+"row": 83,
+"date": "2026-09-06",
+"amount": "8130",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2710",
+"Alice": "2710",
+"Bob": "2710"
+}
+},
+{
+"row": 84,
+"date": "2026-09-06",
+"amount": "8250",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2750",
+"Alice": "2750",
+"Bob": "2750"
+}
+},
+{
+"row": 85,
+"date": "2026-09-06",
+"amount": "8340",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2780",
+"Alice": "2780",
+"Bob": "2780"
+}
+},
+{
+"row": 86,
+"date": "2026-09-06",
+"amount": "8440",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "4220",
+"Alice": "4220"
+}
+},
+{
+"row": 87,
+"date": "2026-09-06",
+"amount": "8520",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2840",
+"Alice": "2840",
+"Bob": "2840"
+}
+},
+{
+"row": 88,
+"date": "2026-09-06",
+"amount": "8640",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2880",
+"Alice": "2880",
+"Bob": "2880"
+}
+},
+{
+"row": 89,
+"date": "2026-09-06",
+"amount": "8730",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2910",
+"Alice": "2910",
+"Bob": "2910"
+}
+},
+{
+"row": 90,
+"date": "2026-09-06",
+"amount": "8820",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2940",
+"Alice": "2940",
+"Bob": "2940"
+}
+},
+{
+"row": 91,
+"date": "2026-09-06",
+"amount": "8920",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "4460",
+"Alice": "4460"
+}
+},
+{
+"row": 92,
+"date": "2026-09-06",
+"amount": "9030",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3010",
+"Alice": "3010",
+"Bob": "3010"
+}
+},
+{
+"row": 93,
+"date": "2026-09-06",
+"amount": "9120",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3040",
+"Alice": "3040",
+"Bob": "3040"
+}
+},
+{
+"row": 94,
+"date": "2026-09-06",
+"amount": "9210",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3070",
+"Alice": "3070",
+"Bob": "3070"
+}
+},
+{
+"row": 95,
+"date": "2026-09-06",
+"amount": "300",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "100",
+"Alice": "100",
+"Bob": "100"
+}
+},
+{
+"row": 96,
+"date": "2026-09-06",
+"amount": "400",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "200",
+"Alice": "200"
+}
+},
+{
+"row": 97,
+"date": "2026-09-06",
+"amount": "510",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "170",
+"Alice": "170",
+"Bob": "170"
+}
+},
+{
+"row": 98,
+"date": "2026-09-07",
+"amount": "600",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "200",
+"Alice": "200",
+"Bob": "200"
+}
+},
+{
+"row": 99,
+"date": "2026-09-07",
+"amount": "690",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "230",
+"Alice": "230",
+"Bob": "230"
+}
+},
+{
+"row": 100,
+"date": "2026-09-07",
+"amount": "780",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "260",
+"Alice": "260",
+"Bob": "260"
+}
+},
+{
+"row": 101,
+"date": "2026-09-07",
+"amount": "900",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "450",
+"Alice": "450"
+}
+},
+{
+"row": 102,
+"date": "2026-09-07",
+"amount": "990",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "330",
+"Alice": "330",
+"Bob": "330"
+}
+},
+{
+"row": 103,
+"date": "2026-09-07",
+"amount": "1080",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "360",
+"Alice": "360",
+"Bob": "360"
+}
+},
+{
+"row": 104,
+"date": "2026-09-07",
+"amount": "1170",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "390",
+"Alice": "390",
+"Bob": "390"
+}
+},
+{
+"row": 105,
+"date": "2026-09-07",
+"amount": "1290",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "430",
+"Alice": "430",
+"Bob": "430"
+}
+},
+{
+"row": 106,
+"date": "2026-09-07",
+"amount": "1380",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "690",
+"Alice": "690"
+}
+},
+{
+"row": 107,
+"date": "2026-09-07",
+"amount": "1470",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "490",
+"Alice": "490",
+"Bob": "490"
+}
+},
+{
+"row": 108,
+"date": "2026-09-07",
+"amount": "1560",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "520",
+"Alice": "520",
+"Bob": "520"
+}
+},
+{
+"row": 109,
+"date": "2026-09-07",
+"amount": "1650",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "550",
+"Alice": "550",
+"Bob": "550"
+}
+},
+{
+"row": 110,
+"date": "2026-09-07",
+"amount": "1770",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "590",
+"Alice": "590",
+"Bob": "590"
+}
+},
+{
+"row": 111,
+"date": "2026-09-07",
+"amount": "1860",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "930",
+"Alice": "930"
+}
+},
+{
+"row": 113,
+"date": "2026-09-07",
+"amount": "2040",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "680",
+"Alice": "680",
+"Bob": "680"
+}
+},
+{
+"row": 114,
+"date": "2026-09-08",
+"amount": "2160",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "720",
+"Alice": "720",
+"Bob": "720"
+}
+},
+{
+"row": 115,
+"date": "2026-09-08",
+"amount": "2250",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "750",
+"Alice": "750",
+"Bob": "750"
+}
+},
+{
+"row": 116,
+"date": "2026-09-08",
+"amount": "2340",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1170",
+"Alice": "1170"
+}
+},
+{
+"row": 117,
+"date": "2026-09-08",
+"amount": "2430",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "810",
+"Alice": "810",
+"Bob": "810"
+}
+},
+{
+"row": 118,
+"date": "2026-09-08",
+"amount": "2550",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "850",
+"Alice": "850",
+"Bob": "850"
+}
+},
+{
+"row": 119,
+"date": "2026-09-08",
+"amount": "2640",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "880",
+"Alice": "880",
+"Bob": "880"
+}
+},
+{
+"row": 120,
+"date": "2026-09-08",
+"amount": "2730",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "910",
+"Alice": "910",
+"Bob": "910"
+}
+},
+{
+"row": 121,
+"date": "2026-09-08",
+"amount": "2840",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1420",
+"Alice": "1420"
+}
+},
+{
+"row": 122,
+"date": "2026-09-08",
+"amount": "2940",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "980",
+"Alice": "980",
+"Bob": "980"
+}
+},
+{
+"row": 123,
+"date": "2026-09-08",
+"amount": "3030",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1010",
+"Alice": "1010",
+"Bob": "1010"
+}
+},
+{
+"row": 124,
+"date": "2026-09-08",
+"amount": "3120",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1040",
+"Alice": "1040",
+"Bob": "1040"
+}
+},
+{
+"row": 125,
+"date": "2026-09-08",
+"amount": "3210",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1070",
+"Alice": "1070",
+"Bob": "1070"
+}
+},
+{
+"row": 126,
+"date": "2026-09-08",
+"amount": "3320",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1660",
+"Alice": "1660"
+}
+},
+{
+"row": 127,
+"date": "2026-09-08",
+"amount": "3420",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1140",
+"Alice": "1140",
+"Bob": "1140"
+}
+},
+{
+"row": 128,
+"date": "2026-09-08",
+"amount": "3510",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1170",
+"Alice": "1170",
+"Bob": "1170"
+}
+},
+{
+"row": 129,
+"date": "2026-09-08",
+"amount": "3600",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1200",
+"Alice": "1200",
+"Bob": "1200"
+}
+},
+{
+"row": 130,
+"date": "2026-09-09",
+"amount": "3690",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1230",
+"Alice": "1230",
+"Bob": "1230"
+}
+},
+{
+"row": 131,
+"date": "2026-09-09",
+"amount": "3800",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1900",
+"Alice": "1900"
+}
+},
+{
+"row": 132,
+"date": "2026-09-09",
+"amount": "3900",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1300",
+"Alice": "1300",
+"Bob": "1300"
+}
+},
+{
+"row": 133,
+"date": "2026-09-09",
+"amount": "3990",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1330",
+"Alice": "1330",
+"Bob": "1330"
+}
+},
+{
+"row": 134,
+"date": "2026-09-09",
+"amount": "4080",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1360",
+"Alice": "1360",
+"Bob": "1360"
+}
+},
+{
+"row": 135,
+"date": "2026-09-09",
+"amount": "4200",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1400",
+"Alice": "1400",
+"Bob": "1400"
+}
+},
+{
+"row": 136,
+"date": "2026-09-09",
+"amount": "4280",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2140",
+"Alice": "2140"
+}
+},
+{
+"row": 137,
+"date": "2026-09-09",
+"amount": "4380",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1460",
+"Alice": "1460",
+"Bob": "1460"
+}
+},
+{
+"row": 138,
+"date": "2026-09-09",
+"amount": "4470",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1490",
+"Alice": "1490",
+"Bob": "1490"
+}
+},
+{
+"row": 139,
+"date": "2026-09-09",
+"amount": "4560",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1520",
+"Alice": "1520",
+"Bob": "1520"
+}
+},
+{
+"row": 140,
+"date": "2026-09-09",
+"amount": "4680",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1560",
+"Alice": "1560",
+"Bob": "1560"
+}
+},
+{
+"row": 141,
+"date": "2026-09-09",
+"amount": "4780",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2390",
+"Alice": "2390"
+}
+},
+{
+"row": 142,
+"date": "2026-09-09",
+"amount": "4860",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1620",
+"Alice": "1620",
+"Bob": "1620"
+}
+},
+{
+"row": 143,
+"date": "2026-09-09",
+"amount": "4950",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1650",
+"Alice": "1650",
+"Bob": "1650"
+}
+},
+{
+"row": 144,
+"date": "2026-09-09",
+"amount": "5070",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1690",
+"Alice": "1690",
+"Bob": "1690"
+}
+},
+{
+"row": 145,
+"date": "2026-09-09",
+"amount": "5160",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1720",
+"Alice": "1720",
+"Bob": "1720"
+}
+},
+{
+"row": 146,
+"date": "2026-09-10",
+"amount": "5260",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2630",
+"Alice": "2630"
+}
+},
+{
+"row": 147,
+"date": "2026-09-10",
+"amount": "5340",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1780",
+"Alice": "1780",
+"Bob": "1780"
+}
+},
+{
+"row": 148,
+"date": "2026-09-10",
+"amount": "5460",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1820",
+"Alice": "1820",
+"Bob": "1820"
+}
+},
+{
+"row": 150,
+"date": "2026-09-10",
+"amount": "5640",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1880",
+"Alice": "1880",
+"Bob": "1880"
+}
+},
+{
+"row": 151,
+"date": "2026-09-10",
+"amount": "5740",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2870",
+"Alice": "2870"
+}
+},
+{
+"row": 152,
+"date": "2026-09-10",
+"amount": "5850",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1950",
+"Alice": "1950",
+"Bob": "1950"
+}
+},
+{
+"row": 153,
+"date": "2026-09-10",
+"amount": "5940",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1980",
+"Alice": "1980",
+"Bob": "1980"
+}
+},
+{
+"row": 154,
+"date": "2026-09-10",
+"amount": "6030",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2010",
+"Alice": "2010",
+"Bob": "2010"
+}
+},
+{
+"row": 155,
+"date": "2026-09-10",
+"amount": "6120",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2040",
+"Alice": "2040",
+"Bob": "2040"
+}
+},
+{
+"row": 156,
+"date": "2026-09-10",
+"amount": "6220",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3110",
+"Alice": "3110"
+}
+},
+{
+"row": 157,
+"date": "2026-09-10",
+"amount": "6330",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2110",
+"Alice": "2110",
+"Bob": "2110"
+}
+},
+{
+"row": 158,
+"date": "2026-09-10",
+"amount": "6420",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2140",
+"Alice": "2140",
+"Bob": "2140"
+}
+},
+{
+"row": 159,
+"date": "2026-09-10",
+"amount": "6510",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2170",
+"Alice": "2170",
+"Bob": "2170"
+}
+},
+{
+"row": 160,
+"date": "2026-09-10",
+"amount": "6600",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2200",
+"Alice": "2200",
+"Bob": "2200"
+}
+},
+{
+"row": 161,
+"date": "2026-09-10",
+"amount": "6720",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3360",
+"Alice": "3360"
+}
+},
+{
+"row": 162,
+"date": "2026-09-11",
+"amount": "6810",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2270",
+"Alice": "2270",
+"Bob": "2270"
+}
+},
+{
+"row": 163,
+"date": "2026-09-11",
+"amount": "6900",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2300",
+"Alice": "2300",
+"Bob": "2300"
+}
+},
+{
+"row": 164,
+"date": "2026-09-11",
+"amount": "6990",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2330",
+"Alice": "2330",
+"Bob": "2330"
+}
+},
+{
+"row": 165,
+"date": "2026-09-11",
+"amount": "7110",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2370",
+"Alice": "2370",
+"Bob": "2370"
+}
+},
+{
+"row": 166,
+"date": "2026-09-11",
+"amount": "7200",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3600",
+"Alice": "3600"
+}
+},
+{
+"row": 167,
+"date": "2026-09-11",
+"amount": "7290",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2430",
+"Alice": "2430",
+"Bob": "2430"
+}
+},
+{
+"row": 168,
+"date": "2026-09-11",
+"amount": "7380",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2460",
+"Alice": "2460",
+"Bob": "2460"
+}
+},
+{
+"row": 169,
+"date": "2026-09-11",
+"amount": "7470",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2490",
+"Alice": "2490",
+"Bob": "2490"
+}
+},
+{
+"row": 170,
+"date": "2026-09-11",
+"amount": "7590",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2530",
+"Alice": "2530",
+"Bob": "2530"
+}
+},
+{
+"row": 171,
+"date": "2026-09-11",
+"amount": "7680",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3840",
+"Alice": "3840"
+}
+},
+{
+"row": 172,
+"date": "2026-09-11",
+"amount": "7770",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2590",
+"Alice": "2590",
+"Bob": "2590"
+}
+},
+{
+"row": 173,
+"date": "2026-09-11",
+"amount": "7860",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2620",
+"Alice": "2620",
+"Bob": "2620"
+}
+},
+{
+"row": 174,
+"date": "2026-09-11",
+"amount": "7980",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2660",
+"Alice": "2660",
+"Bob": "2660"
+}
+},
+{
+"row": 175,
+"date": "2026-09-11",
+"amount": "8070",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2690",
+"Alice": "2690",
+"Bob": "2690"
+}
+},
+{
+"row": 176,
+"date": "2026-09-11",
+"amount": "8160",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "4080",
+"Alice": "4080"
+}
+},
+{
+"row": 177,
+"date": "2026-09-11",
+"amount": "8250",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2750",
+"Alice": "2750",
+"Bob": "2750"
+}
+},
+{
+"row": 178,
+"date": "2026-09-12",
+"amount": "8370",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2790",
+"Alice": "2790",
+"Bob": "2790"
+}
+},
+{
+"row": 179,
+"date": "2026-09-12",
+"amount": "8460",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2820",
+"Alice": "2820",
+"Bob": "2820"
+}
+},
+{
+"row": 180,
+"date": "2026-09-12",
+"amount": "8550",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2850",
+"Alice": "2850",
+"Bob": "2850"
+}
+},
+{
+"row": 181,
+"date": "2026-09-12",
+"amount": "8660",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "4330",
+"Alice": "4330"
+}
+},
+{
+"row": 182,
+"date": "2026-09-12",
+"amount": "8760",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2920",
+"Alice": "2920",
+"Bob": "2920"
+}
+},
+{
+"row": 183,
+"date": "2026-09-12",
+"amount": "8850",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2950",
+"Alice": "2950",
+"Bob": "2950"
+}
+},
+{
+"row": 184,
+"date": "2026-09-12",
+"amount": "8940",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2980",
+"Alice": "2980",
+"Bob": "2980"
+}
+},
+{
+"row": 185,
+"date": "2026-09-12",
+"amount": "9030",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3010",
+"Alice": "3010",
+"Bob": "3010"
+}
+},
+{
+"row": 187,
+"date": "2026-09-12",
+"amount": "9240",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3080",
+"Alice": "3080",
+"Bob": "3080"
+}
+},
+{
+"row": 188,
+"date": "2026-09-12",
+"amount": "330",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "110",
+"Alice": "110",
+"Bob": "110"
+}
+},
+{
+"row": 189,
+"date": "2026-09-12",
+"amount": "420",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "140",
+"Alice": "140",
+"Bob": "140"
+}
+},
+{
+"row": 190,
+"date": "2026-09-12",
+"amount": "510",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "170",
+"Alice": "170",
+"Bob": "170"
+}
+},
+{
+"row": 191,
+"date": "2026-09-12",
+"amount": "620",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "310",
+"Alice": "310"
+}
+},
+{
+"row": 192,
+"date": "2026-09-12",
+"amount": "720",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "240",
+"Alice": "240",
+"Bob": "240"
+}
+},
+{
+"row": 193,
+"date": "2026-09-12",
+"amount": "810",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "270",
+"Alice": "270",
+"Bob": "270"
+}
+},
+{
+"row": 194,
+"date": "2026-09-13",
+"amount": "900",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "300",
+"Alice": "300",
+"Bob": "300"
+}
+},
+{
+"row": 195,
+"date": "2026-09-13",
+"amount": "1020",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "340",
+"Alice": "340",
+"Bob": "340"
+}
+},
+{
+"row": 196,
+"date": "2026-09-13",
+"amount": "1100",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "550",
+"Alice": "550"
+}
+},
+{
+"row": 197,
+"date": "2026-09-13",
+"amount": "1200",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "400",
+"Alice": "400",
+"Bob": "400"
+}
+},
+{
+"row": 198,
+"date": "2026-09-13",
+"amount": "1290",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "430",
+"Alice": "430",
+"Bob": "430"
+}
+},
+{
+"row": 199,
+"date": "2026-09-13",
+"amount": "1380",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "460",
+"Alice": "460",
+"Bob": "460"
+}
+},
+{
+"row": 200,
+"date": "2026-09-13",
+"amount": "1500",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "500",
+"Alice": "500",
+"Bob": "500"
+}
+},
+{
+"row": 201,
+"date": "2026-09-13",
+"amount": "1600",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "800",
+"Alice": "800"
+}
+},
+{
+"row": 202,
+"date": "2026-09-13",
+"amount": "1680",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "560",
+"Alice": "560",
+"Bob": "560"
+}
+},
+{
+"row": 203,
+"date": "2026-09-13",
+"amount": "1770",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "590",
+"Alice": "590",
+"Bob": "590"
+}
+},
+{
+"row": 204,
+"date": "2026-09-13",
+"amount": "1890",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "630",
+"Alice": "630",
+"Bob": "630"
+}
+},
+{
+"row": 205,
+"date": "2026-09-13",
+"amount": "1980",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "660",
+"Alice": "660",
+"Bob": "660"
+}
+},
+{
+"row": 206,
+"date": "2026-09-13",
+"amount": "2080",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1040",
+"Alice": "1040"
+}
+},
+{
+"row": 207,
+"date": "2026-09-13",
+"amount": "2160",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "720",
+"Alice": "720",
+"Bob": "720"
+}
+},
+{
+"row": 208,
+"date": "2026-09-13",
+"amount": "2280",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "760",
+"Alice": "760",
+"Bob": "760"
+}
+},
+{
+"row": 209,
+"date": "2026-09-13",
+"amount": "2370",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "790",
+"Alice": "790",
+"Bob": "790"
+}
+},
+{
+"row": 210,
+"date": "2026-09-14",
+"amount": "2460",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "820",
+"Alice": "820",
+"Bob": "820"
+}
+},
+{
+"row": 211,
+"date": "2026-09-14",
+"amount": "2560",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1280",
+"Alice": "1280"
+}
+},
+{
+"row": 212,
+"date": "2026-09-14",
+"amount": "2670",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "890",
+"Alice": "890",
+"Bob": "890"
+}
+},
+{
+"row": 213,
+"date": "2026-09-14",
+"amount": "2760",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "920",
+"Alice": "920",
+"Bob": "920"
+}
+},
+{
+"row": 214,
+"date": "2026-09-14",
+"amount": "2850",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "950",
+"Alice": "950",
+"Bob": "950"
+}
+},
+{
+"row": 215,
+"date": "2026-09-14",
+"amount": "2940",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "980",
+"Alice": "980",
+"Bob": "980"
+}
+},
+{
+"row": 216,
+"date": "2026-09-14",
+"amount": "3040",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1520",
+"Alice": "1520"
+}
+},
+{
+"row": 217,
+"date": "2026-09-14",
+"amount": "3150",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1050",
+"Alice": "1050",
+"Bob": "1050"
+}
+},
+{
+"row": 218,
+"date": "2026-09-14",
+"amount": "3240",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1080",
+"Alice": "1080",
+"Bob": "1080"
+}
+},
+{
+"row": 219,
+"date": "2026-09-14",
+"amount": "3330",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1110",
+"Alice": "1110",
+"Bob": "1110"
+}
+},
+{
+"row": 220,
+"date": "2026-09-14",
+"amount": "3420",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1140",
+"Alice": "1140",
+"Bob": "1140"
+}
+},
+{
+"row": 221,
+"date": "2026-09-14",
+"amount": "3540",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1770",
+"Alice": "1770"
+}
+},
+{
+"row": 222,
+"date": "2026-09-14",
+"amount": "3630",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1210",
+"Alice": "1210",
+"Bob": "1210"
+}
+},
+{
+"row": 224,
+"date": "2026-09-14",
+"amount": "3810",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1270",
+"Alice": "1270",
+"Bob": "1270"
+}
+},
+{
+"row": 225,
+"date": "2026-09-14",
+"amount": "3930",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1310",
+"Alice": "1310",
+"Bob": "1310"
+}
+},
+{
+"row": 226,
+"date": "2026-09-15",
+"amount": "4020",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2010",
+"Alice": "2010"
+}
+},
+{
+"row": 227,
+"date": "2026-09-15",
+"amount": "4110",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1370",
+"Alice": "1370",
+"Bob": "1370"
+}
+},
+{
+"row": 228,
+"date": "2026-09-15",
+"amount": "4200",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1400",
+"Alice": "1400",
+"Bob": "1400"
+}
+},
+{
+"row": 229,
+"date": "2026-09-15",
+"amount": "4290",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1430",
+"Alice": "1430",
+"Bob": "1430"
+}
+},
+{
+"row": 230,
+"date": "2026-09-15",
+"amount": "4410",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1470",
+"Alice": "1470",
+"Bob": "1470"
+}
+},
+{
+"row": 231,
+"date": "2026-09-15",
+"amount": "4500",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2250",
+"Alice": "2250"
+}
+},
+{
+"row": 232,
+"date": "2026-09-15",
+"amount": "4590",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1530",
+"Alice": "1530",
+"Bob": "1530"
+}
+},
+{
+"row": 233,
+"date": "2026-09-15",
+"amount": "4680",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1560",
+"Alice": "1560",
+"Bob": "1560"
+}
+},
+{
+"row": 234,
+"date": "2026-09-15",
+"amount": "4800",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1600",
+"Alice": "1600",
+"Bob": "1600"
+}
+},
+{
+"row": 235,
+"date": "2026-09-15",
+"amount": "4890",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1630",
+"Alice": "1630",
+"Bob": "1630"
+}
+},
+{
+"row": 236,
+"date": "2026-09-15",
+"amount": "4980",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2490",
+"Alice": "2490"
+}
+},
+{
+"row": 237,
+"date": "2026-09-15",
+"amount": "5070",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1690",
+"Alice": "1690",
+"Bob": "1690"
+}
+},
+{
+"row": 238,
+"date": "2026-09-15",
+"amount": "5190",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1730",
+"Alice": "1730",
+"Bob": "1730"
+}
+},
+{
+"row": 239,
+"date": "2026-09-15",
+"amount": "5280",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1760",
+"Alice": "1760",
+"Bob": "1760"
+}
+},
+{
+"row": 240,
+"date": "2026-09-15",
+"amount": "5370",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1790",
+"Alice": "1790",
+"Bob": "1790"
+}
+},
+{
+"row": 241,
+"date": "2026-09-15",
+"amount": "5480",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2740",
+"Alice": "2740"
+}
+},
+{
+"row": 242,
+"date": "2026-09-16",
+"amount": "5580",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1860",
+"Alice": "1860",
+"Bob": "1860"
+}
+},
+{
+"row": 243,
+"date": "2026-09-16",
+"amount": "5670",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1890",
+"Alice": "1890",
+"Bob": "1890"
+}
+},
+{
+"row": 244,
+"date": "2026-09-16",
+"amount": "5760",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1920",
+"Alice": "1920",
+"Bob": "1920"
+}
+},
+{
+"row": 245,
+"date": "2026-09-16",
+"amount": "5850",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1950",
+"Alice": "1950",
+"Bob": "1950"
+}
+},
+{
+"row": 246,
+"date": "2026-09-16",
+"amount": "5960",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2980",
+"Alice": "2980"
+}
+},
+{
+"row": 247,
+"date": "2026-09-16",
+"amount": "6060",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2020",
+"Alice": "2020",
+"Bob": "2020"
+}
+},
+{
+"row": 248,
+"date": "2026-09-16",
+"amount": "6150",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2050",
+"Alice": "2050",
+"Bob": "2050"
+}
+},
+{
+"row": 249,
+"date": "2026-09-16",
+"amount": "6240",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2080",
+"Alice": "2080",
+"Bob": "2080"
+}
+},
+{
+"row": 250,
+"date": "2026-09-16",
+"amount": "6330",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2110",
+"Alice": "2110",
+"Bob": "2110"
+}
+},
+{
+"row": 251,
+"date": "2026-09-16",
+"amount": "6440",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3220",
+"Alice": "3220"
+}
+},
+{
+"row": 252,
+"date": "2026-09-16",
+"amount": "6540",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2180",
+"Alice": "2180",
+"Bob": "2180"
+}
+},
+{
+"row": 253,
+"date": "2026-09-16",
+"amount": "6630",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2210",
+"Alice": "2210",
+"Bob": "2210"
+}
+},
+{
+"row": 254,
+"date": "2026-09-16",
+"amount": "6720",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2240",
+"Alice": "2240",
+"Bob": "2240"
+}
+},
+{
+"row": 255,
+"date": "2026-09-16",
+"amount": "6840",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2280",
+"Alice": "2280",
+"Bob": "2280"
+}
+},
+{
+"row": 256,
+"date": "2026-09-16",
+"amount": "6920",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3460",
+"Alice": "3460"
+}
+},
+{
+"row": 257,
+"date": "2026-09-16",
+"amount": "7020",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2340",
+"Alice": "2340",
+"Bob": "2340"
+}
+},
+{
+"row": 258,
+"date": "2026-09-17",
+"amount": "7110",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2370",
+"Alice": "2370",
+"Bob": "2370"
+}
+},
+{
+"row": 259,
+"date": "2026-09-17",
+"amount": "7200",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2400",
+"Alice": "2400",
+"Bob": "2400"
+}
+},
+{
+"row": 261,
+"date": "2026-09-17",
+"amount": "7420",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3710",
+"Alice": "3710"
+}
+},
+{
+"row": 262,
+"date": "2026-09-17",
+"amount": "7500",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2500",
+"Alice": "2500",
+"Bob": "2500"
+}
+},
+{
+"row": 263,
+"date": "2026-09-17",
+"amount": "7590",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2530",
+"Alice": "2530",
+"Bob": "2530"
+}
+},
+{
+"row": 264,
+"date": "2026-09-17",
+"amount": "7710",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2570",
+"Alice": "2570",
+"Bob": "2570"
+}
+},
+{
+"row": 265,
+"date": "2026-09-17",
+"amount": "7800",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2600",
+"Alice": "2600",
+"Bob": "2600"
+}
+},
+{
+"row": 266,
+"date": "2026-09-17",
+"amount": "7900",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3950",
+"Alice": "3950"
+}
+},
+{
+"row": 267,
+"date": "2026-09-17",
+"amount": "7980",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2660",
+"Alice": "2660",
+"Bob": "2660"
+}
+},
+{
+"row": 268,
+"date": "2026-09-17",
+"amount": "8100",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2700",
+"Alice": "2700",
+"Bob": "2700"
+}
+},
+{
+"row": 269,
+"date": "2026-09-17",
+"amount": "8190",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2730",
+"Alice": "2730",
+"Bob": "2730"
+}
+},
+{
+"row": 270,
+"date": "2026-09-17",
+"amount": "8280",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2760",
+"Alice": "2760",
+"Bob": "2760"
+}
+},
+{
+"row": 271,
+"date": "2026-09-17",
+"amount": "8380",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "4190",
+"Alice": "4190"
+}
+},
+{
+"row": 272,
+"date": "2026-09-17",
+"amount": "8490",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2830",
+"Alice": "2830",
+"Bob": "2830"
+}
+},
+{
+"row": 273,
+"date": "2026-09-17",
+"amount": "8580",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2860",
+"Alice": "2860",
+"Bob": "2860"
+}
+},
+{
+"row": 274,
+"date": "2026-09-18",
+"amount": "8670",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2890",
+"Alice": "2890",
+"Bob": "2890"
+}
+},
+{
+"row": 275,
+"date": "2026-09-18",
+"amount": "8760",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2920",
+"Alice": "2920",
+"Bob": "2920"
+}
+},
+{
+"row": 276,
+"date": "2026-09-18",
+"amount": "8860",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "4430",
+"Alice": "4430"
+}
+},
+{
+"row": 277,
+"date": "2026-09-18",
+"amount": "8970",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2990",
+"Alice": "2990",
+"Bob": "2990"
+}
+},
+{
+"row": 278,
+"date": "2026-09-18",
+"amount": "9060",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3020",
+"Alice": "3020",
+"Bob": "3020"
+}
+},
+{
+"row": 279,
+"date": "2026-09-18",
+"amount": "9150",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3050",
+"Alice": "3050",
+"Bob": "3050"
+}
+},
+{
+"row": 280,
+"date": "2026-09-18",
+"amount": "9240",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3080",
+"Alice": "3080",
+"Bob": "3080"
+}
+},
+{
+"row": 281,
+"date": "2026-09-18",
+"amount": "360",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "180",
+"Alice": "180"
+}
+},
+{
+"row": 282,
+"date": "2026-09-18",
+"amount": "450",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "150",
+"Alice": "150",
+"Bob": "150"
+}
+},
+{
+"row": 283,
+"date": "2026-09-18",
+"amount": "540",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "180",
+"Alice": "180",
+"Bob": "180"
+}
+},
+{
+"row": 284,
+"date": "2026-09-18",
+"amount": "630",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "210",
+"Alice": "210",
+"Bob": "210"
+}
+},
+{
+"row": 285,
+"date": "2026-09-18",
+"amount": "750",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "250",
+"Alice": "250",
+"Bob": "250"
+}
+},
+{
+"row": 286,
+"date": "2026-09-18",
+"amount": "840",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "420",
+"Alice": "420"
+}
+},
+{
+"row": 287,
+"date": "2026-09-18",
+"amount": "930",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "310",
+"Alice": "310",
+"Bob": "310"
+}
+},
+{
+"row": 288,
+"date": "2026-09-18",
+"amount": "1020",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "340",
+"Alice": "340",
+"Bob": "340"
+}
+},
+{
+"row": 289,
+"date": "2026-09-18",
+"amount": "1110",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "370",
+"Alice": "370",
+"Bob": "370"
+}
+},
+{
+"row": 290,
+"date": "2026-09-19",
+"amount": "1230",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "410",
+"Alice": "410",
+"Bob": "410"
+}
+},
+{
+"row": 291,
+"date": "2026-09-19",
+"amount": "1320",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "660",
+"Alice": "660"
+}
+},
+{
+"row": 292,
+"date": "2026-09-19",
+"amount": "1410",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "470",
+"Alice": "470",
+"Bob": "470"
+}
+},
+{
+"row": 293,
+"date": "2026-09-19",
+"amount": "1500",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "500",
+"Alice": "500",
+"Bob": "500"
+}
+},
+{
+"row": 294,
+"date": "2026-09-19",
+"amount": "1620",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "540",
+"Alice": "540",
+"Bob": "540"
+}
+},
+{
+"row": 295,
+"date": "2026-09-19",
+"amount": "1710",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "570",
+"Alice": "570",
+"Bob": "570"
+}
+},
+{
+"row": 296,
+"date": "2026-09-19",
+"amount": "1800",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "900",
+"Alice": "900"
+}
+},
+{
+"row": 298,
+"date": "2026-09-19",
+"amount": "2010",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "670",
+"Alice": "670",
+"Bob": "670"
+}
+},
+{
+"row": 299,
+"date": "2026-09-19",
+"amount": "2100",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "700",
+"Alice": "700",
+"Bob": "700"
+}
+},
+{
+"row": 300,
+"date": "2026-09-19",
+"amount": "2190",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "730",
+"Alice": "730",
+"Bob": "730"
+}
+},
+{
+"row": 301,
+"date": "2026-09-19",
+"amount": "2300",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1150",
+"Alice": "1150"
+}
+},
+{
+"row": 302,
+"date": "2026-09-19",
+"amount": "2400",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "800",
+"Alice": "800",
+"Bob": "800"
+}
+},
+{
+"row": 303,
+"date": "2026-09-19",
+"amount": "2490",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "830",
+"Alice": "830",
+"Bob": "830"
+}
+},
+{
+"row": 304,
+"date": "2026-09-19",
+"amount": "2580",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "860",
+"Alice": "860",
+"Bob": "860"
+}
+},
+{
+"row": 305,
+"date": "2026-09-19",
+"amount": "2670",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "890",
+"Alice": "890",
+"Bob": "890"
+}
+},
+{
+"row": 306,
+"date": "2026-09-20",
+"amount": "2780",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1390",
+"Alice": "1390"
+}
+},
+{
+"row": 307,
+"date": "2026-09-20",
+"amount": "2880",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "960",
+"Alice": "960",
+"Bob": "960"
+}
+},
+{
+"row": 308,
+"date": "2026-09-20",
+"amount": "2970",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "990",
+"Alice": "990",
+"Bob": "990"
+}
+},
+{
+"row": 309,
+"date": "2026-09-20",
+"amount": "3060",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1020",
+"Alice": "1020",
+"Bob": "1020"
+}
+},
+{
+"row": 310,
+"date": "2026-09-20",
+"amount": "3150",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1050",
+"Alice": "1050",
+"Bob": "1050"
+}
+},
+{
+"row": 311,
+"date": "2026-09-20",
+"amount": "3260",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1630",
+"Alice": "1630"
+}
+},
+{
+"row": 312,
+"date": "2026-09-20",
+"amount": "3360",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1120",
+"Alice": "1120",
+"Bob": "1120"
+}
+},
+{
+"row": 313,
+"date": "2026-09-20",
+"amount": "3450",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1150",
+"Alice": "1150",
+"Bob": "1150"
+}
+},
+{
+"row": 314,
+"date": "2026-09-20",
+"amount": "3540",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1180",
+"Alice": "1180",
+"Bob": "1180"
+}
+},
+{
+"row": 315,
+"date": "2026-09-20",
+"amount": "3660",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1220",
+"Alice": "1220",
+"Bob": "1220"
+}
+},
+{
+"row": 316,
+"date": "2026-09-20",
+"amount": "3740",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1870",
+"Alice": "1870"
+}
+},
+{
+"row": 317,
+"date": "2026-09-20",
+"amount": "3840",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1280",
+"Alice": "1280",
+"Bob": "1280"
+}
+},
+{
+"row": 318,
+"date": "2026-09-20",
+"amount": "3930",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1310",
+"Alice": "1310",
+"Bob": "1310"
+}
+},
+{
+"row": 319,
+"date": "2026-09-20",
+"amount": "4020",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1340",
+"Alice": "1340",
+"Bob": "1340"
+}
+},
+{
+"row": 320,
+"date": "2026-09-20",
+"amount": "4140",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1380",
+"Alice": "1380",
+"Bob": "1380"
+}
+},
+{
+"row": 321,
+"date": "2026-09-20",
+"amount": "4240",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2120",
+"Alice": "2120"
+}
+},
+{
+"row": 322,
+"date": "2026-09-21",
+"amount": "4320",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1440",
+"Alice": "1440",
+"Bob": "1440"
+}
+},
+{
+"row": 323,
+"date": "2026-09-21",
+"amount": "4410",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1470",
+"Alice": "1470",
+"Bob": "1470"
+}
+},
+{
+"row": 324,
+"date": "2026-09-21",
+"amount": "4530",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1510",
+"Alice": "1510",
+"Bob": "1510"
+}
+},
+{
+"row": 325,
+"date": "2026-09-21",
+"amount": "4620",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1540",
+"Alice": "1540",
+"Bob": "1540"
+}
+},
+{
+"row": 326,
+"date": "2026-09-21",
+"amount": "4720",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2360",
+"Alice": "2360"
+}
+},
+{
+"row": 327,
+"date": "2026-09-21",
+"amount": "4800",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1600",
+"Alice": "1600",
+"Bob": "1600"
+}
+},
+{
+"row": 328,
+"date": "2026-09-21",
+"amount": "4920",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1640",
+"Alice": "1640",
+"Bob": "1640"
+}
+},
+{
+"row": 329,
+"date": "2026-09-21",
+"amount": "5010",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1670",
+"Alice": "1670",
+"Bob": "1670"
+}
+},
+{
+"row": 330,
+"date": "2026-09-21",
+"amount": "5100",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1700",
+"Alice": "1700",
+"Bob": "1700"
+}
+},
+{
+"row": 331,
+"date": "2026-09-21",
+"amount": "5200",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2600",
+"Alice": "2600"
+}
+},
+{
+"row": 332,
+"date": "2026-09-21",
+"amount": "5310",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1770",
+"Alice": "1770",
+"Bob": "1770"
+}
+},
+{
+"row": 333,
+"date": "2026-09-21",
+"amount": "5400",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1800",
+"Alice": "1800",
+"Bob": "1800"
+}
+},
+{
+"row": 335,
+"date": "2026-09-21",
+"amount": "5580",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1860",
+"Alice": "1860",
+"Bob": "1860"
+}
+},
+{
+"row": 336,
+"date": "2026-09-21",
+"amount": "5680",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2840",
+"Alice": "2840"
+}
+},
+{
+"row": 337,
+"date": "2026-09-21",
+"amount": "5790",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1930",
+"Alice": "1930",
+"Bob": "1930"
+}
+},
+{
+"row": 338,
+"date": "2026-09-22",
+"amount": "5880",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1960",
+"Alice": "1960",
+"Bob": "1960"
+}
+},
+{
+"row": 339,
+"date": "2026-09-22",
+"amount": "5970",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1990",
+"Alice": "1990",
+"Bob": "1990"
+}
+},
+{
+"row": 340,
+"date": "2026-09-22",
+"amount": "6060",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2020",
+"Alice": "2020",
+"Bob": "2020"
+}
+},
+{
+"row": 341,
+"date": "2026-09-22",
+"amount": "6180",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3090",
+"Alice": "3090"
+}
+},
+{
+"row": 342,
+"date": "2026-09-22",
+"amount": "6270",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2090",
+"Alice": "2090",
+"Bob": "2090"
+}
+},
+{
+"row": 343,
+"date": "2026-09-22",
+"amount": "6360",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2120",
+"Alice": "2120",
+"Bob": "2120"
+}
+},
+{
+"row": 344,
+"date": "2026-09-22",
+"amount": "6450",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2150",
+"Alice": "2150",
+"Bob": "2150"
+}
+},
+{
+"row": 345,
+"date": "2026-09-22",
+"amount": "6570",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2190",
+"Alice": "2190",
+"Bob": "2190"
+}
+},
+{
+"row": 346,
+"date": "2026-09-22",
+"amount": "6660",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3330",
+"Alice": "3330"
+}
+},
+{
+"row": 347,
+"date": "2026-09-22",
+"amount": "6750",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2250",
+"Alice": "2250",
+"Bob": "2250"
+}
+},
+{
+"row": 348,
+"date": "2026-09-22",
+"amount": "6840",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2280",
+"Alice": "2280",
+"Bob": "2280"
+}
+},
+{
+"row": 349,
+"date": "2026-09-22",
+"amount": "6930",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2310",
+"Alice": "2310",
+"Bob": "2310"
+}
+},
+{
+"row": 350,
+"date": "2026-09-22",
+"amount": "7050",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2350",
+"Alice": "2350",
+"Bob": "2350"
+}
+},
+{
+"row": 351,
+"date": "2026-09-22",
+"amount": "7140",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3570",
+"Alice": "3570"
+}
+},
+{
+"row": 352,
+"date": "2026-09-22",
+"amount": "7230",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2410",
+"Alice": "2410",
+"Bob": "2410"
+}
+},
+{
+"row": 353,
+"date": "2026-09-22",
+"amount": "7320",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2440",
+"Alice": "2440",
+"Bob": "2440"
+}
+},
+{
+"row": 354,
+"date": "2026-09-23",
+"amount": "7440",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2480",
+"Alice": "2480",
+"Bob": "2480"
+}
+},
+{
+"row": 355,
+"date": "2026-09-23",
+"amount": "7530",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2510",
+"Alice": "2510",
+"Bob": "2510"
+}
+},
+{
+"row": 356,
+"date": "2026-09-23",
+"amount": "7620",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3810",
+"Alice": "3810"
+}
+},
+{
+"row": 357,
+"date": "2026-09-23",
+"amount": "7710",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2570",
+"Alice": "2570",
+"Bob": "2570"
+}
+},
+{
+"row": 358,
+"date": "2026-09-23",
+"amount": "7830",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2610",
+"Alice": "2610",
+"Bob": "2610"
+}
+},
+{
+"row": 359,
+"date": "2026-09-23",
+"amount": "7920",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2640",
+"Alice": "2640",
+"Bob": "2640"
+}
+},
+{
+"row": 360,
+"date": "2026-09-23",
+"amount": "8010",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2670",
+"Alice": "2670",
+"Bob": "2670"
+}
+},
+{
+"row": 361,
+"date": "2026-09-23",
+"amount": "8120",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "4060",
+"Alice": "4060"
+}
+},
+{
+"row": 362,
+"date": "2026-09-23",
+"amount": "8220",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2740",
+"Alice": "2740",
+"Bob": "2740"
+}
+},
+{
+"row": 363,
+"date": "2026-09-23",
+"amount": "8310",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2770",
+"Alice": "2770",
+"Bob": "2770"
+}
+},
+{
+"row": 364,
+"date": "2026-09-23",
+"amount": "8400",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2800",
+"Alice": "2800",
+"Bob": "2800"
+}
+},
+{
+"row": 365,
+"date": "2026-09-23",
+"amount": "8490",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2830",
+"Alice": "2830",
+"Bob": "2830"
+}
+},
+{
+"row": 366,
+"date": "2026-09-23",
+"amount": "8600",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "4300",
+"Alice": "4300"
+}
+},
+{
+"row": 367,
+"date": "2026-09-23",
+"amount": "8700",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2900",
+"Alice": "2900",
+"Bob": "2900"
+}
+},
+{
+"row": 368,
+"date": "2026-09-23",
+"amount": "8790",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2930",
+"Alice": "2930",
+"Bob": "2930"
+}
+},
+{
+"row": 369,
+"date": "2026-09-23",
+"amount": "8880",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2960",
+"Alice": "2960",
+"Bob": "2960"
+}
+},
+{
+"row": 370,
+"date": "2026-09-24",
+"amount": "8970",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2990",
+"Alice": "2990",
+"Bob": "2990"
+}
+},
+{
+"row": 372,
+"date": "2026-09-24",
+"amount": "9180",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3060",
+"Alice": "3060",
+"Bob": "3060"
+}
+},
+{
+"row": 373,
+"date": "2026-09-24",
+"amount": "9270",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3090",
+"Alice": "3090",
+"Bob": "3090"
+}
+},
+{
+"row": 374,
+"date": "2026-09-24",
+"amount": "360",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "120",
+"Alice": "120",
+"Bob": "120"
+}
+},
+{
+"row": 375,
+"date": "2026-09-24",
+"amount": "480",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "160",
+"Alice": "160",
+"Bob": "160"
+}
+},
+{
+"row": 376,
+"date": "2026-09-24",
+"amount": "560",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "280",
+"Alice": "280"
+}
+},
+{
+"row": 377,
+"date": "2026-09-24",
+"amount": "660",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "220",
+"Alice": "220",
+"Bob": "220"
+}
+},
+{
+"row": 378,
+"date": "2026-09-24",
+"amount": "750",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "250",
+"Alice": "250",
+"Bob": "250"
+}
+},
+{
+"row": 379,
+"date": "2026-09-24",
+"amount": "840",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "280",
+"Alice": "280",
+"Bob": "280"
+}
+},
+{
+"row": 380,
+"date": "2026-09-24",
+"amount": "960",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "320",
+"Alice": "320",
+"Bob": "320"
+}
+},
+{
+"row": 381,
+"date": "2026-09-24",
+"amount": "1060",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "530",
+"Alice": "530"
+}
+},
+{
+"row": 382,
+"date": "2026-09-24",
+"amount": "1140",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "380",
+"Alice": "380",
+"Bob": "380"
+}
+},
+{
+"row": 383,
+"date": "2026-09-24",
+"amount": "1230",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "410",
+"Alice": "410",
+"Bob": "410"
+}
+},
+{
+"row": 384,
+"date": "2026-09-24",
+"amount": "1350",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "450",
+"Alice": "450",
+"Bob": "450"
+}
+},
+{
+"row": 385,
+"date": "2026-09-24",
+"amount": "1440",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "480",
+"Alice": "480",
+"Bob": "480"
+}
+},
+{
+"row": 386,
+"date": "2026-09-25",
+"amount": "1540",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "770",
+"Alice": "770"
+}
+},
+{
+"row": 387,
+"date": "2026-09-25",
+"amount": "1620",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "540",
+"Alice": "540",
+"Bob": "540"
+}
+},
+{
+"row": 388,
+"date": "2026-09-25",
+"amount": "1740",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "580",
+"Alice": "580",
+"Bob": "580"
+}
+},
+{
+"row": 389,
+"date": "2026-09-25",
+"amount": "1830",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "610",
+"Alice": "610",
+"Bob": "610"
+}
+},
+{
+"row": 390,
+"date": "2026-09-25",
+"amount": "1920",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "640",
+"Alice": "640",
+"Bob": "640"
+}
+},
+{
+"row": 391,
+"date": "2026-09-25",
+"amount": "2020",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1010",
+"Alice": "1010"
+}
+},
+{
+"row": 392,
+"date": "2026-09-25",
+"amount": "2130",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "710",
+"Alice": "710",
+"Bob": "710"
+}
+},
+{
+"row": 393,
+"date": "2026-09-25",
+"amount": "2220",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "740",
+"Alice": "740",
+"Bob": "740"
+}
+},
+{
+"row": 394,
+"date": "2026-09-25",
+"amount": "2310",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "770",
+"Alice": "770",
+"Bob": "770"
+}
+},
+{
+"row": 395,
+"date": "2026-09-25",
+"amount": "2400",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "800",
+"Alice": "800",
+"Bob": "800"
+}
+},
+{
+"row": 396,
+"date": "2026-09-25",
+"amount": "2500",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1250",
+"Alice": "1250"
+}
+},
+{
+"row": 397,
+"date": "2026-09-25",
+"amount": "2610",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "870",
+"Alice": "870",
+"Bob": "870"
+}
+},
+{
+"row": 398,
+"date": "2026-09-25",
+"amount": "2700",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "900",
+"Alice": "900",
+"Bob": "900"
+}
+},
+{
+"row": 399,
+"date": "2026-09-25",
+"amount": "2790",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "930",
+"Alice": "930",
+"Bob": "930"
+}
+},
+{
+"row": 400,
+"date": "2026-09-25",
+"amount": "2880",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "960",
+"Alice": "960",
+"Bob": "960"
+}
+},
+{
+"row": 401,
+"date": "2026-09-25",
+"amount": "3000",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1500",
+"Alice": "1500"
+}
+},
+{
+"row": 402,
+"date": "2026-09-26",
+"amount": "3090",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1030",
+"Alice": "1030",
+"Bob": "1030"
+}
+},
+{
+"row": 403,
+"date": "2026-09-26",
+"amount": "3180",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1060",
+"Alice": "1060",
+"Bob": "1060"
+}
+},
+{
+"row": 404,
+"date": "2026-09-26",
+"amount": "3270",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1090",
+"Alice": "1090",
+"Bob": "1090"
+}
+},
+{
+"row": 405,
+"date": "2026-09-26",
+"amount": "3390",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1130",
+"Alice": "1130",
+"Bob": "1130"
+}
+},
+{
+"row": 406,
+"date": "2026-09-26",
+"amount": "3480",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1740",
+"Alice": "1740"
+}
+},
+{
+"row": 407,
+"date": "2026-09-26",
+"amount": "3570",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1190",
+"Alice": "1190",
+"Bob": "1190"
+}
+},
+{
+"row": 409,
+"date": "2026-09-26",
+"amount": "3750",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1250",
+"Alice": "1250",
+"Bob": "1250"
+}
+},
+{
+"row": 410,
+"date": "2026-09-26",
+"amount": "3870",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1290",
+"Alice": "1290",
+"Bob": "1290"
+}
+},
+{
+"row": 411,
+"date": "2026-09-26",
+"amount": "3960",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1980",
+"Alice": "1980"
+}
+},
+{
+"row": 412,
+"date": "2026-09-26",
+"amount": "4050",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1350",
+"Alice": "1350",
+"Bob": "1350"
+}
+},
+{
+"row": 413,
+"date": "2026-09-26",
+"amount": "4140",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1380",
+"Alice": "1380",
+"Bob": "1380"
+}
+},
+{
+"row": 414,
+"date": "2026-09-26",
+"amount": "4260",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1420",
+"Alice": "1420",
+"Bob": "1420"
+}
+},
+{
+"row": 415,
+"date": "2026-09-26",
+"amount": "4350",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1450",
+"Alice": "1450",
+"Bob": "1450"
+}
+},
+{
+"row": 416,
+"date": "2026-09-26",
+"amount": "4440",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2220",
+"Alice": "2220"
+}
+},
+{
+"row": 417,
+"date": "2026-09-26",
+"amount": "4530",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1510",
+"Alice": "1510",
+"Bob": "1510"
+}
+},
+{
+"row": 418,
+"date": "2026-09-27",
+"amount": "4650",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1550",
+"Alice": "1550",
+"Bob": "1550"
+}
+},
+{
+"row": 419,
+"date": "2026-09-27",
+"amount": "4740",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1580",
+"Alice": "1580",
+"Bob": "1580"
+}
+},
+{
+"row": 420,
+"date": "2026-09-27",
+"amount": "4830",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1610",
+"Alice": "1610",
+"Bob": "1610"
+}
+},
+{
+"row": 421,
+"date": "2026-09-27",
+"amount": "4940",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2470",
+"Alice": "2470"
+}
+},
+{
+"row": 422,
+"date": "2026-09-27",
+"amount": "5040",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1680",
+"Alice": "1680",
+"Bob": "1680"
+}
+},
+{
+"row": 423,
+"date": "2026-09-27",
+"amount": "5130",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1710",
+"Alice": "1710",
+"Bob": "1710"
+}
+},
+{
+"row": 424,
+"date": "2026-09-27",
+"amount": "5220",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1740",
+"Alice": "1740",
+"Bob": "1740"
+}
+},
+{
+"row": 425,
+"date": "2026-09-27",
+"amount": "5310",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1770",
+"Alice": "1770",
+"Bob": "1770"
+}
+},
+{
+"row": 426,
+"date": "2026-09-27",
+"amount": "5420",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2710",
+"Alice": "2710"
+}
+},
+{
+"row": 427,
+"date": "2026-09-27",
+"amount": "5520",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1840",
+"Alice": "1840",
+"Bob": "1840"
+}
+},
+{
+"row": 428,
+"date": "2026-09-27",
+"amount": "5610",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1870",
+"Alice": "1870",
+"Bob": "1870"
+}
+},
+{
+"row": 429,
+"date": "2026-09-27",
+"amount": "5700",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1900",
+"Alice": "1900",
+"Bob": "1900"
+}
+},
+{
+"row": 430,
+"date": "2026-09-27",
+"amount": "5790",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1930",
+"Alice": "1930",
+"Bob": "1930"
+}
+},
+{
+"row": 431,
+"date": "2026-09-27",
+"amount": "5900",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2950",
+"Alice": "2950"
+}
+},
+{
+"row": 432,
+"date": "2026-09-27",
+"amount": "6000",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2000",
+"Alice": "2000",
+"Bob": "2000"
+}
+},
+{
+"row": 433,
+"date": "2026-09-27",
+"amount": "6090",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2030",
+"Alice": "2030",
+"Bob": "2030"
+}
+},
+{
+"row": 434,
+"date": "2026-09-28",
+"amount": "6180",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2060",
+"Alice": "2060",
+"Bob": "2060"
+}
+},
+{
+"row": 435,
+"date": "2026-09-28",
+"amount": "6300",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2100",
+"Alice": "2100",
+"Bob": "2100"
+}
+},
+{
+"row": 436,
+"date": "2026-09-28",
+"amount": "6380",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3190",
+"Alice": "3190"
+}
+},
+{
+"row": 437,
+"date": "2026-09-28",
+"amount": "6480",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2160",
+"Alice": "2160",
+"Bob": "2160"
+}
+},
+{
+"row": 438,
+"date": "2026-09-28",
+"amount": "6570",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2190",
+"Alice": "2190",
+"Bob": "2190"
+}
+},
+{
+"row": 439,
+"date": "2026-09-28",
+"amount": "6660",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2220",
+"Alice": "2220",
+"Bob": "2220"
+}
+},
+{
+"row": 440,
+"date": "2026-09-28",
+"amount": "6780",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2260",
+"Alice": "2260",
+"Bob": "2260"
+}
+},
+{
+"row": 441,
+"date": "2026-09-28",
+"amount": "6880",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3440",
+"Alice": "3440"
+}
+},
+{
+"row": 442,
+"date": "2026-09-28",
+"amount": "6960",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2320",
+"Alice": "2320",
+"Bob": "2320"
+}
+},
+{
+"row": 443,
+"date": "2026-09-28",
+"amount": "7050",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2350",
+"Alice": "2350",
+"Bob": "2350"
+}
+},
+{
+"row": 444,
+"date": "2026-09-28",
+"amount": "7170",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2390",
+"Alice": "2390",
+"Bob": "2390"
+}
+},
+{
+"row": 446,
+"date": "2026-09-28",
+"amount": "7360",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3680",
+"Alice": "3680"
+}
+},
+{
+"row": 447,
+"date": "2026-09-28",
+"amount": "7440",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2480",
+"Alice": "2480",
+"Bob": "2480"
+}
+},
+{
+"row": 448,
+"date": "2026-09-28",
+"amount": "7560",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2520",
+"Alice": "2520",
+"Bob": "2520"
+}
+},
+{
+"row": 449,
+"date": "2026-09-28",
+"amount": "7650",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2550",
+"Alice": "2550",
+"Bob": "2550"
+}
+},
+{
+"row": 450,
+"date": "2026-09-29",
+"amount": "7740",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2580",
+"Alice": "2580",
+"Bob": "2580"
+}
+},
+{
+"row": 451,
+"date": "2026-09-29",
+"amount": "7840",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3920",
+"Alice": "3920"
+}
+},
+{
+"row": 452,
+"date": "2026-09-29",
+"amount": "7950",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2650",
+"Alice": "2650",
+"Bob": "2650"
+}
+},
+{
+"row": 453,
+"date": "2026-09-29",
+"amount": "8040",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2680",
+"Alice": "2680",
+"Bob": "2680"
+}
+},
+{
+"row": 454,
+"date": "2026-09-29",
+"amount": "8130",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2710",
+"Alice": "2710",
+"Bob": "2710"
+}
+},
+{
+"row": 455,
+"date": "2026-09-29",
+"amount": "8220",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2740",
+"Alice": "2740",
+"Bob": "2740"
+}
+},
+{
+"row": 456,
+"date": "2026-09-29",
+"amount": "8320",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "4160",
+"Alice": "4160"
+}
+},
+{
+"row": 457,
+"date": "2026-09-29",
+"amount": "8430",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2810",
+"Alice": "2810",
+"Bob": "2810"
+}
+},
+{
+"row": 458,
+"date": "2026-09-29",
+"amount": "8520",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2840",
+"Alice": "2840",
+"Bob": "2840"
+}
+},
+{
+"row": 459,
+"date": "2026-09-29",
+"amount": "8610",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2870",
+"Alice": "2870",
+"Bob": "2870"
+}
+},
+{
+"row": 460,
+"date": "2026-09-29",
+"amount": "8700",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2900",
+"Alice": "2900",
+"Bob": "2900"
+}
+},
+{
+"row": 461,
+"date": "2026-09-29",
+"amount": "8820",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "4410",
+"Alice": "4410"
+}
+},
+{
+"row": 462,
+"date": "2026-09-29",
+"amount": "8910",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2970",
+"Alice": "2970",
+"Bob": "2970"
+}
+},
+{
+"row": 463,
+"date": "2026-09-29",
+"amount": "9000",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3000",
+"Alice": "3000",
+"Bob": "3000"
+}
+},
+{
+"row": 464,
+"date": "2026-09-29",
+"amount": "9090",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3030",
+"Alice": "3030",
+"Bob": "3030"
+}
+},
+{
+"row": 465,
+"date": "2026-09-29",
+"amount": "9210",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3070",
+"Alice": "3070",
+"Bob": "3070"
+}
+},
+{
+"row": 466,
+"date": "2026-09-30",
+"amount": "300",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "150",
+"Alice": "150"
+}
+},
+{
+"row": 467,
+"date": "2026-09-30",
+"amount": "390",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "130",
+"Alice": "130",
+"Bob": "130"
+}
+},
+{
+"row": 468,
+"date": "2026-09-30",
+"amount": "480",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "160",
+"Alice": "160",
+"Bob": "160"
+}
+},
+{
+"row": 469,
+"date": "2026-09-30",
+"amount": "570",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "190",
+"Alice": "190",
+"Bob": "190"
+}
+},
+{
+"row": 470,
+"date": "2026-09-30",
+"amount": "690",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "230",
+"Alice": "230",
+"Bob": "230"
+}
+},
+{
+"row": 471,
+"date": "2026-09-30",
+"amount": "780",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "390",
+"Alice": "390"
+}
+},
+{
+"row": 472,
+"date": "2026-09-30",
+"amount": "870",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "290",
+"Alice": "290",
+"Bob": "290"
+}
+},
+{
+"row": 473,
+"date": "2026-09-30",
+"amount": "960",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "320",
+"Alice": "320",
+"Bob": "320"
+}
+},
+{
+"row": 474,
+"date": "2026-09-30",
+"amount": "1080",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "360",
+"Alice": "360",
+"Bob": "360"
+}
+},
+{
+"row": 475,
+"date": "2026-09-30",
+"amount": "1170",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "390",
+"Alice": "390",
+"Bob": "390"
+}
+},
+{
+"row": 476,
+"date": "2026-09-30",
+"amount": "1260",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "630",
+"Alice": "630"
+}
+},
+{
+"row": 477,
+"date": "2026-09-30",
+"amount": "1350",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "450",
+"Alice": "450",
+"Bob": "450"
+}
+},
+{
+"row": 478,
+"date": "2026-09-30",
+"amount": "1470",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "490",
+"Alice": "490",
+"Bob": "490"
+}
+},
+{
+"row": 479,
+"date": "2026-09-30",
+"amount": "1560",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "520",
+"Alice": "520",
+"Bob": "520"
+}
+},
+{
+"row": 480,
+"date": "2026-09-30",
+"amount": "1650",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "550",
+"Alice": "550",
+"Bob": "550"
+}
+},
+{
+"row": 481,
+"date": "2026-09-30",
+"amount": "1760",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "880",
+"Alice": "880"
+}
+},
+{
+"row": 483,
+"date": "2026-10-01",
+"amount": "1950",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "650",
+"Alice": "650",
+"Bob": "650"
+}
+},
+{
+"row": 484,
+"date": "2026-10-01",
+"amount": "2040",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "680",
+"Alice": "680",
+"Bob": "680"
+}
+},
+{
+"row": 485,
+"date": "2026-10-01",
+"amount": "2130",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "710",
+"Alice": "710",
+"Bob": "710"
+}
+},
+{
+"row": 486,
+"date": "2026-10-01",
+"amount": "2240",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1120",
+"Alice": "1120"
+}
+},
+{
+"row": 487,
+"date": "2026-10-01",
+"amount": "2340",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "780",
+"Alice": "780",
+"Bob": "780"
+}
+},
+{
+"row": 488,
+"date": "2026-10-01",
+"amount": "2430",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "810",
+"Alice": "810",
+"Bob": "810"
+}
+},
+{
+"row": 489,
+"date": "2026-10-01",
+"amount": "2520",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "840",
+"Alice": "840",
+"Bob": "840"
+}
+},
+{
+"row": 490,
+"date": "2026-10-01",
+"amount": "2610",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "870",
+"Alice": "870",
+"Bob": "870"
+}
+},
+{
+"row": 491,
+"date": "2026-10-01",
+"amount": "2720",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1360",
+"Alice": "1360"
+}
+},
+{
+"row": 492,
+"date": "2026-10-01",
+"amount": "2820",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "940",
+"Alice": "940",
+"Bob": "940"
+}
+},
+{
+"row": 493,
+"date": "2026-10-01",
+"amount": "2910",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "970",
+"Alice": "970",
+"Bob": "970"
+}
+},
+{
+"row": 494,
+"date": "2026-10-01",
+"amount": "3000",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1000",
+"Alice": "1000",
+"Bob": "1000"
+}
+},
+{
+"row": 495,
+"date": "2026-10-01",
+"amount": "3120",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1040",
+"Alice": "1040",
+"Bob": "1040"
+}
+},
+{
+"row": 496,
+"date": "2026-10-01",
+"amount": "3200",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1600",
+"Alice": "1600"
+}
+},
+{
+"row": 497,
+"date": "2026-10-01",
+"amount": "3300",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1100",
+"Alice": "1100",
+"Bob": "1100"
+}
+},
+{
+"row": 498,
+"date": "2026-10-02",
+"amount": "3390",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1130",
+"Alice": "1130",
+"Bob": "1130"
+}
+},
+{
+"row": 499,
+"date": "2026-10-02",
+"amount": "3480",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1160",
+"Alice": "1160",
+"Bob": "1160"
+}
+},
+{
+"row": 500,
+"date": "2026-10-02",
+"amount": "3600",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1200",
+"Alice": "1200",
+"Bob": "1200"
+}
+},
+{
+"row": 501,
+"date": "2026-10-02",
+"amount": "3700",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1850",
+"Alice": "1850"
+}
+},
+{
+"row": 502,
+"date": "2026-10-02",
+"amount": "3780",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1260",
+"Alice": "1260",
+"Bob": "1260"
+}
+},
+{
+"row": 503,
+"date": "2026-10-02",
+"amount": "3870",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1290",
+"Alice": "1290",
+"Bob": "1290"
+}
+},
+{
+"row": 504,
+"date": "2026-10-02",
+"amount": "3990",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1330",
+"Alice": "1330",
+"Bob": "1330"
+}
+},
+{
+"row": 505,
+"date": "2026-10-02",
+"amount": "4080",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1360",
+"Alice": "1360",
+"Bob": "1360"
+}
+},
+{
+"row": 506,
+"date": "2026-10-02",
+"amount": "4180",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2090",
+"Alice": "2090"
+}
+},
+{
+"row": 507,
+"date": "2026-10-02",
+"amount": "4260",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1420",
+"Alice": "1420",
+"Bob": "1420"
+}
+},
+{
+"row": 508,
+"date": "2026-10-02",
+"amount": "4380",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1460",
+"Alice": "1460",
+"Bob": "1460"
+}
+},
+{
+"row": 509,
+"date": "2026-10-02",
+"amount": "4470",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1490",
+"Alice": "1490",
+"Bob": "1490"
+}
+},
+{
+"row": 510,
+"date": "2026-10-02",
+"amount": "4560",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1520",
+"Alice": "1520",
+"Bob": "1520"
+}
+},
+{
+"row": 511,
+"date": "2026-10-02",
+"amount": "4660",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2330",
+"Alice": "2330"
+}
+},
+{
+"row": 512,
+"date": "2026-10-02",
+"amount": "4770",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1590",
+"Alice": "1590",
+"Bob": "1590"
+}
+},
+{
+"row": 513,
+"date": "2026-10-02",
+"amount": "4860",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1620",
+"Alice": "1620",
+"Bob": "1620"
+}
+},
+{
+"row": 514,
+"date": "2026-10-03",
+"amount": "4950",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1650",
+"Alice": "1650",
+"Bob": "1650"
+}
+},
+{
+"row": 515,
+"date": "2026-10-03",
+"amount": "5040",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1680",
+"Alice": "1680",
+"Bob": "1680"
+}
+},
+{
+"row": 516,
+"date": "2026-10-03",
+"amount": "5140",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2570",
+"Alice": "2570"
+}
+},
+{
+"row": 517,
+"date": "2026-10-03",
+"amount": "5250",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1750",
+"Alice": "1750",
+"Bob": "1750"
+}
+},
+{
+"row": 518,
+"date": "2026-10-03",
+"amount": "5340",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1780",
+"Alice": "1780",
+"Bob": "1780"
+}
+},
+{
+"row": 520,
+"date": "2026-10-03",
+"amount": "5520",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1840",
+"Alice": "1840",
+"Bob": "1840"
+}
+},
+{
+"row": 521,
+"date": "2026-10-03",
+"amount": "5640",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2820",
+"Alice": "2820"
+}
+},
+{
+"row": 522,
+"date": "2026-10-03",
+"amount": "5730",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1910",
+"Alice": "1910",
+"Bob": "1910"
+}
+},
+{
+"row": 523,
+"date": "2026-10-03",
+"amount": "5820",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1940",
+"Alice": "1940",
+"Bob": "1940"
+}
+},
+{
+"row": 524,
+"date": "2026-10-03",
+"amount": "5910",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1970",
+"Alice": "1970",
+"Bob": "1970"
+}
+},
+{
+"row": 525,
+"date": "2026-10-03",
+"amount": "6030",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2010",
+"Alice": "2010",
+"Bob": "2010"
+}
+},
+{
+"row": 526,
+"date": "2026-10-03",
+"amount": "6120",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3060",
+"Alice": "3060"
+}
+},
+{
+"row": 527,
+"date": "2026-10-03",
+"amount": "6210",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2070",
+"Alice": "2070",
+"Bob": "2070"
+}
+},
+{
+"row": 528,
+"date": "2026-10-03",
+"amount": "6300",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2100",
+"Alice": "2100",
+"Bob": "2100"
+}
+},
+{
+"row": 529,
+"date": "2026-10-03",
+"amount": "6390",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2130",
+"Alice": "2130",
+"Bob": "2130"
+}
+},
+{
+"row": 530,
+"date": "2026-10-04",
+"amount": "6510",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2170",
+"Alice": "2170",
+"Bob": "2170"
+}
+},
+{
+"row": 531,
+"date": "2026-10-04",
+"amount": "6600",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3300",
+"Alice": "3300"
+}
+},
+{
+"row": 532,
+"date": "2026-10-04",
+"amount": "6690",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2230",
+"Alice": "2230",
+"Bob": "2230"
+}
+},
+{
+"row": 533,
+"date": "2026-10-04",
+"amount": "6780",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2260",
+"Alice": "2260",
+"Bob": "2260"
+}
+},
+{
+"row": 534,
+"date": "2026-10-04",
+"amount": "6900",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2300",
+"Alice": "2300",
+"Bob": "2300"
+}
+},
+{
+"row": 535,
+"date": "2026-10-04",
+"amount": "6990",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2330",
+"Alice": "2330",
+"Bob": "2330"
+}
+},
+{
+"row": 536,
+"date": "2026-10-04",
+"amount": "7080",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3540",
+"Alice": "3540"
+}
+},
+{
+"row": 537,
+"date": "2026-10-04",
+"amount": "7170",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2390",
+"Alice": "2390",
+"Bob": "2390"
+}
+},
+{
+"row": 538,
+"date": "2026-10-04",
+"amount": "7290",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2430",
+"Alice": "2430",
+"Bob": "2430"
+}
+},
+{
+"row": 539,
+"date": "2026-10-04",
+"amount": "7380",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2460",
+"Alice": "2460",
+"Bob": "2460"
+}
+},
+{
+"row": 540,
+"date": "2026-10-04",
+"amount": "7470",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2490",
+"Alice": "2490",
+"Bob": "2490"
+}
+},
+{
+"row": 541,
+"date": "2026-10-04",
+"amount": "7580",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3790",
+"Alice": "3790"
+}
+},
+{
+"row": 542,
+"date": "2026-10-04",
+"amount": "7680",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2560",
+"Alice": "2560",
+"Bob": "2560"
+}
+},
+{
+"row": 543,
+"date": "2026-10-04",
+"amount": "7770",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2590",
+"Alice": "2590",
+"Bob": "2590"
+}
+},
+{
+"row": 544,
+"date": "2026-10-04",
+"amount": "7860",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2620",
+"Alice": "2620",
+"Bob": "2620"
+}
+},
+{
+"row": 545,
+"date": "2026-10-04",
+"amount": "7950",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2650",
+"Alice": "2650",
+"Bob": "2650"
+}
+},
+{
+"row": 546,
+"date": "2026-10-05",
+"amount": "8060",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "4030",
+"Alice": "4030"
+}
+},
+{
+"row": 547,
+"date": "2026-10-05",
+"amount": "8160",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2720",
+"Alice": "2720",
+"Bob": "2720"
+}
+},
+{
+"row": 548,
+"date": "2026-10-05",
+"amount": "8250",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2750",
+"Alice": "2750",
+"Bob": "2750"
+}
+},
+{
+"row": 549,
+"date": "2026-10-05",
+"amount": "8340",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2780",
+"Alice": "2780",
+"Bob": "2780"
+}
+},
+{
+"row": 550,
+"date": "2026-10-05",
+"amount": "8430",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2810",
+"Alice": "2810",
+"Bob": "2810"
+}
+},
+{
+"row": 551,
+"date": "2026-10-05",
+"amount": "8540",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "4270",
+"Alice": "4270"
+}
+},
+{
+"row": 552,
+"date": "2026-10-05",
+"amount": "8640",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2880",
+"Alice": "2880",
+"Bob": "2880"
+}
+},
+{
+"row": 553,
+"date": "2026-10-05",
+"amount": "8730",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2910",
+"Alice": "2910",
+"Bob": "2910"
+}
+},
+{
+"row": 554,
+"date": "2026-10-05",
+"amount": "8820",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2940",
+"Alice": "2940",
+"Bob": "2940"
+}
+},
+{
+"row": 555,
+"date": "2026-10-05",
+"amount": "8940",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2980",
+"Alice": "2980",
+"Bob": "2980"
+}
+},
+{
+"row": 557,
+"date": "2026-10-05",
+"amount": "9120",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3040",
+"Alice": "3040",
+"Bob": "3040"
+}
+},
+{
+"row": 558,
+"date": "2026-10-05",
+"amount": "9210",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3070",
+"Alice": "3070",
+"Bob": "3070"
+}
+},
+{
+"row": 559,
+"date": "2026-10-05",
+"amount": "300",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "100",
+"Alice": "100",
+"Bob": "100"
+}
+},
+{
+"row": 560,
+"date": "2026-10-05",
+"amount": "420",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "140",
+"Alice": "140",
+"Bob": "140"
+}
+},
+{
+"row": 561,
+"date": "2026-10-05",
+"amount": "520",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "260",
+"Alice": "260"
+}
+},
+{
+"row": 562,
+"date": "2026-10-06",
+"amount": "600",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "200",
+"Alice": "200",
+"Bob": "200"
+}
+},
+{
+"row": 563,
+"date": "2026-10-06",
+"amount": "690",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "230",
+"Alice": "230",
+"Bob": "230"
+}
+},
+{
+"row": 564,
+"date": "2026-10-06",
+"amount": "810",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "270",
+"Alice": "270",
+"Bob": "270"
+}
+},
+{
+"row": 565,
+"date": "2026-10-06",
+"amount": "900",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "300",
+"Alice": "300",
+"Bob": "300"
+}
+},
+{
+"row": 566,
+"date": "2026-10-06",
+"amount": "1000",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "500",
+"Alice": "500"
+}
+},
+{
+"row": 567,
+"date": "2026-10-06",
+"amount": "1080",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "360",
+"Alice": "360",
+"Bob": "360"
+}
+},
+{
+"row": 568,
+"date": "2026-10-06",
+"amount": "1200",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "400",
+"Alice": "400",
+"Bob": "400"
+}
+},
+{
+"row": 569,
+"date": "2026-10-06",
+"amount": "1290",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "430",
+"Alice": "430",
+"Bob": "430"
+}
+},
+{
+"row": 570,
+"date": "2026-10-06",
+"amount": "1380",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "460",
+"Alice": "460",
+"Bob": "460"
+}
+},
+{
+"row": 571,
+"date": "2026-10-06",
+"amount": "1480",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "740",
+"Alice": "740"
+}
+},
+{
+"row": 572,
+"date": "2026-10-06",
+"amount": "1590",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "530",
+"Alice": "530",
+"Bob": "530"
+}
+},
+{
+"row": 573,
+"date": "2026-10-06",
+"amount": "1680",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "560",
+"Alice": "560",
+"Bob": "560"
+}
+},
+{
+"row": 574,
+"date": "2026-10-06",
+"amount": "1770",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "590",
+"Alice": "590",
+"Bob": "590"
+}
+},
+{
+"row": 575,
+"date": "2026-10-06",
+"amount": "1860",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "620",
+"Alice": "620",
+"Bob": "620"
+}
+},
+{
+"row": 576,
+"date": "2026-10-06",
+"amount": "1960",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "980",
+"Alice": "980"
+}
+},
+{
+"row": 577,
+"date": "2026-10-06",
+"amount": "2070",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "690",
+"Alice": "690",
+"Bob": "690"
+}
+},
+{
+"row": 578,
+"date": "2026-10-07",
+"amount": "2160",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "720",
+"Alice": "720",
+"Bob": "720"
+}
+},
+{
+"row": 579,
+"date": "2026-10-07",
+"amount": "2250",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "750",
+"Alice": "750",
+"Bob": "750"
+}
+},
+{
+"row": 580,
+"date": "2026-10-07",
+"amount": "2340",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "780",
+"Alice": "780",
+"Bob": "780"
+}
+},
+{
+"row": 581,
+"date": "2026-10-07",
+"amount": "2460",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1230",
+"Alice": "1230"
+}
+},
+{
+"row": 582,
+"date": "2026-10-07",
+"amount": "2550",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "850",
+"Alice": "850",
+"Bob": "850"
+}
+},
+{
+"row": 583,
+"date": "2026-10-07",
+"amount": "2640",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "880",
+"Alice": "880",
+"Bob": "880"
+}
+},
+{
+"row": 584,
+"date": "2026-10-07",
+"amount": "2730",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "910",
+"Alice": "910",
+"Bob": "910"
+}
+},
+{
+"row": 585,
+"date": "2026-10-07",
+"amount": "2850",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "950",
+"Alice": "950",
+"Bob": "950"
+}
+},
+{
+"row": 586,
+"date": "2026-10-07",
+"amount": "2940",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1470",
+"Alice": "1470"
+}
+},
+{
+"row": 587,
+"date": "2026-10-07",
+"amount": "3030",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1010",
+"Alice": "1010",
+"Bob": "1010"
+}
+},
+{
+"row": 588,
+"date": "2026-10-07",
+"amount": "3120",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1040",
+"Alice": "1040",
+"Bob": "1040"
+}
+},
+{
+"row": 589,
+"date": "2026-10-07",
+"amount": "3210",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1070",
+"Alice": "1070",
+"Bob": "1070"
+}
+},
+{
+"row": 590,
+"date": "2026-10-07",
+"amount": "3330",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1110",
+"Alice": "1110",
+"Bob": "1110"
+}
+},
+{
+"row": 591,
+"date": "2026-10-07",
+"amount": "3420",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1710",
+"Alice": "1710"
+}
+},
+{
+"row": 592,
+"date": "2026-10-07",
+"amount": "3510",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1170",
+"Alice": "1170",
+"Bob": "1170"
+}
+},
+{
+"row": 594,
+"date": "2026-10-08",
+"amount": "3720",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1240",
+"Alice": "1240",
+"Bob": "1240"
+}
+},
+{
+"row": 595,
+"date": "2026-10-08",
+"amount": "3810",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1270",
+"Alice": "1270",
+"Bob": "1270"
+}
+},
+{
+"row": 596,
+"date": "2026-10-08",
+"amount": "3900",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1950",
+"Alice": "1950"
+}
+},
+{
+"row": 597,
+"date": "2026-10-08",
+"amount": "3990",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1330",
+"Alice": "1330",
+"Bob": "1330"
+}
+},
+{
+"row": 598,
+"date": "2026-10-08",
+"amount": "4110",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1370",
+"Alice": "1370",
+"Bob": "1370"
+}
+},
+{
+"row": 599,
+"date": "2026-10-08",
+"amount": "4200",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1400",
+"Alice": "1400",
+"Bob": "1400"
+}
+},
+{
+"row": 600,
+"date": "2026-10-08",
+"amount": "4290",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1430",
+"Alice": "1430",
+"Bob": "1430"
+}
+},
+{
+"row": 601,
+"date": "2026-10-08",
+"amount": "4400",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2200",
+"Alice": "2200"
+}
+},
+{
+"row": 602,
+"date": "2026-10-08",
+"amount": "4500",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1500",
+"Alice": "1500",
+"Bob": "1500"
+}
+},
+{
+"row": 603,
+"date": "2026-10-08",
+"amount": "4590",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1530",
+"Alice": "1530",
+"Bob": "1530"
+}
+},
+{
+"row": 604,
+"date": "2026-10-08",
+"amount": "4680",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1560",
+"Alice": "1560",
+"Bob": "1560"
+}
+},
+{
+"row": 605,
+"date": "2026-10-08",
+"amount": "4770",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1590",
+"Alice": "1590",
+"Bob": "1590"
+}
+},
+{
+"row": 606,
+"date": "2026-10-08",
+"amount": "4880",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2440",
+"Alice": "2440"
+}
+},
+{
+"row": 607,
+"date": "2026-10-08",
+"amount": "4980",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1660",
+"Alice": "1660",
+"Bob": "1660"
+}
+},
+{
+"row": 608,
+"date": "2026-10-08",
+"amount": "5070",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1690",
+"Alice": "1690",
+"Bob": "1690"
+}
+},
+{
+"row": 609,
+"date": "2026-10-08",
+"amount": "5160",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1720",
+"Alice": "1720",
+"Bob": "1720"
+}
+},
+{
+"row": 610,
+"date": "2026-10-09",
+"amount": "5250",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1750",
+"Alice": "1750",
+"Bob": "1750"
+}
+},
+{
+"row": 611,
+"date": "2026-10-09",
+"amount": "5360",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2680",
+"Alice": "2680"
+}
+},
+{
+"row": 612,
+"date": "2026-10-09",
+"amount": "5460",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1820",
+"Alice": "1820",
+"Bob": "1820"
+}
+},
+{
+"row": 613,
+"date": "2026-10-09",
+"amount": "5550",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "1850",
+"Alice": "1850",
+"Bob": "1850"
+}
+},
+{
+"row": 614,
+"date": "2026-10-09",
+"amount": "5640",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1880",
+"Alice": "1880",
+"Bob": "1880"
+}
+},
+{
+"row": 615,
+"date": "2026-10-09",
+"amount": "5760",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "1920",
+"Alice": "1920",
+"Bob": "1920"
+}
+},
+{
+"row": 616,
+"date": "2026-10-09",
+"amount": "5840",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2920",
+"Alice": "2920"
+}
+},
+{
+"row": 617,
+"date": "2026-10-09",
+"amount": "5940",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "1980",
+"Alice": "1980",
+"Bob": "1980"
+}
+},
+{
+"row": 618,
+"date": "2026-10-09",
+"amount": "6030",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2010",
+"Alice": "2010",
+"Bob": "2010"
+}
+},
+{
+"row": 619,
+"date": "2026-10-09",
+"amount": "6120",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2040",
+"Alice": "2040",
+"Bob": "2040"
+}
+},
+{
+"row": 620,
+"date": "2026-10-09",
+"amount": "6240",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2080",
+"Alice": "2080",
+"Bob": "2080"
+}
+},
+{
+"row": 621,
+"date": "2026-10-09",
+"amount": "6340",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3170",
+"Alice": "3170"
+}
+},
+{
+"row": 622,
+"date": "2026-10-09",
+"amount": "6420",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2140",
+"Alice": "2140",
+"Bob": "2140"
+}
+},
+{
+"row": 623,
+"date": "2026-10-09",
+"amount": "6510",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2170",
+"Alice": "2170",
+"Bob": "2170"
+}
+},
+{
+"row": 624,
+"date": "2026-10-09",
+"amount": "6630",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2210",
+"Alice": "2210",
+"Bob": "2210"
+}
+},
+{
+"row": 625,
+"date": "2026-10-09",
+"amount": "6720",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2240",
+"Alice": "2240",
+"Bob": "2240"
+}
+},
+{
+"row": 626,
+"date": "2026-10-10",
+"amount": "6820",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "3410",
+"Alice": "3410"
+}
+},
+{
+"row": 627,
+"date": "2026-10-10",
+"amount": "6900",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2300",
+"Alice": "2300",
+"Bob": "2300"
+}
+},
+{
+"row": 628,
+"date": "2026-10-10",
+"amount": "7020",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2340",
+"Alice": "2340",
+"Bob": "2340"
+}
+},
+{
+"row": 629,
+"date": "2026-10-10",
+"amount": "7110",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2370",
+"Alice": "2370",
+"Bob": "2370"
+}
+},
+{
+"row": 631,
+"date": "2026-10-10",
+"amount": "7300",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "3650",
+"Alice": "3650"
+}
+},
+{
+"row": 632,
+"date": "2026-10-10",
+"amount": "7410",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2470",
+"Alice": "2470",
+"Bob": "2470"
+}
+},
+{
+"row": 633,
+"date": "2026-10-10",
+"amount": "7500",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2500",
+"Alice": "2500",
+"Bob": "2500"
+}
+},
+{
+"row": 634,
+"date": "2026-10-10",
+"amount": "7590",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2530",
+"Alice": "2530",
+"Bob": "2530"
+}
+},
+{
+"row": 635,
+"date": "2026-10-10",
+"amount": "7680",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2560",
+"Alice": "2560",
+"Bob": "2560"
+}
+},
+{
+"row": 636,
+"date": "2026-10-10",
+"amount": "7780",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "3890",
+"Alice": "3890"
+}
+},
+{
+"row": 637,
+"date": "2026-10-10",
+"amount": "7890",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2630",
+"Alice": "2630",
+"Bob": "2630"
+}
+},
+{
+"row": 638,
+"date": "2026-10-10",
+"amount": "7980",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "2660",
+"Alice": "2660",
+"Bob": "2660"
+}
+},
+{
+"row": 639,
+"date": "2026-10-10",
+"amount": "8070",
+"currency": "JPY",
+"payer": "Alice",
+"split": {
+"Innei": "2690",
+"Alice": "2690",
+"Bob": "2690"
+}
+},
+{
+"row": 640,
+"date": "2026-10-10",
+"amount": "8160",
+"currency": "JPY",
+"payer": "Bob",
+"split": {
+"Innei": "2720",
+"Alice": "2720",
+"Bob": "2720"
+}
+},
+{
+"row": 641,
+"date": "2026-10-10",
+"amount": "8280",
+"currency": "JPY",
+"payer": "Innei",
+"split": {
+"Innei": "4140",
+"Alice": "4140"
+}
+}
+],
+"skipped": [
+38,
+75,
+112,
+149,
+186,
+223,
+260,
+297,
+334,
+371,
+408,
+445,
+482,
+519,
+556,
+593,
+630,
+643
+]
+}

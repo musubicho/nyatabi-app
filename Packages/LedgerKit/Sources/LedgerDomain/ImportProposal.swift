@@ -20,6 +20,11 @@ public struct ImportProposal: Sendable {
     public var plans: [Entry<PlanProposal.Item>]
     public var unrecognized: [Skipped]
 
+    // Each currency the expenses use, once, for the rates the ledger needs before its totals add up.
+    public var currencies: [String] {
+        Array(Set(expenses.map { $0.value.currency.trimmingCharacters(in: .whitespaces).uppercased() })).sorted()
+    }
+
     public static func decode(_ json: String) throws -> ImportProposal {
         guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any], let file = object["file"] as? String,
               let expenses = object["expenses"] as? [[String: Any]] else { throw ProposalError.malformed(.importJSON) }

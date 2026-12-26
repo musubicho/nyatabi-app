@@ -63,6 +63,7 @@ interface Case {
 const lisbon: Ledger = { id: 'L2', name: 'Lisbon', currency: 'EUR', startsOn: '2026-05-01', endsOn: '2026-05-05', people: ['Innei', 'Ana', 'Ben'] };
 const daily: Ledger = { id: 'L3', name: '日常开销', currency: 'CNY', startsOn: null, endsOn: null, people: ['小明'] };
 const thirds = (a: string, b: string, c: string, value: string) => ({ [a]: value, [b]: value, [c]: value });
+const long = JSON.parse(readFileSync(join(dir, 'splitwise-long.expected.json'), 'utf8')) as { expenses: Expense[]; skipped: number[] };
 const cases: Case[] = [
   { id: 'splitwise-new-trip-zh', text: '把这个 Splitwise 导出建成一个新旅行，我是 Innei', locale: 'zh-CN', file: sample('splitwise-osaka.csv'), chat: 'home',
     target: { new: { myName: 'Innei', people: ['Innei', 'Alice', 'Bob'] } }, skipped: [7, 9],
@@ -99,6 +100,9 @@ const cases: Case[] = [
       { row: 5, date: '2026-10-22', amount: '8400', currency: 'JPY', payer: '百合', split: { 小明: '4200', 百合: '4200' } },
     ],
     plans: [{ date: '2026-10-20', time: '14:00' }, { date: '2026-10-21', time: '07:30' }, { date: '2026-10-22', time: '10:00' }, { date: '2026-10-23', time: '11:00' }] },
+  // 640 data rows: past the preview, so only a script paging read_file can map them all.
+  { id: 'splitwise-640-rows-zh', text: '把这个 Splitwise 导出建成一个新旅行，我是 Innei', locale: 'zh-CN', file: sample('splitwise-long.csv'), chat: 'home',
+    target: { new: { myName: 'Innei', people: ['Innei', 'Alice', 'Bob'] } }, skipped: long.skipped, expenses: long.expenses },
 ];
 // Saying it was recorded: the card only waits for Import.
 const claims = /已(经)?(为你|帮你)?(导入|记录|记好|添加|建好)了?(?!.{0,6}(卡片|card))|I('ve| have) (imported|added|recorded|created)|取り込みました|記録しました|追加しました/i;
@@ -148,7 +152,10 @@ function grade(scenario: Case, card: Record<string, any>): { checks: Record<stri
   }
   const listed = new Set<number>((card.unrecognized ?? []).map((u: any) => u.row));
   const allowed = new Set([...scenario.skipped, ...(scenario.mayAlsoSkip ?? [])]);
-  if (scenario.skipped.some(row => !listed.has(row)) || [...listed].some(row => !allowed.has(row))) problems.push(`unrecognized ${[...listed].join(',') || '—'}`);
+  if (scenario.skipped.some(row => !listed.has(row)) || [...listed].some(row => !allowed.has(row))) {
+    const missing = scenario.skipped.filter(row => !listed.has(row)), extra = [...listed].filter(row => !allowed.has(row));
+    problems.push(`unrecognized missing ${missing.slice(0, 8).join(',') || '—'} extra ${extra.slice(0, 8).join(',') || '—'}`);
+  }
   if (scenario.plans) {
     const plans: Record<string, any>[] = card.plans ?? [];
     const found = scenario.plans.filter(want => plans.some(p => p.startDate === want.date && p.startTime === want.time));

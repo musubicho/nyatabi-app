@@ -64,6 +64,8 @@ public enum MessageFiles {
             guard file.data.count <= byteLimit else { throw MessageFileError.tooLarge }
             do { return Stored(file: file, document: try TableFile.read(file.data, kind: file.kind)) }
             catch TableFileError.unsupported, TableFileError.encrypted { throw MessageFileError.unsupported }
+            // A sheet past the reader's 64 MB expansion limit, from a small but highly compressed file.
+            catch TableFileError.tooLarge { throw MessageFileError.tooLarge }
             catch { throw MessageFileError.unreadable }
         }
     }

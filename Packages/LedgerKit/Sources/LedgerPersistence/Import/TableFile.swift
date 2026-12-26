@@ -60,20 +60,52 @@ public enum TableFile {
         if bytes.starts(with: [0xFE, 0xFF]), let text = String(data: data.dropFirst(2), encoding: .utf16BigEndian) { return text }
         if let text = String(data: data, encoding: .utf8) { return text }
         let gbk = String(data: data, encoding: gb18030), sjis = String(data: data, encoding: .shiftJIS)
-        switch (gbk, sjis) {
-        case let (gbk?, sjis?): return looksJapanese(sjis) ? sjis : gbk
-        case let (gbk?, nil): return gbk
-        case let (nil, sjis?): return sjis
-        case (nil, nil): break
+        let cjk: String? = switch (gbk, sjis) {
+        case let (gbk?, sjis?): looksJapanese(sjis) || leadBytes(data).japanese > leadBytes(data).chinese ? sjis : gbk
+        case let (gbk?, nil): gbk
+        case let (nil, sjis?): sjis
+        case (nil, nil): nil
         }
+        if let cjk, !looksWestern(cjk) { return cjk }
         if let text = String(data: data, encoding: .windowsCP1252) { return text }
+        if let cjk { return cjk }
         throw TableFileError.unreadable
+    }
+
+    // The first bytes of two-byte characters: Shift_JIS kana and level-1 kanji start 0x81–0x9F, where GBK has only
+    // its rarest extension rows; GB2312 hanzi and punctuation start 0xA1–0xDF, which Shift_JIS spends on half-width
+    // katakana. 0xE0 and up is shared, so it counts for neither.
+    static func leadBytes(_ data: Data) -> (japanese: Int, chinese: Int) {
+        var japanese = 0, chinese = 0, index = data.startIndex
+        while index < data.endIndex {
+            let byte = data[index]
+            guard byte >= 0x80 else { index += 1; continue }
+            if (0x81...0x9F).contains(byte) { japanese += 1 } else if (0xA1...0xDF).contains(byte) { chinese += 1 }
+            index += 2
+        }
+        return (japanese, chinese)
+    }
+
+    // A Western file (Windows-1252) read as GBK or Shift_JIS: each accented letter becomes one odd character between
+    // two ASCII letters ("Müller" → "M黮ler", "MÄRZ" → "MﾄRZ"). Chinese and Japanese words are runs of their own.
+    static func looksWestern(_ text: String) -> Bool {
+        var runs = 0, wedged = 0, previous: Unicode.Scalar?, run: [Unicode.Scalar] = []
+        func close(before next: Unicode.Scalar?) {
+            guard !run.isEmpty else { return }
+            runs += 1
+            let letter = { (scalar: Unicode.Scalar?) in scalar.map { $0.isASCII && $0.properties.isAlphabetic } ?? false }
+            if run.count == 1, letter(previous), letter(next) { wedged += 1 }
+            run = []
+        }
+        for scalar in text.unicodeScalars.prefix(20_000) {
+            if scalar.isASCII { close(before: scalar); previous = scalar } else { run.append(scalar) }
+        }
+        close(before: nil)
+        return runs > 0 && wedged * 2 >= runs
     }
 
     // Both strict decodes can succeed on the same bytes. Japanese text has full-width kana in a good share of its
     // non-ASCII characters; GBK text read as Shift_JIS almost never produces them (they sit in GBK's rarest rows).
-    // A Shift_JIS file of only kanji and half-width katakana usually fails the GBK decode instead: a half-width
-    // byte before a comma or line break is no valid GBK pair.
     static func looksJapanese(_ text: String) -> Bool {
         var kana = 0, wide = 0
         for scalar in text.unicodeScalars.prefix(20_000) where scalar.value > 0x7F {
@@ -91,11 +123,16 @@ enum DelimitedText {
         var text = text
         if text.hasPrefix("\u{FEFF}") { text.removeFirst() }
         var delimiter = forced
-        // Excel's "sep=;" first line names the delimiter.
-        if let firstLine = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first,
-           firstLine.lowercased().hasPrefix("sep="), let scalar = firstLine.dropFirst(4).unicodeScalars.first {
-            delimiter = scalar
-            text = String(text.dropFirst(firstLine.count + (text.count > firstLine.count ? 1 : 0)))
+        // Excel's "sep=;" first line names the delimiter. Scalars, not Characters: "\r\n" is one Character.
+        let scalars = text.unicodeScalars
+        if scalars.prefix(4).map(Character.init).map(String.init).joined().lowercased() == "sep=",
+           let delimiterIndex = scalars.index(scalars.startIndex, offsetBy: 4, limitedBy: scalars.endIndex), delimiterIndex < scalars.endIndex {
+            delimiter = scalars[delimiterIndex]
+            var rest = scalars.index(after: delimiterIndex)
+            while rest < scalars.endIndex, scalars[rest] != "\n", scalars[rest] != "\r" { rest = scalars.index(after: rest) }
+            if rest < scalars.endIndex, scalars[rest] == "\r" { rest = scalars.index(after: rest) }
+            if rest < scalars.endIndex, scalars[rest] == "\n" { rest = scalars.index(after: rest) }
+            text = String(scalars[rest...])
         }
         let chosen = delimiter ?? detect(text)
         var rows = parse(text, chosen, limit: nil)

@@ -24,6 +24,15 @@ private func csv(_ text: String, _ encoding: String.Encoding = .utf8) throws -> 
     #expect(try csv("a\tb\n1\t2\n") == [["a", "b"], ["1", "2"]])
     #expect(try csv("sep=|\na|b,c\n1|2\n") == [["a", "b,c"], ["1", "2"]])
     #expect(try TableFile.read(Data("a,b\tc\n".utf8), kind: .tsv).sheets[0].rows == [["a,b", "c"]])
+    // Excel for Windows writes the sep line with CRLF, and "\r\n" is one Character.
+    #expect(try csv("sep=;\r\nDate;Amount\r\n2026-10-14;2980\r\n") == [["Date", "Amount"], ["2026-10-14", "2980"]])
+}
+
+@Test func kanjiOnlyShiftJISAndWesternFilesAreNotReadAsGBK() throws {
+    // A bank or card statement: kanji headers and merchants, no kana; both strict decodes succeed.
+    #expect(try csv("日付,摘要,金額\n2026/10/14,東京電力,8200\n", .shiftJIS) == [["日付", "摘要", "金額"], ["2026/10/14", "東京電力", "8200"]])
+    #expect(try csv("Name,Amount\nMüller,12.50\nÄrger,3.00\n", .windowsCP1252) == [["Name", "Amount"], ["Müller", "12.50"], ["Ärger", "3.00"]])
+    #expect(try csv("Händler,Betrag\nMÄRZ,7\n", .windowsCP1252)[1] == ["MÄRZ", "7"])
 }
 
 @Test func legacyChineseAndJapaneseEncodingsDecode() throws {

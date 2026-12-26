@@ -71,6 +71,14 @@ private func count(_ store: LedgerStore, _ table: String) throws -> Int {
         #expect(throws: ProposalError.notPending(.importCard)) { try store.acceptImport(messageId: id) }
     }
 
+    @Test func theCardNamesEachCurrencyItsExpensesUseOnce() throws {
+        var mixed = rows
+        mixed[1]["currency"] = "eur"
+        mixed.append(["merchant": "Train", "amount": "12.00", "currency": "EUR", "payer": "Innei", "occurred_at": "2026-09-13"])
+        let payload = try encode(["file": "F1", "expenses": mixed])
+        #expect(try ImportProposal.decode(payload).currencies == ["EUR", "JPY"])
+    }
+
     @Test func ledgerChatImportsIntoItsLedger() throws {
         let store = try LedgerStore.inMemory()
         let (ledger, _) = try store.createLedger(name: "Tokyo", currency: "JPY", members: ["Alice"], myName: "Innei")

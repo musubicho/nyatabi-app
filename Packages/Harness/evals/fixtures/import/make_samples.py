@@ -51,3 +51,34 @@ rows = {"费用": [["日期", "项目", "金额（日元）", "谁付的", "备�
                 ["2026-10-22", "10:00", "岚山竹林"],
                 ["2026-10-23", "11:00", "退房 回国", "KIX 15:40"]]}
 json.dump(rows, open("kyoto-plan.rows.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+# A long Splitwise export: 640 data rows over 40 days, so a script must page through read_file. Every 37th row is a
+# repayment; most splits are three ways, every 5th is Innei and Alice only. The expected rows go to splitwise-long.expected.json.
+import csv, io
+people = ["Innei", "Alice", "Bob"]
+merchants = ["Lawson", "FamilyMart", "Ichiran", "JR ticket", "Taxi", "Matsuya", "Don Quijote", "Starbucks", "Museum", "Onsen"]
+out = io.StringIO(); w = csv.writer(out, lineterminator="\n")
+w.writerow(["Date", "Description", "Category", "Cost", "Currency"] + people)
+expected, skipped, balance = [], [], {p: 0 for p in people}
+for i in range(640):
+    row = i + 2
+    date = (datetime.date(2026, 9, 1) + datetime.timedelta(days=i // 16)).isoformat()
+    if i % 37 == 36:
+        amount = 3000 + (i % 7) * 100
+        net = {"Innei": amount, "Alice": -amount, "Bob": 0}
+        w.writerow([date, "Alice paid Innei", "Payment", amount, "JPY"] + [net[p] for p in people])
+        skipped.append(row)
+    else:
+        payer = people[i % 3]
+        sharers = ["Innei", "Alice"] if i % 5 == 4 else people
+        amount = (300 + (i * 97) % 9000) // (len(sharers) * 10) * len(sharers) * 10
+        share = amount // len(sharers)
+        net = {p: (amount if p == payer else 0) - (share if p in sharers else 0) for p in people}
+        w.writerow([date, f"{merchants[i % len(merchants)]} #{i + 1}", "General", amount, "JPY"] + [net[p] for p in people])
+        expected.append({"row": row, "date": date, "amount": str(amount), "currency": "JPY", "payer": payer, "split": {p: str(share) for p in sharers}})
+    for p in people: balance[p] += net[p]
+w.writerow([])
+w.writerow([(datetime.date(2026, 9, 1) + datetime.timedelta(days=40)).isoformat(), "Total balance", " ", " ", "JPY"] + [balance[p] for p in people])
+skipped.append(640 + 3)
+open("splitwise-long.csv", "w", encoding="utf-8").write(out.getvalue())
+json.dump({"expenses": expected, "skipped": skipped}, open("splitwise-long.expected.json", "w"), indent=0)

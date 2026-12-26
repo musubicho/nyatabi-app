@@ -255,16 +255,11 @@ final class ChatSession {
         return ledger
     }
 
-    // Every row in one transaction; a new ledger in another currency gets its rates like a new-ledger card's.
-    func acceptImport(_ proposal: Message) throws {
+    // Every row in one transaction; returns the ledger it went into.
+    func acceptImport(_ proposal: Message) throws -> EntityID {
         let ledgerId = try store.acceptImport(messageId: proposal.id)
         runner.accepted(proposal, expenseId: nil, ledgerId: ledgerId, planId: nil)
-        guard let ledger = try store.writer.read({ try Ledger.fetchOne($0, key: ledgerId.description) }),
-              ledger.defaultCurrency != ledger.settlementCurrency else { return }
-        Task.detached { [store] in
-            guard let result = try? await ExchangeRateFetcher.fetch(settlement: ledger.settlementCurrency, currencies: [ledger.defaultCurrency]) else { return }
-            try? store.setRates(ledgerId: ledger.id, result.rates, source: .fetched, asOf: result.asOf)
-        }
+        return ledgerId
     }
 
     func setTarget(_ proposal: Message, ledgerId: EntityID) throws {
