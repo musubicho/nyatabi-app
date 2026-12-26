@@ -354,63 +354,6 @@ private struct StreamingText: View {
     }
 }
 
-final class IconTileView: UIView {
-    private let image = UIImageView()
-    private let number = UILabel()
-
-    init(side: CGFloat = 32) {
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        layer.cornerRadius = Spacing.s
-        layer.cornerCurve = .continuous
-        image.contentMode = .scaleAspectFit
-        image.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .default).applying(UIImage.SymbolConfiguration(weight: .semibold))
-        number.font = .monospacedDigitSystemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .bold)
-        number.textAlignment = .center
-        for view in [image, number] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(view)
-        }
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: side),
-            heightAnchor.constraint(equalToConstant: side),
-            image.centerXAnchor.constraint(equalTo: centerXAnchor),
-            image.centerYAnchor.constraint(equalTo: centerYAnchor),
-            image.widthAnchor.constraint(equalToConstant: side * 0.75),
-            image.heightAnchor.constraint(equalToConstant: side * 0.75),
-            number.centerXAnchor.constraint(equalTo: centerXAnchor),
-            number.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-        isAccessibilityElement = false
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
-
-    func show(symbol: String, color: UIColor = .label) {
-        number.isHidden = true
-        image.isHidden = false
-        backgroundColor = UIColor.iconInk.withAlphaComponent(0.06)
-        if let name = MusubiIcon.assetName(for: symbol), let asset = UIImage(named: name) {
-            image.image = asset.withRenderingMode(.alwaysOriginal)
-        } else {
-            image.image = UIImage(systemName: symbol)
-            image.tintColor = color
-        }
-    }
-
-    func show(plan kind: PlanKind) {
-        show(symbol: PlanStyle.symbol(for: kind))
-    }
-
-    func show(number value: Int) {
-        image.isHidden = true
-        number.isHidden = false
-        number.text = "\(value)"
-        backgroundColor = UIColor.label.withAlphaComponent(0.07)
-    }
-}
-
 struct DraftShellConfiguration: UIContentConfiguration {
     func makeContentView() -> UIView & UIContentView { ChatCardParts.unanimated { DraftShellContentView(configuration: self) } }
     func updated(for state: UIConfigurationState) -> DraftShellConfiguration { self }
@@ -430,16 +373,17 @@ final class CardHeaderView: UIStackView {
     init() {
         super.init(frame: .zero)
         icon.tintColor = .secondaryLabel
-        // Ink-fitted and left-aligned, so the drawn icon starts on the card's leading edge like the row tiles below it.
-        icon.contentMode = .left
+        // Ink-fitted and centered on the row tiles' center line; the label starts where the row titles do.
+        icon.contentMode = .center
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        icon.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
         label.font = .preferredFont(.footnote, weight: .semibold)
         label.textColor = .secondaryLabel
         addArrangedSubview(icon)
         addArrangedSubview(label)
         spacing = Spacing.m
+        setCustomSpacing(Spacing.m + IconTileView.columnWidth - IconTileView.columnCenter * 2, after: icon)
         alignment = .center
     }
 
@@ -506,17 +450,25 @@ enum ChatCardParts {
     }
 
     static func done(_ text: String, trailing: UIView? = nil) -> UIView {
+        // The check centers on the row tiles' center line and the text starts where the row titles do.
+        let check = UIImageView(image: UIImage(systemName: "checkmark.circle.fill"))
+        check.tintColor = .matcha
+        check.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
+        check.contentMode = .center
+        check.translatesAutoresizingMaskIntoConstraints = false
+        check.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
+        check.isAccessibilityElement = false
         let label = UILabel()
-        let check = NSTextAttachment(image: (UIImage(systemName: "checkmark.circle.fill") ?? UIImage()).withTintColor(.matcha))
-        label.attributedText = NSAttributedString(attachment: check) + NSAttributedString(string: " " + text)
+        label.text = text
         label.font = .appPreferredFont(forTextStyle: .body)
         label.textColor = .matcha
         label.numberOfLines = 0
         let spacer = UIView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [label, spacer] + (trailing.map { [$0] } ?? []))
+        let row = UIStackView(arrangedSubviews: [check, label, spacer] + (trailing.map { [$0] } ?? []))
         row.alignment = .center
         row.spacing = Spacing.s
+        row.setCustomSpacing(Spacing.m + IconTileView.columnWidth - IconTileView.columnCenter * 2, after: check)
         return row
     }
 

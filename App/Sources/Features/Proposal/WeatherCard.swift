@@ -201,7 +201,7 @@ final class WeatherCardContentView: ChatCardContentView<WeatherCardConfiguration
 
 final class WeatherPlanRow: UIStackView {
     private let label = UILabel()
-    private let tile = IconTileView(side: 28)
+    private let tile = IconTileView(side: 28, bleed: false)
     private let name = UILabel()
     private let emphasized: Bool
 
