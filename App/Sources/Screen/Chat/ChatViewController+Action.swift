@@ -81,7 +81,7 @@ extension ChatViewController {
         guard acceptingProposal == nil, let proposal = try? ActionProposal.decode(message.payload ?? "") else { return }
         let ledger = actionLedger(message)
         guard let ledger, blockedReason(proposal, ledger) == nil else { return reconfigure(kind: .actionProposal) }
-        let answer = { [weak self] in
+        let answer: @MainActor @Sendable () -> Void = { [weak self] in
             guard let self else { return }
             do { try session.store.acceptAction(messageId: message.id) } catch { showFailure(String(localized: "Couldn't finish"), error) }
             reconfigure(kind: .actionProposal)
@@ -92,8 +92,7 @@ extension ChatViewController {
                 guard let self, exportController == nil else { return }
                 let controller = LedgerExportController()
                 exportController = controller
-                controller.start(from: self, ledger: ledger, destination: .share) { [weak self] in self?.exportController = nil }
-                answer()
+                controller.start(from: self, ledger: ledger, destination: .share, created: answer) { [weak self] in self?.exportController = nil }
             }
         case .inviteLink:
             share(message, failure: String(localized: "Couldn't prepare the invitation"), then: answer) { try await InviteModel.makeLink(ledgerId: ledger.id) }

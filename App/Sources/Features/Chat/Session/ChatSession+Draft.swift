@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import LedgerDomain
 import LedgerPersistence
 
@@ -8,7 +9,7 @@ extension ChatSession {
         holdsNearbyDraft = false
         guard let kind = Self.cardKind(tool) else { return }
         if let payload {
-            let message = Message.draft(conversationId: conversation.id, kind: kind, payload: payload, targetLedgerId: scope.ledger?.id)
+            let message = Message.draft(conversationId: conversation.id, kind: kind, payload: payload, targetLedgerId: scope.ledger?.id ?? homeTarget(kind, payload))
             // A half-written name or amount can't be drawn yet; keep the last frame that could.
             if message.payload != draftCard?.payload, renders(message) { draftCard = message }
         } else if draftCard == nil {
@@ -42,6 +43,21 @@ extension ChatSession {
             guard let self, holdsNearbyDraft, !isStreaming else { return }
             clearDraft()
         }
+    }
+
+    // A home expense card names its ledger; its draft draws against that ledger once the name matches exactly one ongoing one,
+    // as the harness resolves it.
+    private func homeTarget(_ kind: MessageKind, _ payload: String) -> EntityID? {
+        guard kind == .proposal,
+              let ledgers = try? store.writer.read({ try Ledger.filter(Column("deletedAt") == nil && Column("archivedAt") == nil).fetchAll($0) }) else { return nil }
+        return Self.homeTarget(payload: payload, ongoing: ledgers)
+    }
+
+    static func homeTarget(payload: String, ongoing ledgers: [Ledger]) -> EntityID? {
+        guard let name = ((try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any])?["ledger"] as? String else { return nil }
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let matches = ledgers.filter { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key }
+        return !key.isEmpty && matches.count == 1 ? matches[0].id : nil
     }
 
     static func cardKind(_ tool: String) -> MessageKind? {

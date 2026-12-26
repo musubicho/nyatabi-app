@@ -41,6 +41,19 @@ final class ActionCardTests: XCTestCase {
         XCTAssertNotNil(blocked(.shareItinerary, ledger: trip, sampleData: true))
     }
 
+    // While a home expense card streams, it draws against the ledger it names, matched as the harness matches it.
+    func testAHomeExpenseDraftFindsTheOngoingLedgerItNames() {
+        var tokyo = trip
+        tokyo.id = EntityID()
+        tokyo.name = "Tokyo"
+        XCTAssertEqual(ChatSession.homeTarget(payload: #"{"merchant":"Ramen","ledger":" osaka "}"#, ongoing: [trip, tokyo]), trip.id)
+        XCTAssertNil(ChatSession.homeTarget(payload: #"{"merchant":"Ramen","ledger":"Kyoto"}"#, ongoing: [trip, tokyo]))
+        XCTAssertNil(ChatSession.homeTarget(payload: #"{"merchant":"Ramen"}"#, ongoing: [trip]))
+        var twin = trip
+        twin.id = EntityID()
+        XCTAssertNil(ChatSession.homeTarget(payload: #"{"ledger":"Osaka"}"#, ongoing: [trip, twin]), "two ledgers with that name: no guess")
+    }
+
     func testABlockedCardOffersNoRunButtonAndOnlyRepeatableActionsRunAgain() {
         func card(_ state: ProposalState, blocked: String? = nil, again: String? = nil) -> [String] {
             buttons(in: ActionCardContentView(configuration: ActionCardConfiguration(

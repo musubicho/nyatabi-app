@@ -33,11 +33,12 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
         }
     }
 
-    func start(from presenter: UIViewController, ledger: Ledger, destination: Destination, finished: @escaping () -> Void) {
+    // created runs once the spreadsheet exists, before it is shared or saved; finished runs however the export ends.
+    func start(from presenter: UIViewController, ledger: Ledger, destination: Destination, created: (@MainActor () -> Void)? = nil, finished: @escaping () -> Void) {
         if LedgerAccess.shared.isLocked(ledger.id) {
             Task { [self] in
                 guard await LedgerAccess.shared.require([ledger.id]) else { return finished() }
-                start(from: presenter, ledger: ledger, destination: destination, finished: finished)
+                start(from: presenter, ledger: ledger, destination: destination, created: created, finished: finished)
             }
             return
         }
@@ -77,6 +78,7 @@ final class LedgerExportController: NSObject, UIDocumentPickerDelegate, UIAdapti
             switch result {
             case .success(let url):
                 directory = url.deletingLastPathComponent()
+                created?()
                 guard presenter.viewIfLoaded?.window != nil else { cleanup();return }
                 switch destination {
                 case .share:
