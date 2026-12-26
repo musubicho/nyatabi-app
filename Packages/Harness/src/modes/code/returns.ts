@@ -43,14 +43,24 @@ const nearby = {
 
 const footprintStatus = object({ status: literal('off', 'failed'), note: string });
 const stayTimes = { stay: number, from: string, to: string, minutes: number, area: string };
-const footprint = {
+const readFootprint = {
+  oneOf: [
+    footprintStatus,
+    object({
+      time_zone: string,
+      points: array(object({ time: string, ms: number, latitude: number, longitude: number, accuracy_m: number })),
+      visits: array(object({ from: string, to: string, latitude: number, longitude: number })),
+    }),
+  ],
+};
+const footprintPlaces = {
   oneOf: [
     footprintStatus,
     object({
       source: string,
-      stays: array(object({ ...stayTimes, places: array(object({ ref: number, name: string, distance_m: number })) }, ['area', 'places'])),
-      more_before: boolean, note: string,
-    }, ['more_before']),
+      stops: array(object({ stop: number, from: string, to: string, minutes: number, area: string, places: array(object({ ref: number, name: string, distance_m: number })) }, ['area'])),
+      note: string,
+    }),
   ],
 };
 const backfill = {
@@ -80,7 +90,8 @@ export const RETURNS: Record<string, ReturnSchema> = {
   read_chat_history: object({ messages: array(historyMessage({ offset: number })), coverage: record, previous_cursor: nullable(string), next_cursor: nullable(string) }),
   get_current_location: { ...string, description: 'A text description of the location and nearby food places.' },
   search_nearby_places: nearby,
-  recall_footprint: footprint,
+  read_footprint: readFootprint,
+  footprint_places: footprintPlaces,
   propose_backfill: backfill,
   ask_place: shown,
   ask_date: shown,

@@ -48,7 +48,7 @@ export const askPlaceDefinition: ToolDefinition = {
     type: 'object', additionalProperties: false, required: ['question', 'refs'],
     properties: {
       question,
-      refs: { type: 'array', minItems: 2, maxItems: 5, uniqueItems: true, items: { type: 'integer', minimum: 1 }, description: 'Refs from the latest search_nearby_places or recall_footprint result, closest or likeliest first.' },
+      refs: { type: 'array', minItems: 2, maxItems: 5, uniqueItems: true, items: { type: 'integer', minimum: 1 }, description: 'Refs from the latest search_nearby_places or footprint_places result, closest or likeliest first.' },
     },
   },
   instructions: 'To record or confirm where the user is, or which nearby place they mean, do not ask in text: call search_nearby_places with need="lookup" (even with nearby_places in context) and put 2 to 5 plausible places from it on this card. One short sentence before the call; the card ends your reply, and the pick comes back as the next message.',
@@ -67,7 +67,7 @@ export const askPlaceTool: SceneTool = {
     const input = args(value);
     const nearby = context.turn.nearby;
     // One nearby search runs per message, so once a search has run without a usable lookup the card is out of reach.
-    if (!nearby && !context.turn.nearbySearched) return { error: 'No place list in this message. Call search_nearby_places with need="lookup" (where the user is now) or recall_footprint with need="lookup" (where they were) first.' };
+    if (!nearby && !context.turn.nearbySearched) return { error: 'No place list in this message. Call search_nearby_places with need="lookup" (where the user is now) or footprint_places (where they were) first.' };
     if (!nearby || nearby.backend !== 'mapkit') {
       return { error: 'Only places from a need="lookup" search can go on a pick card, and this message already used its one search. Do not search again: ask in text which place they mean.' };
     }

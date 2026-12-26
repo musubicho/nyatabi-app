@@ -87,7 +87,7 @@ public struct ChoiceAnswer: Codable, Hashable, Sendable {
                       ref: container.decodeIfPresent(Int.self, forKey: .ref))
     }
 
-    // yyyy-MM-ddTHH:mm in the device time zone, the form recall_footprint shows and occurred_at takes.
+    // yyyy-MM-ddTHH:mm in the device time zone, the form footprint_places shows and occurred_at takes.
     private static func local(_ date: Date) -> String {
         date.formatted(Date.VerbatimFormatStyle(format: "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)T\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
                                                 timeZone: .current, calendar: Calendar(identifier: .gregorian)))

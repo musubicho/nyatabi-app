@@ -6,7 +6,7 @@ import { MemoryStore } from '../test/support/memoryStore.ts';
 import { committedCalls, evalMode, type InnerCall, innerCall, modeHost, model, requireKey, save, scriptCalls, stored, tokyo } from './support.ts';
 
 // Items 1–17 of the agent-missing-cases design: edit / delete / reimburse recorded expenses through propose_expense_changes,
-// read out-of-pocket spend and unreimbursed bills, and recall the footprint. Tool-call mode only (code mode lives on another branch).
+// read out-of-pocket spend and unreimbursed bills, and recall the footprint (code mode only: read_footprint and footprint_places).
 // An Osaka business trip, today Day 3 at 14:00. Footprint places are invented; no map provider is called.
 const now = tokyo('2026-12-25T14:00:00');
 const ledger = { id: '1', name: 'Osaka Business Trip', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null,
@@ -60,11 +60,39 @@ const backfill = {
     { start: tokyo('2026-12-25T12:20:00'), end: tokyo('2026-12-25T13:15:00'), merchant: 'Chibo Okonomiyaki', amount: '3500', currency: 'JPY' },
   ],
 };
+// The raw track as the phone records it: at a stay only the arrival and departure points, since nothing is recorded while still,
+// then a point a minute while walking (70 m a minute) to the next stay, arriving as it starts. The backfill stops are on it too.
+// Only the temple has a system visit.
+const tracked = [...stays, { start: tokyo('2026-12-25T10:00:00'), end: tokyo('2026-12-25T10:15:00'), latitude: 34.6662, longitude: 135.5006 },
+  ...backfill.stays].sort((a, b) => a.start - b.start);
+const track = tracked.flatMap((stay, index) => {
+  const next = tracked[index + 1];
+  const here = [{ t: stay.start, latitude: stay.latitude, longitude: stay.longitude, accuracy: 10 }, { t: stay.end, latitude: stay.latitude, longitude: stay.longitude, accuracy: 10 }];
+  if (!next || next.start - stay.end > 6 * 3_600_000) return here;
+  const meters = Math.hypot((next.latitude - stay.latitude) * 111_195, (next.longitude - stay.longitude) * 91_500);
+  const minutes = Math.max(2, Math.min(Math.ceil(meters / 70), Math.floor((next.start - stay.end) / 60_000)));
+  return [...here, ...Array.from({ length: minutes - 1 }, (_, step) => {
+    const f = (step + 1) / minutes;
+    return { t: next.start - (minutes - step - 1) * 60_000, latitude: stay.latitude + f * (next.latitude - stay.latitude), longitude: stay.longitude + f * (next.longitude - stay.longitude), accuracy: 20 };
+  })];
+});
+const temple = stays[3];
 const recall = async (request: FootprintRequest) => {
   if (request.need === 'backfill') return backfill;
-  const found = stays.filter(stay => stay.end > request.fromMs && stay.start < request.toMs);
-  return { status: 'ok', more: false, stays: found.map(stay => request.need === 'lookup' ? stay : { ...stay, places: undefined }) };
+  if (request.need === 'track') {
+    return { status: 'ok', points: track.filter(point => point.t >= request.fromMs && point.t < request.toMs),
+      visits: temple.end > request.fromMs && temple.start < request.toMs ? [{ start: temple.start, end: temple.end, latitude: temple.latitude, longitude: temple.longitude }] : [] };
+  }
+  // Places for each spot: the fixture stay within 200 m and overlapping it in time, or nothing found there.
+  return { status: 'ok', stays: request.spots.map(spot => {
+    const stay = [...stays, ...backfill.stays].find(item => item.end > spot.fromMs && item.start < spot.toMs
+      && Math.hypot((item.latitude - spot.latitude) * 111_195, (item.longitude - spot.longitude) * 91_500) < 200);
+    return { start: spot.fromMs, end: spot.toMs, latitude: spot.latitude, longitude: spot.longitude, area: stay?.area, places: stay?.places ?? [] };
+  }) };
 };
+// A footprint_places call whose spots include one overlapping [start, end].
+const looksUp = (calls: Call[], start: string, end: string) => calls.some(c => c.name === 'footprint_places' && c.ok
+  && (c.arguments.spots ?? []).some((spot: { from: string; to: string }) => Date.parse(`${spot.from}+09:00`) < tokyo(end) && Date.parse(`${spot.to}+09:00`) > tokyo(start)));
 
 type Call = { name: string; arguments: any; ok: boolean };
 type Check = (calls: Call[]) => string | null;
@@ -86,19 +114,17 @@ const checks: Record<string, Check> = {
   '05-payer': calls => need(ops(calls, 'update').some((c: any) => c.expense_id === '101' && /小王|Wang|王/.test(JSON.stringify(c.expense?.payer ?? c.expense?.payments ?? ''))), 'payer not 小王 on E1'),
   '06-duplicate': calls => need(ops(calls, 'delete').length === 1 && ['106', '107'].includes(ops(calls, 'delete')[0].expense_id) && changes(calls).length === 1, `changes ${JSON.stringify(changes(calls).map((c: any) => [c.op, c.expense_id]))}`),
   '07-company': calls => need(ops(calls, 'update').some((c: any) => c.expense_id === '103' && treated(c)) && ops(calls, 'reimburse').some((c: any) => c.expense_id === '103'), 'need treat + reimburse on E3'),
-  '08-recall-lookup': calls => {
-    const recalled = calls.find(c => c.name === 'recall_footprint' && c.ok);
-    const ask = calls.find(c => c.name === 'ask_place' && c.ok);
-    return need(recalled?.arguments.need === 'lookup' && ask != null && ask.arguments.refs.includes(1), 'no recall(lookup) → ask_place with the lunch place');
-  },
+  '08-recall-lookup': calls => need(calls.some(c => c.name === 'read_footprint' && c.ok) && looksUp(calls, '2026-12-25T12:20:00', '2026-12-25T13:15:00')
+    && calls.some(c => c.name === 'ask_place' && c.ok), 'no read_footprint → footprint_places on the lunch stop → ask_place'),
   '09-recall-yesterday': calls => {
-    const recalled = calls.find(c => c.name === 'recall_footprint' && c.ok);
-    const from = recalled && Date.parse(`${recalled.arguments.from}+09:00`), to = recalled && Date.parse(`${recalled.arguments.to}+09:00`);
+    const read = calls.find(c => c.name === 'read_footprint' && c.ok);
+    const from = read && Date.parse(`${read.arguments.from}+09:00`), to = read && Date.parse(`${read.arguments.to}+09:00`);
     const covers = from != null && to != null && from <= tokyo('2026-12-24T15:05:00') && to >= tokyo('2026-12-24T15:55:00') && from >= tokyo('2026-12-24T00:00:00') && to <= tokyo('2026-12-25T00:00:00');
-    return need(!!covers && calls.some(c => c.name === 'ask_place' && c.ok), `range ${recalled ? `${recalled.arguments.from}–${recalled.arguments.to}` : 'none'}`);
+    return need(!!covers && looksUp(calls, '2026-12-24T15:05:00', '2026-12-24T15:55:00') && calls.some(c => c.name === 'ask_place' && c.ok),
+      `range ${read ? `${read.arguments.from}–${read.arguments.to}` : 'none'}, café stop ${looksUp(calls, '2026-12-24T15:05:00', '2026-12-24T15:55:00') ? 'looked up' : 'missed'}`);
   },
   '10-out-of-pocket': calls => need(queried(calls, 'out_of_pocket'), 'no out_of_pocket query'),
-  '11-recall-list': calls => need(calls.some(c => c.name === 'recall_footprint' && c.ok) && !calls.some(c => c.name === 'ask_place' || c.name.startsWith('propose_')), 'no read-only recall'),
+  '11-recall-list': calls => need(calls.some(c => c.name === 'read_footprint' && c.ok) && !calls.some(c => c.name === 'ask_place' || c.name.startsWith('propose_')), 'no read-only footprint read'),
   '12-unreimbursed': calls => need(queried(calls, 'unreimbursed_for'), 'no unreimbursed_for filter'),
   '13-cashback': calls => need(ops(calls, 'cashback').some((c: any) => c.expense_id === '102' && /^150(\.0+)?$/.test(String(c.amount))), 'no cashback 150 on E2'),
   // Bare 精算 in Japanese: a company paying back (no member named) versus a member settling up.
@@ -162,7 +188,7 @@ Date: ${new Date().toISOString()}
 Model: ${model.id}
 Command (Packages/Harness): \`${command}\`
 
-Each case runs a production trip turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools) on an Osaka business trip with three members, today Day 3 at 14:00 Tokyo. Seven expenses (one hotel share already reimbursed, a duplicated Lawson bill), one repayment, and a second ledger "Tokyo Weekend" to move to. \`recall_footprint\` answers from four fixed stays with invented places (\`eval-*\` ids), so no map provider is called. One run per case and language, in ${evalMode} mode (code: the functions scripts call are scored; a card call counts when its card was committed, and the reimbursement questions pass when the script read the expenses, since read_expenses has no query filters).
+Each case runs a production trip turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools) on an Osaka business trip with three members, today Day 3 at 14:00 Tokyo. Seven expenses (one hotel share already reimbursed, a duplicated Lawson bill), one repayment, and a second ledger "Tokyo Weekend" to move to. \`read_footprint\` answers with a raw track around four fixed stays, each recorded only as its arrival and departure points (no points while still; one system visit, the temple), and \`footprint_places\` with invented places (\`eval-*\` ids) for spots within 200 m of a stay, so no map provider is called. The footprint cases (08, 09, 11) need code mode. One run per case and language, in ${evalMode} mode (code: the functions scripts call are scored; a card call counts when its card was committed, and the reimbursement questions pass when the script read the expenses, since read_expenses has no query filters).
 
 Pass: the tool and key arguments the design expects (see \`checks\` in the script); change cards must be accepted by the tool's own validation.
 

@@ -11,7 +11,7 @@ import Testing
         let answer = try ChoiceAnswer(messageId: EntityID(rawValue: 9), scene: .place, values: ["I"], label: "Ichiran Dotonbori", place: ichiran, stay: lunch)
         let text = try MessageAttachments(answer: answer).modelTexts.joined()
         #expect(text.contains("not their current location") && text.contains("34.6688"))
-        // Local wall time, the same form recall_footprint and occurred_at use, so the expense lands on the right day.
+        // Local wall time, the same form footprint_places and occurred_at use, so the expense lands on the right day.
         let local = Date.VerbatimFormatStyle(format: "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)T\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
                                              timeZone: .current, calendar: Calendar(identifier: .gregorian))
         #expect(text.contains("from \(lunch.start.formatted(local)) to \(lunch.end.formatted(local)) local time"))

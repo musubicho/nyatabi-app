@@ -9,7 +9,7 @@ import { RETURNS } from '../src/modes/code/returns.ts';
 import type { FootprintRequest } from '../src/ports.ts';
 import { chatFunctions, toolDefinitions } from '../src/scenes/index.ts';
 import { proposeBackfillTool } from '../src/scenes/ledger/tools/backfill.ts';
-import { recallFootprintTool } from '../src/scenes/ledger/tools/footprint.ts';
+import { footprintPlacesTool, readFootprintTool } from '../src/modes/code/footprint.ts';
 import { askDateTool } from '../src/tools/ask.ts';
 import type { ToolContext } from '../src/tools/support/sceneTool.ts';
 import { quickjsCode } from './support/quickjsCode.ts';
@@ -36,9 +36,16 @@ const parsed = (outcome: unknown) => JSON.parse((outcome as { text: string }).te
 test('the footprint, backfill and pick-card results match the return types code mode declares for them', async () => {
   const device = (reply: unknown) => async (_request: FootprintRequest) => reply;
   const window = { from: '2026-12-25T00:00', to: '2026-12-25T21:00' };
-  for (const reply of [{ status: 'ok', stays, more: true }, { status: 'off' }]) {
-    const outcome = await recallFootprintTool.run!({ ...window, need: 'lookup' }, context({ recallFootprint: device(reply) }));
-    assert.deepEqual(schemaProblems(parsed(outcome), RETURNS.recall_footprint as never), [], JSON.stringify(reply));
+  const track = { status: 'ok', points: [{ t: at(9, 5), latitude: 34.665, longitude: 135.5, accuracy: 12 }, { t: at(9, 40), latitude: 34.665, longitude: 135.5, accuracy: -1 }],
+    visits: [{ start: at(9, 5), end: at(9, 40), latitude: 34.665, longitude: 135.5 }] };
+  for (const reply of [track, { status: 'off' }]) {
+    const outcome = await readFootprintTool.run!(window, context({ recallFootprint: device(reply) }));
+    assert.deepEqual(schemaProblems(parsed(outcome), RETURNS.read_footprint as never), [], JSON.stringify(reply));
+  }
+  const spot = { from: '2026-12-25T15:20', to: '2026-12-25T15:55', latitude: 34.672, longitude: 135.501 };
+  for (const reply of [{ status: 'ok', stays }, { status: 'failed' }]) {
+    const outcome = await footprintPlacesTool.run!({ spots: [spot] }, context({ recallFootprint: device(reply) }));
+    assert.deepEqual(schemaProblems(parsed(outcome), RETURNS.footprint_places as never), [], JSON.stringify(reply));
   }
   for (const reply of [{ status: 'ok', stays, recorded: [] }, { status: 'ok', stays: [], recorded: [] }, { status: 'failed' }]) {
     const outcome = await proposeBackfillTool.run!(window, context({ recallFootprint: device(reply) }));
@@ -50,12 +57,15 @@ test('the footprint, backfill and pick-card results match the return types code 
 
 test('code mode offers main\'s newer tools as script functions; classic offers them as tools beside calculate and the expense queries', () => {
   const functions = chatFunctions('trip').map(tool => tool.definition.name);
-  for (const name of ['recall_footprint', 'propose_expense_changes', 'propose_backfill', 'read_expenses']) assert.ok(functions.includes(name), name);
+  for (const name of ['read_footprint', 'footprint_places', 'propose_expense_changes', 'propose_backfill', 'read_expenses']) assert.ok(functions.includes(name), name);
   for (const name of ['calculate', 'query_expenses', 'get_expense']) assert.ok(!functions.includes(name), name);
   assert.deepEqual(toolDefinitions('trip').map(tool => tool.name), ['repl', 'poll']);
+  const repl = (readOnly: boolean) => toolDefinitions('trip', true, readOnly).find(tool => tool.name === 'repl')!.description;
+  assert.match(repl(false), /Backfilling: propose_backfill\./);
+  assert.match(repl(true), /Not for backfilling\./);
   const classic = toolDefinitions('trip', true, false, false, 'classic').map(tool => tool.name);
-  for (const name of ['recall_footprint', 'propose_backfill', 'query_expenses', 'get_expense', 'calculate']) assert.ok(classic.includes(name), name);
-  assert.ok(!classic.includes('repl') && !classic.includes('read_expenses'));
+  for (const name of ['propose_backfill', 'query_expenses', 'get_expense', 'calculate']) assert.ok(classic.includes(name), name);
+  for (const name of ['repl', 'read_expenses', 'read_footprint', 'footprint_places', 'recall_footprint']) assert.ok(!classic.includes(name), name);
   assert.deepEqual(toolDefinitions('home', true, false, false, 'classic').map(tool => tool.name).slice(-1), ['calculate']);
   assert.ok(!toolDefinitions('home', true, false, false, 'classic').includes(undefined as never));
 });

@@ -10,14 +10,15 @@ export interface ApplePlaceSearch {
   language: string;
 }
 
-// The device answers with the stays it recorded in [fromMs, toMs], newest first; lookup adds nearby places.
-export interface FootprintRequest {
-  fromMs: number;
-  toMs: number;
-  // backfill: only stays with no spend of ledgerId near them, plus the ones already recorded.
-  need: 'lookup' | 'list' | 'backfill';
-  ledgerId?: string;
-}
+// A stop a script found in the track, to look up places near.
+export interface FootprintSpot { fromMs: number; toMs: number; latitude: number; longitude: number }
+
+// track: every recorded point in [fromMs, toMs] and the system visits. places: area names and nearby Apple Maps places per spot.
+// backfill: stays with no spend of ledgerId near them, plus the ones already recorded.
+export type FootprintRequest =
+  | { need: 'track'; fromMs: number; toMs: number }
+  | { need: 'places'; spots: FootprintSpot[] }
+  | { need: 'backfill'; fromMs: number; toMs: number; ledgerId: string };
 
 export interface Env {
   now: number;

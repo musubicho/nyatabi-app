@@ -22,7 +22,7 @@ enum AgentStatus: Equatable {
         case "read_chat_history": String(localized: "Reading earlier messages…")
         case "get_current_location": String(localized: "Finding nearby places…")
         case "search_nearby_places": String(localized: "Searching nearby…")
-        case "recall_footprint", "propose_backfill": String(localized: "Checking your footprint…")
+        case "read_footprint", "footprint_places", "propose_backfill": String(localized: "Checking your footprint…")
         case "query_expenses": String(localized: "Searching expenses…")
         case "get_expense": String(localized: "Reading expense details…")
         case "read_expenses": String(localized: "Reading expenses…")

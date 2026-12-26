@@ -5,8 +5,8 @@ import { money, participant, PROPOSAL_RETURNS, RETURNS } from './returns.ts';
 
 // What a script sees of its functions, as TypeScript. Functions a chat needs rarely get one line in the prompt; the script reads
 // the rest with tools.describe(name). Each function's notes (its instructions) are in its doc comment, not in the prompt.
-// Expense changes and footprint recall stay whole: with one line each, the code-mode agent-missing-cases eval missed every recall
-// and move (2026-12-26-agent-missing-cases-code).
+// Expense changes and the footprint reads stay whole: with one line each, the code-mode agent-missing-cases eval missed every
+// footprint recall and move (2026-12-26-agent-missing-cases-code).
 export const LAZY = new Set(['propose_booking', 'propose_plan_changes', 'search_chat_history', 'read_chat_history', 'propose_backfill']);
 
 type Schema = {

@@ -23,5 +23,6 @@ test('the classic trip chat stays within its fixed-text budget', () => {
 test('the code-mode trip chat stays within its budget, well under the classic one', () => {
   const chars = fixedChars('code');
   assert.ok(chars <= 26_000, `code-mode trip chat sends ${chars} characters of prompt and tools`);
-  assert.ok(chars < fixedChars('classic') * 0.7);
+  // 0.72, not 0.7: classic lost its footprint tool when the footprint became code-mode-only (2026-12-26), so it shrank.
+  assert.ok(chars < fixedChars('classic') * 0.72);
 });

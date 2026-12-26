@@ -6,7 +6,6 @@ import { searchNearbyPlacesTool } from '../../tools/nearby.ts';
 import { proposeBookingTool } from '../../tools/proposeBooking.ts';
 import { proposeExpenseDefinition, proposeExpenseTool } from '../../tools/proposeExpense.ts';
 import { proposeBackfillTool } from './tools/backfill.ts';
-import { recallFootprintTool } from './tools/footprint.ts';
 import { proposeExpenseChangesTool } from './tools/proposeExpenseChanges.ts';
 import { proposePlanChangesTool } from '../../tools/proposePlanChanges.ts';
 import { proposePlansTool } from '../../tools/proposePlans.ts';
@@ -17,7 +16,6 @@ import type { ChatScene } from '../types.ts';
 const ledgerTools: readonly SceneTool[] = [
   getCurrentLocationTool,
   searchNearbyPlacesTool,
-  recallFootprintTool,
   askPlaceTool, askDateTool, askPeopleTool,
   proposeExpenseTool,
   proposeExpenseChangesTool,
@@ -29,7 +27,6 @@ const ledgerTools: readonly SceneTool[] = [
 const tripTools: readonly SceneTool[] = [
   getCurrentLocationTool,
   searchNearbyPlacesTool,
-  recallFootprintTool,
   askPlaceTool, askDateTool, askPeopleTool,
   { ...proposeExpenseTool, definition: proposeExpenseDefinition(true) },
   proposeExpenseChangesTool,

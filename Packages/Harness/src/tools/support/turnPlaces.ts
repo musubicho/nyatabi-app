@@ -81,7 +81,7 @@ export function keepTurnPlaces(turn: TurnState, places: AttachablePlace[]): void
   turn.places = [...(turn.places ?? []).filter(place => !refs.has(place.ref)), ...places];
 }
 
-export const PLACE_REF_NOTE = 'When a place has a ref (in <nearby_places>, a search_nearby_places or recall_footprint result, or the user\'s pick on your ask_place card), set place.ref and still write its name. Refs stay valid in later messages, and a number the user names from a card is that ref; if the card is refused for its ref, send it again without.';
+export const PLACE_REF_NOTE = 'When a place has a ref (in <nearby_places>, a search_nearby_places or footprint_places result, or the user\'s pick on your ask_place card), set place.ref and still write its name. Refs stay valid in later messages, and a number the user names from a card is that ref; if the card is refused for its ref, send it again without.';
 // Every scene with propose_plans or propose_booking also has propose_expense, which carries the note itself.
 export const PLACE_REF_SEE = 'place.ref works as in propose_expense.';
 export const placeRefSchema = { type: 'integer', minimum: 1, description: 'Ref of this place where the app showed it, when it has one.' } as const;
@@ -117,7 +117,7 @@ export function resolvePlaceRefs(args: unknown, turn: TurnState | undefined): Re
   const places: Record<string, ResolvedPlace> = {};
   for (const [path, ref] of refs) {
     const place = turn?.places?.find(item => item.ref === ref);
-    if (!place) fail(`The app cannot attach place.ref ${ref} here. Use a ref shown in this message's <nearby_places>, a search_nearby_places or recall_footprint result, or an ask_place card, or omit ref.`);
+    if (!place) fail(`The app cannot attach place.ref ${ref} here. Use a ref shown in this message's <nearby_places>, a search_nearby_places or footprint_places result, or an ask_place card, or omit ref.`);
     const value = resolved(place!);
     if (value) places[path] = JSON.parse(JSON.stringify(value));
   }
