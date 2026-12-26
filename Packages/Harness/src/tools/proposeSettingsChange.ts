@@ -58,7 +58,7 @@ export const proposeSettingsChangeTool: SceneTool = {
         },
       },
     },
-    instructions: 'To change settings; check app_guide for values. Not [N] (open_screen). Nothing changes until the user taps Apply: never say it changed.',
+    instructions: 'To change settings; check app_guide for values. Not [N] (open_screen). Say what Apply will change: until the user taps it nothing has changed, so never say it did.',
   },
   async card(args, { reader, scope, ledgerId }) {
     const raw = object(args).changes;
