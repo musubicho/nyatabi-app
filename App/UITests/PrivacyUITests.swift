@@ -9,7 +9,9 @@ final class PrivacyUITests: XCTestCase {
 
     @MainActor override func tearDown() async throws { try await restoreAccount() }
 
-    @MainActor func testRefusingAIPreservesTheDraftAndStillAllowsManualExpenses() async throws {
+    // A message sent before consent is known flies into the chat; declining keeps it there unsent (red !), sends nothing, and manual
+    // recording still works.
+    @MainActor func testRefusingAIKeepsTheMessageUnsentAndStillAllowsManualExpenses() async throws {
         try await resetAccount()
         let app = try launch("open-ledger")
         let input = app.textViews.firstMatch
@@ -22,9 +24,12 @@ final class PrivacyUITests: XCTestCase {
         XCTAssertTrue(decline.waitForExistence(timeout: 10))
         decline.tap()
         XCTAssertTrue(decline.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(input.value as? String, "Private receipt draft")
+        XCTAssertTrue(app.buttons["message-unsent"].waitForExistence(timeout: 10), "the declined message is not marked unsent")
+        XCTAssertTrue(app.staticTexts["Private receipt draft"].firstMatch.exists)
         let granted = try await consent("GET")
         XCTAssertFalse(granted)
+        keep(app, "declined-message-unsent")
+        app.buttons["BackButton"].firstMatch.tap()
         app.buttons["记一笔"].firstMatch.tap()
         let amount = app.textFields["金额"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -58,12 +63,12 @@ final class PrivacyUITests: XCTestCase {
         let granted = try await consent("GET")
         XCTAssertTrue(granted)
         let revoke = app.buttons["privacy-ai-revoke"]
-        for _ in 0..<4 where !revoke.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !revoke.isHittable { app.swipeUp() }
         revoke.tap()
         let withdraw = app.alerts.buttons["撤回"]
         XCTAssertTrue(withdraw.waitForExistence(timeout: 5))
         withdraw.tap()
-        for _ in 0..<4 where !review.exists { app.swipeDown() }
+        for _ in 0..<8 where !review.exists { app.swipeDown() }
         XCTAssertTrue(review.waitForExistence(timeout: 10))
         let revoked = try await consent("GET")
         XCTAssertFalse(revoked)
@@ -74,16 +79,21 @@ final class PrivacyUITests: XCTestCase {
         try await resetAccount()
         let app = try launch("open-agent-settings")
         openPrivacy(app)
+        // The recipient list sits above the Sync section, so the switch is further down than one screen.
         let setting = app.switches["privacy-cloud-sync"]
+        for _ in 0..<6 where !setting.exists { app.swipeUp() }
         XCTAssertTrue(setting.waitForExistence(timeout: 10))
         XCTAssertEqual(setting.value as? String, "0")
-        app.buttons["privacy-ai-allow"].tap()
+        let review = app.buttons["privacy-ai-allow"]
+        for _ in 0..<6 where !review.isHittable { app.swipeDown() }
+        review.tap()
         let sheetSwitch = app.switches["ai-consent-cloud-sync"]
         XCTAssertTrue(sheetSwitch.waitForExistence(timeout: 10))
         sheetSwitch.switches.firstMatch.tap()
         keep(app, "consent-cloud-sync-on")
         app.buttons["ai-consent-allow"].tap()
         XCTAssertTrue(sheetSwitch.waitForNonExistence(timeout: 10))
+        for _ in 0..<6 where !setting.exists { app.swipeUp() }
         await fulfillment(of: [expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: setting)], timeout: 10)
 
         setting.switches.firstMatch.tap()

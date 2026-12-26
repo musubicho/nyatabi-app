@@ -120,7 +120,7 @@ struct AIPrivacyView: View {
             // Both layouts are always laid out so loading, on and off never change the row's height.
             ZStack(alignment: .topLeading) {
                 ForEach([true, false], id: \.self) { on in
-                    statusContent(granted: on)
+                    statusContent(granted: on, shown: on == showsGranted)
                         .opacity(on == showsGranted ? 1 : 0)
                         .allowsHitTesting(on == showsGranted)
                         .accessibilityHidden(on != showsGranted)
@@ -132,7 +132,9 @@ struct AIPrivacyView: View {
         .listRowBackground(Color.cardBackground)
     }
 
-    private func statusContent(granted: Bool) -> some View {
+    // The layout that is not shown keeps its size but its button is .hidden(): opacity and accessibilityHidden alone still left
+    // "Review and Allow" in the accessibility tree after AI was allowed.
+    private func statusContent(granted: Bool, shown: Bool) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             HStack(spacing: Spacing.m) {
                 MusubiIcon(symbol: "sparkles")
@@ -158,15 +160,21 @@ struct AIPrivacyView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.matcha)
                         .frame(height: 28)
+                } else if shown {
+                    allowButton
                 } else {
-                    Button("Review and Allow", action: allow)
-                        .buttonStyle(.capsule(.primary))
-                        .controlSize(.small)
-                        .accessibilityIdentifier("privacy-ai-allow")
+                    allowButton.hidden()
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var allowButton: some View {
+        Button("Review and Allow", action: allow)
+            .buttonStyle(.capsule(.primary))
+            .controlSize(.small)
+            .accessibilityIdentifier("privacy-ai-allow")
     }
 
     private var locationTitle: String {
