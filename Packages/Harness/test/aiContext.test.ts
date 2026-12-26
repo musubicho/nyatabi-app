@@ -75,6 +75,33 @@ test('cards are listed as one-line summaries, not their payloads', async () => {
   ].join('\n'));
 });
 
+test('settings go to the model as catalog-ordered values, ledger ones only in that ledger, unknown ids dropped', async () => {
+  const asked: (string | null)[] = [];
+  const values = { 'widget.showAmounts.lock': false, 'ai.source': 'cloud', 'ledger.timeZone': 'Asia/Tokyo', 'agent.apiKey': 'sk-secret' };
+  const withSettings: LedgerReader = { ...reader(), appSettings: async ledgerId => { asked.push(ledgerId); return values; } };
+  const ledgerSections = await ledgerMiddleware(withSettings, env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
+  assert.equal(text(ledgerSections.find(c => c.source === 'ledger-state:settings')!),
+    '<settings>\nai.source=cloud\nwidget.showAmounts.lock=false\nledger.timeZone=Asia/Tokyo\n</settings>');
+  const homeSections = await ledgerMiddleware(withSettings, env(tokyo('2027-01-10T09:12:00')), homeScope, 'R1').collect(assembly([], true));
+  assert.equal(text(homeSections.find(c => c.source === 'ledger-state:settings')!), '<settings>\nai.source=cloud\nwidget.showAmounts.lock=false\n</settings>');
+  assert.deepEqual(asked, ['L1', null]);
+});
+
+test('settings are sent again only after a value changes', async () => {
+  let values: Record<string, string | boolean> = { 'liveActivity.showsSpend': true };
+  const live: LedgerReader = { ...reader(), appSettings: async () => values };
+  let previous: Contribution[] = [];
+  const turn = async (runId: string) => {
+    const added = await ledgerMiddleware(live, env(tokyo('2027-01-10T09:12:00')), homeScope, runId).collect(assembly(previous, previous.length === 0));
+    previous = [...previous, ...added];
+    return added.find(c => c.source === 'ledger-state:settings');
+  };
+  assert.ok(await turn('R1'));
+  assert.equal(await turn('R2'), undefined);
+  values = { 'liveActivity.showsSpend': false };
+  assert.equal(text((await turn('R3'))!), '<settings>\nliveActivity.showsSpend=false\n</settings>');
+});
+
 test('a conversation without cards has no cards section', async () => {
   const sections = await ledgerMiddleware(reader(), env(tokyo('2027-01-10T09:12:00')), ledgerScope, 'R1').collect(assembly([], true));
   assert.ok(!sections.some(c => c.source === 'ledger-state:cards'));

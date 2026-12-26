@@ -1,3 +1,4 @@
+import { settingsText } from '../app/catalog.ts';
 import { homeText, ledgerSections, proposalCardsText, renderOverview } from '../ledger/context.ts';
 import { ledgerMemorySection, type MemoryView, recallMiddleware } from '../memory/inject.ts';
 import type { Contribution, Env, LedgerReader, SnapshotEntry } from '../ports.ts';
@@ -122,6 +123,8 @@ export function ledgerMiddleware(reader: LedgerReader, env: Env, scope: ChatScop
         if (memory) add('memory', changes('memory', ledgerMemorySection(memory, context.sessionId)));
       }
       add('cards', changes('cards', cards));
+      const settings = await reader.appSettings?.(scope.ledgerId);
+      if (settings) add('settings', changes('settings', settingsText(settings, scope.kind === 'ledger')));
       return result;
     },
   };

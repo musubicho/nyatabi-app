@@ -85,6 +85,8 @@ export interface LedgerReader {
   conversation(conversationId: string): Promise<Row | null>;
   referenceMessages(conversationId: string, until: string, before: string | null, limit: number): Promise<{ id: string; role: string; text: string }[]>;
   proposalCards(conversationId: string): Promise<ProposalCard[]>;
+  /** Current values of the catalog's settings by id: global ones, plus that ledger's when ledgerId is set. Hosts without settings omit it. */
+  appSettings?(ledgerId: string | null): Promise<Record<string, string | number | boolean | null> | null>;
 }
 
 export interface ContextSession {

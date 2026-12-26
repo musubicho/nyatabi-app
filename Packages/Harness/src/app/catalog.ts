@@ -65,6 +65,13 @@ export function catalogIndex(): string {
   return index;
 }
 
+/** The <settings> section: catalog settings in catalog order, ledger ones only for a ledger chat; ids the catalog lacks are dropped. */
+export function settingsText(values: Record<string, SettingValue | null>, ledger: boolean): string | null {
+  const lines = catalog.settings.filter(setting => setting.id in values && (ledger || setting.scope === 'global'))
+    .map(setting => `${setting.id}=${values[setting.id] ?? 'unset'}`);
+  return lines.length ? `<settings>\n${lines.join('\n')}\n</settings>` : null;
+}
+
 export interface GuideSetting extends Omit<CatalogSetting, 'screen'> {
   screen: string;
   path: string;
