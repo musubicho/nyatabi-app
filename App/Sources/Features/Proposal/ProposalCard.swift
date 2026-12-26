@@ -230,6 +230,9 @@ private final class TargetChipButton: UIButton {
         didSet { content.alpha = isHighlighted ? 0.5 : 1 }
     }
 
+    // The labels size the chip. The button's own size (it has no title) would win against the name and squeeze it to nothing.
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric) }
+
     func show(_ current: Ledger?, options: [Ledger], onSelect: @escaping @MainActor (Ledger) -> Void) {
         name.text = current?.name ?? String(localized: "Choose a trip or ledger")
         accessibilityLabel = String(localized: "Record to \(current?.name ?? String(localized: "not selected"))")

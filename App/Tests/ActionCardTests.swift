@@ -49,6 +49,19 @@ final class ActionCardTests: XCTestCase {
         XCTAssertTrue(ChatViewController.takesTaps(.proposal, pending: false, readOnly: true))
     }
 
+    // A home expense card records into the ledger on its chip, so the chip has to show that ledger's name.
+    func testTheHomeExpenseChipShowsTheLedgerName() {
+        let view = ProposalCardContentView(configuration: ProposalCardConfiguration(
+            id: EntityID(), state: .pending, preview: .failure(ProposalError.ledgerUnavailable(.noTargetLedger)), target: trip, targetOptions: [trip],
+            showsTarget: true, onAccept: {}, onDismiss: {}, onOpen: {}, onSelectPlace: { _ in }, onSelectPlan: { _ in }, onRetarget: { _ in }))
+        view.frame = CGRect(x: 0, y: 0, width: 393, height: 400)
+        view.layoutIfNeeded()
+        func labels(in view: UIView) -> [UILabel] { ((view as? UILabel).map { [$0] } ?? []) + view.subviews.flatMap(labels) }
+        let name = labels(in: view).first { $0.text == "Osaka" }
+        XCTAssertNotNil(name)
+        XCTAssertGreaterThanOrEqual(name?.bounds.width ?? 0, name?.intrinsicContentSize.width ?? 1, "the name is squeezed out of the chip")
+    }
+
     // While a home expense card streams, it draws against the ledger it names, matched as the harness matches it.
     func testAHomeExpenseDraftFindsTheOngoingLedgerItNames() {
         var tokyo = trip
