@@ -19,6 +19,7 @@ struct UserBubbleView: View {
     var held = false
     var places: [Candidate] = []
     var sources: [SharedSource] = []
+    var files: [MessageFileInfo] = []
     var isEditing = false
     var menuActions: (() -> [UIMenuElement])?
     var onRetryPhotos: () -> Void = {}
@@ -32,6 +33,7 @@ struct UserBubbleView: View {
             if let unsent { UnsentMenu(actions: unsent) }
             VStack(alignment: .trailing, spacing: 4) {
                 ForEach(sources, id: \.self) { ChatSourceView(source: $0) }
+                ForEach(files, id: \.self) { ChatFileView(file: $0) }
                 if !places.isEmpty {
                     ChatPlacesView(places: places, onOpen: onOpenPlaces)
                         .contextMenu {

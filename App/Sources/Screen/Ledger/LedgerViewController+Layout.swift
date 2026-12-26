@@ -137,6 +137,7 @@ extension LedgerViewController {
             return [
                 UIAction(title: String(localized: "Receipt"), musubi: "doc.viewfinder") { [weak self] _ in self?.scanReceipt(source: .camera) },
             ] + bottomBar.photoActions() + [
+                bottomBar.fileAction,
                 UIAction(title: String(localized: "Chat History"), musubi: "bubble.left.and.bubble.right") { [weak self] _ in self?.openChat() },
             ]
         }
@@ -155,7 +156,8 @@ extension LedgerViewController {
                     bottomBar.frame = frame
                 }
                 let images = bottomBar.agentImages
-                let id = try chat.startMessage(text, images: images, origin: images.isEmpty ? origin : nil, held: held)
+                let files = bottomBar.agentFiles
+                let id = try chat.startMessage(text, images: images, files: files, origin: images.isEmpty && files.isEmpty ? origin : nil, held: held)
                 if held { chat.confirmHeldOnAppear = id }
                 bottomBar.clear()
                 // The composer stays in place; the text flight is the page transition.

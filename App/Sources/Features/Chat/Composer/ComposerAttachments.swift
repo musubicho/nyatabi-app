@@ -1,5 +1,6 @@
 import ImageIO
 import LedgerDomain
+import LedgerPersistence
 import UIKit
 import UniformTypeIdentifiers
 
@@ -7,6 +8,7 @@ struct ComposerAttachment {
     enum Content {
         case photo(thumbnail: UIImage, jpeg: Data, capturedAt: Date)
         case place(Candidate)
+        case file(AgentFile)
         case resolving
         case failed
     }
@@ -167,6 +169,14 @@ final class ComposerAttachmentChip: UIVisualEffectView {
             leading = 8
             open.isUserInteractionEnabled = true
             remove.accessibilityLabel = String(localized: "Remove place \(title)")
+        case .file(let file):
+            title = file.name
+            var sheet: UIImage?
+            traitCollection.performAsCurrent { sheet = MusubiIcon.uiImage(for: "tablecells").map(HomeViewController.chipImage) }
+            image = sheet
+            leading = 8
+            open.isUserInteractionEnabled = false
+            remove.accessibilityLabel = String(localized: "Remove file \(title)")
         case .resolving:
             title = String(localized: "Loading place…")
             image = nil

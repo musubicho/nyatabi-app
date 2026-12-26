@@ -128,7 +128,7 @@ public actor HarnessSession {
     }
 
     public func runTurn(runID: String, conversationID: String, scope: HarnessScope, recover: Bool,
-                        environment: HarnessEnvironment, location: Data? = nil, placeRefs: Data? = nil) async throws -> AgentRunResult {
+                        environment: HarnessEnvironment, location: Data? = nil, placeRefs: Data? = nil, attachedFiles: Bool = false) async throws -> AgentRunResult {
         let scopeWire: [String: Any] = switch scope {
         case .ledger(let id): ["kind": "ledger", "ledgerId": id, "defaultTargetId": NSNull()]
         case .home(let target): ["kind": "home", "ledgerId": NSNull(), "defaultTargetId": target ?? NSNull()]
@@ -139,6 +139,8 @@ public actor HarnessSession {
         if let location { request["location"] = try JSONSerialization.jsonObject(with: location) }
         // This message's ref base and the places on earlier cards, so a proposal can attach them by ref.
         if let placeRefs { request["placeRefs"] = try JSONSerialization.jsonObject(with: placeRefs) }
+        // The chat has a table file the user attached: scripts get the longer file limits.
+        if attachedFiles { request["attachedFiles"] = true }
         let result = try await run(id: runID, entry: "turn", request: request, environment: environment)
         return try BridgeCodec.decode(ResultWire.self, result).result
     }

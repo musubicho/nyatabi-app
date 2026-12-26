@@ -1,0 +1,9 @@
+Date,Description,Category,Cost,Currency,Innei,Alice,Bob
+2026-09-12,Ichiran ramen,Dining out,2970,JPY,1980,-990,-990
+2026-09-12,Hotel Granvia (2 nights),Hotels,45000,JPY,-15000,30000,-15000
+2026-09-13,Taxi to Fushimi Inari,Taxi,6600,JPY,-2200,-2200,4400
+2026-09-13,Lawson snacks,Groceries,1620,JPY,1080,-540,-540
+2026-09-14,Dinner at Kani Doraku,Dining out,8000,JPY,4000,-4000,0
+2026-09-14,Alice paid Innei,Payment,5000,JPY,-5000,5000,0
+
+2026-09-15,Total balance, , ,JPY,-15140,27270,-12130

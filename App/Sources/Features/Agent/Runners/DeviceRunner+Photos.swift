@@ -6,8 +6,8 @@ import LedgerSync
 
 // A cloud turn's photos go to the relay first; the reply starts only once the relay has all of them, so a failed upload stays on its message.
 extension DeviceRunner {
-    func sendPhotos(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
-        let messageId = try store.beginPhotoMessage(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
+    func sendPhotos(_ text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
+        let messageId = try store.beginPhotoMessage(conversationId: conversation.id, text: text, images: images, files: files, places: places, sources: sources)
         uploadPhotos(messageId)
         return messageId
     }
@@ -26,13 +26,13 @@ extension DeviceRunner {
 
     // Sent while the AI consent check runs: the message shows at once and its turn waits for sendHeld (or declineHeld). A cloud turn's
     // photos wait as pending uploads, so a declined check leaves them failed with their usual Try Again.
-    func hold(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
+    func hold(_ text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
         try requireLedgerAccess()
         guard !isRunning else { throw AgentStoreError.busy(.runnerSend) }
         if cloud != nil, !images.isEmpty {
-            return try store.beginPhotoMessage(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
+            return try store.beginPhotoMessage(conversationId: conversation.id, text: text, images: images, files: files, places: places, sources: sources)
         }
-        return try store.beginHeldMessage(conversationId: conversation.id, text: text, images: images, places: places, sources: sources)
+        return try store.beginHeldMessage(conversationId: conversation.id, text: text, images: images, files: files, places: places, sources: sources)
     }
 
     func sendHeld(messageId: EntityID) throws {

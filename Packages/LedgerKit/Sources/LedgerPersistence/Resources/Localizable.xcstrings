@@ -916,6 +916,22 @@
         }
       }
     },
+    "One row of the file can't be recorded, so nothing was imported. Ask the assistant to fix it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの 1 行を記録できなかったため、何も取り込んでいません。アシスタントにその行を直すよう頼んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件里有一行无法记录，所以没有导入任何内容。请让助手修正这一行。"
+          }
+        }
+      }
+    },
     "Only the ledger owner can change this": {
       "localizations": {
         "ja": {
@@ -1370,6 +1386,22 @@
         }
       }
     },
+    "Row %lld of the file can't be recorded, so nothing was imported. Ask the assistant to fix that row.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの %lld 行目を記録できなかったため、何も取り込んでいません。アシスタントにその行を直すよう頼んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件第 %lld 行无法记录，所以没有导入任何内容。请让助手修正这一行。"
+          }
+        }
+      }
+    },
     "Rule": {
       "localizations": {
         "ja": {
@@ -1382,6 +1414,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "规则"
+          }
+        }
+      }
+    },
+    "Send at most 3 files at a time.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度に送れるファイルは 3 つまでです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次最多发送 3 个文件。"
           }
         }
       }
@@ -1894,6 +1942,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "这笔消费已在别处修改，请重新打开后再改"
+          }
+        }
+      }
+    },
+    "This file can't be read. Check that it is a CSV, TSV or Excel (.xlsx) file.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルを読み込めません。CSV、TSV または Excel（.xlsx）ファイルか確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这个文件。请确认它是 CSV、TSV 或 Excel（.xlsx）文件。"
+          }
+        }
+      }
+    },
+    "This file can't be read. Save it as .xlsx or CSV, without a password, and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルを読み込めません。パスワードなしの .xlsx または CSV で保存し直してから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这个文件。请另存为不带密码的 .xlsx 或 CSV 后重试。"
+          }
+        }
+      }
+    },
+    "This file is larger than 10 MB. Split it into smaller files and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルは 10 MB を超えています。小さなファイルに分けてから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件超过 10 MB。请拆分成更小的文件后重试。"
           }
         }
       }

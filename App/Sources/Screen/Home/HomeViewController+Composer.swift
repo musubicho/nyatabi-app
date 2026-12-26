@@ -96,9 +96,10 @@ extension HomeViewController {
                         composer.frame = frame
                     }
                     let images = composer.agentImages
+                    let files = composer.agentFiles
                     let places = composer.agentPlaces
-                    let id = try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images, places: places,
-                                                   origin: images.isEmpty && places.isEmpty ? origin : nil, held: held)
+                    let id = try chat.startMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), images: images, files: files, places: places,
+                                                   origin: images.isEmpty && files.isEmpty && places.isEmpty ? origin : nil, held: held)
                     if held { chat.confirmHeldOnAppear = id }
                     composer.clear()
                     if !targetChosenExplicitly || targetChoice == .newTrip {

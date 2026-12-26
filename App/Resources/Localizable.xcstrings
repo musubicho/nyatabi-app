@@ -3089,6 +3089,38 @@
         }
       }
     },
+    "%lld rows skipped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 行をスキップしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已跳过 %lld 行"
+          }
+        }
+      }
+    },
+    "%lld rows will be skipped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 行はスキップされます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将跳过 %lld 行"
+          }
+        }
+      }
+    },
     "%lld scenarios": {
       "localizations": {
         "ja": {
@@ -10886,6 +10918,22 @@
         }
       }
     },
+    "Couldn't import the file": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを取り込めませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导入文件"
+          }
+        }
+      }
+    },
     "Couldn't join": {
       "localizations": {
         "ja": {
@@ -14681,6 +14729,22 @@
         }
       }
     },
+    "Excel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel"
+          }
+        }
+      }
+    },
     "Excel export": {
       "localizations": {
         "ja": {
@@ -15317,6 +15381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "离家最远"
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件"
           }
         }
       }
@@ -17203,6 +17283,22 @@
         }
       }
     },
+    "Hide Rows": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明細を隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起明细"
+          }
+        }
+      }
+    },
     "Hide home and private places": {
       "localizations": {
         "ja": {
@@ -17685,6 +17781,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入历史记录或开始记录，在这里回望走过的地方。"
+          }
+        }
+      }
+    },
+    "Imported": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り込み済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入"
           }
         }
       }
@@ -18179,6 +18291,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "兴趣"
+          }
+        }
+      }
+    },
+    "Into %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に取り込み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入到 %@"
           }
         }
       }
@@ -23192,6 +23320,22 @@
         }
       }
     },
+    "New ledger · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい帳簿 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新账本 · %@"
+          }
+        }
+      }
+    },
     "New member's name": {
       "localizations": {
         "ja": {
@@ -23274,6 +23418,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增 %lld 个定位点，涉及 %lld 天。"
+          }
+        }
+      }
+    },
+    "New trip · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい旅 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新旅行 · %@"
           }
         }
       }
@@ -26169,6 +26329,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开检查器"
+          }
+        }
+      }
+    },
+    "Open Ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳簿を開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开账本"
           }
         }
       }
@@ -30763,6 +30939,22 @@
         }
       }
     },
+    "Remove file %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル %@ を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除文件 %@"
+          }
+        }
+      }
+    },
     "Remove photo from %@": {
       "localizations": {
         "ja": {
@@ -31944,6 +32136,44 @@
           "stringUnit": {
             "state": "translated",
             "value": "路线暂不可用"
+          }
+        }
+      }
+    },
+    "Row %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 行目"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 行"
+          }
+        }
+      }
+    },
+    "Row %lld skipped · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Row %1$lld skipped · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 行目をスキップ · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 行跳过 · %@"
           }
         }
       }
@@ -34142,6 +34372,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示我的位置"
+          }
+        }
+      }
+    },
+    "Show Rows": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明細を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看明细"
           }
         }
       }
@@ -44850,6 +45096,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有地点"
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか %lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 条"
           }
         }
       }

@@ -6,6 +6,9 @@ import Synchronization
 // A table file the user sends with a chat message. The model sees its name and first rows in the message; a code-mode
 // script reads the rest page by page through the harness port reader.readFile.
 public struct AgentFile: Sendable {
+    public static let byteLimit = MessageFiles.byteLimit
+    public static let countLimit = MessageFiles.countLimit
+
     public var name: String
     public var kind: TableFileKind
     public var data: Data
@@ -14,6 +17,11 @@ public struct AgentFile: Sendable {
         self.name = name
         self.kind = kind
         self.data = data
+    }
+
+    // The checks sending makes, for the composer to refuse a file when it is picked.
+    public func validate() throws {
+        _ = try MessageFiles.validate([self])
     }
 }
 
@@ -37,9 +45,9 @@ public enum MessageFileError: Error, Equatable, Sendable, LocalizedError {
     }
 }
 
-enum MessageFiles {
-    static let byteLimit = 10 * 1024 * 1024
-    static let countLimit = 3
+public enum MessageFiles {
+    public static let byteLimit = 10 * 1024 * 1024
+    public static let countLimit = 3
     static let previewRows = 20
     static let previewSheets = 3
     static let previewCellLimit = 60
@@ -103,6 +111,13 @@ enum MessageFiles {
 }
 
 extension LedgerStore {
+    public func hasMessageFiles(conversationId: EntityID) throws -> Bool {
+        try writer.read { db in
+            try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM messageFile f JOIN message m ON m.id = f.messageId WHERE m.conversationId = ?)",
+                              arguments: [conversationId.description]) ?? false
+        }
+    }
+
     public func messageFiles(messageId: EntityID) throws -> [MessageFileInfo] {
         try writer.read { db in
             try Row.fetchAll(db, sql: "SELECT id, name, kind, byteCount FROM messageFile WHERE messageId = ? ORDER BY rowid", arguments: [messageId.description])

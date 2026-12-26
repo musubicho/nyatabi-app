@@ -10,11 +10,12 @@ extension ChatViewController {
     func userRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
         UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
             let photos = userImages(message.id)
+            let files = (try? session.store.messageFiles(messageId: message.id)) ?? []
             let uploads = photoUploadOverlays(message.id), failure = photoFailureActions(message)
             let unsent = unsentActions(message), held = pendingTaps.held.contains(message.id)
             cell.contentConfiguration = UIHostingConfiguration {
                 UserBubbleView(text: message.text, photos: photos, uploads: uploads, failure: failure, unsent: unsent, held: held,
-                               places: message.bubblePlaces, sources: message.sources,
+                               places: message.bubblePlaces, sources: message.sources, files: files,
                                isEditing: editingMessage?.id == message.id,
                                menuActions: { [weak self] in self?.turnActions(for: message.id) ?? [] },
                                onRetryPhotos: { [weak self] in self?.retryPhotos(message.id) },
@@ -174,6 +175,7 @@ extension ChatViewController {
     private static let cardKinds: [MessageKind: Int] = [
         .proposal: 3, .repayment: 4, .ledgerProposal: 5, .planProposal: 6, .planChanges: 7, .compaction: 8, .memoryWritten: 9, .memoryUsed: 10,
         .booking: 11, .nearbyResult: 12, .weatherNotice: 13, .choice: 14, .expenseChanges: 15, .expenseBackfill: 16, .openScreen: 17, .settingsChange: 18,
+        .importProposal: 19,
     ]
 
     func cellKind(_ message: Message) -> Int {

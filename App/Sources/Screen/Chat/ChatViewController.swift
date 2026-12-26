@@ -50,6 +50,7 @@ final class ChatViewController: UIViewController {
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     var cardErrors: [EntityID: String] = [:]
     var memoryCards: [EntityID: MemoryCardState] = [:]
+    var expandedImports: Set<EntityID> = []
     var acceptingProposal: EntityID?
     var images: [EntityID: [BubblePhoto]] = [:]
     let photoUploads = ChatPhotoUploads()
@@ -253,7 +254,7 @@ final class ChatViewController: UIViewController {
             }
             // Until AI consent is known the message still flies out; it waits for the check, and a declined check leaves a red ! beside it.
             let held = session.fakeReply == nil && !AIPrivacy.shared.isAuthorized
-            if send(text, images: composer.agentImages, places: composer.agentPlaces, held: held) { composer.clear() }
+            if send(text, images: composer.agentImages, files: composer.agentFiles, places: composer.agentPlaces, held: held) { composer.clear() }
         }
         composer.onStop = { [weak self] in self?.session.stop() }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
@@ -273,11 +274,12 @@ final class ChatViewController: UIViewController {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil,
-              held: Bool = false) -> Bool {
+    func send(_ text: String, images: [AgentImage] = [], files: [AgentFile] = [], places: [Candidate] = [], sources: [SharedSource] = [],
+              answer: ChoiceAnswer? = nil, held: Bool = false) -> Bool {
         do {
-            let id = try startMessage(text, images: images, places: places, sources: sources, answer: answer,
-                                      origin: images.isEmpty && places.isEmpty && sources.isEmpty && answer == nil ? composer.sendOrigin() : nil, held: held)
+            let plain = images.isEmpty && files.isEmpty && places.isEmpty && sources.isEmpty && answer == nil
+            let id = try startMessage(text, images: images, files: files, places: places, sources: sources, answer: answer,
+                                      origin: plain ? composer.sendOrigin() : nil, held: held)
             pinnedToBottom = true
             if held { confirmHeld(id) }
             return true
@@ -291,15 +293,15 @@ final class ChatViewController: UIViewController {
 
     // held: the consent check hasn't allowed AI yet, so the message is kept and flies out now; confirmHeld starts its turn.
     @discardableResult
-    func startMessage(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil,
-                      origin: ChatSendOrigin? = nil, held: Bool = false) throws -> EntityID {
+    func startMessage(_ text: String, images: [AgentImage] = [], files: [AgentFile] = [], places: [Candidate] = [], sources: [SharedSource] = [],
+                      answer: ChoiceAnswer? = nil, origin: ChatSendOrigin? = nil, held: Bool = false) throws -> EntityID {
         loadViewIfNeeded()
         minimumBottomOffset = nil
         // The runner can announce thinking synchronously, before the user row is observed.
         startingSend = true
         defer { startingSend = false }
-        let id = held ? try session.hold(text, images: images, places: places, sources: sources)
-            : try session.send(text, images: images, places: places, sources: sources, answer: answer)
+        let id = held ? try session.hold(text, images: images, files: files, places: places, sources: sources)
+            : try session.send(text, images: images, files: files, places: places, sources: sources, answer: answer)
         if let origin {
             // A send from another screen lands while this chat is pushed; the arc doubles as the page transition.
             pendingSend = (id, origin, view.window == nil)
@@ -343,7 +345,8 @@ final class ChatViewController: UIViewController {
         let failed = failedRegistration()
         let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .expenseChanges: expenseChangesConfigure(), .expenseBackfill: expenseBackfillConfigure(), .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
                                                        .booking: bookingConfigure(), .nearbyResult: nearbyConfigure(), .weatherNotice: weatherConfigure(),
-                                                       .choice: choiceConfigure(), .openScreen: openScreenConfigure(), .settingsChange: settingsChangeConfigure()]
+                                                       .choice: choiceConfigure(), .openScreen: openScreenConfigure(), .settingsChange: settingsChangeConfigure(),
+                                                       .importProposal: importProposalConfigure()]
         // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
             if message.payload == nil { cell.contentConfiguration = DraftShellConfiguration() } else { configures[message.kind]?(cell, path, message) }

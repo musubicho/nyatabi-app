@@ -76,11 +76,13 @@ final class DeviceRunner: AgentRunner {
         return .thinking
     }
 
-    func send(_ text: String, images: [AgentImage], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage], files: [AgentFile] = [], places: [Candidate] = [], sources: [SharedSource] = [],
+              answer: ChoiceAnswer? = nil) throws -> EntityID {
         try requireLedgerAccess()
         guard task == nil, uploading == nil else { throw AgentStoreError.busy(.runnerSend) }
-        if cloud != nil, !images.isEmpty, answer == nil { return try sendPhotos(text, images: images, places: places, sources: sources) }
-        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images, places: places, sources: sources, answer: answer)
+        if cloud != nil, !images.isEmpty, answer == nil { return try sendPhotos(text, images: images, files: files, places: places, sources: sources) }
+        let prepared = try store.beginAgentRun(conversationId: conversation.id, text: text, images: images, files: files, places: places, sources: sources,
+                                               answer: answer)
         run(prepared)
         return prepared.run.userMessageId
     }
@@ -169,7 +171,8 @@ final class DeviceRunner: AgentRunner {
             let result = try await runtime.runTurn(runID: runId.description, conversationID: conversation.id.description,
                                                    scope: harnessScope, recover: recover,
                                                    environment: HarnessEnvironment(actorId: store.actorId.description, locale: .reply),
-                                                   location: try JSONEncoder().encode(location), placeRefs: try store.placeRefs(runId: runId))
+                                                   location: try JSONEncoder().encode(location), placeRefs: try store.placeRefs(runId: runId),
+                                                   attachedFiles: try store.hasMessageFiles(conversationId: conversation.id))
             switch result {
             case .complete: outcome.status = .complete
             case .aborted: outcome.status = .aborted

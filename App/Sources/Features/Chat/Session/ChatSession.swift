@@ -126,21 +126,22 @@ final class ChatSession {
     }
 
     @discardableResult
-    func send(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = [], answer: ChoiceAnswer? = nil) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage] = [], files: [AgentFile] = [], places: [Candidate] = [], sources: [SharedSource] = [],
+              answer: ChoiceAnswer? = nil) throws -> EntityID {
         if fake == nil {
             try requireAvailable()
             try followSource()
         }
-        return try runner.send(text, images: images, places: places, sources: sources, answer: answer)
+        return try runner.send(text, images: images, files: files, places: places, sources: sources, answer: answer)
     }
 
     // Keeps the message while the consent check runs; sendHeld starts its turn once the check allows it.
-    func hold(_ text: String, images: [AgentImage] = [], places: [Candidate] = [], sources: [SharedSource] = []) throws -> EntityID {
+    func hold(_ text: String, images: [AgentImage] = [], files: [AgentFile] = [], places: [Candidate] = [], sources: [SharedSource] = []) throws -> EntityID {
         if fake == nil {
             if let reason = AISource.unavailableReason { throw ChatSessionError.unavailable(reason) }
             try followSource()
         }
-        return try runner.hold(text, images: images, places: places, sources: sources)
+        return try runner.hold(text, images: images, files: files, places: places, sources: sources)
     }
 
     func sendHeld(messageId: EntityID) throws {
@@ -252,6 +253,18 @@ final class ChatSession {
             try? store.setRates(ledgerId: ledger.id, result.rates, source: .fetched, asOf: result.asOf)
         }
         return ledger
+    }
+
+    // Every row in one transaction; a new ledger in another currency gets its rates like a new-ledger card's.
+    func acceptImport(_ proposal: Message) throws {
+        let ledgerId = try store.acceptImport(messageId: proposal.id)
+        runner.accepted(proposal, expenseId: nil, ledgerId: ledgerId, planId: nil)
+        guard let ledger = try store.writer.read({ try Ledger.fetchOne($0, key: ledgerId.description) }),
+              ledger.defaultCurrency != ledger.settlementCurrency else { return }
+        Task.detached { [store] in
+            guard let result = try? await ExchangeRateFetcher.fetch(settlement: ledger.settlementCurrency, currencies: [ledger.defaultCurrency]) else { return }
+            try? store.setRates(ledgerId: ledger.id, result.rates, source: .fetched, asOf: result.asOf)
+        }
     }
 
     func setTarget(_ proposal: Message, ledgerId: EntityID) throws {

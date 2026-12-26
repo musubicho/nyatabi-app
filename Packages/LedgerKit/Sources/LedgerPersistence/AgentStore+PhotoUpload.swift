@@ -23,20 +23,20 @@ public struct PhotoUpload: Sendable, Equatable {
 
 // A cloud turn with photos starts only once the relay has every photo, so a failed upload stops at its message instead of the reply.
 extension LedgerStore {
-    public func beginPhotoMessage(conversationId: EntityID, text: String, images: [AgentImage], places: [Candidate] = [],
+    public func beginPhotoMessage(conversationId: EntityID, text: String, images: [AgentImage], files: [AgentFile] = [], places: [Candidate] = [],
                                   sources: [SharedSource] = []) throws -> EntityID {
         guard !images.isEmpty else { throw AgentStoreError.invalidMessage(.emptyMessage) }
-        return try beginMessage(conversationId: conversationId, text: text, images: images, places: places, sources: sources, uploading: true)
+        return try beginMessage(conversationId: conversationId, text: text, images: images, files: files, places: places, sources: sources, uploading: true)
     }
 
     // A message sent while the AI consent check is still running: it shows in the chat at once, and its turn starts once the check allows it.
     // Its photos go to the model inline (local AI); a cloud turn holds them with beginPhotoMessage instead.
-    public func beginHeldMessage(conversationId: EntityID, text: String, images: [AgentImage], places: [Candidate] = [],
+    public func beginHeldMessage(conversationId: EntityID, text: String, images: [AgentImage], files: [AgentFile] = [], places: [Candidate] = [],
                                  sources: [SharedSource] = []) throws -> EntityID {
-        guard !images.isEmpty || !places.isEmpty || !sources.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !images.isEmpty || !files.isEmpty || !places.isEmpty || !sources.isEmpty || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw AgentStoreError.invalidMessage(.emptyMessage)
         }
-        return try beginMessage(conversationId: conversationId, text: text, images: images, places: places, sources: sources, uploading: false)
+        return try beginMessage(conversationId: conversationId, text: text, images: images, files: files, places: places, sources: sources, uploading: false)
     }
 
     // False while a user message is held (photos uploading, consent pending, or declined): no turn has started for it.
@@ -52,9 +52,10 @@ extension LedgerStore {
         }
     }
 
-    private func beginMessage(conversationId: EntityID, text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource],
+    private func beginMessage(conversationId: EntityID, text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource],
                               uploading: Bool) throws -> EntityID {
         let attachments = try MessageAttachments(places: places, sources: sources)
+        let files = try MessageFiles.validate(files)
         return try withStoredImages(images) { stored in try writer.write { db in
             try Self.requireIdle(db, conversationId)
             // Older conversations import their history once; it must happen before this message exists, or the message is imported too.
@@ -64,6 +65,7 @@ extension LedgerStore {
                                status: .complete, createdAt: now, updatedAt: now, payload: try attachments.payload)
             try user.insert(db)
             for image in stored { try Self.insertImage(db, image, messageId: user.id, at: now) }
+            for file in files { try MessageFiles.insert(db, file, messageId: user.id, at: now) }
             if uploading {
                 try db.execute(sql: "UPDATE messageImage SET uploadState = 'pending' WHERE messageId = ?", arguments: [user.id.description])
             }

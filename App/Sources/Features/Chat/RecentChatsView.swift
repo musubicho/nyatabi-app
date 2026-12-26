@@ -143,6 +143,7 @@ extension RecentConversation {
         case .weatherNotice: String(localized: "Weather")
         case .choice: ChoiceCard.decode(lastMessage.payload)?.question ?? String(localized: "Question")
         case .openScreen, .settingsChange: String(localized: "Settings")
+        case .importProposal: String(localized: "Import")
         default: String(localized: "Photo")
         }
     }

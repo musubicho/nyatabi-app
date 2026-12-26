@@ -33,6 +33,7 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var chipRowHeight: NSLayoutConstraint!
     private(set) lazy var photoPicker = ComposerPhotoPicker(composer: self)
     private(set) lazy var placesPicker = ComposerPlaces(composer: self)
+    private(set) lazy var filePicker = ComposerFilePicker(composer: self)
     private(set) lazy var dictator = ComposerDictator(composer: self)
     private(set) lazy var fullScreen = ComposerFullScreen(composer: self)
     var allowsFullScreen = false { didSet { update() } }
@@ -74,9 +75,10 @@ final class ChatComposerView: UIView, UITextViewDelegate {
         set { attach.accessibilityLabel = newValue }
     }
     var photoActions: () -> [UIAction] { { [weak self] in self?.photoPicker.actions ?? [] } }
+    var fileAction: UIAction { filePicker.action }
     var attachmentMenuActions: () -> [UIAction] { { [weak self] in
         guard let self else { return [] }
-        return photoPicker.actions + [placesPicker.action]
+        return photoPicker.actions + [placesPicker.action, filePicker.action]
     } }
     var placeRegion: (() async -> MKCoordinateRegion?)?
     var placeLedgerId: (() -> EntityID?)?
@@ -87,6 +89,10 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     var agentPlaces: [Candidate] { attachments.compactMap {
         guard case .place(let place) = $0.content else { return nil }
         return place
+    } }
+    var agentFiles: [AgentFile] { attachments.compactMap {
+        guard case .file(let file) = $0.content else { return nil }
+        return file
     } }
     var isLoadingPlaces: Bool { attachments.contains { if case .resolving = $0.content { true } else { false } } }
     var hasUnresolvedPlaces: Bool { attachments.contains {
@@ -392,7 +398,7 @@ extension ChatComposerView {
         if let index = attachments.firstIndex(where: { $0.id == id }) {
             let attachment = attachments[index]
             switch attachment.content {
-            case .photo, .place:
+            case .photo, .place, .file:
                 input.undoManager?.registerUndo(withTarget: self) { $0.reinsertAttachment(attachment, at: index) }
             default: break
             }

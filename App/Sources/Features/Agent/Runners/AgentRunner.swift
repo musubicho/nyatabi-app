@@ -56,7 +56,7 @@ protocol AgentRunner: AnyObject {
     var onConversationChange: (() -> Void)? { get set }
     var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)? { get set }
 
-    func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID
+    func send(_ text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID
     func retry(_ assistant: Message) throws
     func restart(_ user: Message, text: String?, places: [Candidate]?) throws
     func stop()
@@ -69,7 +69,7 @@ protocol AgentRunner: AnyObject {
     func retryPhotos(messageId: EntityID) throws
     func sendWithoutFailedPhotos(messageId: EntityID) throws
     func deleteUnsent(messageId: EntityID) throws
-    func hold(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID
+    func hold(_ text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource]) throws -> EntityID
     func sendHeld(messageId: EntityID) throws
     func declineHeld(messageId: EntityID)
 }
@@ -82,8 +82,8 @@ extension AgentRunner {
     func retryPhotos(messageId: EntityID) throws {}
     func sendWithoutFailedPhotos(messageId: EntityID) throws {}
     func deleteUnsent(messageId: EntityID) throws {}
-    func hold(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
-        try send(text, images: images, places: places, sources: sources, answer: nil)
+    func hold(_ text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource]) throws -> EntityID {
+        try send(text, images: images, files: files, places: places, sources: sources, answer: nil)
     }
     func sendHeld(messageId: EntityID) throws {}
     func declineHeld(messageId: EntityID) {}
@@ -121,7 +121,7 @@ final class FakeRunner: AgentRunner {
         onChange?()
     }
 
-    func send(_ text: String, images: [AgentImage], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID {
+    func send(_ text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID {
         guard task == nil else { throw AgentStoreError.busy(.runnerSend) }
         let turn = try store.appendUserTurn(conversationId: conversation.id, text: text, places: places, sources: sources, answer: answer)
         if let mockReply {
