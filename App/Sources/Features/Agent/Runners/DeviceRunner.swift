@@ -211,6 +211,10 @@ final class DeviceRunner: AgentRunner {
                 if target == "nearby", method == "search" {
                     return try await NearbySearch.live(arguments, conversationId: conversation.id.description, runId: runId.description)
                 }
+                if target == "reader", method == "appSettings" {
+                    let ledgerId = (try JSONSerialization.jsonObject(with: arguments) as? [Any])?.first as? String
+                    return try await MainActor.run { try SettingsRegistry.snapshot(ledgerId: ledgerId.flatMap { excludedLedgerIds.contains($0) ? nil : $0 }, store: store) }
+                }
                 if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId,
                                                               ledgerId: scope.ledger?.id, excludingLedgerIds: excludedLedgerIds) {
                     return answer
