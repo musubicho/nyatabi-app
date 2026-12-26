@@ -12,6 +12,24 @@ struct SettingsChange: Equatable {
     struct Item: Equatable, Decodable {
         let id: String
         let value: String
+
+        init(id: String, value: String) {
+            self.id = id
+            self.value = value
+        }
+
+        // The card keeps the model's own arguments: read them as the assistant's check did, trimmed, true and 30 as text.
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(String.self, forKey: .id)
+            let raw = if let flag = try? container.decode(Bool.self, forKey: .value) { flag ? "true" : "false" }
+                else if let number = try? container.decode(Int.self, forKey: .value) { String(number) }
+                else { try container.decode(String.self, forKey: .value) }
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            value = id == "ledger.settlementCurrency" ? trimmed.uppercased() : trimmed
+        }
+
+        private enum CodingKeys: String, CodingKey { case id, value }
     }
 
     let items: [Item]
@@ -20,14 +38,16 @@ struct SettingsChange: Equatable {
         struct Payload: Decodable { let changes: [Item] }
         let changes = try JSONDecoder().decode(Payload.self, from: Data(payload.utf8)).changes
         guard !changes.isEmpty, changes.allSatisfy({ SettingsWriter.writers[$0.id] != nil }) else { throw SettingsChangeError.malformed }
-        // Currency codes are stored upper-case whatever the model wrote.
-        return SettingsChange(items: changes.map { Item(id: $0.id, value: $0.id == "ledger.settlementCurrency" ? $0.value.uppercased() : $0.value) })
+        return SettingsChange(items: changes)
     }
 
     var needsPro: Bool { items.contains { SettingsWriter.needsPro($0.id, $0.value) } }
 
-    // Writes every item in order. When one fails, the ones already written get their old value back, then the error is thrown.
-    static func apply(_ items: [Item], read: (String) throws -> String?, write: (String, String) async throws -> Void) async throws {
+    // Checks every item, so a value the app would refuse fails before anything is written. Then writes them in order; when one
+    // still fails (a relay call, a permission), the ones already written get their old value back, then the error is thrown.
+    static func apply(_ items: [Item], check: (String, String) throws -> Void = { _, _ in }, read: (String) throws -> String?,
+                      write: (String, String) async throws -> Void) async throws {
+        for item in items { try check(item.id, item.value) }
         var written: [(id: String, old: String?)] = []
         do {
             for item in items {
@@ -176,6 +196,52 @@ enum SettingsWriter {
             FootprintRecorder.shared.settings.trips[id] = value == "follow" ? nil : try precision(value, "ledger.trackDetail")
         },
     ]
+
+    private static let bools: Set<String> = [
+        "groupSuggestions.enabled", "footprint.pauseWhenStill", "footprint.autoFine", "footprint.readWorkouts", "footprint.suggestPlaces",
+        "widget.showAmounts.home", "widget.showAmounts.lock", "liveActivity.showsDuringTrips", "liveActivity.showsSpend", "liveActivity.departureReminder",
+        "liveActivity.liveDistance", "weatherReminders.enabled", "experiments.watchFootprints", "backup.automatic", "chat.shareLocation",
+    ]
+
+    // What the writer would refuse, found before any item is written: values, the chat's ledger, owner and trip-only settings.
+    static func check(_ id: String, _ value: String, _ context: Context) throws {
+        if bools.contains(id) { _ = try bool(value, id); return }
+        switch id {
+        case "lobehub.model":
+            guard AISource.current == .lobehub, LobeHubAccount.shared.models.contains(where: { $0.id == value }) else { throw SettingsChangeError.invalid(id) }
+        case "tripView.default":
+            guard value == "automatic" || TripView(rawValue: value) != nil else { throw SettingsChangeError.invalid(id) }
+        case "footprint.tripDefault": _ = try precision(value, id)
+        case "footprint.everyday": if value != "off" { _ = try precision(value, id) }
+        case "footprint.simplifyAfter": guard TrackHistory(rawValue: value) != nil else { throw SettingsChangeError.invalid(id) }
+        case "liveActivity.reminderMinutes":
+            guard let minutes = Int(value), TripActivitySettings.reminderChoices.contains(minutes) else { throw SettingsChangeError.invalid(id) }
+        case "profile.displayName": guard !value.isEmpty else { throw SettingsChangeError.invalid(id) }
+        case "ledger.name": _ = try ledgerId(context); guard !value.isEmpty else { throw SettingsChangeError.invalid(id) }
+        case "ledger.cover": _ = try ledgerId(context); guard LedgerCovers.all.contains(value) else { throw SettingsChangeError.invalid(id) }
+        case "ledger.settlementCurrency":
+            _ = try owned(context)
+            guard value.count == 3, value.allSatisfy({ $0.isASCII && $0.isUppercase }) else { throw SettingsChangeError.invalid(id) }
+        case "ledger.dates":
+            _ = try owned(context)
+            let days = value.components(separatedBy: "..")
+            guard days.count == 2, let start = day(days[0]), let end = day(days[1]), start <= end else { throw SettingsChangeError.invalid(id) }
+        case "ledger.timeZone":
+            _ = try owned(context)
+            guard TimeZone(identifier: value) != nil else { throw SettingsChangeError.invalid(id) }
+        case "ledger.shareLocation": _ = try bool(value, id); _ = try trip(context)
+        case "ledger.trackDetail": _ = try trip(context); if value != "follow" { _ = try precision(value, id) }
+        default: throw SettingsChangeError.malformed
+        }
+    }
+
+    private static func day(_ text: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.date(from: text).flatMap { formatter.string(from: $0) == text ? $0 : nil }
+    }
 
     // The value as <settings> shows it, read back after writing to check it took.
     static func read(_ id: String, _ context: Context) throws -> String? {

@@ -50,7 +50,7 @@ extension ChatViewController {
                 reconfigure(kind: .settingsChange)
             }
             do {
-                try await SettingsChange.apply(change.items, read: { try SettingsWriter.read($0, context) }, write: { id, value in
+                try await SettingsChange.apply(change.items, check: { try SettingsWriter.check($0, $1, context) }, read: { try SettingsWriter.read($0, context) }, write: { id, value in
                     try await SettingsWriter.writers[id]?(value, context)
                 })
                 try session.store.acceptSettingsChange(messageId: message.id)

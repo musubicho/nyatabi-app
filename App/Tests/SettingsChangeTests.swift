@@ -1,3 +1,4 @@
+import LedgerPersistence
 @testable import Nyatabi
 import XCTest
 
@@ -75,6 +76,38 @@ final class SettingsChangeTests: XCTestCase {
             XCTAssertEqual(id, "b")
         }
         XCTAssertEqual(values, ["a": "1", "b": "off"])
+    }
+
+    // A value the card cannot take fails before anything is written: a later invalid time zone must not leave the dates changed.
+    func testAnInvalidItemStopsTheCardBeforeAnyWrite() async throws {
+        var writes: [String] = []
+        let items = [SettingsChange.Item(id: "ledger.dates", value: "2027-01-03..2027-01-08"), .init(id: "ledger.timeZone", value: "Asia/Tokio")]
+        do {
+            try await SettingsChange.apply(items, check: { id, value in if id == "ledger.timeZone", value == "Asia/Tokio" { throw SettingsChangeError.invalid(id) } },
+                                           read: { _ in nil }, write: { id, _ in writes.append(id) })
+            XCTFail("expected the failure")
+        } catch SettingsChangeError.invalid(let id) {
+            XCTAssertEqual(id, "ledger.timeZone")
+        }
+        XCTAssertEqual(writes, [])
+    }
+
+    func testTheWriterChecksRejectValuesTheScreensWouldNot() throws {
+        let context = SettingsWriter.Context(ledgerId: nil, store: try LedgerStore.inMemory(), presenter: nil)
+        for (id, value) in [("widget.showAmounts.lock", "maybe"), ("liveActivity.reminderMinutes", "20"), ("footprint.everyday", "max"),
+                            ("tripView.default", "calendar"), ("footprint.simplifyAfter", "weekly")] {
+            XCTAssertThrowsError(try SettingsWriter.check(id, value, context), id)
+        }
+        XCTAssertNoThrow(try SettingsWriter.check("liveActivity.reminderMinutes", "30", context))
+        XCTAssertNoThrow(try SettingsWriter.check("footprint.everyday", "off", context))
+        // Ledger settings need the chat's ledger.
+        XCTAssertThrowsError(try SettingsWriter.check("ledger.name", "Kyoto", context))
+    }
+
+    // The card stores the model's own arguments; the app reads them the way the assistant's check did.
+    func testCardsReadValuesTheWayTheAssistantCheckedThem() throws {
+        let change = try SettingsChange.decode(#"{"changes":[{"id":"ledger.name","value":" Tokyo "},{"id":"widget.showAmounts.lock","value":true},{"id":"liveActivity.reminderMinutes","value":30},{"id":"ledger.settlementCurrency","value":" jpy"}]}"#)
+        XCTAssertEqual(change.items.map(\.value), ["Tokyo", "true", "30", "JPY"])
     }
 
     func testAllWritesThatTakeApply() async throws {
