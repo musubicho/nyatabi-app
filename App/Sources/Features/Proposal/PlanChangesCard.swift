@@ -154,7 +154,7 @@ final class PlanChangesCardContentView: ChatCardContentView<PlanChangesCardConfi
         case .editNote:
             let note = (change.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             return note.isEmpty ? String(localized: "Clear note") : String(localized: "Note: \(note)")
-        case .relocate: return String(localized: "Place: \(change.location ?? "")")
+        case .relocate: return String(localized: "Place: \(change.placeHint.map { [$0.name, $0.branch].compactMap { $0 }.joined(separator: " ") } ?? "")")
         case .addAlternative: return String(localized: "Add backup: \(change.title ?? "")")
         case .swapAlternative: return String(localized: "Switch to \(change.alternative ?? "")")
         }

@@ -17,13 +17,15 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
         public var endDate: String?
         public var endTime: String?
         public var note: String?
+        // Cards from before place existed carry the place as one line of text.
         public var location: String?
+        public var place: PlaceHint?
         public var title: String?
         public var kind: PlanKind?
         public var alternative: String?
 
         public init(plan: String, date: String? = nil, action: Action, startDate: String? = nil, startTime: String? = nil,
-                    endDate: String? = nil, endTime: String? = nil, note: String? = nil, location: String? = nil,
+                    endDate: String? = nil, endTime: String? = nil, note: String? = nil, location: String? = nil, place: PlaceHint? = nil,
                     title: String? = nil, kind: PlanKind? = nil, alternative: String? = nil) {
             self.plan = plan
             self.date = date
@@ -34,9 +36,17 @@ public struct PlanChangeProposal: Hashable, Sendable, Codable {
             self.endTime = endTime
             self.note = note
             self.location = location
+            self.place = place
             self.title = title
             self.kind = kind
             self.alternative = alternative
+        }
+
+        // Where relocate or add_alternative puts the plan: the structured place, else an older card's location text.
+        public var placeHint: PlaceHint? {
+            if let place, !place.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return place }
+            let text = (location ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : PlaceHint(name: text)
         }
 
         public func match(in plans: [Plan]) -> Plan? {

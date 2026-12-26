@@ -4,7 +4,9 @@ import LedgerDomain
 
 public struct PlanRelocation: Hashable, Sendable {
     public var planId: EntityID
-    public var location: String
+    // The change's index on the card: its place.ref resolves at changes/<change>/place.
+    public var change: Int
+    public var hint: PlaceHint
     public var alternativeId: EntityID?
 }
 
@@ -96,12 +98,12 @@ extension LedgerStore {
             guard var plan = change.match(in: plans) else { throw PlanError.notFound(.planChange) }
             switch change.action {
             case .relocate:
-                relocations.append(PlanRelocation(planId: plan.id, location: change.location ?? ""))
+                if let hint = change.placeHint { relocations.append(PlanRelocation(planId: plan.id, change: index, hint: hint)) }
                 continue
             case .addAlternative:
                 let added = try Self.insertAlternative(db, planId: plan.id, change.applied(to: plan), actorId: actorId, id: ids.id(index))
-                if let location = change.location?.trimmingCharacters(in: .whitespacesAndNewlines), !location.isEmpty {
-                    relocations.append(PlanRelocation(planId: plan.id, location: location, alternativeId: added.id))
+                if let hint = change.placeHint {
+                    relocations.append(PlanRelocation(planId: plan.id, change: index, hint: hint, alternativeId: added.id))
                 }
                 continue
             case .swapAlternative:

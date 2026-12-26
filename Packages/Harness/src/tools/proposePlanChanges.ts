@@ -3,6 +3,7 @@ import { trimSwift } from '../foundation.ts';
 import type { LedgerFacts } from '../ports.ts';
 import { isLedgerDay } from './support/dates.ts';
 import { text } from './support/schema.ts';
+import { PLACE_REF_SEE, placeRefSchema } from './support/turnPlaces.ts';
 import type { SceneTool } from './support/sceneTool.ts';
 import { type Json, TIME, fail, findPlan, malformed, object, optionalString, planNotFound, string } from './support/parse.ts';
 
@@ -32,7 +33,19 @@ export const planChangesSchema = {
           endDate: text('New end date yyyy-MM-dd (reschedule).'),
           endTime: text('New end time HH:mm, local time (reschedule).'),
           note: text('New note; an empty string clears it (edit_note). For add_alternative, when to use the backup, e.g. "if it rains".'),
-          location: text('Place name and city, e.g. "Nijo Castle, Kyoto" (relocate, add_alternative).'),
+          place: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['name', 'area'],
+            description: 'Where the plan or backup is (relocate, add_alternative).',
+            properties: {
+              name: text('Place name without the branch, e.g. "Nijo Castle", "Ichiran".'),
+              branch: text('Branch of a chain, e.g. "Dotonbori".'),
+              address: text('Street address when a search or the user gave one.'),
+              area: text('City or district, e.g. "Kyoto", "天涯区".'),
+              ref: placeRefSchema,
+            },
+          },
           title: text('Title of the backup (add_alternative).'),
           kind: { type: 'string', enum: ['flight', 'train', 'bus', 'lodging', 'meal', 'sight', 'other'], description: 'Kind of the backup; defaults to the plan\'s kind (add_alternative).' },
           alternative: text('Title of an existing backup listed under the plan in <plans> (swap_alternative).'),
@@ -42,7 +55,7 @@ export const planChangesSchema = {
   },
 } as const;
 
-const planChangesInstructions = `Combine requested changes into one card. relocate is the only way to set or fix a plan's place, never edit_note. Copy titles from <plans>, with date for duplicate titles. reschedule takes only the changed fields; moving just the start date keeps a multi-day plan's length. add_alternative attaches a backup without changing the plan (times only when the backup runs at another time); swap_alternative puts a listed backup in the plan's place and keeps the old plan as a backup.`;
+const planChangesInstructions = `Combine requested changes into one card. relocate is the only way to set or fix a plan's place, never edit_note; for a chain, put the branch and the street address in place, or the map can pick the wrong shop. Copy titles from <plans>, with date for duplicate titles. reschedule takes only the changed fields; moving just the start date keeps a multi-day plan's length. add_alternative attaches a backup without changing the plan (times only when the backup runs at another time); swap_alternative puts a listed backup in the plan's place and keeps the old plan as a backup. ${PLACE_REF_SEE}`;
 
 export const proposePlanChangesDefinition: ToolDefinition = {
   name: 'propose_plan_changes',
@@ -76,7 +89,7 @@ function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
     if (seen.has(plan.id as string)) fail(`「${title}」在卡片里重复了`);
     seen.add(plan.id as string);
     if (action === 'edit_note') string(change, 'note');
-    if (action === 'relocate' && !trimSwift(string(change, 'location'), 'whitespacesAndNewlines')) fail(`「${title}」的新地点不能为空`);
+    if (action === 'relocate' && !trimSwift(string(object(change.place), 'name'), 'whitespacesAndNewlines')) fail(`「${title}」的新地点不能为空`);
     const backups = (facts?.alternatives ?? []).filter(row => row.planId === plan.id && row.deletedAt == null);
     if (action === 'add_alternative') {
       if (!trimSwift(optionalString(change, 'title') ?? '', 'whitespacesAndNewlines')) fail(`「${title}」的备选要写标题`);

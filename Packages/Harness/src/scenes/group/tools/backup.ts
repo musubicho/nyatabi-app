@@ -5,7 +5,7 @@ import type { SceneTool, ToolContext } from '../../../tools/support/sceneTool.ts
 export const FIND_BACKUP_PLACES = 'find_backup_places';
 const MAX_PLACES = 5;
 
-const placeNote = 'Offer one or two of these as backups with propose_plan_changes add_alternative on that plan: title = the place name, location = the name and address exactly as given here.';
+const placeNote = 'Offer one or two of these as backups with propose_plan_changes add_alternative on that plan: title = the place name, place = its name and address exactly as given here, with the city or district as area.';
 
 type ApplePlace = { name: string; address: string; latitude: number; longitude: number };
 

@@ -107,6 +107,7 @@ function placeRefs(args: unknown): [string, number][] {
   take('booking/place', record(root.booking)?.place);
   take('payment/place', record(root.payment)?.place);
   if (Array.isArray(root.plans)) root.plans.forEach((plan, index) => take(`plans/${index}/place`, record(plan)?.place));
+  if (Array.isArray(root.changes)) root.changes.forEach((change, index) => take(`changes/${index}/place`, record(change)?.place));
   return found;
 }
 

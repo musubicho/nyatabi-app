@@ -106,10 +106,22 @@ test('plan changes are refused when the plan cannot be pinned down or the change
   assert.equal(await refused({ plan: '首里城', action: 'cancel' }), '找不到行程「首里城」，plan 只写 <plans> 里日期后面的标题');
   assert.equal(await refused({ plan: '古宇利岛', action: 'reschedule' }), '「古宇利岛」没有写改到什么时候');
   assert.equal(await refused({ plan: '古宇利岛', action: 'reschedule', startDate: '2027-02-01' }), '「古宇利岛」不在行程日期 2027-01-08 至 2027-01-12 之内');
-  assert.equal(await refused({ plan: '古宇利岛', action: 'relocate', location: ' ' }), '「古宇利岛」的新地点不能为空');
+  assert.equal(await refused({ plan: '古宇利岛', action: 'relocate', place: { name: ' ', area: '本部' } }), '「古宇利岛」的新地点不能为空');
   assert.equal(await refused({ plan: '古宇利岛', action: 'fly' }), '改动类型无效：fly');
-  assert.deepEqual(await change({ changes: [{ plan: '古宇利岛', action: 'cancel' }, { plan: '古宇利岛 ', action: 'relocate', location: '万座毛' }] }),
+  assert.deepEqual(await change({ changes: [{ plan: '古宇利岛', action: 'cancel' }, { plan: '古宇利岛 ', action: 'relocate', place: { name: '万座毛', area: '恩纳' } }] }),
     { error: '「古宇利岛」在卡片里重复了' });
+});
+
+// A chain's branches share a name: the branch and street address pin one shop, and a ref from a search attaches that exact place.
+test('relocate takes a place with branch and address, and attaches it by ref', async () => {
+  const shop = { name: '小白的东方烤乳猪', branch: '外贸路店', address: '三亚市天涯区外贸路8号', area: '三亚' };
+  assert.deepEqual(await change({ changes: [{ plan: '古宇利岛', action: 'relocate', place: shop }] }), { kind: 'planChanges', targetLedgerId: null });
+  const turn = { nearbySearched: true, places: [{ ref: 4, provider: 'apple' as const, placeId: 'apple-4', name: '小白的东方烤乳猪', latitude: 18.29, longitude: 109.5 }] };
+  const attached = await validateTool('propose_plan_changes', { changes: [
+    { plan: '美ら海水族馆', action: 'cancel' },
+    { plan: '古宇利岛', action: 'relocate', place: { ...shop, ref: 4 } },
+  ] }, { reader: reader(trip), env, conversationId: 'C1', turn }) as { places?: Record<string, unknown> };
+  assert.deepEqual(Object.keys(attached.places ?? {}), ['changes/1/place']);
 });
 
 const backup = (title: string, planId = '古宇利岛2027-01-11', extra: Row = {}): Row => ({ id: `B-${title}`, planId, title, kind: 'sight', deletedAt: null, sortIndex: 0, ...extra });
@@ -119,7 +131,7 @@ const withBackups = (alternatives: Row[]) => (args: unknown) =>
 test('backups can be added to a plan and swapped in on the same plan-changes card', async () => {
   const card = withBackups([backup('美ら海水族馆')]);
   assert.deepEqual(await card({ changes: [
-    { plan: '国际通', date: '2027-01-12', action: 'add_alternative', title: '首里城', location: '首里城, 那覇', note: '下雨时' },
+    { plan: '国际通', date: '2027-01-12', action: 'add_alternative', title: '首里城', place: { name: '首里城', area: '那覇' }, note: '下雨时' },
     { plan: '古宇利岛', action: 'swap_alternative', alternative: '美ら海水族馆 ' },
   ] }), { kind: 'planChanges', targetLedgerId: null });
 });

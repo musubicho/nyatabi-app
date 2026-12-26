@@ -144,8 +144,9 @@ private func expectSameActions(_ twins: Twins) throws {
     #expect(alternatives.first { $0.planId == island.id }?.swapReason == nil)
     let added = try #require(alternatives.first { $0.planId == market.id })
     #expect(added.title == "Shuri Castle" && added.kind == .sight && added.note == "if it rains" && added.startTime == "11:00")
-    #expect(solo == [PlanRelocation(planId: market.id, location: "Shuri Castle, Naha", alternativeId: added.id)])
-    #expect(group.map(\.location) == ["Shuri Castle, Naha"])
+    // A card from before place was structured still searches its location text.
+    #expect(solo == [PlanRelocation(planId: market.id, change: 0, hint: PlaceHint(name: "Shuri Castle, Naha"), alternativeId: added.id)])
+    #expect(group.map(\.hint.name) == ["Shuri Castle, Naha"])
     try expectSameActions(twins)
 }
 

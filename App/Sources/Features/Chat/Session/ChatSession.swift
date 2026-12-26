@@ -212,7 +212,8 @@ final class ChatSession {
         guard let ledger = targetLedger(for: proposal) else { throw ProposalError.ledgerUnavailable(.noTargetLedger) }
         let relocations = try store.acceptPlanChanges(messageId: proposal.id, ledgerId: ledger.id, selected: selected)
         runner.accepted(proposal, expenseId: nil, ledgerId: nil, planId: nil)
-        AcceptedPlaces.relocate(relocations, ledgerId: ledger.id, store: store)
+        let attached = Dictionary(relocations.compactMap { relocation in proposal.resolvedPlace("changes/\(relocation.change)/place").map { (relocation.change, $0) } }) { first, _ in first }
+        AcceptedPlaces.relocate(relocations, attached: attached, ledgerId: ledger.id, store: store)
     }
 
     func acceptExpenseChanges(_ proposal: Message, selected: Set<Int>, leavingOut: [Int: Set<EntityID>] = [:]) throws {

@@ -25,12 +25,16 @@ import LedgerPersistence
         }
     }
 
-    static func relocate(_ relocations: [PlanRelocation], ledgerId: EntityID, store: LedgerStore) {
+    // attached: the places the agent attached by ref, by change index. A chain's branches share a name, so the branch and street
+    // address in the hint narrow the search to one shop; without them a name with several matches writes nothing.
+    static func relocate(_ relocations: [PlanRelocation], attached: [Int: ResolvedPlace] = [:], ledgerId: EntityID, store: LedgerStore) {
         Task {
             var missed = 0
             for relocation in relocations {
-                let found = await PlaceSearch.search(hint: PlaceHint(name: relocation.location), ledgerId: ledgerId, occurredAt: Date())
-                guard let match = PlaceMatching.confident(found) else { missed += 1; continue }
+                let exact = await PlaceSearch.attached(attached[relocation.change], name: relocation.hint.name)
+                let found = if let exact { exact } else { relocationMatch(await PlaceSearch.search(hint: relocation.hint, ledgerId: ledgerId, occurredAt: Date()),
+                                                                          hint: relocation.hint) }
+                guard let match = found else { missed += 1; continue }
                 if let alternativeId = relocation.alternativeId {
                     guard let current = try? await store.writer.read({ try PlanAlternative.fetchOne($0, key: alternativeId.description) }),
                           current.deletedAt == nil else { continue }
@@ -43,6 +47,13 @@ import LedgerPersistence
             }
             reportMissed(missed)
         }
+    }
+
+    // A relocate the user asked for by street address takes the pin at that address when no shop there matches the name.
+    static func relocationMatch(_ found: [Candidate], hint: PlaceHint) -> Candidate? {
+        if let match = PlaceMatching.confident(found) { return match }
+        let address = (hint.address ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return !address.isEmpty && found.count == 1 ? found[0] : nil
     }
 
     static func fill(booking plan: Plan, hint: PlaceHint?, attached: ResolvedPlace? = nil, runId: EntityID? = nil, ledgerId: EntityID, store: LedgerStore) {

@@ -272,7 +272,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     var cafe = aquarium.draft
     cafe.title = "海景咖啡"
     let backup = try store.addPlanAlternative(planId: aquarium.id, cafe, place: nil, endPlace: nil)
-    let args = #"{"changes":[{"plan":"美ら海水族馆","action":"reschedule","startDate":"2027-01-11","startTime":"10:00"},{"plan":"恩纳住宿","action":"reschedule","startDate":"2027-01-09"},{"plan":"古宇利岛","action":"cancel"},{"plan":"首里城","action":"restore"},{"plan":"首里城","action":"edit_note","note":" "},{"plan":"古宇利岛","action":"relocate","location":"万座毛"}]}"#
+    let args = #"{"changes":[{"plan":"美ら海水族馆","action":"reschedule","startDate":"2027-01-11","startTime":"10:00"},{"plan":"恩纳住宿","action":"reschedule","startDate":"2027-01-09"},{"plan":"古宇利岛","action":"cancel"},{"plan":"首里城","action":"restore"},{"plan":"首里城","action":"edit_note","note":" "},{"plan":"古宇利岛","action":"relocate","place":{"name":"万座毛","address":"恩納村恩納2871","area":"恩纳","ref":3}}]}"#
     try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id,
                                     id: prepared.run.id.description + ":1", payload: assistant([args], tool: "propose_plan_changes"))
     let card = try #require(try tool(store, prepared, args: args, name: "propose_plan_changes").proposalId)
@@ -285,7 +285,7 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(plans[stay.id]?.startDate == "2027-01-09" && plans[stay.id]?.endDate == "2027-01-11")
     #expect(plans[island.id]?.canceledAt == nil)
     #expect(plans[castle.id]?.canceledAt == nil && plans[castle.id]?.note == "早上人少")
-    #expect(relocations == [PlanRelocation(planId: island.id, location: "万座毛")])
+    #expect(relocations == [PlanRelocation(planId: island.id, change: 5, hint: PlaceHint(name: "万座毛", address: "恩納村恩納2871", area: "恩纳"))])
     #expect(try store.writer.read { try Message.fetchOne($0, key: card.description)?.proposalState } == .accepted)
     #expect(throws: ProposalError.notPending(.planChangesCard)) { try store.acceptPlanChanges(messageId: card, ledgerId: ledger, selected: [2]) }
 }
