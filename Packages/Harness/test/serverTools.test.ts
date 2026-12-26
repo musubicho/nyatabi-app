@@ -42,7 +42,7 @@ const message = (input: number, output: number, stop: string, blocks: object[]) 
   { type: 'message_stop' },
 ];
 
-function serverTools(calls: string[], failing = false): ServerTools {
+function serverTools(calls: string[], failing = false, browsed = false): ServerTools {
   return {
     search: async query => {
       calls.push(`search:${query}`);
@@ -51,19 +51,19 @@ function serverTools(calls: string[], failing = false): ServerTools {
     },
     fetch: async url => {
       calls.push(`fetch:${url}`);
-      return { text: `URL: ${url}\nOpen 11:00–20:00` };
+      return { text: `URL: ${url}\nOpen 11:00–20:00`, ...(browsed ? { usage: { input: 7000, cacheRead: 0, output: 200 } } : {}) };
     },
   };
 }
 
-async function run(rounds: object[][], options: { failing?: boolean } = {}) {
+async function run(rounds: object[][], options: { failing?: boolean; browsed?: boolean } = {}) {
   const bodies: SentBody[] = [];
   const calls: string[] = [];
   const fetch = (async (_url: string, init: RequestInit) => {
     bodies.push(JSON.parse(String(init.body)) as SentBody);
     return sse(rounds[bodies.length - 1]!);
   }) as unknown as typeof globalThis.fetch;
-  const stream = await createRuntimeStreamFn('key', fetch, serverTools(calls, options.failing))(model,
+  const stream = await createRuntimeStreamFn('key', fetch, serverTools(calls, options.failing, options.browsed))(model,
     normalizeContext({ systemPrompt: 's', messages: [{ role: 'user', content: 'ramen show dates', timestamp: 1 }], tools }), {});
   const events: AssistantMessageEvent[] = [];
   for await (const event of stream) events.push(event);
@@ -110,6 +110,14 @@ test('runs web_fetch on the server without counting it as a search', async () =>
   assert.deepEqual(calls, ['fetch:https://ra-fes.com/gaiyo.html']);
   assert.match(JSON.stringify(lastResults(bodies[1]!)[0]!.content), /11:00/);
   assert.equal(extra.searches, 0);
+});
+
+test('counts the tokens of a page read through the gateway browser', async () => {
+  const { result } = await run([
+    message(500, 20, 'tool_use', toolUse(0, 'call_1', 'web_fetch', { url: 'https://spa.example/' })),
+    message(900, 40, 'end_turn', text(0, 'Open 11:00–20:00.')),
+  ], { browsed: true });
+  assert.deepEqual([result.usage.input, result.usage.output], [500 + 900 + 7000, 20 + 40 + 200]);
 });
 
 test('drops client tool calls from a round that ran server tools and asks the model to call them again', async () => {

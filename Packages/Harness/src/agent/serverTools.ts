@@ -10,7 +10,8 @@ export interface ServerToolUsage { input: number; cacheRead: number; output: num
 /** Tools the relay runs itself next to the model call; the phone never sees their calls or results. */
 export interface ServerTools {
   search(query: string, signal?: AbortSignal): Promise<{ text: string; usage: ServerToolUsage }>;
-  fetch(url: string, signal?: AbortSignal): Promise<{ text: string }>;
+  /** `usage` is set when the page was read through a model, such as a browser fetch the gateway summarizes. */
+  fetch(url: string, signal?: AbortSignal): Promise<{ text: string; usage?: ServerToolUsage }>;
 }
 
 // After this many rounds that ran server tools, the model gets one more round without them and has to answer.
@@ -115,7 +116,11 @@ export function streamWithServerTools(model: Model<'anthropic-messages'>, contex
               usage = add(usage, found.usage);
               searches++;
               ({ text } = found);
-            } else ({ text } = await tools.fetch(String(call.arguments.url ?? ''), options.signal));
+            } else {
+              const read = await tools.fetch(String(call.arguments.url ?? ''), options.signal);
+              if (read.usage) usage = add(usage, read.usage);
+              ({ text } = read);
+            }
             isError = false;
           } catch (error) {
             if (options.signal?.aborted) throw error;
