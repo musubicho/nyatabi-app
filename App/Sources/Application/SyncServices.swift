@@ -47,14 +47,14 @@ extension AppServices {
     }
 
     static func syncMessage(for error: Error) -> String {
-        switch error as? RelayError {
+        let text: String? = switch error as? RelayError {
         case .gone: String(localized: "This invite has expired. Ask them to share it again.")
         case .offline: String(localized: "No network connection. Connect and try again.")
         case .identityLost: String(localized: "This device's sync identity is no longer valid.")
         case .membershipRemoved: String(localized: "You're no longer a member.")
-        case .forbidden: String(localized: "Sign-in expired. Please sign in again.")
         case .sandbox: String(localized: "Not available with sample data.")
-        default: NetworkFailure.message(error)
+        default: nil
         }
+        return text.map { NetworkFailure.withCode($0, error) } ?? NetworkFailure.message(error)
     }
 }

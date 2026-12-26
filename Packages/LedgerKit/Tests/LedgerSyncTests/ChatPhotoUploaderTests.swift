@@ -50,7 +50,7 @@ private func photoMessage(_ store: LedgerStore, _ images: [AgentImage]) throws -
     let message = try photoMessage(store, [receipt, ramen])
     relay.withState { $0.failingBlobs = [MessageImageFile.sha256(ramen.data)] }
     #expect(!(await ChatPhotoUploader(store: store, client: bound(relay, store)).upload(messageId: message) { _, _ in }))
-    #expect(try store.messagePhotos(messageId: message).map(\.upload) == [.uploaded, .failed("server")])
+    #expect(try store.messagePhotos(messageId: message).map(\.upload) == [.uploaded, .failed("server:INTERNAL_ERROR")])
 }
 
 @Test func photosFailAsOfflineWhenTheRelayCannotBeReached() async throws {

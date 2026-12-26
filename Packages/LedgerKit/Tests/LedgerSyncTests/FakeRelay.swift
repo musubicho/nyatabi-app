@@ -37,6 +37,7 @@ final class FakeRelay: @unchecked Sendable {
     var minimumAppVersion: String?
     var appVersions: [String?] = []
     var transportError: URLError.Code?
+    var forcedRefusal: (status: Int, code: String)?
     var rejectedIds: Set<String> = []
     var ledgerOwners: [String: String] = [:]
     var completed: Set<String> = []
@@ -133,6 +134,7 @@ final class FakeRelay: @unchecked Sendable {
             }
             if let transportError { throw URLError(transportError) }
             let parts = request.url!.path.split(separator: "/").map(String.init)
+            if let forcedRefusal, parts != ["api", "client"] { return error(forcedRefusal.status, forcedRefusal.code) }
             let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
             let method = request.httpMethod ?? "GET"
             if method == "GET", parts == ["api", "client"] { return ok(200, minimumAppVersion.map { ["minimumVersion": $0] } ?? [:]) }

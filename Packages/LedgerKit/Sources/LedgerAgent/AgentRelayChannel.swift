@@ -72,6 +72,8 @@ public actor AgentRelayChannel: ModelRelayChannel {
                 try await put(sha, photo)
                 continue
             }
+            // Codes the channel recovers from stay inside it; every other refusal goes to the request-level interceptor.
+            if let refusal = ServerRefusal(status: status, body: body) { client.report(refusal) }
             return ModelRelayResponse(status: status, chunks: AsyncThrowingStream { $0.yield(body); $0.finish() })
         }
     }

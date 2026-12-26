@@ -196,7 +196,7 @@ final class DeviceRunner: AgentRunner {
         case let error as NetworkFailure: "transportError:\(error.code)"
         case let error as URLError: "transportError:\(error.code.rawValue)"
         case RelayError.unauthorized, RelayError.notSignedIn, RelayError.recoveryPending, RelayError.missingCredential: "unauthorized"
-        default: NetworkFailure.message(error)
+        default: (error as? ServerCodedError)?.serverCode.map(AgentFailure.server) ?? NetworkFailure.message(error)
         }
     }
 

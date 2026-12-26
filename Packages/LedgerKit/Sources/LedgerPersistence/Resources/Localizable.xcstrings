@@ -157,6 +157,22 @@
         }
       }
     },
+    "A photo didn't reach the server. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真がサーバーに届きませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有张照片没有传到服务器，请重试。"
+          }
+        }
+      }
+    },
     "A photo stored only on this device is missing or damaged. The backup could not be completed.": {
       "localizations": {
         "ja": {
@@ -169,6 +185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅存于本机的照片缺失或损坏，无法完成备份。"
+          }
+        }
+      }
+    },
+    "A poll holds at most 8 options": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票の選択肢は最大8つです"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个投票最多 8 个选项"
           }
         }
       }
@@ -189,6 +221,22 @@
         }
       }
     },
+    "AI is busy right now. Please try again in a moment.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が混み合っています。少し待ってからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 正忙，请稍后再试。"
+          }
+        }
+      }
+    },
     "AI is temporarily unavailable": {
       "localizations": {
         "ja": {
@@ -205,6 +253,38 @@
         }
       }
     },
+    "AI isn't available for this account.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアカウントでは AI を利用できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账号无法使用 AI。"
+          }
+        }
+      }
+    },
+    "AI isn't available right now. You can still record expenses manually.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在 AI を利用できません。手動での記帳は引き続き利用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 暂时不可用。你仍可手动记账。"
+          }
+        }
+      }
+    },
     "Add exchange rates in ledger settings first: %@": {
       "localizations": {
         "ja": {
@@ -217,6 +297,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "请先在账本设置里补上汇率：%@"
+          }
+        }
+      }
+    },
+    "Adding places needs Nyatabi Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所の追加には Nyatabi Pro が必要です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加地点需要 Nyatabi Pro"
           }
         }
       }
@@ -265,6 +361,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "金额为行小计，数量不重复相乘。浅色父行汇总商品；份额与垫付比例在「%@」修改。"
+          }
+        }
+      }
+    },
+    "Apple can't finish deleting the account right now. Please try again later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在 Apple でアカウントの削除を完了できません。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 暂时无法完成注销，请稍后再试"
           }
         }
       }
@@ -393,6 +505,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂时无法完成操作，请重试。如果问题持续出现，请在设置中导出诊断信息。"
+          }
+        }
+      }
+    },
+    "Couldn't complete this request. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このリクエストを完了できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能完成这个请求，请重试。"
           }
         }
       }
@@ -526,6 +654,22 @@
         }
       }
     },
+    "Error code: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エラーコード：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "错误码：%@"
+          }
+        }
+      }
+    },
     "Exact amount": {
       "localizations": {
         "ja": {
@@ -602,6 +746,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分析期间足迹发生了变化，请重新分析。"
+          }
+        }
+      }
+    },
+    "Group chat is only available on trips.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットは旅行の帳簿でのみ利用できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群聊仅在旅行账本中可用。"
           }
         }
       }
@@ -948,6 +1108,38 @@
         }
       }
     },
+    "Only the ledger owner can do this.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この操作は帳簿のオーナーだけができます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有账本所有者可以执行此操作。"
+          }
+        }
+      }
+    },
+    "Only the person who started this poll can do this.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この操作は投票を始めた人だけができます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有发起投票的人可以执行此操作。"
+          }
+        }
+      }
+    },
     "Original Amount": {
       "localizations": {
         "ja": {
@@ -1110,6 +1302,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "垫付比例"
+          }
+        }
+      }
+    },
+    "Photo storage for this account is full.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアカウントの写真ストレージがいっぱいです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账号的照片存储空间已满。"
           }
         }
       }
@@ -1466,6 +1674,22 @@
         }
       }
     },
+    "Sign in with Apple again to continue.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続けるには、もう一度 Apple でサインインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重新通过 Apple 登录以继续。"
+          }
+        }
+      }
+    },
     "Sign-in expired. Please sign in again.": {
       "localizations": {
         "ja": {
@@ -1578,6 +1802,22 @@
         }
       }
     },
+    "That device isn't signed in to this account.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのデバイスはこのアカウントにログインしていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那台设备没有登录此账号。"
+          }
+        }
+      }
+    },
     "The AI quota is used up": {
       "localizations": {
         "ja": {
@@ -1610,6 +1850,22 @@
         }
       }
     },
+    "The App Store purchase couldn't be verified. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store での購入を確認できませんでした。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证这笔 App Store 购买，请重试。"
+          }
+        }
+      }
+    },
     "The connection timed out. Please try again.": {
       "localizations": {
         "ja": {
@@ -1638,6 +1894,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "连接已中断，请重试。"
+          }
+        }
+      }
+    },
+    "The conversation got out of step with the server. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話がサーバーと食い違いました。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话与服务器不同步，请重试。"
           }
         }
       }
@@ -1802,6 +2074,54 @@
         }
       }
     },
+    "The server couldn't accept this change. Update Nyatabi or try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーがこの変更を受け付けませんでした。にゃ旅をアップデートするか、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器无法接受这项更改。请更新喵旅或重试。"
+          }
+        }
+      }
+    },
+    "The server couldn't read this request. Update Nyatabi or try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーがこのリクエストを読み取れませんでした。にゃ旅をアップデートするか、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器无法读取这个请求。请更新喵旅或重试。"
+          }
+        }
+      }
+    },
+    "The service is temporarily unavailable. Please try again later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サービスを一時的に利用できません。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务暂时不可用，请稍后重试。"
+          }
+        }
+      }
+    },
     "The target ledger was deleted or marked done": {
       "localizations": {
         "ja": {
@@ -1898,6 +2218,54 @@
         }
       }
     },
+    "This card was already accepted or dismissed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このカードはすでに確定または却下されています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这张卡片已被确认或忽略。"
+          }
+        }
+      }
+    },
+    "This change conflicts with one already saved. Refresh and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この変更は保存済みの内容と競合しています。更新してからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这项更改与已保存的内容冲突，请刷新后重试。"
+          }
+        }
+      }
+    },
+    "This chat has newer messages. Wait for it to sync and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この会話には新しいメッセージがあります。同期が終わってからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这段对话有更新的消息，请等待同步完成后重试。"
+          }
+        }
+      }
+    },
     "This chat is replying on another device. Try again when it finishes.": {
       "localizations": {
         "ja": {
@@ -1910,6 +2278,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "这段对话正在另一台设备上回复，等它完成后再试。"
+          }
+        }
+      }
+    },
+    "This companion was asked too often today. Showing the last location.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日はこの同行者に問い合わせすぎました。最後の位置を表示しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天请求这位旅伴的位置次数过多，显示的是最后一次位置。"
+          }
+        }
+      }
+    },
+    "This companion was just asked. Try again in a few seconds.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この同行者にはさっき問い合わせたばかりです。数秒後にもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚刚请求过这位旅伴的位置，请几秒后再试。"
+          }
+        }
+      }
+    },
+    "This device is already registered. Please try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスはすでに登録されています。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备已注册，请重试。"
+          }
+        }
+      }
+    },
+    "This device is signed in to another account": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスは別のアカウントでサインインしています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备已登录其他账号"
           }
         }
       }
@@ -1942,6 +2374,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这笔消费已在别处修改，请重新打开后再改"
+          }
+        }
+      }
+    },
+    "This feature isn't available right now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この機能は現在利用できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此功能暂时不可用。"
           }
         }
       }
@@ -1994,6 +2442,38 @@
         }
       }
     },
+    "This invite has expired. Ask them to share it again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この招待は期限切れです。もう一度共有してもらってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请已失效，请对方重新分享"
+          }
+        }
+      }
+    },
+    "This item is no longer available. Refresh and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この項目は利用できなくなりました。更新してからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此内容已不可用，请刷新后重试。"
+          }
+        }
+      }
+    },
     "This ledger is done and read-only. Reopen it to make changes.": {
       "localizations": {
         "ja": {
@@ -2010,6 +2490,22 @@
         }
       }
     },
+    "This ledger is marked done and can't be changed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿は完了済みのため変更できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账本已标记为完成，无法修改。"
+          }
+        }
+      }
+    },
     "This month's AI points are used up": {
       "localizations": {
         "ja": {
@@ -2022,6 +2518,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "本月 AI 点数已用完"
+          }
+        }
+      }
+    },
+    "This poll has closed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票は締め切られました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投票已结束"
+          }
+        }
+      }
+    },
+    "This purchase belongs to another account.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この購入は別のアカウントのものです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔购买属于另一个账号。"
+          }
+        }
+      }
+    },
+    "This reply can't continue because the AI model changed. Send your message again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI モデルが変わったため、この返信は続けられません。メッセージをもう一度送信してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 模型已更换，这条回复无法继续。请重新发送消息。"
+          }
+        }
+      }
+    },
+    "This reply was continued somewhere else.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信は別の場所で続けられました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条回复已在别处继续。"
+          }
+        }
+      }
+    },
+    "This upload is too large. Please choose a smaller file.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロードするファイルが大きすぎます。小さいファイルを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传内容过大，请选择较小的文件。"
           }
         }
       }
@@ -2074,6 +2650,38 @@
         }
       }
     },
+    "Too many nearby searches. Try again in a minute.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周辺検索が多すぎます。1 分後にもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附近搜索过于频繁，请一分钟后再试。"
+          }
+        }
+      }
+    },
+    "Too many requests. Please wait a moment and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエストが多すぎます。少し待ってからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求过于频繁，请稍等片刻再试。"
+          }
+        }
+      }
+    },
     "Total spent / %@": {
       "localizations": {
         "ja": {
@@ -2102,6 +2710,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "总消费 / 仅汇总父行"
+          }
+        }
+      }
+    },
+    "Turn on Cloud Sync in Settings to continue.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続けるには、設定でクラウド同期をオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在设置中开启云同步后继续。"
+          }
+        }
+      }
+    },
+    "Update Nyatabi to keep using online features.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンライン機能を引き続き使うには、にゃ旅をアップデートしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新喵旅以继续使用在线功能。"
           }
         }
       }
@@ -2154,6 +2794,22 @@
         }
       }
     },
+    "You don't have permission to complete this action.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この操作を行う権限がありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你没有执行此操作的权限。"
+          }
+        }
+      }
+    },
     "You're no longer a member and can only view": {
       "localizations": {
         "ja": {
@@ -2166,6 +2822,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "你已不在成员中，只能查看"
+          }
+        }
+      }
+    },
+    "You're no longer a member of this ledger.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿のメンバーではなくなりました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已不是此账本的成员。"
+          }
+        }
+      }
+    },
+    "You're not a member of this ledger.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿のメンバーではありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你不是此账本的成员。"
           }
         }
       }

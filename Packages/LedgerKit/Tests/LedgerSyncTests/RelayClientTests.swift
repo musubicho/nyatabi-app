@@ -34,7 +34,7 @@ func makeClient(_ relay: FakeRelay, actorId: EntityID = EntityID()) -> RelayClie
     let stranger = makeClient(relay)
     let ledger = EntityID()
     _ = try await owner.ensureLedger(ledger, shared: true)
-    await #expect(throws: RelayError.forbidden) { try await stranger.pull(ledgerId: ledger, after: 0, limit: 10) }
+    await #expect(throws: RelayError.forbidden("NOT_MEMBER")) { try await stranger.pull(ledgerId: ledger, after: 0, limit: 10) }
     await #expect(throws: RelayError.gone) { try await stranger.redeem(token: "nope") }
     relay.withState { $0.offline = true }
     await #expect(throws: RelayError.offline) { try await owner.pull(ledgerId: ledger, after: 0, limit: 10) }

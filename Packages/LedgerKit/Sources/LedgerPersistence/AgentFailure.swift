@@ -1,6 +1,25 @@
 import Foundation
 
 public enum AgentFailure {
+    public static let serverPrefix = "server:"
+
+    public static func server(_ code: String) -> String { serverPrefix + code }
+
+    // The stored failure was the server refusing for AI consent: the chat asks for consent and retries instead of showing it.
+    public static func needsConsent(_ error: String?) -> Bool {
+        ["aiConsentRequired", "aiConsentChanged"].contains(error ?? "")
+            || [ServerErrorCode.aiConsentRequired.rawValue, ServerErrorCode.aiConsentChanged.rawValue].contains(serverCode(in: error))
+    }
+
+    // "server:<CODE>", or a relay refusal as the harness stores it on the failed message: "<status> {"error":{"code":…}}".
+    public static func serverCode(in error: String?) -> String? {
+        guard let error else { return nil }
+        if error.hasPrefix(serverPrefix) { return String(error.dropFirst(serverPrefix.count)) }
+        guard let start = error.firstIndex(of: "{"),
+              let object = try? JSONSerialization.jsonObject(with: Data(error[start...].utf8)) as? [String: Any] else { return nil }
+        return (object["error"] as? [String: Any])?["code"] as? String
+    }
+
     public static func text(_ error: String?) -> String {
         let code = (error ?? "").lowercased()
         if code == "interrupted" { return String(localized: "The reply was interrupted", bundle: .module) }
@@ -9,6 +28,10 @@ public enum AgentFailure {
     }
 
     static func known(_ error: String?) -> String? {
+        // A server refusal reads from the catalog, with its code shown for diagnosis.
+        if let code = serverCode(in: error) {
+            return ServerErrorCode.message(for: code) + "\n" + ServerErrorCode.codeLine(code)
+        }
         if let error, let range = error.range(of: "transportError:"),
            let code = Int(error[range.upperBound...].prefix(while: { $0 == "-" || $0.isNumber })) {
             return NetworkFailure(code: code).localizedDescription

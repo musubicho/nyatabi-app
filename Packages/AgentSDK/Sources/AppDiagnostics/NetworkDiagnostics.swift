@@ -73,6 +73,7 @@ public actor NetworkDiagnostics {
         let errorCode: Int?
         var underlyingDomain: String?
         var underlyingCode: Int?
+        var serverCode: String?
     }
 
     public func record(_ request: Request, phase: StaticString, response: URLResponse? = nil, error: Error? = nil) {
@@ -87,7 +88,8 @@ public actor NetworkDiagnostics {
                           host: request.host, method: request.method, route: request.route,
                           durationMS: max(0, Int(Date().timeIntervalSince(request.started) * 1000)), status: http?.statusCode,
                           serverRequestID: serverID, errorDomain: ns.map { Self.domain($0.domain) }, errorCode: ns?.code,
-                          underlyingDomain: underlying.map { Self.domain($0.domain) }, underlyingCode: underlying?.code)
+                          underlyingDomain: underlying.map { Self.domain($0.domain) }, underlyingCode: underlying?.code,
+                          serverCode: Self.serverCode(ns))
         do {
             try prepare()
             let encoder = JSONEncoder()
@@ -110,8 +112,15 @@ public actor NetworkDiagnostics {
         } catch { droppedRecords += 1 }
     }
 
+    // The server's error code (LedgerPersistence ServerErrorCode.userInfoKey). Only a code-shaped value is kept, never free text.
+    private static func serverCode(_ error: NSError?) -> String? {
+        guard let code = error?.userInfo["NyatabiServerCode"] as? String, (1...48).contains(code.utf8.count),
+              code.utf8.allSatisfy({ (65...90).contains($0) || (48...57).contains($0) || $0 == 95 }) else { return nil }
+        return code
+    }
+
     private static func domain(_ value: String) -> String {
-        let known = [NSURLErrorDomain, NSCocoaErrorDomain, "MKErrorDomain", "CKErrorDomain", "SKErrorDomain", "LedgerSync.RelayError", "LedgerPersistence.BackupError", "GRDB.DatabaseError", "Nyatabi.BackupCloudError", "Nyatabi.ShareReceiptError", "Nyatabi.NearbyChannelError", "Nyatabi.ShareImportError", "Nyatabi.AccountError", "Nyatabi.DictationError", "LedgerSync.SyncFrameError", "LedgerSync.LobeHubError", "LedgerSync.SyncRejection", "AgentClient.PiRuntimeError", "AgentClient.AgentError", "LedgerPersistence.AgentStoreError", "LedgerDomain.ProposalError", "LedgerDomain.FootprintImport.Failure", "LedgerPersistence.LedgerExportError", "LedgerPersistence.ExpenseStoreError", "LedgerDomain.PlanError", NSPOSIXErrorDomain, NSOSStatusErrorDomain, "kNWErrorDomainPOSIX", "kNWErrorDomainDNS", "kNWErrorDomainTLS", "com.apple.AuthenticationServices.AuthorizationError", "com.apple.healthkit"]
+        let known = [NSURLErrorDomain, NSCocoaErrorDomain, "MKErrorDomain", "CKErrorDomain", "SKErrorDomain", "LedgerSync.RelayError", "LedgerPersistence.BackupError", "GRDB.DatabaseError", "Nyatabi.BackupCloudError", "Nyatabi.ShareReceiptError", "Nyatabi.NearbyChannelError", "Nyatabi.ShareImportError", "Nyatabi.AccountError", "Nyatabi.DictationError", "LedgerSync.SyncFrameError", "LedgerSync.LobeHubError", "LedgerSync.SyncRejection", "LedgerSync.GroupSyncError", "AgentClient.PiRuntimeError", "AgentClient.AgentError", "LedgerPersistence.AgentStoreError", "LedgerDomain.ProposalError", "LedgerDomain.FootprintImport.Failure", "LedgerPersistence.LedgerExportError", "LedgerPersistence.ExpenseStoreError", "LedgerDomain.PlanError", NSPOSIXErrorDomain, NSOSStatusErrorDomain, "kNWErrorDomainPOSIX", "kNWErrorDomainDNS", "kNWErrorDomainTLS", "com.apple.AuthenticationServices.AuthorizationError", "com.apple.healthkit"]
         return known.contains(value) ? value : "ApplicationError"
     }
 

@@ -3761,22 +3761,6 @@
         }
       }
     },
-    "A poll holds at most 8 options": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "投票の選択肢は最大8つです"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一个投票最多 8 个选项"
-          }
-        }
-      }
-    },
     "A shared receipt couldn't be added. It is kept safely for the next attempt.": {
       "localizations": {
         "ja": {
@@ -5108,22 +5092,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已加到想法"
-          }
-        }
-      }
-    },
-    "Adding places needs Nyatabi Pro": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所の追加には Nyatabi Pro が必要です"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加地点需要 Nyatabi Pro"
           }
         }
       }
@@ -38662,22 +38630,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这项行程已删除"
-          }
-        }
-      }
-    },
-    "This poll has closed": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "投票は締め切られました"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "投票已结束"
           }
         }
       }

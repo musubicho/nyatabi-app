@@ -161,6 +161,22 @@
         }
       }
     },
+    "This message is too long.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメッセージは長すぎます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条消息太长了。"
+          }
+        }
+      }
+    },
     "This upload is too large. Please choose a smaller file.": {
       "localizations": {
         "ja": {
@@ -221,22 +237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请更新喵旅以继续使用在线功能。"
-          }
-        }
-      }
-    },
-    "You don't have permission to complete this action.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この操作を行う権限がありません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你没有执行此操作的权限。"
           }
         }
       }

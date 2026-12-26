@@ -103,21 +103,15 @@ final class CloudAgent {
         case "UNAUTHORIZED":
             if let token = AISource.sessionToken { AccountModel.shared.sessionRejected(token) }
             return "unauthorized"
+        // The socket path already reported these to ServerRefusals; the HTTP path did not, and the sheet is shown only once either way.
         case "AI_CONSENT_REQUIRED":
-            consentRefused()
+            ServerRefusals.handle(error.code)
             return "aiConsentRequired"
         case "AI_CONSENT_CHANGED":
-            consentRefused()
+            ServerRefusals.handle(error.code)
             return "aiConsentChanged"
-        default: return error.message
+        default: return AgentFailure.server(error.code)
         }
-    }
-
-    // The stored grant was stale (withdrawn on another device, or the receivers changed): drop it and show the consent sheet again
-    // right away; once allowed, the failed message can be retried.
-    private func consentRefused() {
-        AIPrivacy.shared.forgetCloudGrant()
-        Task { _ = try? await AIPrivacy.shared.authorizeFromTop() }
     }
 
     private static func used(_ memories: Data) -> Data {

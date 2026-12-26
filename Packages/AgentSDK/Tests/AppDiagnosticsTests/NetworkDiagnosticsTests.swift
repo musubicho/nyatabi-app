@@ -107,3 +107,15 @@ import Testing
     #expect(!text.contains("Unlisted"))
     try await log.clear()
 }
+
+@Test func diagnosticsKeepTheServerCodeButNotFreeText() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let log = NetworkDiagnostics(directory: directory)
+    await log.record(.init("coded"), phase: "failed", error: NSError(domain: "LedgerSync.RelayError", code: 4403, userInfo: ["NyatabiServerCode": "AI_CONSENT_REQUIRED"]))
+    await log.record(.init("free"), phase: "failed", error: NSError(domain: "LedgerSync.RelayError", code: 4403, userInfo: ["NyatabiServerCode": "private message text"]))
+    let text = try String(contentsOf: await log.export(), encoding: .utf8)
+    #expect(text.contains("\"serverCode\":\"AI_CONSENT_REQUIRED\""))
+    #expect(!text.contains("private message text"))
+    try await log.clear()
+}

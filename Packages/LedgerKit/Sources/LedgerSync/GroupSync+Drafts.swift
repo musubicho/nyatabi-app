@@ -115,11 +115,7 @@ extension GroupSync {
     }
 
     static func code(of error: Error) -> String {
-        switch error {
-        case let RelayError.rejected(_, code): code
-        case RelayError.tooLarge: "PAYLOAD_TOO_LARGE"
-        default: "FAILED"
-        }
+        (error as? RelayError)?.serverCode ?? "FAILED"
     }
 }
 

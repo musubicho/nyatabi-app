@@ -1,3 +1,4 @@
+import LedgerPersistence
 import SwiftUI
 
 // A cloud turn's photo before the relay has it: uploading shows a ring over a dimmed photo, failed shows a red ! that opens the system menu.
@@ -20,6 +21,9 @@ enum PhotoUploadText {
         case "offline": String(localized: "The photo didn't upload. Check your connection and try again.")
         case "storageFull": String(localized: "Chat photo storage is full. Delete some older chat photos and try again.")
         case "tooLarge": String(localized: "This photo is too large to send.")
+        case let reason? where reason.hasPrefix(AgentFailure.serverPrefix):
+            String(localized: "The photo didn't upload, so no reply was started. Try again.") + "\n"
+                + ServerErrorCode.codeLine(String(reason.dropFirst(AgentFailure.serverPrefix.count)))
         default: String(localized: "The photo didn't upload, so no reply was started. Try again.")
         }
     }
@@ -75,7 +79,8 @@ struct UploadRing: View {
 // A message whose turn never started (the AI consent check declined it): a red ! beside the bubble opens Try Again / Delete.
 struct UnsentActions {
     var onRetry: () -> Void
-    var onDelete: () -> Void
+    // nil when the message already started a turn (a reply refused for AI consent): only Try Again applies.
+    var onDelete: (() -> Void)?
 }
 
 struct UnsentMenu: View {
@@ -85,7 +90,7 @@ struct UnsentMenu: View {
         Menu {
             Section(String(localized: "Couldn't send")) {
                 Button("Try Again", menuMusubi: "arrow.clockwise", action: actions.onRetry)
-                Button("Delete", menuMusubi: "trash", role: .destructive, action: actions.onDelete)
+                if let onDelete = actions.onDelete { Button("Delete", menuMusubi: "trash", role: .destructive, action: onDelete) }
             }
         } label: {
             Image(systemName: "exclamationmark.circle.fill")

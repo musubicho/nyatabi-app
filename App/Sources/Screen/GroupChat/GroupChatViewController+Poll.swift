@@ -139,7 +139,7 @@ extension GroupChatViewController {
             do {
                 try await run(AppServices.group, ledgerId, me)
             } catch {
-                Toast.show(GroupPollError.message(error), detail: nil, style: .failure)
+                Toast.show(GroupPollError.message(error), detail: (error as? ServerCodedError)?.serverCode.map(ServerErrorCode.codeLine), style: .failure)
             }
             self?.pollBusy.remove(id)
             self?.render(reconfiguring: [.message(id)])
@@ -148,12 +148,9 @@ extension GroupChatViewController {
 }
 
 enum GroupPollError {
+    // A refusal reads from the server-code catalog (POLL_CLOSED, POLL_LIMIT, …) with its code; anything else is a plain failure.
     static func message(_ error: Error) -> String {
-        switch error as? GroupSyncError {
-        case .rejected("POLL_CLOSED")?: String(localized: "This poll has closed")
-        case .rejected("POLL_LIMIT")?: String(localized: "A poll holds at most 8 options")
-        case .rejected("POLL_PRO_REQUIRED")?: String(localized: "Adding places needs Nyatabi Pro")
-        default: String(localized: "Couldn’t update the poll")
-        }
+        if let code = (error as? ServerCodedError)?.serverCode { return ServerErrorCode.message(for: code) }
+        return String(localized: "Couldn’t update the poll")
     }
 }

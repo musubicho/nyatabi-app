@@ -3,6 +3,7 @@ import AuthenticationServices
 import CryptoKit
 import Foundation
 import LedgerDomain
+import LedgerPersistence
 import LedgerSync
 import Observation
 import UIKit
@@ -311,13 +312,14 @@ final class AccountModel {
         case .otherEmail: return String(localized: "Use the email account you're signed in with")
         case nil: break
         }
-        switch error as? RelayError {
-        case .unauthorized, .notSignedIn, .recoveryPending, .missingCredential: return String(localized: "Sign in with Apple failed. Please try again.")
-        case .rejected(409, _): return String(localized: "This device is signed in to another account")
-        case .forbidden: return String(localized: "Sign-in expired. Please sign in again.")
-        case .server(502): return String(localized: "Apple can't finish deleting the account right now. Please try again later.")
-        default: return AppServices.syncMessage(for: error)
+        let text: String? = switch error as? RelayError {
+        case .unauthorized, .notSignedIn, .recoveryPending, .missingCredential: String(localized: "Sign in with Apple failed. Please try again.")
+        case .rejected(409, _): String(localized: "This device is signed in to another account")
+        case .forbidden: String(localized: "Sign-in expired. Please sign in again.")
+        case .server(502, _): String(localized: "Apple can't finish deleting the account right now. Please try again later.")
+        default: nil
         }
+        return text.map { NetworkFailure.withCode($0, error) } ?? AppServices.syncMessage(for: error)
     }
 }
 

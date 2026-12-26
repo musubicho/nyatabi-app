@@ -9,6 +9,34 @@ public enum GroupSyncError: Error, Equatable, Sendable {
     case tooLong
 }
 
+extension GroupSyncError: LocalizedError, CustomNSError, ServerCodedError {
+    public static var errorDomain: String { "LedgerSync.GroupSyncError" }
+
+    // Codes reach exported diagnostics; never renumber.
+    public var errorCode: Int {
+        switch self {
+        case .rejected: 1
+        case .timeout: 2
+        case .tooLong: 3
+        }
+    }
+
+    public var serverCode: String? {
+        if case .rejected(let code) = self, !code.isEmpty { return code }
+        return nil
+    }
+
+    public var errorUserInfo: [String: Any] { serverCode.map { [ServerErrorCode.userInfoKey: $0] } ?? [:] }
+
+    public var errorDescription: String? {
+        switch self {
+        case .rejected(let code): ServerErrorCode.message(for: code)
+        case .timeout: NetworkFailure(code: URLError.timedOut.rawValue).errorDescription
+        case .tooLong: String(localized: "This message is too long.", bundle: .module)
+        }
+    }
+}
+
 public struct GroupTiming: Sendable {
     var readDelay: Duration = .milliseconds(500)
     var reactDelay: Duration = .milliseconds(200)

@@ -240,8 +240,9 @@ public final class RelayClient: Sendable {
     let session: URLSession
     private let registration = Registration()
     private let compatibilityCheck = CompatibilityCheck()
-    private let rateLimited = Mutex<(@Sendable (Duration) -> Void)?>(nil)
-    private let sessionRejected = Mutex<(@Sendable (String) -> Void)?>(nil)
+    let rateLimited = Mutex<(@Sendable (Duration) -> Void)?>(nil)
+    let sessionRejected = Mutex<(@Sendable (String) -> Void)?>(nil)
+    let refused = Mutex<(@Sendable (ServerRefusal) -> Void)?>(nil)
 
     public init(baseURL: URL, actorId: EntityID, defaults: UserDefaults = .standard, session: URLSession = .shared, isSandbox: Bool = false,
                 compatibilityDefaults: UserDefaults? = nil) {
@@ -513,30 +514,9 @@ public final class RelayClient: Sendable {
         }
         guard let http = response as? HTTPURLResponse else { throw RelayError.invalidResponse }
         if (200..<300).contains(http.statusCode) { return (data, http) }
-        let refusal = try? JSONDecoder().decode(RelayErrorEnvelope.self, from: data).error
-        let code = refusal?.code
-        // Business 429s (LOCATE_THROTTLED, LOCATE_LIMIT_REACHED) concern one feature; only a real rate limit, or a proxy's bare 429, pauses sync.
-        if http.statusCode == 429, ["RATE_LIMITED", nil].contains(code) {
-            rateLimited.withLock { $0 }?(.seconds(http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init) ?? 10))
-        }
-        switch http.statusCode {
-        case 426: throw requireUpgrade(minimumVersion: refusal?.details?.minimumVersion ?? http.value(forHTTPHeaderField: "X-Nyatabi-Min-Version"))
-        case 401:
-            if let token, token != defaults.string(forKey: Self.tokenKey) { sessionRejected.withLock { $0 }?(token) }
-            throw RelayError.unauthorized
-        case 403:
-            switch code {
-            case "MEMBERSHIP_REMOVED": throw RelayError.membershipRemoved
-            case "CLOUD_SYNC_OFF": throw RelayError.cloudSyncOff
-            default: throw RelayError.forbidden
-            }
-        case 410: throw RelayError.gone
-        case 413:
-            throw code == "STORAGE_FULL" ? RelayError.rejected(413, "STORAGE_FULL") : RelayError.tooLarge
-        case 400..<500: throw RelayError.rejected(http.statusCode, code ?? "")
-        case let status: throw RelayError.server(status)
-        }
+        throw await refusal(http, data, request: request, token: token)
     }
+
 }
 
 private actor Registration {

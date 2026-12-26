@@ -120,6 +120,13 @@ final class ReceiptReadingQueueTests: XCTestCase {
         XCTAssertEqual(cloud.failure("Model relay stream interrupted"), "Model relay stream interrupted")
     }
 
+    // A code the reply has no words of its own for keeps the code, so the failure card can name it.
+    func testCloudFailuresWithOtherCodesKeepTheCode() {
+        let cloud = CloudAgent(store: store)
+        XCTAssertEqual(cloud.failure(#"409 {"error":{"code":"AGENT_BUSY","message":"Too many replies are finishing on the server"}}"#), "server:AGENT_BUSY")
+        XCTAssertEqual(cloud.failure(#"500 {"error":{"code":"INTERNAL_ERROR","message":"Internal server error"}}"#), "server:INTERNAL_ERROR")
+    }
+
     func testCloudFormsCanStartWithoutChatStateWhileChatKeepsItsModel() async throws {
         let previousSession = Keychain.read(account: AccountModel.sessionKey)
         let previousUser = Keychain.read(account: AccountModel.userIdKey)

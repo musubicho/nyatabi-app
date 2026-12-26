@@ -263,7 +263,7 @@ enum GroupText {
         case "STORAGE_FULL": String(localized: "Temporary photo relay is full")
         case "NOT_MEMBER", "NOT_FOUND": String(localized: "You're no longer on this trip")
         case "PAYLOAD_TOO_LARGE": String(localized: "Photo is too large")
-        default: String(localized: "Couldn't send")
+        default: ServerErrorCode(rawValue: code).map { $0.message + "\n" + ServerErrorCode.codeLine(code) } ?? String(localized: "Couldn't send")
         }
     }
 }

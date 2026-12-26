@@ -56,7 +56,8 @@ public struct ChatPhotoUploader: Sendable {
         case RelayError.offline, RelayError.network: "offline"
         case RelayError.rejected(413, "STORAGE_FULL"): "storageFull"
         case RelayError.tooLarge: "tooLarge"
-        default: "server"
+        // "server:<CODE>" keeps the refusal's code for the failure menu; older rows hold a bare "server".
+        default: (error as? RelayError)?.serverCode.map(AgentFailure.server) ?? "server"
         }
     }
 }
