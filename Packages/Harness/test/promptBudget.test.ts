@@ -13,11 +13,12 @@ function fixedChars(mode: ModeName): number {
 }
 
 // The app catalog index, app_guide and open_screen added about 2.8k characters to both, propose_settings_change about 0.6k (2026-12-26, a choice: the assistant has to know and set up the app).
-// propose_action added 1.2k to classic and 0.2k to code mode, where it is declared in one line (2026-12-26, a choice: the assistant runs app actions).
+// propose_action added 1.2k to classic and 0.2k to code mode, where it is declared in one line (2026-12-26, a choice: the assistant runs app actions);
+// relocate's structured place had added 0.7k to classic just before.
 // Shared tool text was 51,725 characters before it was slimmed (2026-12-26); a change that grows it past this must be a choice.
 test('the classic trip chat stays within its fixed-text budget', () => {
   const chars = fixedChars('classic');
-  assert.ok(chars <= 41_300, `classic trip chat sends ${chars} characters of prompt and tools`);
+  assert.ok(chars <= 41_700, `classic trip chat sends ${chars} characters of prompt and tools`);
 });
 
 // feedback adds a lazy line, about 0.3k (2026-12-27, a choice: users report app bugs through the assistant).
