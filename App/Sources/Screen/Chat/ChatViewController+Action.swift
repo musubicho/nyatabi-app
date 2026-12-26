@@ -115,7 +115,7 @@ extension ChatViewController {
                 } catch { self?.showFailure(String(localized: "Couldn't stop sharing"), error) }
             }
         case .markDone:
-            guard let row = try? session.store.writer.read({ try HomeRow.fetchAll($0, actorId: AppServices.actorId) }).first(where: { $0.id == ledger.id }) else { return }
+            guard let row = try? session.store.writer.read({ try HomeRow.fetchAll($0, actorId: AppServices.actorId, ledgerId: ledger.id) }).first else { return }
             confirmArchive(row, done: answer)
         case .reopen:
             reopenLedger(ledger.id, done: answer)

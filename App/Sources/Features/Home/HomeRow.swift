@@ -34,8 +34,11 @@ struct HomeRow: Identifiable {
     var todayItems: [Spend] = []
     var id: EntityID { ledger.id }
 
-    static func fetchAll(_ db: Database, actorId: EntityID, now: Date = Date()) throws -> [HomeRow] {
-        try Ledger.filter(Column("deletedAt") == nil).order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
+    // ledgerId: only that ledger's row, so one card does not total every ledger.
+    static func fetchAll(_ db: Database, actorId: EntityID, now: Date = Date(), ledgerId: EntityID? = nil) throws -> [HomeRow] {
+        var ledgers = Ledger.filter(Column("deletedAt") == nil)
+        if let ledgerId { ledgers = ledgers.filter(key: ledgerId.description) }
+        return try ledgers.order(Column("createdAt").desc).fetchAll(db).map { ledger -> HomeRow in
             var calendar = Calendar.current
             calendar.timeZone = HomePicker.zone(of: ledger)
             let dayStart = calendar.startOfDay(for: now)

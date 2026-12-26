@@ -350,17 +350,14 @@ extension LedgerStore {
         }
     }
 
-    // The app has run the card's action. A repeatable action (export, a link) may run again from an answered card, so
-    // only a pending card changes state.
+    // The app has run the card's action. A repeatable action (export, a link) may run again from an answered card, and a
+    // card dismissed while its action was starting stays dismissed, so only a pending card changes state.
     public func acceptAction(messageId: EntityID) throws {
         try writer.write { db in
             guard let message = try Message.fetchOne(db, key: messageId.description), message.kind == .actionProposal else {
                 throw ProposalError.malformed(.actionCard)
             }
-            guard message.proposalState == .pending else {
-                if message.proposalState == .accepted { return }
-                throw ProposalError.notPending(.actionCard)
-            }
+            guard message.proposalState == .pending else { return }
             try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE id = ?", arguments: [Date(), messageId.description])
         }
     }

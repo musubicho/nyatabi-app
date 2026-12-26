@@ -55,7 +55,8 @@ private func state(_ store: LedgerStore, _ id: EntityID) throws -> ProposalState
         #expect(try store.writer.read { try String.fetchOne($0, sql: "SELECT normalized FROM chatHistoryText WHERE messageId = ?", arguments: [id.description]) }?.contains("export_excel") == true)
     }
 
-    // Tapping export twice, or after the answer, is fine; a dismissed card stays dismissed.
+    // Tapping export twice, or after the answer, is fine. A card dismissed while its action was starting (Not Now during
+    // an export's paywall check) stays dismissed, and the action finishing is not an error.
     @Test func runningTheActionAnswersThePendingCardOnce() throws {
         let store = try LedgerStore.inMemory()
         let (ledger, _) = try store.createLedger(name: "Osaka", currency: "JPY", myName: "me")
@@ -67,7 +68,7 @@ private func state(_ store: LedgerStore, _ id: EntityID) throws -> ProposalState
         #expect(try state(store, export) == .accepted)
         let done = try card(store, conversation: chat.id, ["action": "mark_done"])
         try store.dismissProposal(messageId: done)
-        #expect(throws: ProposalError.notPending(.actionCard)) { try store.acceptAction(messageId: done) }
+        try store.acceptAction(messageId: done)
         #expect(try state(store, done) == .dismissed)
     }
 }
