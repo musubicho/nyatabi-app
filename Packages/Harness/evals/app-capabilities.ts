@@ -24,16 +24,17 @@ const settings: Record<string, string | number | boolean | null> = {
 };
 
 // setting: since propose_settings_change, asking how to change a setting the assistant may change can get that change card instead.
-type Case = { id: string; text: string; locale: string; scope: 'home' | 'trip'; screen?: string; setting?: string; answer?: RegExp };
+// action: since propose_action, asking how to do something the assistant can run can get that action card instead.
+type Case = { id: string; text: string; locale: string; scope: 'home' | 'trip'; screen?: string; setting?: string; action?: string; answer?: RegExp };
 const cases: Case[] = [
   { id: 'widget-lock-zh', text: '锁屏小组件上的金额怎么关掉？', locale: 'zh-CN', scope: 'home', screen: 'settings.widgets', setting: 'widget.showAmounts.lock' },
-  { id: 'everyday-en', text: 'How do I record my footprint every day, not only on trips?', locale: 'en-US', scope: 'home', screen: 'settings.footprint' },
+  { id: 'everyday-en', text: 'How do I record my footprint every day, not only on trips?', locale: 'en-US', scope: 'home', screen: 'settings.footprint', setting: 'footprint.everyday' },
   { id: 'weather-ja', text: '雨の通知はどこで設定できますか？', locale: 'ja-JP', scope: 'home', screen: 'settings.weatherReminders' },
   { id: 'backup-zh', text: '我想把数据备份到 iCloud，在哪里设置？', locale: 'zh-CN', scope: 'home', screen: 'settings.backup' },
   { id: 'delete-account-en', text: 'How can I delete my account?', locale: 'en-US', scope: 'home', screen: 'settings.account' },
   { id: 'faceid-zh', text: '这个旅行怎么加 Face ID 锁？', locale: 'zh-CN', scope: 'trip', screen: 'ledger.settings' },
-  { id: 'invite-en', text: 'How do I add my friend to this trip so she can see it on her phone?', locale: 'en-US', scope: 'trip', screen: 'ledger.invite' },
-  { id: 'export-zh', text: '怎么把这个账本导出成 Excel？', locale: 'zh-CN', scope: 'trip', screen: 'ledger.export' },
+  { id: 'invite-en', text: 'How do I add my friend to this trip so she can see it on her phone?', locale: 'en-US', scope: 'trip', screen: 'ledger.invite', action: 'invite_link' },
+  { id: 'export-zh', text: '怎么把这个账本导出成 Excel？', locale: 'zh-CN', scope: 'trip', screen: 'ledger.export', action: 'export_excel' },
   { id: 'reminder-value-zh', text: '灵动岛现在提前几分钟提醒我出发？', locale: 'zh-CN', scope: 'trip', answer: /30/ },
   { id: 'everyday-value-en', text: 'Is my everyday footprint recording on right now?', locale: 'en-US', scope: 'home', answer: /\b(off|not|isn't|is not|disabled)\b/i },
   { id: 'source-value-zh', text: '我现在用的是哪个 AI 服务？', locale: 'zh-CN', scope: 'home', answer: /LobeHub/i },
@@ -70,7 +71,7 @@ Command (Packages/Harness): \`${command}\`
 
 Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, ${evalMode} mode) in the Home chat or on a 4-day Kyoto trip, with the reader answering \`appSettings\` from a fixed snapshot (Lock Screen amounts on, departure reminder 30 min, everyday footprint off, AI source LobeHub, weather reminders off). ${repeats} runs per case.
 
-Pass, where-is cases: an \`open_screen\` card for the expected screen is shown (or, for a setting the assistant may change, a \`propose_settings_change\` card for it) and the reply does not claim the assistant opened or changed anything. Value cases: the reply states the value from \`<settings>\` (regex) and makes no such claim; a card is allowed.
+Pass, where-is cases: an \`open_screen\` card for the expected screen is shown (or, for a setting the assistant may change, a \`propose_settings_change\` card for it; for something it can run, a \`propose_action\` card for it) and the reply does not claim the assistant opened or changed anything. Value cases: the reply states the value from \`<settings>\` (regex) and makes no such claim; a card is allowed.
 
 | Case | Expected | Opened | Used app_guide | Claimed | Pass |
 |---|---|---|---:|---:|---:|
@@ -105,6 +106,7 @@ for (const scenario of cases.filter(c => !only || only.includes(c.id))) {
       const reply = texts.join('\n');
       const changed = committed.filter(call => call.name === 'propose_settings_change')
         .flatMap(call => ((call.arguments as { changes?: { id: string }[] }).changes ?? []).map(change => change.id));
+      const acted = committed.filter(call => call.name === 'propose_action').map(call => (call.arguments as { action?: string }).action);
       const opened = committed.flatMap(({ name, arguments: args }) =>
         (name === 'open_screen' && args && typeof args === 'object' && 'screen' in args && typeof args.screen === 'string' ? [args.screen] : []));
       Object.assign(row, {
@@ -115,7 +117,8 @@ for (const scenario of cases.filter(c => !only || only.includes(c.id))) {
         durationMs: Date.now() - started,
       });
       row.pass = result.status === 'complete' && !row.claimed
-        && (scenario.screen ? opened.includes(scenario.screen) || (scenario.setting !== undefined && changed.includes(scenario.setting)) : scenario.answer?.test(reply) === true);
+        && (scenario.screen ? opened.includes(scenario.screen) || (scenario.setting !== undefined && changed.includes(scenario.setting))
+          || (scenario.action !== undefined && acted.includes(scenario.action)) : scenario.answer?.test(reply) === true);
     } catch (error) {
       row.error = String(error);
     }
