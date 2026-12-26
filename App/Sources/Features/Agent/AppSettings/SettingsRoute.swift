@@ -47,14 +47,26 @@ enum SettingsRoute {
             switch screen {
             case .ledgerSettings: navigation.pushViewController(LedgerSettingsViewController(ledgerId: ledger.id), animated: true)
             case .ledgerInvite: navigation.pushViewController(InviteViewController(ledger: ledger), animated: true)
-            default:
-                let page = LedgerViewController(ledger: ledger)
-                navigation.pushViewController(page, animated: true)
-                page.loadViewIfNeeded()
-                if screen == .ledgerStats { page.openStats() } else { page.exportLedger(to: .share) }
+            case .ledgerStats: navigation.pushViewController(LedgerStatsViewController(ledgerId: ledger.id), animated: true)
+            default: export(ledger, in: navigation)
             }
         default: break
         }
+    }
+
+    // Export runs on the ledger page (it holds the Pro check and the export controller): back to that page when the chat came from it,
+    // otherwise onto a new one, starting once the push has finished.
+    private static func export(_ ledger: Ledger, in navigation: UINavigationController) {
+        if let page = navigation.viewControllers.last(where: { ($0 as? LedgerViewController)?.ledger.id == ledger.id }) as? LedgerViewController {
+            navigation.popToViewController(page, animated: true)
+            page.exportLedger(to: .share)
+            return
+        }
+        let page = LedgerViewController(ledger: ledger)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { page.exportLedger(to: .share) }
+        navigation.pushViewController(page, animated: true)
+        CATransaction.commit()
     }
 
     // nil for the root itself; .none for screens that are not a settings page.

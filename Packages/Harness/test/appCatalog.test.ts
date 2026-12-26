@@ -17,15 +17,13 @@ const openScreen = async (args: unknown, scope: 'home' | 'ledger' = 'home') => {
   }
 };
 
-test('open_screen makes an open card for a catalog screen, optionally at one of its settings', async () => {
+test('open_screen makes an open card for a catalog screen', async () => {
   assert.deepEqual(await openScreen({ screen: 'settings.widgets' }), { kind: 'openScreen', targetLedgerId: null });
-  assert.deepEqual(await openScreen({ screen: 'settings.widgets', setting: 'widget.showAmounts.lock' }), { kind: 'openScreen', targetLedgerId: null });
-  assert.deepEqual(await openScreen({ screen: 'ledger.settings', setting: 'ledger.locked' }, 'ledger'), { kind: 'openScreen', targetLedgerId: null });
+  assert.deepEqual(await openScreen({ screen: 'ledger.settings' }, 'ledger'), { kind: 'openScreen', targetLedgerId: null });
 });
 
-test('open_screen refuses screens the catalog lacks, settings on another screen, and ledger screens outside a ledger', async () => {
+test('open_screen refuses screens the catalog lacks and ledger screens outside a ledger', async () => {
   assert.match((await openScreen({ screen: 'settings.teleport' }) as { error: string }).error, /Unknown screen/);
-  assert.match((await openScreen({ screen: 'settings.widgets', setting: 'footprint.everyday' }) as { error: string }).error, /settings\.footprint/);
   assert.match((await openScreen({ screen: 'ledger.settings' }, 'home') as { error: string }).error, /ledger chat/);
 });
 
@@ -121,4 +119,15 @@ test('an open card tells the model it was shown, and is not listed with the prop
     arguments: '{"screen":"settings.widgets"}', outcome: { kind: 'openScreen', targetLedgerId: null } });
   assert.match(shown.resultJSON, /\\"status\\":\\"shown\\"/);
   assert.deepEqual(store.cards, []);
+});
+
+test('a completed ledger still opens screens, since opening one changes no records', async () => {
+  const { validateCard } = await import('../src/tools/support/card.ts');
+  const archived = { id: 'L1', name: 'Kyoto', archivedAt: '2026-12-01 00:00:00.000' };
+  const reader = { conversation: async (id: string) => ({ id, scope: 'ledger', ledgerId: 'L1' }), ledger: async () => archived };
+  const context = { reader, env: { now: 0, locale: 'en-US', timeZone: 'Asia/Tokyo', actorId: 'A1' }, conversationId: 'C1' } as never;
+  assert.deepEqual(await validateCard(openScreenTool, { screen: 'ledger.export' }, context), { kind: 'openScreen', targetLedgerId: null });
+  for (const kind of ['ledger', 'trip'] as const) {
+    assert.ok(chatFunctions(kind, true, true).some(tool => tool.definition.name === 'open_screen'), `${kind} read-only chats offer open_screen`);
+  }
 });

@@ -10,7 +10,8 @@ export async function validateCard(tool: SceneTool | undefined, args: unknown, c
   const ledgerId = (conversation.ledgerId as string | null) ?? null;
   try {
     if (!tool?.card) malformed();
-    if (ledgerId && (await context.reader.ledger(ledgerId))?.archivedAt != null) {
+    // A card that changes no records (open_screen) still works in a completed ledger.
+    if (!tool!.readOnly && ledgerId && (await context.reader.ledger(ledgerId))?.archivedAt != null) {
       fail('This ledger is completed and read-only. Reopen it in the app before making changes.');
     }
     const outcome = await tool!.card!(args, { ...context, scope, ledgerId });

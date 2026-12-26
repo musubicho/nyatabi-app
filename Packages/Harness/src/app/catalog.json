@@ -26,7 +26,7 @@
     { "id": "profile.displayName", "scope": "global", "screen": "settings.profile", "type": "text", "default": "", "risk": "change", "summary": "How the app and the assistant address you." },
 
     { "id": "ai.enabled", "scope": "global", "screen": "settings", "type": "bool", "default": true, "risk": "navigate", "summary": "AI features on or off. Turning it off ends this chat, so the user changes it themselves." },
-    { "id": "ai.source", "scope": "global", "screen": "settings", "type": "enum", "values": ["cloud", "lobehub"], "default": "cloud", "risk": "navigate", "summary": "Which AI service runs the assistant: Nyatabi Cloud or the user's LobeHub account." },
+    { "id": "ai.source", "scope": "global", "screen": "settings", "type": "enum", "values": ["cloud", "lobehub", "local"], "default": "cloud", "risk": "navigate", "summary": "Which AI service runs the assistant: Nyatabi Cloud, the user's LobeHub account, or local (the user's own API key, for development)." },
     { "id": "lobehub.model", "scope": "global", "screen": "settings", "type": "enum", "values": ["deepseek-flash", "gemini-3.8-flash", "claude-sonnet-5-5"], "requires": "ai.source is lobehub", "risk": "change", "summary": "The model used through LobeHub." },
     { "id": "groupSuggestions.enabled", "scope": "global", "screen": "settings", "type": "bool", "default": true, "pro": true, "requires": "Cloud AI and signed in", "risk": "change", "summary": "Let the assistant suggest things in trip group chats." },
     { "id": "tripView.default", "scope": "global", "screen": "settings", "type": "enum", "values": ["automatic", "travel", "ledger", "overview"], "default": "automatic", "risk": "change", "summary": "Which page a trip opens on." },
