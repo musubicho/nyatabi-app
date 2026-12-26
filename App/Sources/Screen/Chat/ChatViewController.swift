@@ -363,7 +363,8 @@ final class ChatViewController: UIViewController {
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
             cell.backgroundColor = .clear
             let pending = messages[item.id]?.proposalState == .pending || (item == Self.statusItem && session.draftCard != nil)
-            cell.contentView.isUserInteractionEnabled = !(pending && isReadOnlyLedger)
+            let kind = messages[item.id]?.kind ?? (item == Self.statusItem ? session.draftCard?.kind : nil)
+            cell.contentView.isUserInteractionEnabled = Self.takesTaps(kind, pending: pending, readOnly: isReadOnlyLedger)
             cell.contentView.alpha = isDimmedForEdit(item.id) ? 0.35 : 1
             return cell
         }

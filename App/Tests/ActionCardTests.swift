@@ -41,6 +41,14 @@ final class ActionCardTests: XCTestCase {
         XCTAssertNotNil(blocked(.shareItinerary, ledger: trip, sampleData: true))
     }
 
+    // A completed trip's Reopen card has to take the tap that reopens it; its other pending cards stay inert.
+    func testACompletedLedgerKeepsItsActionCardsTappable() {
+        XCTAssertTrue(ChatViewController.takesTaps(.actionProposal, pending: true, readOnly: true))
+        XCTAssertFalse(ChatViewController.takesTaps(.proposal, pending: true, readOnly: true))
+        XCTAssertTrue(ChatViewController.takesTaps(.proposal, pending: true, readOnly: false))
+        XCTAssertTrue(ChatViewController.takesTaps(.proposal, pending: false, readOnly: true))
+    }
+
     // While a home expense card streams, it draws against the ledger it names, matched as the harness matches it.
     func testAHomeExpenseDraftFindsTheOngoingLedgerItNames() {
         var tokyo = trip

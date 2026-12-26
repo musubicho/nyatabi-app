@@ -5,6 +5,12 @@ import LedgerPersistence
 import UIKit
 
 extension ChatViewController {
+    // A read-only ledger's pending cards are history and take no taps, except an action card: export and reopen still run
+    // there, and the card itself says when its action can't.
+    static func takesTaps(_ kind: MessageKind?, pending: Bool, readOnly: Bool) -> Bool {
+        !(pending && readOnly) || kind == .actionProposal
+    }
+
     func actionProposalConfigure() -> CardConfigure {
         { [unowned self] cell, _, message in
             cell.contentConfiguration = actionCard(message)
