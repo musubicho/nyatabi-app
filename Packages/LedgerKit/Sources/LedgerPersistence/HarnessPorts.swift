@@ -329,6 +329,7 @@ extension LedgerStore {
             ? harnessReferenceMessages(conversationId: string(0), until: string(1), before: optional(2), limit: (args.count > 3 ? args[3] as? Int : nil) ?? 20)
             : []
         case ("reader", "proposalCards"): try harnessProposalCards(conversationId: string(0))
+        case ("reader", "readFile"): try harnessReadFile(runId: string(0), arguments: object(1))
         // App settings live in the app, which answers this before the store does; a host without them sends no <settings>.
         case ("reader", "appSettings"): NSNull()
         case ("store", "loadContext"): try harnessLoadContext(runId: string(0), afterTools: args.count > 1 && args[1] as? Bool == true)

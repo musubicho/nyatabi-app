@@ -18,5 +18,21 @@ extension Migrations {
                 )
                 """)
         }
+        // Table files sent with a chat message (MessageFiles). Older apps ignore the table.
+        migrator.registerMigration("message-file-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE messageFile (
+                    id INTEGER PRIMARY KEY NOT NULL,
+                    messageId INTEGER NOT NULL REFERENCES message(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    byteCount INTEGER NOT NULL,
+                    data BLOB NOT NULL,
+                    preview TEXT NOT NULL,
+                    createdAt DATETIME NOT NULL
+                );
+                CREATE INDEX messageFile_on_messageId ON messageFile(messageId);
+                """)
+        }
     }
 }

@@ -13,6 +13,7 @@ public final class LedgerStore: Sendable {
     // ponytail: one lock for attachment snapshots; split by file only if measured contention warrants it.
     let fileLock = NSRecursiveLock()
     private let closed = Mutex(false)
+    let fileCache = MessageFileCache()
     public var isClosed: Bool { closed.withLock { $0 } }
 
     func withFiles<T>(_ body: () throws -> T) throws -> T {
