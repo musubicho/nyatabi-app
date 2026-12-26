@@ -45,24 +45,8 @@ final class CloudAgent {
         let transport = HarnessRelay(url: relay.baseURL.appending(path: "api/agent/model"), token: token, runId: runId.description,
                                      conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier,
                                      headers: [RelayClient.appVersionHeader: RelayClient.appVersion])
-        return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, channel: AppServices.agentChannel, memoryEnabled: config.memoryEnabled, ports: ports,
-                                  onUsage: onUsage, onEvent: onEvent)
-    }
-
-    func handOff(run: AgentRunRecord, scope: HarnessScope, snapshot: Data) async throws {
-        guard let token = AISource.sessionToken else { throw RelayError.notSignedIn }
-        let environment = try JSONSerialization.jsonObject(with: JSONEncoder().encode(HarnessEnvironment(actorId: store.actorId.description, locale: .reply)))
-        let scope: [String: Any] = switch scope {
-        case .ledger(let id): ["kind": "ledger", "ledgerId": id, "defaultTargetId": NSNull()]
-        case .home(let target): ["kind": "home", "ledgerId": NSNull(), "defaultTargetId": target ?? NSNull()]
-        }
-        let body = try JSONSerialization.data(withJSONObject: [
-            "model": try JSONSerialization.jsonObject(with: store.executionModel(runId: run.id) ?? Data("null".utf8)),
-            "generation": try store.executionGeneration(runId: run.id),
-            "runId": run.id.description, "turnId": run.userMessageId.description, "conversationId": run.conversationId.description,
-            "deviceId": store.actorId.description, "env": environment, "scope": scope, "snapshot": JSONSerialization.jsonObject(with: snapshot),
-        ])
-        try await AppServices.relay.handOff(sessionToken: token, body: body)
+        return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, channel: AppServices.agentChannel, memoryEnabled: config.memoryEnabled,
+                                  codeMode: CodeMode.enabled, ports: ports, onUsage: onUsage, onEvent: onEvent)
     }
 
     func port(target: String, method: String, arguments: Data, runId: EntityID, ledgerId: EntityID?, excludingLedgerIds: Set<String>) async throws -> Data? {

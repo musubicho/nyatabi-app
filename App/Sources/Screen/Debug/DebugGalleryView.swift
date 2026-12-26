@@ -86,11 +86,6 @@ struct DebugGalleryView: View {
                 }
             }
         case .chat:
-            Section("Paused reply") {
-                ExecutionLocationMessageView(server: false, onContinue: {}, onCancel: {})
-                ExecutionLocationMessageView(server: false, history: false, continuing: true, onContinue: {}, onCancel: {})
-                ExecutionLocationMessageView(server: true, onContinue: {}, onCancel: {})
-            }
             Section("User") {
                 UserBubbleView(text: "晚饭 9700 日元，百合付的，四人分")
                 UserBubbleView(text: "短")

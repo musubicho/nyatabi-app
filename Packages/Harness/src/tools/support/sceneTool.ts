@@ -1,5 +1,6 @@
 import type { UserLocation } from '../../context/location.ts';
-import type { ApplePlaceSearch, Env, FootprintRequest, LedgerReader, ToolOutcome } from '../../ports.ts';
+import type { CodeHost, CodeState } from '../../modes/code/repl.ts';
+import type { ApplePlaceSearch, Env, FootprintRequest, InnerCommit, LedgerReader, ToolOutcome } from '../../ports.ts';
 import type { NearbyBackend, NearbyRequest } from '../nearby.ts';
 import type { AttachablePlace } from './turnPlaces.ts';
 import type { ToolDefinition } from './types.ts';
@@ -37,6 +38,12 @@ export interface TurnState {
   sharedRefs?: number[];
   // Recovering pending calls from an earlier session: a ref the new list lacks attaches nothing instead of failing the card.
   recovering?: boolean;
+  // The scripts code mode ran in this turn.
+  code?: CodeState;
+  // A call made inside a tool (a script) ended the reply, so the turn stops after this result.
+  endsTurn?: boolean;
+  // Run once when the turn ends, whatever its outcome.
+  onEnd?: (() => void)[];
 }
 
 export interface ToolContext {
@@ -54,8 +61,15 @@ export interface ToolContext {
     searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
     searchApplePlaces?(request: ApplePlaceSearch, toolCallId: string, signal: AbortSignal): Promise<unknown>;
     recallFootprint?(request: FootprintRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
+    code?: CodeHost;
   };
   turn: TurnState;
+  /** Commits a proposal made by a call inside this tool (a repl script); the turn fills in the conversation, run and outer call. */
+  commitInner?(commit: Pick<InnerCommit, 'innerId' | 'name' | 'arguments' | 'outcome'>): Promise<{ resultJSON: string; isError: boolean; errorMessage: string | null }>;
+  /** The SDK's schema check for a call made inside this tool; returns the problem, or null. */
+  checkArguments?(definition: ToolDefinition, args: unknown): string | null;
+  /** Shows a call made inside this tool as the current step. */
+  progress?(name: string, args: unknown, toolCallId: string): void;
 }
 
 export interface ValidationContext {
@@ -80,6 +94,8 @@ export interface SceneTool {
   card?: (args: unknown, context: CardContext) => Promise<ToolOutcome>;
   // A successful call is the reply's last word: the turn ends without asking the model again.
   endsTurn?: boolean;
+  /** For a tool that runs other tools (repl): the tools it calls. */
+  functions?: readonly SceneTool[];
 }
 
 export const offeredTools = (tools: readonly SceneTool[], { readOnly, cloudEnabled }: { readOnly: boolean; cloudEnabled: boolean }) =>

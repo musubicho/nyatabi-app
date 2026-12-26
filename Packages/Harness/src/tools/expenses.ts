@@ -11,7 +11,7 @@ type Money = { amount: string; currency: string };
 type Measure = { kind: 'expense_total' } | { kind: 'paid' | 'borne' | 'out_of_pocket'; participant_id: string };
 type Filter = { from_date?: string; before_date?: string; category_ids?: string[]; uncategorized?: true; payer_ids?: string[]; merchant?: string; unreimbursed_for?: string };
 type Query = { view: 'list' | 'summary'; filter: Filter; measure: Measure; group_by?: 'day' | 'category'; limit: number; cursor?: string };
-type View = {
+export type View = {
   facts: LedgerFacts;
   expenses: ExpenseRows[];
   timeZone: string;
@@ -177,7 +177,7 @@ async function snapshot(view: Omit<View, 'snapshot'>, signal?: AbortSignal, nati
   return hex(hash.digest());
 }
 
-async function load(context: Context): Promise<View> {
+export async function load(context: Context, withSnapshot = true): Promise<View> {
   const conversation = await context.reader.conversation(context.conversationId);
   if (!context.ledgerId || conversation?.scope !== 'ledger' || conversation.ledgerId !== context.ledgerId) {
     throw new ReadToolError('ledger_unavailable', 'Open a ledger to query its expenses.');
@@ -195,6 +195,7 @@ async function load(context: Context): Promise<View> {
     participants: alive(facts.participants), places: alive(facts.places), plans: alive(facts.plans),
     reimbursed: reimbursedByExpense(facts.reimbursements ?? []),
   };
+  if (!withSnapshot) return { ...view, snapshot: '' };
   const started = Date.now();
   const fingerprint = await snapshot(view, context.signal, context.sha256);
   context.profile?.('snapshot', Date.now() - started);
@@ -263,11 +264,7 @@ export async function queryExpenses(args: unknown, context: Context) {
     after = cursor[2];
   }
   const scanStarted = Date.now();
-  const formatter = new Intl.DateTimeFormat('en-US', { timeZone: view.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
-  const dates = (ms: number) => {
-    const p = Object.fromEntries(formatter.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
-    return `${p.year.padStart(4, '0')}-${p.month}-${p.day}`;
-  };
+  const dates = localDay(view.timeZone);
   const matches: { row: ExpenseRows; at: number; day: string; minor: bigint }[] = [];
   const totals = new Map<string, bigint>();
   const groups = new Map<string | null, { count: number; totals: Map<string, bigint> }>();
@@ -329,6 +326,15 @@ export async function queryExpenses(args: unknown, context: Context) {
   }
 }
 
+/** YYYY-MM-DD of a moment in the ledger time zone. */
+export function localDay(timeZone: string): (ms: number) => string {
+  const formatter = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  return ms => {
+    const p = Object.fromEntries(formatter.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+    return `${p.year.padStart(4, '0')}-${p.month}-${p.day}`;
+  };
+}
+
 export async function getExpense(args: unknown, context: Context) {
   const input = inputObject(args, ['expense_id', 'expected_snapshot']);
   const expenseId = id(input.expense_id, 'expense_id');
@@ -337,7 +343,12 @@ export async function getExpense(args: unknown, context: Context) {
   const row = view.expenses.find(row => row.expense.id === expenseId);
   if (!row) throw new ReadToolError('expense_not_found', 'This expense is not available in the current ledger.');
   if (input.expected_snapshot !== undefined && input.expected_snapshot !== view.snapshot) throw new ReadToolError('data_changed', 'The ledger changed. Query it again before reading this detail.');
-  const e = row.expense, currency = value(e, 'currency');
+  return { snapshot: view.snapshot, time_zone: view.timeZone, expense: expenseDetail(view, row) };
+}
+
+/** One expense with its payments, shares, lines, place and plan. */
+export function expenseDetail(view: View, row: ExpenseRows) {
+  const e = row.expense, currency = value(e, 'currency'), expenseId = value(e, 'id');
   const participant = (id: string) => ({ id, name: view.participants.get(id)?.name as string | undefined ?? null });
   const amounts = (values: Map<string, bigint>) => [...values].sort(([a], [b]) => compareId(a, b))
     .map(([id, minor]) => ({ participant: participant(id), money: money(minor, currency) }));
@@ -359,8 +370,6 @@ export async function getExpense(args: unknown, context: Context) {
   }
   const place = view.places.get(String(e.placeId)), plan = view.plans.get(String(e.planId));
   return {
-    snapshot: view.snapshot, time_zone: view.timeZone,
-    expense: {
       id: expenseId, version: optional(e, 'version'), merchant: value(e, 'merchant'), category_id: category(e),
       occurred_at: formatISO8601(parseStoredDate(value(e, 'occurredAt')), view.timeZone),
       ends_at: e.endsAt == null ? null : formatISO8601(parseStoredDate(value(e, 'endsAt')), view.timeZone),
@@ -379,7 +388,6 @@ export async function getExpense(args: unknown, context: Context) {
       })),
       place: place ? { id: value(place, 'id'), name: optional(place, 'name'), branch: optional(place, 'branch'), address: optional(place, 'address') } : null,
       plan: plan ? { id: value(plan, 'id'), title: optional(plan, 'title') } : null,
-    },
   };
 }
 
@@ -421,8 +429,8 @@ export const queryExpensesTool: SceneTool = {
         cursor: { type: 'string', maxLength: 4096, description: 'Only for list; copy next_cursor and repeat the same filter/measure.' },
       },
     },
-    instructions: `Use for history and statistics beyond the recent 20 activities. Results include recorded expenses; repayments and pending cards are excluded. Summary covers all matches. Dates refer to expense occurrence in the ledger time zone, not the stay dates.
-Copy participant IDs from <participant_refs> or tool results. Distinguish bill totals, payments, borne shares and out-of-pocket spending after reimbursement; clarify ambiguous personal-spending requests. payer_ids filters bills while measure chooses the amount. Keep currencies separate. On data_changed, restart the query without a cursor.`,
+    instructions: `For history and statistics beyond the recent 20 activities; repayments and pending cards are not included. Summary covers all matches. Dates are when the expense occurred, in the ledger time zone, not stay dates.
+Copy participant IDs from <participant_refs> or results. Tell bill totals, payments, borne shares and out-of-pocket spending after reimbursement apart; ask when a personal-spending request is ambiguous. Keep currencies separate. On data_changed, query again without a cursor.`,
   },
   run: (args, context) => readResult(() => queryExpenses(args, context)),
 };
@@ -441,7 +449,7 @@ export const getExpenseTool: SceneTool = {
         expected_snapshot: { type: 'string', description: 'When following up on query_expenses, copy its snapshot to detect changed data.' },
       },
     },
-    instructions: 'Use to explain a bill or split. Find an uncertain bill with query_expenses first and pass its snapshot; query again on data_changed. Explain returned shares using the participants and split rules.',
+    instructions: 'To explain a bill or split. Find an uncertain bill with query_expenses first and pass its snapshot; query again on data_changed.',
   },
   run: (args, context) => readResult(() => getExpense(args, context)),
 };

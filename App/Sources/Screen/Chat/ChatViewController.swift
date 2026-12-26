@@ -60,7 +60,6 @@ final class ChatViewController: UIViewController {
     var answeringChoice: EntityID?
     let pendingTaps = ChatPendingTaps()
     var confirmHeldOnAppear: EntityID?
-    var shownContinuing = false
     var signInWasNeeded: Bool?
     let usage = ChatUsage()
 
@@ -339,7 +338,6 @@ final class ChatViewController: UIViewController {
         let planChanges = planChangesConfigure()
         let repayment = repaymentConfigure()
         let failed = failedRegistration()
-        let execution = executionRegistration()
         let configures: [MessageKind: CardConfigure] = [.ledgerProposal: ledgerProposal, .proposal: proposal, .expenseChanges: expenseChangesConfigure(), .expenseBackfill: expenseBackfillConfigure(), .repayment: repayment, .planProposal: plans, .planChanges: planChanges,
                                                        .booking: bookingConfigure(), .nearbyResult: nearbyConfigure(), .weatherNotice: weatherConfigure(),
                                                        .choice: choiceConfigure()]
@@ -349,7 +347,7 @@ final class ChatViewController: UIViewController {
         }
         let memory = memoryCardRegistration()
         let cards = configures.mapValues { UICollectionView.CellRegistration(handler: $0) }
-            .merging([.executionLocation: execution, .compaction: divider, .memoryWritten: memory, .memoryUsed: memory]) { card, _ in card }
+            .merging([.compaction: divider, .memoryWritten: memory, .memoryUsed: memory]) { card, _ in card }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [unowned self] collectionView, indexPath, item in
             let cell = dequeue(collectionView, indexPath, item)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()

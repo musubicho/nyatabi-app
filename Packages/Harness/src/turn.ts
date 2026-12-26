@@ -1,5 +1,5 @@
 import { validateToolArguments, type JsonObject, type TSchema } from '@earendil-works/pi-ai';
-import { createAgentSession, ExecutionLocationRequired, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
+import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { RelayKind } from './agent/relay.ts';
 import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
@@ -20,6 +20,8 @@ import type { ApplePlaceSearch, Env, FootprintRequest, HarnessStore, LedgerReade
 import { compactionInstruction, compactionLimits } from './prompts/compaction.ts';
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { chatKind, chatScene, type FormKind, formScene, formToolDefinitions, type LedgerFormDraft, type PlanFormDraft, type PlanTrip, type UsageKind } from './scenes/index.ts';
+import type { CodeHost } from './modes/code/repl.ts';
+import { modeOf, modeTools } from './modes/index.ts';
 import type { NearbyRequest } from './tools/nearby.ts';
 import { type SceneTool, type ToolContext, ToolRejection, type TurnState } from './tools/support/sceneTool.ts';
 import { type PlaceRefs, startTurnPlaces } from './tools/support/turnPlaces.ts';
@@ -46,6 +48,8 @@ export interface HarnessHost {
   searchNearby?(request: NearbyRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
   searchApplePlaces?(request: ApplePlaceSearch, toolCallId: string, signal: AbortSignal): Promise<unknown>;
   recallFootprint?(request: FootprintRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
+  /** A sandbox for model-written code. A host that has one runs home, ledger and trip chats in code mode (see modes/index.ts). */
+  code?: CodeHost;
 }
 
 export type { FormKind, UsageKind } from './scenes/index.ts';
@@ -213,14 +217,21 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
     try { validateToolArguments({ ...tool, parameters: tool.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name, arguments: args as JsonObject }); }
     catch (error) { return { error: error instanceof Error ? error.message : 'Invalid tool arguments.' }; }
     const toolContext: ToolContext = { ...context, runId, ledgerId: scope.kind === 'home' ? null : scope.ledgerId, signal: controller.signal, sha256: host.sha256,
-      toolCallId, location: request.location, host, turn };
+      toolCallId, location: request.location, host, turn,
+      commitInner: inner => {
+        if (!store.commitInnerCall) throw new Error('This store cannot record proposals made by scripts.');
+        return store.commitInnerCall({ ...inner, conversationId, runId, assistantMessageId: messageId, toolCallId, ...(turn.recovering ? { recoveredRunId: runId } : {}) });
+      },
+      checkArguments: (definition, innerArgs) => {
+        try { validateToolArguments({ ...definition, parameters: definition.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name: definition.name, arguments: innerArgs as JsonObject }); return null; }
+        catch (error) { return error instanceof Error ? error.message : 'Invalid arguments.'; }
+      },
+      progress: (inner, innerArgs, innerId) => void host.emit({ type: 'tool_start', conversationId, runId, messageId, toolCallId: innerId, name: inner, arguments: innerArgs }) };
     try { await sceneTool.validate?.(args, toolContext); } catch (error) {
       if (error instanceof ToolRejection) return { error: error.message };
       throw error;
     }
-    if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) {
-      throw new ExecutionLocationRequired({ location: tool.execution, runId, messageId, toolCallId, toolName: name });
-    }
+    if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) return { error: 'This tool is not available here.' };
     return sceneTool.run ? sceneTool.run(args, toolContext) : validateCard(sceneTool, args, { ...context, turn });
   };
   const result = (async (): Promise<RunResult> => {
@@ -232,9 +243,9 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       const readOnly = ledger?.archivedAt != null;
       const { scene, trip } = chatScene(kind);
       const options = { trip, webSearch: hasWebSearch(request.model), reference, readOnly, cloudEnabled: host.cloudEnabled ?? false };
-      const systemPrompt = scene.prompt(options);
-      sceneTools = scene.tools(options);
+      sceneTools = modeTools(scene, options, modeOf(host));
       tools = sceneTools.map(tool => tool.definition);
+      const systemPrompt = scene.prompt(options, sceneTools);
       if (request.recover) {
         turn.recovering = true;
         for (const pending of await store.pendingCalls(conversationId)) {
@@ -297,7 +308,6 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
             committed = await store.commitToolExecution({ conversationId, runId, assistantMessageId: call.messageId, toolCallId: call.toolCallId,
               name: call.name, arguments: JSON.stringify(call.arguments), outcome });
           } catch (error) {
-            if (error instanceof ExecutionLocationRequired) throw error;
             throw new FatalHostError(error instanceof Error ? error.message : String(error));
           }
           if (committed.isError) throw new Error(committed.errorMessage ?? 'Tool execution failed');
@@ -306,7 +316,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         },
         hook: async request => {
           if (request.name === 'shouldStopAfterTurn') {
-            return (request.toolResults ?? []).some(result => result.role === 'toolResult' && !result.isError
+            return turn.endsTurn === true || (request.toolResults ?? []).some(result => result.role === 'toolResult' && !result.isError
               && sceneTools.some(tool => tool.endsTurn && tool.definition.name === result.toolName));
           }
           const next = await prepareContext(store, {
@@ -324,10 +334,10 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       return await session.run(runId);
     } catch (error) {
       if (controller.signal.aborted) return { status: 'aborted' };
-      if (error instanceof ExecutionLocationRequired) return { status: 'requires_execution_location', boundary: error.boundary };
       return { status: 'failed', error: error instanceof Error ? error.message : String(error) };
     } finally {
       session?.dispose();
+      for (const end of turn.onEnd ?? []) end();
     }
   })();
   return { result, abort: () => { controller.abort(); session?.abort(runId); } };

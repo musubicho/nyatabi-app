@@ -3,6 +3,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import type { ModelConfig } from '../src/configuration.ts';
+import type { ModeName } from '../src/modes/index.ts';
+import type { HarnessStore } from '../src/ports.ts';
+import { type ChatKind, chatFunctions } from '../src/scenes/index.ts';
+import { quickjsCode } from '../test/support/quickjsCode.ts';
+import { scriptCall } from '../test/support/script.ts';
 
 export const apiKey = process.env.EVAL_API_KEY ?? process.env.DEEPSEEK_API_KEY ?? '';
 
@@ -58,6 +63,58 @@ export function withoutMapsContent(row: any): unknown {
     },
   };
 }
+
+// Until classic goes away, home, ledger and trip chats run in code mode (a host with a code engine) or with the classic tools.
+// EVAL_MODE=classic|code picks the arm (default code); write each arm's results to its own directory.
+export const evalMode: ModeName = process.env.EVAL_MODE === 'classic' ? 'classic' : 'code';
+/** Host fields that select the mode: a QuickJS code engine for code mode, nothing for classic. */
+export const modeHost = (mode: ModeName = evalMode) => (mode === 'code' ? { code: quickjsCode() } : {});
+export { quickjsCode } from '../test/support/quickjsCode.ts';
+export { resultValue, scriptCall } from '../test/support/script.ts';
+
+export interface InnerCall { name: string; arguments: any; toolCallId: string }
+
+/** A function the model called, from a host tool_start event: a classic tool call, or a call inside a repl script (never repl or poll). */
+export function innerCall(event: any): InnerCall | undefined {
+  if (event?.type !== 'tool_start' || event.name === 'repl' || event.name === 'poll') return undefined;
+  return { name: event.name, arguments: event.arguments, toolCallId: event.toolCallId };
+}
+
+/** Proposals this store committed, with their function name, in either mode (a classic tool call or a call inside a script). Call before the turn. */
+export function committedCalls(store: Pick<HarnessStore, 'commitInnerCall' | 'commitToolExecution'>): InnerCall[] {
+  const calls: InnerCall[] = [];
+  const inner = store.commitInnerCall?.bind(store);
+  if (inner) store.commitInnerCall = async commit => {
+    const committed = await inner(commit);
+    if (!committed.isError) calls.push({ name: commit.name, arguments: JSON.parse(commit.arguments), toolCallId: commit.innerId });
+    return committed;
+  };
+  const top = store.commitToolExecution.bind(store);
+  store.commitToolExecution = async commit => {
+    const committed = await top(commit);
+    if (!committed.isError && 'kind' in commit.outcome) calls.push({ name: commit.name, arguments: JSON.parse(commit.arguments), toolCallId: commit.toolCallId });
+    return committed;
+  };
+  return calls;
+}
+
+/**
+ * Code mode: the functions the chat's scripts called, in the shape the classic evals read from tool calls. A card function's call is
+ * ok when its card was committed; other calls count as ok, since a script sees their errors but the eval does not.
+ */
+export function scriptCalls(kind: ChatKind, inner: InnerCall[], committed: InnerCall[]) {
+  const cards = new Set(chatFunctions(kind).filter(tool => tool.card).map(tool => tool.definition.name));
+  return inner.map(call => ({ name: call.name, arguments: call.arguments,
+    ok: !cards.has(call.name) || committed.some(done => done.toolCallId === call.toolCallId) }));
+}
+
+/** A scripted model step that calls one function: a repl script in code mode, the tool itself in classic. */
+export const scriptStep = (name: string, input: unknown, mode: ModeName = evalMode) =>
+  (mode === 'code' ? scriptCall(name, input) : { name, arguments: JSON.stringify(input) });
+
+/** A chat history with nothing in it, for evals whose fixture has no earlier messages; the model may still search it. */
+export const emptyChatHistory = async (_runId: string, operation: 'search' | 'read') =>
+  operation === 'search' ? { matches: [], has_more: false, coverage: {}, next_cursor: null } : { messages: [], coverage: {}, previous_cursor: null, next_cursor: null };
 
 export const tokyo = (iso: string) => Date.parse(`${iso}+09:00`);
 export const stored = (ms: number) => new Date(ms).toISOString().replace('T', ' ').replace('Z', '');

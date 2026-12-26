@@ -6,7 +6,9 @@ import SwiftUI
 import UIKit
 
 struct DebugView: View {
-    static let spikes: [(id: String, title: String, symbol: String, subtitle: String)] = []
+    static let spikes: [(id: String, title: String, symbol: String, subtitle: String)] = [
+        ("open-sandbox-spike", "JS sandbox engines", "cpu", "JSC vs QuickJS: stopping a runaway script, speed, host calls"),
+    ]
     static let spreadScenarios: [(id: String, title: String)] = [
         ("open-spread:expense", "Expense"), ("open-spread:journey", "Journey Map"), ("open-spread:map", "Ledger Map"),
         ("open-spread:group", "Group Chat"), ("open-spread:past", "Past Only"),
@@ -16,6 +18,7 @@ struct DebugView: View {
     var onOpen: (String) -> Void
     var onReset: () -> Void
     @State private var confirmingReset = false
+    @AppStorage(CodeMode.key) private var codeMode = true
 
     var body: some View {
         Form {
@@ -27,6 +30,14 @@ struct DebugView: View {
                 row("open-agent-settings", "App Settings", "gearshape.2")
                 row("open-siri-settings", "Siri", "mic")
                 row("open-live-activity-settings", "Live Activities", "platter.filled.top.iphone")
+                Toggle(isOn: $codeMode) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "Code mode")
+                        Text(verbatim: "On: chats run tools as repl scripts. Off: the classic tools. Takes effect from the next message.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("debug-code-mode")
             }
             .listRowBackground(Color.cardBackground)
             Section {
@@ -266,6 +277,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         case "open-footprint-settings": return FootprintSettingsViewController()
         case "open-siri-settings": return SiriSettingsViewController()
         case "open-live-activity-settings": return LiveActivitySettingsViewController()
+        case "open-sandbox-spike": return UIHostingController(rootView: SandboxSpikeView())
         case let route where route == "open-footprint-insights" || route.hasPrefix("open-footprint-insights:"):
             return Self.footprintInsights(route.split(separator: ":").dropFirst().map(String.init))
         case let route where route == "open-footprint-map" || route.hasPrefix("open-footprint-map:"):

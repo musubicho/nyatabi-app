@@ -104,11 +104,15 @@ public actor HarnessSession {
     private let authorizeHTTPRequest: (@Sendable () async throws -> Void)?
     private let channel: (any ModelRelayChannel)?
     private let onUsage: (@Sendable (HarnessUsage) async -> Void)?
+    // Chats run in code mode (repl and poll in a QuickJS sandbox) when on, with the classic tools when off.
+    private let codeMode: Bool
+    private let codeReplies = CodeReplies()
+    private let codeSessions = CodeSessions()
     private var runtime: PiAgentRuntime?
     private var activeRun: String?
 
     public init(model: AgentModel, apiKey: String, relay: HarnessRelay? = nil, channel: (any ModelRelayChannel)? = nil, memoryEnabled: Bool = false,
-                authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil, ports: @escaping Ports,
+                authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil, codeMode: Bool = false, ports: @escaping Ports,
                 onRawEvent: (@Sendable (Data) async throws -> Void)? = nil,
                 onUsage: (@Sendable (HarnessUsage) async -> Void)? = nil,
                 onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void = { _ in }) throws {
@@ -119,6 +123,7 @@ public actor HarnessSession {
         }
         self.model = model; self.apiKey = apiKey; self.ports = ports; self.onEvent = onEvent
         self.authorizeHTTPRequest = authorizeHTTPRequest
+        self.codeMode = codeMode
         self.relay = relay; self.channel = relay == nil ? nil : channel; self.memoryEnabled = memoryEnabled; self.onRawEvent = onRawEvent; self.onUsage = onUsage
     }
 
@@ -157,7 +162,12 @@ public actor HarnessSession {
     ]
 
     public func cancel() { if let activeRun { runtime?.abort(id: activeRun) } }
-    public func close() { runtime?.close(); runtime = nil }
+    public func close() {
+        codeSessions.closeAll()
+        codeReplies.cancelAll()
+        runtime?.close()
+        runtime = nil
+    }
 
     private func run(id: String, entry: String, request: [String: Any], environment: HarnessEnvironment) async throws -> String {
         guard activeRun == nil else { throw AgentError.busy }
@@ -167,7 +177,7 @@ public actor HarnessSession {
         let active: PiAgentRuntime
         if let runtime { active = runtime } else {
             let configuration = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(model))
-            var config: [String: Any] = ["harness": true, "model": configuration, "apiKey": apiKey, "memoryEnabled": memoryEnabled]
+            var config: [String: Any] = ["harness": true, "model": configuration, "apiKey": apiKey, "memoryEnabled": memoryEnabled, "codeMode": codeMode]
             if let relay { config["relay"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(relay)) }
             let json = try JSONSerialization.data(withJSONObject: config)
             active = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self), authorizeHTTPRequest: authorizeHTTPRequest,
@@ -212,6 +222,34 @@ public actor HarnessSession {
                 let wire = try BridgeCodec.decode(EventWire.self, payload)
                 try await onEvent(.agent(AgentEvent(run: identity, kind: try wire.kind(payload))))
             }
+            return "null"
+        case "runCode":
+            struct Wire: Decodable {
+                struct Request: Decodable { let session: String; let setup: String; let source: String; let limits: CodeSessions.Limits }
+                let id: Int
+                let request: Request
+            }
+            let wire = try JSONDecoder().decode(Wire.self, from: Data(payload.utf8))
+            guard codeMode, let runtime else { throw AgentError.invalidResponse(.unknownHarnessOperation, "Running code is off") }
+            let replies = codeReplies
+            let request = wire.request
+            let outcome = await codeSessions.run(session: request.session, setup: request.setup, source: request.source, limits: request.limits) { name, arguments in
+                let (call, waiter) = replies.open()
+                runtime.codeCall(run: wire.id, call: call, name: name, arguments: arguments)
+                return waiter.wait()
+            } onCancel: { replies.cancelAll() }
+            return String(decoding: try JSONEncoder().encode(outcome), as: UTF8.self)
+        case "closeCode":
+            struct Close: Decodable { let session: String }
+            codeSessions.close(try JSONDecoder().decode(Close.self, from: Data(payload.utf8)).session)
+            // A host call the closed script is blocked on gets its answer now instead of after the 120 s wait.
+            codeReplies.cancelAll()
+            return "null"
+        case "codeReply":
+            struct Reply: Decodable { let callId: Int; let ok: Bool; let reply: String }
+            let reply = try JSONDecoder().decode(Reply.self, from: Data(payload.utf8))
+            let text = reply.ok ? reply.reply : String(decoding: try JSONEncoder().encode(["error": reply.reply]), as: UTF8.self)
+            codeReplies.resolve(reply.callId, reply: text)
             return "null"
         case "usage":
             let logger = Logger(subsystem: "dev.innei.musubicho", category: "usage")

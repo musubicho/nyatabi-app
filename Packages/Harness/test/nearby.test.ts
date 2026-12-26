@@ -199,22 +199,3 @@ test('a plan refusal still gives the app a card to explain it', async () => {
     resetsAt: now + 1000, conditions: { openNow: true } });
 });
 
-test('a search paused on the server runs on the device after a resume, using the location the device sends again', async () => {
-  const store = new MemoryStore('C');
-  store.begin('R', '附近有什么好吃的', undefined, now);
-  const request = { runId: 'R', conversationId: 'C', scope: { kind: 'home' as const, ledgerId: null, defaultTargetId: null }, model, apiKey: 'k', recover: false,
-    location: here, env: { now, actorId: 'A', locale: 'zh-CN', timeZone: 'Asia/Tokyo' } };
-  const replies = [call('c1', 'search_nearby_places', { query: 'cafe', need: 'recommend' }), say('好')];
-  const paused = await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!, executionLocation: 'server', cloudEnabled: true }, request).result;
-  assert.equal(paused.status, 'requires_execution_location');
-  const searched: NearbyRequest[] = [];
-  const resumed = await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!, executionLocation: 'client', cloudEnabled: true,
-    searchNearby: async nearby => { searched.push(nearby); return { status: 'ok', backend: 'lite', fetchedAt: now, candidates: [] }; } },
-  { ...request, recover: true }).result;
-  assert.deepEqual(resumed, { status: 'complete' });
-  assert.equal(searched.length, 1);
-  assert.equal(searched[0].latitude, here.latitude);
-  const locations = (index: number) => JSON.stringify(store.requests.at(index)?.contributions).split('user_location').length - 1;
-  assert.ok(store.requests.length > 1 && locations(0) > 0);
-  assert.equal(locations(-1), locations(0));
-});

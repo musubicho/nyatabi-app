@@ -71,8 +71,8 @@ struct AIConsentSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Cloud Sync for Ledgers").font(.body.weight(.medium))
                 (cloudSync
-                    ? Text("Ledgers are stored on the server so replies can finish in the background and new devices sync automatically.")
-                    : Text("Private ledgers stay on this iPhone. Turn on to let replies finish in the background and sync to new devices."))
+                    ? Text("Ledgers are stored on the server so new devices sync automatically.")
+                    : Text("Private ledgers stay on this iPhone. Turn on to sync them to new devices."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

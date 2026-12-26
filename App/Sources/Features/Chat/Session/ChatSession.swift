@@ -9,7 +9,6 @@ import LedgerSync
 private final class RunnerHooks {
     var location: (@MainActor @Sendable () async -> UserLocationContext)?
     var runError: ((String) -> Void)?
-    var continueFailure: ((String) -> Void)?
 }
 
 @MainActor
@@ -45,11 +44,6 @@ final class ChatSession {
     var conversation: Conversation { runner.conversation }
     var cloud: CloudAgent? { (runner as? DeviceRunner)?.cloud }
     var isStreaming: Bool { runner.isRunning }
-    var isContinuing: Bool { runner.isContinuing }
-    var onContinueFailure: ((String) -> Void)? {
-        get { hooks.continueFailure }
-        set { hooks.continueFailure = newValue }
-    }
     var status: AgentStatus? {
         guard let status = runner.status else { return holdsNearbyDraft ? draftCard.map { .drafting($0) } : nil }
         guard let draftTool, status == .thinking || status == .tool(draftTool) else { return status }
@@ -90,7 +84,6 @@ final class ChatSession {
         }
         let runner = try DeviceRunner(scope: scope, defaultTargetId: defaultTargetId, store: store, cloud: AISource.isCloud ? CloudAgent(store: store) : nil,
                                       requestLocation: location, report: { [hooks] in hooks.runError?($0) })
-        runner.onContinueFailure = { [hooks] in hooks.continueFailure?($0) }
         return runner
     }
 

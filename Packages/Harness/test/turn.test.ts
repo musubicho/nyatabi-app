@@ -267,7 +267,7 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
   assert.deepEqual(flat.tools, ['get_current_location', 'search_nearby_places', 'recall_footprint', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'query_expenses', 'get_expense', 'calculate']);
   const home = await system(false, 'home');
   assert.doesNotMatch(home.prompt, /<tool name="propose_expense">/);
-  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
+  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'search_chat_history', 'read_chat_history', 'calculate']);
 });
 
 test('the model can read further back in the home chat the ledger came from', async () => {
@@ -407,30 +407,6 @@ test('completed ledger retains analysis, rejects stale proposals, and regains to
   assert.ok(requests.at(-1).tools.some((t: any) => t.function.name === 'propose_expense'));
 });
 
-test('a server turn pauses at the first client call and the device resumes only unfinished calls', async () => {
-  const store = new MemoryStore('C1');
-  store.begin('R1', 'Find earlier messages and check the sum.');
-  const calls = [
-    { id: 'sum-before', name: 'calculate', arguments: { expression: '2+3' } },
-    { id: 'history', name: 'search_chat_history', arguments: { queries: ['Kyoto'] } },
-    { id: 'sum-after', name: 'calculate', arguments: { expression: '5+6' } },
-  ];
-  const request = { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false };
-  const replies = [sse([{ tool_calls: calls.map((call, index) => ({ index, id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.arguments) } })) }], 'tool_calls')];
-  const remote = host(store, replies);
-  const paused = await runTurn({ ...remote, executionLocation: 'server', cloudEnabled: true }, request).result;
-  assert.equal(paused.status, 'requires_execution_location');
-  assert.deepEqual(store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message.toolCallId), ['sum-before']);
-  assert.equal(store.executions.size, 1);
-  let reads = 0;
-  const local = { ...host(store, [say('Found it.')]), cloudEnabled: true, executionLocation: 'client' as const,
-    reader: { ...reader, chatHistory: async () => { reads++; return { matches: [], has_more: false, coverage: { complete: true } }; } } };
-  assert.deepEqual(await runTurn(local, { ...request, recover: true }).result, { status: 'complete' });
-  assert.equal(reads, 1);
-  assert.deepEqual(store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message.toolCallId), calls.map(c => c.id));
-  assert.equal(store.executions.size, 3);
-});
-
 test('SDK argument coercion cannot silently replace a null history limit with a default', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', 'Find a hotel');
@@ -442,7 +418,7 @@ test('SDK argument coercion cannot silently replace a null history limit with a 
   assert.match(tool.content[0].text, /limit/);
 });
 
-test('a server-only capability is hidden locally and exposed with a durable boundary in cloud mode', async () => {
+test('a server-only capability is hidden locally and answered with a tool error on a cloud-enabled device', async () => {
   const { calculateTool } = await import('../src/tools/calculate.ts');
   const calculateDefinition = calculateTool.definition;
   const original = calculateDefinition.execution;
@@ -455,9 +431,8 @@ test('a server-only capability is hidden locally and exposed with a durable boun
       const result = await runTurn({ ...host(store, [toolCall('calculate', { expression: '2+3' }), say('Unavailable.')], requests), cloudEnabled, executionLocation: 'client' },
         { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
       assert.equal(requests[0].tools.some((t: any) => t.function.name === 'calculate'), cloudEnabled);
-      assert.equal(result.status, cloudEnabled ? 'requires_execution_location' : 'complete');
-      if (cloudEnabled) assert.equal(store.executions.size, 0);
-      else assert.equal(store.transcript.find(e => e.message.role === 'toolResult')!.message.isError, true);
+      assert.equal(result.status, 'complete');
+      assert.equal(store.transcript.find(e => e.message.role === 'toolResult')!.message.isError, true);
     }
   } finally { calculateDefinition.execution = original; }
 });

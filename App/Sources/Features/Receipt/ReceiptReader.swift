@@ -86,7 +86,6 @@ enum ReceiptReader {
                 LocalAgent.recover(from: message)
                 throw ReceiptReadFailure(code: cloud?.failure(message) ?? message)
             case .aborted: throw CancellationError()
-            case .requiresExecutionLocation: throw AgentError.invalidResponse(.unexpectedBoundary, "Unexpected execution boundary")
             }
         } catch {
             await settle(session, permission, cloud: cloud, turnId: turnId, runId: runId, status: status, ledgerId: ledgerId)

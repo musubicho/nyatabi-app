@@ -18,7 +18,7 @@ export const repaymentSchema = {
   },
 };
 
-const repaymentInstructions = `Money one member pays another to settle up is a repayment, not an expense: create a pending repayment card. When suggesting how much to settle, say where the number comes from (the balances in <balances>).`;
+const repaymentInstructions = `Money one member pays another to settle up is a repayment, not an expense. When suggesting an amount, say it comes from <balances>.`;
 
 export const proposeRepaymentDefinition: ToolDefinition = {
   name: 'propose_repayment',

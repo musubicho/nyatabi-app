@@ -82,3 +82,11 @@ test('an update is validated like a new bill and malformed entries are rejected'
   assert.ok('error' in await card([{ op: 'rename', expense_id: 'E1', version: '2' }]));
   assert.ok('error' in await card([{ op: 'delete', transfer_id: 'T1', version: '1' }]));
 });
+
+// The update's expense schema only names the propose_expense fields; the card checks them.
+test('an update takes the propose_expense fields and refuses others', async () => {
+  const update = (expense: unknown) => card([{ op: 'update', expense_id: 'E1', version: '2', expense }]);
+  assert.deepEqual(await update({ merchant: '一兰拉面', amount: '7000', currency: 'JPY', payer: '小王', items: [{ name: '拉面', amount: '7000' }] }), ok);
+  assert.match((await update({ merchant: '一兰拉面', amout: '7000', currency: 'JPY', payer: '小王' }) as { error: string }).error,
+    /^expense takes the propose_expense fields: .*amout: not a field/);
+});

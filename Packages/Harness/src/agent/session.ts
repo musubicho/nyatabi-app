@@ -18,11 +18,7 @@ export interface RunIdentity {
   runId: string;
 }
 
-export interface ExecutionBoundary {
-  location: 'client' | 'server'; runId: string; messageId: string; toolCallId: string; toolName: string;
-}
-export type RunResult = { status: 'complete' | 'aborted' } | { status: 'failed'; error: string }
-  | { status: 'requires_execution_location'; boundary: ExecutionBoundary };
+export type RunResult = { status: 'complete' | 'aborted' } | { status: 'failed'; error: string };
 
 export type SessionEvent = RunIdentity & (
   | { type: 'message_start' | 'message_end'; entry: StoredMessage }
@@ -44,10 +40,6 @@ export interface HookRequest extends RunIdentity {
   toolResults?: AgentMessage[];
 }
 export class FatalHostError extends Error {}
-export class ExecutionLocationRequired extends FatalHostError {
-  readonly boundary: ExecutionBoundary;
-  constructor(boundary: ExecutionBoundary) { super('Execution location change required'); this.boundary = boundary; }
-}
 
 export interface SessionHost {
   fetch: typeof globalThis.fetch;
@@ -89,7 +81,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
   const history = structuredClone(config.history ?? []);
   const ids = new Set(history.map(entry => entry.id));
   if (ids.size !== history.length || history.some(entry => !entry.id)) throw new Error('Invalid message IDs');
-  let active: { identity: RunIdentity; aborted: boolean; failure?: string; boundary?: ExecutionBoundary; counter: number } | undefined;
+  let active: { identity: RunIdentity; aborted: boolean; failure?: string; counter: number } | undefined;
   let currentMessageId = '';
   let assistantMessageId = '';
   let inputId: string | undefined;
@@ -111,7 +103,6 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       } catch (error) {
         if (error instanceof FatalHostError) {
           active.failure = error.message;
-          if (error instanceof ExecutionLocationRequired) active.boundary = error.boundary;
           turnSession.abort();
         }
         throw error;
@@ -281,14 +272,12 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
       await turnSession.runTurn(input ? structuredClone(input.message) : undefined, config.timeoutMs);
       const last = agent.state.messages.at(-1);
       const failure = active.failure ?? agent.state.errorMessage;
-      result = active.boundary ? { status: 'requires_execution_location', boundary: active.boundary }
-        : active.failure ? { status: 'failed', error: active.failure }
+      result = active.failure ? { status: 'failed', error: active.failure }
         : active.aborted || (last?.role === 'assistant' && last.stopReason === 'aborted') ? { status: 'aborted' }
         : failure || (last?.role === 'assistant' && last.stopReason === 'error')
           ? { status: 'failed', error: failure ?? 'Model request failed' } : { status: 'complete' };
     } catch (error) {
-      result = active.boundary ? { status: 'requires_execution_location', boundary: active.boundary }
-        : active.failure ? { status: 'failed', error: active.failure }
+      result = active.failure ? { status: 'failed', error: active.failure }
         : active.aborted ? { status: 'aborted' }
         : { status: 'failed', error: error instanceof Error ? error.message : String(error) };
     }

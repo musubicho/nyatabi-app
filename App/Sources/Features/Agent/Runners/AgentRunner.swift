@@ -25,8 +25,10 @@ enum AgentStatus: Equatable {
         case "recall_footprint", "propose_backfill": String(localized: "Checking your footprint…")
         case "query_expenses": String(localized: "Searching expenses…")
         case "get_expense": String(localized: "Reading expense details…")
+        case "read_expenses": String(localized: "Reading expenses…")
         case "calculate": String(localized: "Calculating…")
         case "ask_place", "ask_date", "ask_people": String(localized: "Preparing a question…")
+        case "repl", "poll": String(localized: "Running code…")
         default: String(localized: "Preparing the expense…")
         }
         return .working(text)
@@ -48,7 +50,6 @@ enum AgentStatus: Equatable {
 protocol AgentRunner: AnyObject {
     var conversation: Conversation { get }
     var isRunning: Bool { get }
-    var isContinuing: Bool { get }
     var status: AgentStatus? { get }
     var defaultTargetId: EntityID? { get set }
     var onChange: (() -> Void)? { get set }
@@ -86,7 +87,6 @@ extension AgentRunner {
     }
     func sendHeld(messageId: EntityID) throws {}
     func declineHeld(messageId: EntityID) {}
-    var isContinuing: Bool { false }
     func shutdown() async { stop() }
     func resume() {}
     func syncCards() async {}

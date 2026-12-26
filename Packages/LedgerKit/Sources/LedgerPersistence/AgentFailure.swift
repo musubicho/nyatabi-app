@@ -18,8 +18,9 @@ public enum AgentFailure {
         case "aiConsentChanged": return String(localized: "The AI service changed. Review its data sharing details and try again.", bundle: .module)
         case "executionExpired": return String(localized: "It waited too long to continue.", bundle: .module)
         case "busy": return AgentStoreError.busy(.conversationRunning).errorDescription
-        case "backgroundStopped": return String(localized: "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry.", bundle: .module)
-        case "backgroundStoppedLocal": return String(localized: "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry, or turn on Cloud Sync in Settings → Privacy so replies can finish in the background.", bundle: .module)
+        // backgroundStoppedLocal: written by older builds when Cloud Sync was off.
+        case "backgroundStopped", "backgroundStoppedLocal":
+            return String(localized: "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry.", bundle: .module)
         case "chatBusy": return String(localized: "This chat is replying on another device. Try again when it finishes.", bundle: .module)
         case "localDataUnavailable": return String(localized: "Couldn't read the data on this device. Please reopen the app and try again.", bundle: .module)
         case "ledgerReadOnly": return SyncWriteError.ledgerReadOnly.errorDescription

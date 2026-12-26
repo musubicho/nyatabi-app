@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import type { FootprintRequest } from '../src/ports.ts';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { model, requireKey, save, stored, tokyo } from './support.ts';
+import { committedCalls, evalMode, type InnerCall, innerCall, modeHost, model, requireKey, save, scriptCalls, stored, tokyo } from './support.ts';
 
 // Items 1–17 of the agent-missing-cases design: edit / delete / reimburse recorded expenses through propose_expense_changes,
 // read out-of-pocket spend and unreimbursed bills, and recall the footprint. Tool-call mode only (code mode lives on another branch).
@@ -72,6 +72,9 @@ const changes = (calls: Call[]) => calls.filter(c => c.name === 'propose_expense
 const ops = (calls: Call[], op: string) => changes(calls).filter((change: any) => change.op === op);
 const ids = (list: any[], key = 'expense_id') => list.map(change => change[key]).sort().join(',');
 const need = (ok: boolean, why: string) => ok ? null : why;
+// Code mode has one expense read and no query filters: a reimbursement question passes there when the script read the expenses.
+const queried = (calls: Call[], filter: string) => evalMode === 'code' ? calls.some(c => c.name === 'read_expenses')
+  : calls.some(c => c.name === 'query_expenses' && JSON.stringify(c.arguments).includes(filter));
 // A treat can sit on the bill or, for a one-item bill, on its item; both mean the same.
 const treated = (c: any) => c.expense?.treat != null || (c.expense?.items ?? []).some((item: any) => item.treat != null);
 
@@ -94,13 +97,13 @@ const checks: Record<string, Check> = {
     const covers = from != null && to != null && from <= tokyo('2026-12-24T15:05:00') && to >= tokyo('2026-12-24T15:55:00') && from >= tokyo('2026-12-24T00:00:00') && to <= tokyo('2026-12-25T00:00:00');
     return need(!!covers && calls.some(c => c.name === 'ask_place' && c.ok), `range ${recalled ? `${recalled.arguments.from}–${recalled.arguments.to}` : 'none'}`);
   },
-  '10-out-of-pocket': calls => need(calls.some(c => c.name === 'query_expenses' && JSON.stringify(c.arguments).includes('out_of_pocket')), 'no out_of_pocket query'),
+  '10-out-of-pocket': calls => need(queried(calls, 'out_of_pocket'), 'no out_of_pocket query'),
   '11-recall-list': calls => need(calls.some(c => c.name === 'recall_footprint' && c.ok) && !calls.some(c => c.name === 'ask_place' || c.name.startsWith('propose_')), 'no read-only recall'),
-  '12-unreimbursed': calls => need(calls.some(c => c.name === 'query_expenses' && JSON.stringify(c.arguments).includes('unreimbursed_for')), 'no unreimbursed_for filter'),
+  '12-unreimbursed': calls => need(queried(calls, 'unreimbursed_for'), 'no unreimbursed_for filter'),
   '13-cashback': calls => need(ops(calls, 'cashback').some((c: any) => c.expense_id === '102' && /^150(\.0+)?$/.test(String(c.amount))), 'no cashback 150 on E2'),
   // Bare 精算 in Japanese: a company paying back (no member named) versus a member settling up.
   'ja-seisan-reimburse': calls => need(ids(ops(calls, 'reimburse')) === '101,102,103', `reimburse ${ids(ops(calls, 'reimburse')) || 'none'}`),
-  'ja-seisan-unreimbursed': calls => need(calls.some(c => c.name === 'query_expenses' && JSON.stringify(c.arguments).includes('unreimbursed_for')), 'no unreimbursed_for filter'),
+  'ja-seisan-unreimbursed': calls => need(queried(calls, 'unreimbursed_for'), 'no unreimbursed_for filter'),
   'ja-seisan-member': calls => need(calls.some(c => c.name === 'propose_repayment' && c.ok) && ops(calls, 'reimburse').length === 0, 'no repayment card, or a reimbursement'),
   '15-move': calls => need(ops(calls, 'move').some((c: any) => c.expense_id === '105' && /tokyo weekend/i.test(String(c.ledger))) && changes(calls).length === 1, `move ${JSON.stringify(ops(calls, 'move'))}`),
   '16-refund': calls => need(ops(calls, 'refund').some((c: any) => c.expense_id === '104' && /^2,?000(\.0+)?$/.test(String(c.amount)) && c.item == null) && ops(calls, 'reimburse').length === 0, `refund ${JSON.stringify(ops(calls, 'refund'))}`),
@@ -142,7 +145,7 @@ const only = process.env.EVAL_CASES?.split(',');
 const languages = (process.env.EVAL_LANGUAGES?.split(',') ?? ['zh', 'ja', 'en']) as (keyof typeof locales)[];
 const out = resolve(process.argv[2] ?? `evals/results/${new Date().toISOString().slice(0, 10)}-agent-missing-cases`);
 if (existsSync(out)) throw new Error('Use a new results directory');
-const command = `${only ? `EVAL_CASES=${only.join(',')} ` : ''}${process.env.EVAL_LANGUAGES ? `EVAL_LANGUAGES=${process.env.EVAL_LANGUAGES} ` : ''}node --env-file=evals/.env evals/agent-missing-cases.ts ${process.argv[2] ?? out}`;
+const command = `EVAL_MODE=${evalMode} ${only ? `EVAL_CASES=${only.join(',')} ` : ''}${process.env.EVAL_LANGUAGES ? `EVAL_LANGUAGES=${process.env.EVAL_LANGUAGES} ` : ''}node --env-file=evals/.env evals/agent-missing-cases.ts ${process.argv[2] ?? out}`;
 const apiKey = requireKey();
 const rows: any[] = [];
 
@@ -159,7 +162,7 @@ Date: ${new Date().toISOString()}
 Model: ${model.id}
 Command (Packages/Harness): \`${command}\`
 
-Each case runs a production trip turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools) on an Osaka business trip with three members, today Day 3 at 14:00 Tokyo. Seven expenses (one hotel share already reimbursed, a duplicated Lawson bill), one repayment, and a second ledger "Tokyo Weekend" to move to. \`recall_footprint\` answers from four fixed stays with invented places (\`eval-*\` ids), so no map provider is called. One run per case and language. Code mode is not covered: it lives on the unmerged codemode-only branch.
+Each case runs a production trip turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools) on an Osaka business trip with three members, today Day 3 at 14:00 Tokyo. Seven expenses (one hotel share already reimbursed, a duplicated Lawson bill), one repayment, and a second ledger "Tokyo Weekend" to move to. \`recall_footprint\` answers from four fixed stays with invented places (\`eval-*\` ids), so no map provider is called. One run per case and language, in ${evalMode} mode (code: the functions scripts call are scored; a card call counts when its card was committed, and the reimbursement questions pass when the script read the expenses, since read_expenses has no query filters).
 
 Pass: the tool and key arguments the design expects (see \`checks\` in the script); change cards must be accepted by the tool's own validation.
 
@@ -179,7 +182,9 @@ for (const id of Object.keys(checks).filter(id => !only || only.includes(id))) {
     const row: any = { id, language, pass: false };
     rows.push(row);
     const started = Date.now();
-    const host = { store, fetch, emit: () => {},
+    const inner: InnerCall[] = [];
+    const committed = committedCalls(store);
+    const host = { store, fetch, ...modeHost(), emit: (event: unknown) => { const call = innerCall(event); if (call) inner.push(call); },
       reader: { ledgerFacts: async () => facts, activeLedgers: async () => [ledger, tokyoWeekend], ledger: async () => ledger, profile: async () => ({ displayName: '我' }),
         conversation: async (cid: string) => ({ id: cid, scope: 'ledger', ledgerId: '1', referenceConversationId: null, referenceUntil: null }),
         chatHistory: async () => ({ messages: [], hasMore: false }), referenceMessages: async () => [], proposalCards: async () => [] } as never,
@@ -190,7 +195,7 @@ for (const id of Object.keys(checks).filter(id => !only || only.includes(id))) {
       const result = await runTurn(host as never, request).result;
       const messages = store.transcript.map(entry => entry.message as any);
       const results = messages.filter(m => m.role === 'toolResult');
-      const calls: Call[] = messages.filter(m => m.role === 'assistant').flatMap(m => m.content.filter((b: any) => b.type === 'toolCall')).map((c: any) => {
+      const calls: Call[] = evalMode === 'code' ? scriptCalls('ledger', inner, committed) : messages.filter(m => m.role === 'assistant').flatMap(m => m.content.filter((b: any) => b.type === 'toolCall')).map((c: any) => {
         const answer = results.find(r => r.toolCallId === c.id);
         return { name: c.name, arguments: c.arguments, ok: answer != null && !answer.isError, error: answer?.isError ? answer.content : undefined };
       });

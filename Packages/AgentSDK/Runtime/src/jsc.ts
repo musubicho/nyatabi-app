@@ -10,7 +10,9 @@ export { receiveHTTP } from './nativeFetch.ts';
 let nextId = 0;
 let closed = false;
 let session: ReturnType<typeof createAgentSession> | undefined;
-let harness: { model: ModelConfig; apiKey: string; relay?: RelayTransport; memoryEnabled?: boolean } | undefined;
+let harness: { model: ModelConfig; apiKey: string; relay?: RelayTransport; memoryEnabled?: boolean; codeMode?: boolean } | undefined;
+let codeRuns = 0;
+const codeHosts = new Map<number, (name: string, argumentsJSON: string) => Promise<string>>();
 let running: Running<unknown> | undefined;
 const calls = new Map<number, { resolve(value: unknown): void; reject(error: Error): void; cleanup(): void }>();
 
@@ -39,7 +41,7 @@ export function configure(json: string) {
   if (session || harness || closed) throw new Error('Runtime already configured or closed');
   const parsed = JSON.parse(json);
   if (parsed.harness) {
-    harness = { model: withCatalogPrice(parsed.model), apiKey: parsed.apiKey, relay: parsed.relay, memoryEnabled: parsed.memoryEnabled };
+    harness = { model: withCatalogPrice(parsed.model), apiKey: parsed.apiKey, relay: parsed.relay, memoryEnabled: parsed.memoryEnabled, codeMode: parsed.codeMode === true };
     return;
   }
   const config: SessionConfig = parsed;
@@ -67,6 +69,15 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal),
     searchNearby: (request, toolCallId, signal) => call('port', { target: 'nearby', method: 'search', args: [request, toolCallId] }, signal),
     recallFootprint: (request, toolCallId, signal) => call('port', { target: 'footprint', method: 'recall', args: [request, toolCallId] }, signal) };
+  // With a code engine the harness runs home, ledger and trip chats in code mode; without one, with the classic tools.
+  if (harness?.codeMode) host.code = {
+    run: async (request, hostCall, signal) => {
+      const id = ++codeRuns;
+      codeHosts.set(id, hostCall);
+      try { return await call('runCode', { id, request }, signal); } finally { codeHosts.delete(id); }
+    },
+    close: session => { call('closeCode', { session }).catch(() => {}); },
+  };
   if (harness?.relay) {
     const relay = harness.relay;
     host.stream = (kind, fetch) => createRelayStream(relay, fetch, kind);
@@ -95,6 +106,13 @@ export function run(runId: string, inputJSON: string) {
     result => native.nativeFinish(runId, JSON.stringify(result)),
     error => native.nativeFinish(runId, JSON.stringify({ status: 'failed', error: String(error) })),
   );
+}
+// Swift asks for one host call while a repl script waits for it on its own thread.
+export function codeCall(run: number, callId: number, name: string, argumentsJSON: string) {
+  const reply = (ok: boolean, text: string) => { call('codeReply', { callId, ok, reply: text }).catch(() => {}); };
+  const hostCall = codeHosts.get(run);
+  if (!hostCall) return reply(false, 'The script is no longer running.');
+  hostCall(name, argumentsJSON).then(text => reply(true, text), error => reply(false, error instanceof Error ? error.message : String(error)));
 }
 export function abort(runId: string) { session?.abort(runId); running?.abort(); }
 export function dispose() {

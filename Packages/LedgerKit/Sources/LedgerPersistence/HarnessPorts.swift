@@ -238,7 +238,7 @@ extension LedgerStore {
                 guard kind == MessageKind.expenseBackfill.rawValue else { throw AgentStoreError.invalidMessage(.outcomeKind) }
                 return .generated(text, card, .expenseBackfill)
             }
-            return .nearby(text, card)
+            return .nearby(text, card, choice: outcome["choice"] as? Bool == true)
         }
         guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage(.outcomeKind) }
         return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init), places: try resolvedPlaces(outcome["places"]))
@@ -339,6 +339,7 @@ extension LedgerStore {
             return NSNull()
         }()
         case ("store", "commitToolExecution"): try harnessCommitToolExecution(object(0))
+        case ("store", "commitInnerCall"): try harnessCommitInnerCall(object(0))
         case ("store", "pendingCalls"): try harnessPendingCalls(conversationId: string(0))
         default: throw AgentStoreError.invalidMessage(.portMethod)
         }

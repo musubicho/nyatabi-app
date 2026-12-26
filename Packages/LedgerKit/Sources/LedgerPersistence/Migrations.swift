@@ -327,5 +327,13 @@ extension Migrations {
         migrator.registerMigration("group-card-accept-v1") { db in
             try db.execute(sql: "CREATE TABLE groupCardAccept (cardId INTEGER PRIMARY KEY NOT NULL, ledgerId INTEGER NOT NULL, acceptedAt INTEGER NOT NULL)")
         }
+        // Replies no longer move to the server or wait for another device. Runs left that way end at the next launch like any interrupted run.
+        migrator.registerMigration("handoff-removal-v1") { db in
+            try db.execute(sql: """
+                DELETE FROM message WHERE kind = 'executionLocation';
+                UPDATE agentExecutionState SET boundary = NULL;
+                DROP TABLE agentCapsule;
+                """)
+        }
     }
 }

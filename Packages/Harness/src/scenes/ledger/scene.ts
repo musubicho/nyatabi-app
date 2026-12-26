@@ -1,7 +1,5 @@
 import { chatPrompt, ledgerScope, tripScope } from '../../prompts/chatBase.ts';
 import { askDateTool, askPeopleTool, askPlaceTool } from '../../tools/ask.ts';
-import { calculateTool } from '../../tools/calculate.ts';
-import { getExpenseTool, queryExpensesTool } from '../../tools/expenses.ts';
 import { readChatHistoryTool, searchChatHistoryTool } from '../../tools/history.ts';
 import { getCurrentLocationTool } from '../../tools/location.ts';
 import { searchNearbyPlacesTool } from '../../tools/nearby.ts';
@@ -26,9 +24,6 @@ const ledgerTools: readonly SceneTool[] = [
   proposeBackfillTool,
   proposeRepaymentTool,
   searchChatHistoryTool, readChatHistoryTool,
-  queryExpensesTool,
-  getExpenseTool,
-  calculateTool,
 ];
 
 const tripTools: readonly SceneTool[] = [
@@ -44,13 +39,11 @@ const tripTools: readonly SceneTool[] = [
   proposePlansTool,
   proposePlanChangesTool,
   proposeBookingTool,
-  queryExpensesTool,
-  getExpenseTool,
-  calculateTool,
 ];
 
 export const ledgerScene: ChatScene = {
   kind: 'ledger',
-  prompt: options => chatPrompt(options.trip ? tripScope : ledgerScope, options.trip ? 'trip' : 'ledger', options, ledgerScene.tools(options)),
+  reads: 'ledger',
+  prompt: (options, tools) => chatPrompt(options.trip ? tripScope : ledgerScope, options.trip ? 'trip' : 'ledger', options, tools),
   tools: options => offeredTools(options.trip ? tripTools : ledgerTools, options),
 };

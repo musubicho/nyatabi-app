@@ -120,7 +120,6 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
         if notification.request.content.userInfo["kind"] as? String == "groupMessage" { return completionHandler([]) }
         if notification.request.content.userInfo["kind"] as? String == "weatherNotice" { Task { @MainActor in WeatherNotices.pull() } }
         guard notification.request.content.userInfo["kind"] as? String == "replyReady" else { return completionHandler([.banner, .sound]) }
-        Task { @MainActor in CloudCapsules.resume() }
         completionHandler([])
     }
 }

@@ -104,65 +104,6 @@ struct UserBubbleView: View {
     }
 }
 
-struct ExecutionLocationMessageView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    var server: Bool
-    var history = true
-    var continuing = false
-    var onContinue: () -> Void
-    var onCancel: () -> Void
-
-    private var title: String {
-        server ? String(localized: "Paused: needs the cloud") : String(localized: "Paused: needs this iPhone")
-    }
-
-    private var detail: String {
-        if server { return String(localized: "The next step runs on Nyatabi’s server. Continuing sends this conversation there.") }
-        return history ? String(localized: "Earlier messages are stored only on this iPhone, so the cloud can’t search them.")
-            : String(localized: "The next step can only run on this iPhone.")
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            HStack(alignment: .top, spacing: Spacing.m) {
-                IconTile(symbol: server ? "icloud" : "iphone", color: .accentColor)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.medium))
-                    Text(detail).font(.footnote).foregroundStyle(.secondary)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
-            (dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.s))) {
-                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                Button(String(localized: "pausedReply.stop", defaultValue: "Stop"), action: onCancel)
-                    .buttonStyle(.capsule(.neutral))
-                    .accessibilityIdentifier("paused-reply-stop")
-                Button(action: onContinue) {
-                    if continuing {
-                        HStack(spacing: Spacing.xs + 2) {
-                            ProgressView().controlSize(.mini).tint(Color(uiColor: .onAccent))
-                            Text("Continuing")
-                        }
-                    } else {
-                        Text(String(localized: "pausedReply.continue", defaultValue: "Continue"))
-                    }
-                }
-                .buttonStyle(.capsule(.primary))
-                .disabled(continuing)
-                .accessibilityIdentifier("paused-reply-continue")
-            }
-            .controlSize(.small)
-        }
-        .padding(.vertical, Spacing.m)
-        .padding(.leading, Spacing.l)
-        .padding(.trailing, Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .chatCard()
-    }
-}
-
 struct FailedMessageView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var segments: [String]

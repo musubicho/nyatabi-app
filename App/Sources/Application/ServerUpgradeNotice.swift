@@ -28,10 +28,7 @@ enum ServerUpgradeNotice {
         let blocked = AppServices.relay.compatibility.requiresUpgrade
         CompanionShare.relayBaseURL = AppServices.relayBaseURL
         CompanionShare.serverRequiresUpgrade = blocked
-        if blocked {
-            await AppServices.sync.dropConnection()
-            CloudCapsules.suspend()
-        }
+        if blocked { await AppServices.sync.dropConnection() }
         showIfNeeded()
     }
 

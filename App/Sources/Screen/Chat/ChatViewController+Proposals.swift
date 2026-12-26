@@ -90,10 +90,6 @@ extension ChatViewController {
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    static func showContinueFailure(_ message: String) {
-        Toast.show(String(localized: "Couldn’t continue this reply"), detail: message, style: .failure)
-    }
-
     func reconfigure(kind: MessageKind) {
         var snapshot = dataSource.snapshot()
         let items = snapshot.itemIdentifiers.filter { messages[$0.id]?.kind == kind }

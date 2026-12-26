@@ -9,14 +9,14 @@ import { parseExpenseDate } from './support/dates.ts';
 import type { SceneTool, ValidationContext } from './support/sceneTool.ts';
 import { type Json, type Treat, asString, code, fail, findPlan, invalidAmount, invalidCurrency, invalidDate, invalidTreat, malformed, object, optionalArray, optionalInteger, optionalString, optionalTreat, parseMinor, planNotFound, resolver, string } from './support/parse.ts';
 
-const treatSchema = {
+export const treatSchema = {
   type: 'object',
   additionalProperties: false,
   required: ['by'],
-  description: 'Someone treats: by bears the share of everyone in for. Both must be among the people sharing this line.',
+  description: 'Someone treats: by bears the shares of everyone in for, all among the people sharing this line.',
   properties: {
-    by: text('Person who treats; may differ from payer.'),
-    for: names('People being treated; omit to treat everyone else sharing this line.'),
+    by: text('Who treats; may differ from payer.'),
+    for: names('Who is treated; omit for everyone else sharing this line.'),
   },
 };
 
@@ -28,44 +28,44 @@ export const expenseSchema = {
     items: {
       type: 'array',
       minItems: 1,
-      description: 'Line items of this bill; item amounts must sum to amount. Omit for a single-item expense.',
+      description: 'Line items, summing to amount; omit for a single item.',
       items: {
         type: 'object',
         additionalProperties: false,
         required: ['name', 'amount'],
         properties: {
-          amount: text('Line amount, decimal string in the currency major unit; "0" for free items and gifts.'),
-          consumers: names('Members who share this item; omit to use the top-level consumers.'),
+          amount: text('Line subtotal, decimal string; "0" for free items and gifts.'),
+          consumers: names('Who shares this item; omit for the bill consumers.'),
           name: text('Item name.'),
-          quantity: { type: 'integer', minimum: 1, description: 'Quantity on this line; amount stays the line subtotal, not the unit price.' },
+          quantity: { type: 'integer', minimum: 1, description: 'Quantity; amount stays the line subtotal.' },
           treat: treatSchema,
         },
       },
     },
-    added_tax: text('Tax printed as added on top of the item prices (外税), decimal string; items plus added_tax must equal amount. Omit when prices include tax.'),
-    amount: text('Total actually paid, decimal string in the currency major unit, e.g. "9700" or "12.50".'),
-    card_last4: text('Last four digits of the card printed on the receipt; omit when not shown.'),
-    card_network: { type: 'string', enum: ['visa', 'mastercard', 'amex', 'jcb', 'unionpay'], description: 'Card brand printed on the receipt; omit when not shown or another brand.' },
-    category: { type: 'string', enum: CATEGORY_IDS, description: 'Category id; prefer the ones listed first in <categories>.' },
-    consumers: names('People sharing the bill; default for items. Omit for regular companions.'),
-    guests: names('Guest names to create or reuse; participation is selected separately in consumers or shares.'),
-    currency: text('ISO 4217 currency actually paid, e.g. JPY, CNY, USD.'),
-    ends_at: text('End time yyyy-MM-ddTHH:mm for multi-day expenses such as lodging or car rental; omit otherwise.'),
+    added_tax: text('Tax printed as added on top of the prices (外税), decimal string; items plus added_tax equal amount.'),
+    amount: text('Total actually paid, decimal string in the major unit, e.g. "9700", "12.50".'),
+    card_last4: text('Card last four digits, when printed.'),
+    card_network: { type: 'string', enum: ['visa', 'mastercard', 'amex', 'jcb', 'unionpay'], description: 'Card brand, when printed.' },
+    category: { type: 'string', enum: CATEGORY_IDS, description: 'Prefer the ones listed first in <categories>.' },
+    consumers: names('Who shares the bill and, by default, its items; omit for the regular companions.'),
+    guests: names('Guest names to create or reuse; add them to consumers or shares separately.'),
+    currency: text('ISO 4217 code actually paid.'),
+    ends_at: text('End yyyy-MM-ddTHH:mm for multi-day lodging or rentals.'),
     merchant: text('Merchant or what the money was for.'),
-    included_tax: text('Tax printed as already included in the prices (内税), decimal string; informational, never added to amount or items.'),
+    included_tax: text('Tax printed as included in the prices (内税), decimal string; informational, never added.'),
     note: text('Note.'),
-    occurred_at: text('Local time yyyy-MM-ddTHH:mm; omit for now.'),
-    original_amount: text('Listed price when the paid currency differs from the listed currency; amount and currency stay what was paid.'),
-    original_currency: text('ISO 4217 code of the listed price; set together with original_amount.'),
-    payment_method: { type: 'string', enum: ['cash', 'card', 'alipay', 'wechat'], description: 'How the bill was paid, when the receipt shows it.' },
-    payer: text('Person who paid; must be an existing participant or a guest declared in guests.'),
+    occurred_at: text('Local yyyy-MM-ddTHH:mm; omit for now.'),
+    original_amount: text('Listed price in another currency; amount and currency stay what was paid.'),
+    original_currency: text('ISO 4217 code of original_amount.'),
+    payment_method: { type: 'string', enum: ['cash', 'card', 'alipay', 'wechat'], description: 'When the receipt shows it.' },
+    payer: text('Who paid: a participant or a guest in guests.'),
     place: {
       type: 'object',
       additionalProperties: false,
       required: ['name'],
       description: 'Where the money was spent.',
       properties: {
-        address: text('Address including postal code.'),
+        address: text('Address with postal code.'),
         area: text('City or district, e.g. "京都 下京区".'),
         branch: text('Branch name, e.g. "京都四条河原町店".'),
         name: text('Shop name without the branch.'),
@@ -76,13 +76,13 @@ export const expenseSchema = {
     shares: {
       type: 'array',
       minItems: 1,
-      description: 'Exact amount per member for an uneven split; must sum to amount. Mutually exclusive with items, consumers and treat.',
+      description: 'Exact amount per member for an uneven split, summing to amount; not with items, consumers or treat.',
       items: {
         type: 'object',
         additionalProperties: false,
         required: ['member', 'amount'],
         properties: {
-          amount: text('Amount this member bears, decimal string in the currency major unit.'),
+          amount: text('What this member bears, decimal string.'),
           member: text('Member name.'),
         },
       },
@@ -94,20 +94,19 @@ export const tripExpenseSchema = {
   ...expenseSchema,
   properties: {
     ...expenseSchema.properties,
-    plan: text('Title of the plan in <plans> this expense belongs to; omit when unsure or none fits.'),
+    plan: text('Title of the plan in <plans> it belongs to; omit when unsure.'),
     plan_date: text('Start date yyyy-MM-dd of that plan; only when two plans share the title.'),
   },
 };
 
-const expenseInstructions = `Create one pending card per bill. Ask for an unclear amount or a missing payer in text entries. Default to the ledger currency and an even split among the named participants, or regular companions when nobody is named; mention that split briefly.
-For a readable receipt, create the card in the same turn instead of describing the receipt in text. Extract every identifiable item, tax, discount and the total actually paid. Flag unreadable digits. Use the current user as payer unless another payer is specified; ask if the current user is unknown. Subtotal, total, cash and change are not items. Use the price actually charged on each line; add a negative discount line only for a discount the line prices do not already include. Tax is never an item: put tax added on top of the prices in added_tax and tax already inside the prices in included_tax; sum several tax rates into one amount. Copy the payment method, card brand and last four digits when printed; never record cashback.
-Payer is who paid; consumers are who shared. Paying alone does not imply treating. For a treat, retain the consumers and set treat.by; default payer to the treater unless specified otherwise. Use treat.for when covering particular people, item-level treat for particular items, and shares when multiple people cover others on the same line.
-Resolve names and references from context. Clarify ambiguous item ownership before creating a card, including after a receipt arrives; an earlier assistant guess is not evidence. Explicitly named participants limit the split to those people. Shared items use the established meal participants.
-Regular companions are the default participants. Past guests join only when explicitly included. Declare a new outsider in guests and select them separately as a consumer if they share; a payer can be a non-consumer. If a new person's status is unclear, ask whether they are a trip companion or joining only this meal. Guests stay out of later default splits and trip headcounts.
-Use supplied place details. ${PLACE_REF_NOTE} An inferred district belongs in area. Search for a missing address only when a branch or phone uniquely identifies the shop, and mention the search.
-Use a category ID from the schema. For multi-day lodging or rentals, set ends_at. Record the currency actually paid; original_amount and original_currency hold a listed price in another currency.`;
+const expenseInstructions = `One card per bill. In a text entry, ask for an unclear amount or a missing payer. Default to the ledger currency and an even split among the named people, or the regular companions when nobody is named; mention the split briefly.
+For a readable receipt, create the card in the same turn rather than describing it. Take every identifiable item, discount and the total actually paid; flag unreadable digits. Subtotal, total, cash and change are not items. Use each line's charged price; add a negative discount line only for a discount the prices do not already include. Tax is never an item: added_tax or included_tax, several rates summed. Copy payment method, card brand and last four digits when printed; never record cashback.
+Payer is who paid (the current user unless stated; ask if unknown); consumers are who shared. Paying alone is not treating. For a treat keep the consumers and set treat.by, with the treater as payer unless stated; treat.for covers particular people, item treat particular items, shares several people covering others on one line.
+Resolve names from context. Ask about unclear item ownership before the card, also after a receipt arrives; an earlier guess of yours is not evidence. Named people limit the split; shared items use the meal's established participants.
+Regular companions are the default participants; past guests join only when named. Declare a new outsider in guests and add them to consumers if they share; a payer need not consume. If a new person may be a companion or only joining this meal, ask. Guests stay out of later default splits and headcounts.
+Use supplied place details; an inferred district goes in area. ${PLACE_REF_NOTE} Search for a missing address only when a branch or phone identifies the shop uniquely, and say so.`;
 
-const tripExpenseInstructions = `Link to a dated, active plan in <plans> when its time or place matches, including the relevant stay for lodging and the future activity for prepayments. Copy its title into plan and add plan_date for duplicate titles. Omit the link when uncertain. Booking confirmations use propose_booking.`;
+const tripExpenseInstructions = `Link a dated, active plan in <plans> when its place matches or the time falls in its day and hours (a 10:00 coffee during a 09:00–12:00 aquarium visit belongs to the visit), including the stay for lodging and the future activity for prepayments; plan_date for duplicate titles; omit the link when unsure. Booking confirmations use propose_booking.`;
 
 export function proposeExpenseDefinition(trip = false): ToolDefinition {
   return {

@@ -3,7 +3,7 @@ import { text } from './support/schema.ts';
 import { KINDS } from './support/planSchema.ts';
 import type { LedgerFacts } from '../ports.ts';
 import type { SceneTool } from './support/sceneTool.ts';
-import { PLACE_REF_NOTE, placeRefSchema } from './support/turnPlaces.ts';
+import { PLACE_REF_SEE, placeRefSchema } from './support/turnPlaces.ts';
 import { type Json, fail, malformed, object, planKey, validatePlanItem } from './support/parse.ts';
 
 export const plansSchema = {
@@ -45,7 +45,7 @@ export const plansSchema = {
   },
 } as const;
 
-const plansInstructions = `For places near the user's current location, use search_nearby_places and propose plans only after the user picks. For other areas, when the user asks where to go or what to eat, search the web first when you can, then give 3 to 6 options with this tool instead of only listing them in text. Do not repeat plans already in <plans>. Put reservation needs, last entry times and closing days in note, and say in the reply that they came from a search. ${PLACE_REF_NOTE}`;
+const plansInstructions = `Near the user's current location, use search_nearby_places and propose plans only after the user picks. For other areas, when asked where to go or what to eat, search the web first when you can, then offer 3 to 6 options here rather than only in text. Skip plans already in <plans>. Put reservation needs, last entry and closing days in note, and say they came from a search. ${PLACE_REF_SEE}`;
 
 export const proposePlansDefinition: ToolDefinition = {
   name: 'propose_plans',

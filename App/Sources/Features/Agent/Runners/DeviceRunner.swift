@@ -29,16 +29,13 @@ final class DeviceRunner: AgentRunner {
     private var runtime: HarnessSession?
     private var currentRunId: EntityID?
     private var currentRun: AgentRunRecord?
-    private var handingOff = false
     private var stopReason: String?
-    private var settled: Task<Void, Never>?
     private var activeTextId: String?
     private var activeText = ""
     private var toolCall: AgentToolCall?
     private var compacting = false
     private var reconnecting = false
     private var replyTask: ReplyBackgroundTask?
-    private var excludedLedgerIds: Set<String> = []
 
     func requireLedgerAccess() throws {
         // A chat started from Home quotes the Home chat; while other ledgers stay locked, the quote is withheld from the model instead.
@@ -60,20 +57,9 @@ final class DeviceRunner: AgentRunner {
         self.requestLocation = requestLocation
         self.report = report
         conversation = try store.openConversation(scope: scope.conversationScope)
-        settled = Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: .capsuleSettled) { self?.onChange?() }
-        }
     }
 
-    private var remoteRun: AgentRunRecord? { try? store.handedOffRuns().first { $0.conversationId == conversation.id } }
-
-    private var pausedRun: AgentRunRecord? { try? store.pausedAgentRun(conversationId: conversation.id) }
-
-    var isRunning: Bool { task != nil || uploading != nil || remoteRun != nil || pausedRun != nil }
-
-    var isContinuing: Bool { task != nil && pausedRun != nil }
-
-    var onContinueFailure: ((String) -> Void)?
+    var isRunning: Bool { task != nil || uploading != nil }
 
     private var harnessScope: HarnessScope {
         switch scope {
@@ -83,7 +69,7 @@ final class DeviceRunner: AgentRunner {
     }
 
     var status: AgentStatus? {
-        guard isRunning, uploading == nil, pausedRun == nil else { return nil }
+        guard isRunning, uploading == nil else { return nil }
         if reconnecting { return .reconnecting }
         if compacting { return .compacting }
         if let toolCall { return .tool(toolCall.name, arguments: toolCall.arguments) }
@@ -110,17 +96,6 @@ final class DeviceRunner: AgentRunner {
             uploading.cancel()
             return
         }
-        if (task == nil || pausedRun != nil), let remote = remoteRun {
-            task?.cancel()
-            Task { await CloudCapsules.cancel(remote) }
-            return
-        }
-        if let paused = pausedRun {
-            task?.cancel()
-            try? store.finishAgentRun(conversationId: conversation.id, runId: paused.id, status: .aborted)
-            onChange?()
-            return
-        }
         task?.cancel()
     }
 
@@ -130,50 +105,17 @@ final class DeviceRunner: AgentRunner {
         guard task != nil, replyTask?.isActive != true else { return }
         let background = BackgroundTask(name: "reply") { [weak self] in self?.stopForBackground() }
         Task {
-            if await !handOff() { await task?.value }
+            await task?.value
             background.end()
         }
     }
 
     private func stopForBackground() {
-        stopReason = cloud != nil && !AccountModel.shared.cloudSync ? "backgroundStoppedLocal" : "backgroundStopped"
+        stopReason = "backgroundStopped"
         task?.cancel()
     }
 
-    // The server finishes the turn from a capsule; the run stays `running` here until CloudCapsules replays the result.
-    private func handOff() async -> Bool {
-        guard let cloud, let run = currentRun, task != nil, (try? store.canHandOff(conversationId: conversation.id)) == true else { return false }
-        handingOff = true
-        defer { handingOff = false }
-        await runtime?.cancel()
-        await task?.value
-        let snapshot: Data
-        do { snapshot = try store.handOff(runId: run.id, excludingLedgerIds: excludedLedgerIds) } catch {
-            await NetworkDiagnostics.shared.record(.init("agent.handoff", operationID: run.id.description), phase: "failed", error: error)
-            try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
-            onChange?()
-            return false
-        }
-        do {
-            try await cloud.handOff(run: run, scope: harnessScope, snapshot: snapshot)
-            onChange?()
-            return true
-        } catch let error as RelayError where error.refusesCapsule {
-            await NetworkDiagnostics.shared.record(.init("agent.handoff", operationID: run.id.description), phase: "refused", error: error)
-            try? store.replayCapsule(runId: run.id, ops: Data("[]".utf8), status: "failed", reason: "backgroundStopped")
-            try? store.finishAgentRun(conversationId: conversation.id, runId: run.id, status: .failed, error: "backgroundStopped")
-            onChange?()
-            return false
-        } catch {
-            await NetworkDiagnostics.shared.record(.init("agent.handoff", operationID: run.id.description), phase: "uncertain", error: error)
-            // The server may have started it; CloudCapsules settles the marker (404 means it never arrived).
-            onChange?()
-            return true
-        }
-    }
-
     func shutdown() async {
-        settled?.cancel()
         uploading?.cancel()
         await uploading?.value
         task?.cancel()
@@ -182,8 +124,7 @@ final class DeviceRunner: AgentRunner {
     }
 
     func run(_ prepared: PreparedAgentRun, recover: Bool = false) {
-        excludedLedgerIds = Set(access.lockedIds.map(\.description))
-        let excludedLedgerIds = self.excludedLedgerIds
+        let excludedLedgerIds = Set(access.lockedIds.map(\.description))
         let runId = prepared.run.id
         currentRunId = runId
         currentRun = prepared.run
@@ -206,7 +147,6 @@ final class DeviceRunner: AgentRunner {
     private struct RunOutcome {
         var status: AgentRunStatus = .failed
         var errorText: String?
-        var boundary: AgentExecutionBoundary?
     }
 
     private func perform(_ prepared: PreparedAgentRun, recover: Bool, excludedLedgerIds: Set<String>) async -> RunOutcome {
@@ -222,8 +162,7 @@ final class DeviceRunner: AgentRunner {
             let hold = UserDefaults.standard.double(forKey: "debug-reply-delay")
             if !recover, hold > 0 {
                 let until = Date().addingTimeInterval(hold)
-                while Date() < until, !handingOff { try await Task.sleep(for: .milliseconds(100)) }
-                if handingOff { throw CancellationError() }
+                while Date() < until { try await Task.sleep(for: .milliseconds(100)) }
             }
             #endif
             try Task.checkCancellation()
@@ -237,7 +176,6 @@ final class DeviceRunner: AgentRunner {
             case .failed(let message):
                 await NetworkDiagnostics.shared.record(.init("agent.run", operationID: runId.description), phase: "harnessFailed")
                 outcome.errorText = message
-            case .requiresExecutionLocation(let required): outcome.boundary = required
             }
         } catch is CancellationError {
             outcome.status = .aborted
@@ -305,8 +243,8 @@ final class DeviceRunner: AgentRunner {
                                               onUsage: onUsage, onEvent: onEvent)
         } else {
             let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
-            runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(), ports: ports,
-                                         onUsage: onUsage, onEvent: onEvent)
+            runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(),
+                                         codeMode: CodeMode.enabled, ports: ports, onUsage: onUsage, onEvent: onEvent)
         }
         return runtime
     }
@@ -326,23 +264,6 @@ final class DeviceRunner: AgentRunner {
     private func settle(_ prepared: PreparedAgentRun, _ outcome: RunOutcome) {
         let runId = prepared.run.id
         var status = outcome.status, errorText = outcome.errorText
-        if handingOff {
-            replyTask?.finish(success: true)
-            replyTask = nil
-            clearRun()
-            return
-        }
-        if let boundary = outcome.boundary, !Task.isCancelled {
-            do { try store.pauseAgentRun(boundary, generation: store.executionGeneration(runId: runId)) } catch {
-                Task { await NetworkDiagnostics.shared.record(.init("agent.pause", operationID: runId.description), phase: "failed", error: error) }
-                report(NetworkFailure.message(error))
-            }
-            replyTask?.finish(success: true)
-            replyTask = nil
-            clearRun()
-            onChange?()
-            return
-        }
         if let stopReason {
             status = .failed
             errorText = stopReason
@@ -408,54 +329,10 @@ final class DeviceRunner: AgentRunner {
     }
 }
 
-private extension RelayError {
-    var refusesCapsule: Bool {
-        switch self {
-        case .tooLarge, .unauthorized, .notSignedIn, .recoveryPending, .missingCredential, .forbidden, .sandbox, .rejected: true
-        default: false
-        }
-    }
-}
-
 extension DeviceRunner {
     func retry(_ assistant: Message) throws {
         try requireLedgerAccess()
         guard task == nil, uploading == nil else { throw AgentStoreError.busy(.runnerRetry) }
-        if assistant.kind == .executionLocation, let runId = assistant.agentRunId {
-            task = Task { [self] in
-                do {
-                    let generation = try store.executionGeneration(runId: runId)
-                    let boundary = try JSONDecoder().decode(AgentExecutionBoundary.self, from: Data((assistant.payload ?? "").utf8))
-                    if boundary.location == "client" {
-                        guard let token = AISource.sessionToken, cloud != nil else { throw RelayError.notSignedIn }
-                        let config = try await AppServices.relay.agentConfig(sessionToken: token)
-                        try store.requireExecutionModel(runId: runId, model: config.model)
-                        let claimed = try await AppServices.relay.claimCapsule(sessionToken: token, runId: runId, deviceId: store.actorId, generation: generation)
-                        try Task.checkCancellation()
-                        try store.replayCapsule(runId: runId, ops: claimed.ops, status: "claimed", reason: nil)
-                        let prepared = try store.resumeExecutionRun(runId: runId, generation: claimed.generation)
-                        task = nil
-                        run(prepared, recover: true)
-                    } else {
-                        guard let cloud, try store.canHandOff(conversationId: conversation.id) else { throw RelayError.forbidden }
-                        let snapshot = try store.handOff(runId: runId, excludingLedgerIds: Set(access.lockedIds.map(\.description)))
-                        guard let paused = pausedRun else { throw AgentStoreError.staleRun(.handOffPaused) }
-                        try await cloud.handOff(run: paused, scope: harnessScope, snapshot: snapshot)
-                        try Task.checkCancellation()
-                        try store.continueExecutionInCloud(runId: runId)
-                        task = nil
-                        CloudCapsules.resume()
-                    }
-                } catch {
-                    task = nil
-                    await NetworkDiagnostics.shared.record(.init("agent.continue", operationID: runId.description), phase: "failed", error: error)
-                    if !Task.isCancelled { (onContinueFailure ?? report)(NetworkFailure.message(error)) }
-                }
-                onChange?()
-            }
-            onChange?()
-            return
-        }
         guard let runId = assistant.agentRunId else {
             let user = try store.writer.read { [conversation] db in
                 try Message.filter(Column("conversationId") == conversation.id.description && Column("role") == "user" && Column("createdAt") < assistant.createdAt)

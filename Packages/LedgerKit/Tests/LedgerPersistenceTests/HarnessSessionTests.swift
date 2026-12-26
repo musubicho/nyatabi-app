@@ -110,7 +110,96 @@ final class RecordingChannel: ModelRelayChannel, @unchecked Sendable {
     }
 }
 
+extension ScriptedModelServer {
+    // A call to a chat function the way the model makes it in home, ledger and trip chats: one repl script.
+    static func script(_ name: String, _ arguments: String) -> String {
+        let code = "return tools.\(name)(\(arguments));"
+        return toolCall("repl", String(decoding: try! JSONSerialization.data(withJSONObject: ["code": code]), as: UTF8.self))
+    }
+}
+
+func replResult(_ text: String) -> Any? {
+    guard let line = text.split(separator: "\n").first(where: { $0.hasPrefix("Result: ") }) else { return nil }
+    return try? JSONSerialization.jsonObject(with: Data(line.dropFirst("Result: ".count).utf8), options: .fragmentsAllowed)
+}
+
 struct HarnessSessionTests {
+    @Test func codeModeRunsReplInQuickJSStopsARunawayLoopAndProposesFromAScript() async throws {
+        let store = try LedgerStore.inMemory()
+        let (ledger, me) = try store.createLedger(name: "Analysis", currency: "CNY", myName: "Alice")
+        _ = try store.createExpense(ExpenseDraft(
+            ledgerId: ledger.id, merchant: "Dinner", occurredAt: Date(), currency: "CNY",
+            lines: [LineDraft(name: "Meal", amountMinor: 101, consumers: [ConsumerDraft(me.id)])],
+            payments: [PaymentDraft(me.id, amountMinor: 101)]
+        ))
+        let conversation = try store.openConversation(ledgerId: ledger.id).id
+        let code = { (source: String) in String(decoding: try JSONSerialization.data(withJSONObject: ["code": source]), as: UTF8.self) }
+        let server = try ScriptedModelServer(replies: [
+            ScriptedModelServer.toolCall("repl", try code("const read = tools.read_expenses();\nreturn read.expenses.length")),
+            ScriptedModelServer.toolCall("repl", try code("const left = Math.round((100 - 1.01) * 100);\nreturn { carried: typeof read, daily: (Math.round(left / 3) / 100).toFixed(2) }")),
+            ScriptedModelServer.say("33.00 CNY a day."),
+            ScriptedModelServer.toolCall("repl", try code("while (true) {}")), ScriptedModelServer.say("That took too long."),
+            ScriptedModelServer.toolCall("repl", try code("return tools.propose_expense({ merchant: 'Taxi', amount: '12', currency: 'CNY', payer: 'Alice' })")),
+            ScriptedModelServer.say("Confirm the taxi card."),
+        ])
+        let events = EventLog()
+        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!), apiKey: "test-key", codeMode: true,
+                                         ports: { target, method, arguments in
+            try store.harnessCall(target: target, method: method, arguments: arguments)
+        }, onEvent: { event in await events.append(event) })
+        var runs: [EntityID] = []
+        for text in ["What is a third of what is left?", "Loop forever.", "Taxi 12"] {
+            let prepared = try store.beginAgentRun(conversationId: conversation, text: text)
+            runs.append(prepared.run.id)
+            let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
+                                                   scope: .ledger(id: ledger.id.description), recover: false,
+                                                   environment: HarnessEnvironment(actorId: store.actorId.description))
+            #expect(result == .complete, "\(result)")
+            try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
+        }
+        #expect(server.bodies.first?.contains(#""name":"repl""#) == true && server.bodies.first?.contains(#""name":"poll""#) == true)
+        #expect(server.bodies.first?.contains(#""name":"query_expenses""#) == false && server.bodies.first?.contains(#""name":"propose_expense""#) == false)
+        let tools = try store.agentTranscript(conversationId: conversation)
+            .map { try JSONSerialization.jsonObject(with: Data($0.payload.utf8)) as! [String: Any] }
+            .filter { $0["role"] as? String == "toolResult" }
+        #expect(tools.map { $0["toolName"] as? String } == ["repl", "repl", "repl", "repl"])
+        #expect(tools.map { $0["isError"] as? Bool } == [false, false, true, false])
+        let text = { (tool: [String: Any]) in ((tool["content"] as? [[String: Any]])?.first?["text"] as? String) ?? "" }
+        let value = { (tool: [String: Any]) in replResult(text(tool)) }
+        #expect(value(tools[0]) as? Int == 1)
+        #expect((value(tools[1]) as? [String: Any])?["daily"] as? String == "33.00" && (value(tools[1]) as? [String: Any])?["carried"] as? String == "undefined")
+        #expect(text(tools[2]).contains("time limit"))
+        #expect((value(tools[3]) as? [String: Any])?["status"] as? String == "pending_confirmation")
+        let cards = try await store.writer.read { try Message.filter(Column("kind") == "proposal").fetchAll($0) }
+        #expect(cards.count == 1 && cards.first?.agentRunId == runs[2] && cards.first?.proposalState == .pending)
+        #expect(await events.toolsStarted.prefix(3) == ["repl", "read_expenses", "repl"])
+        await session.close()
+    }
+
+    @Test func aCallToAToolTheChatNoLongerOffersIsAToolErrorAndTheReplyGoesOn() async throws {
+        let store = try LedgerStore.inMemory()
+        let ledger = try store.createLedger(name: "京都", currency: "JPY", myName: "小明").ledger
+        let conversation = try store.openConversation(ledgerId: ledger.id).id
+        let prepared = try store.beginAgentRun(conversationId: conversation, text: "一共花了多少？")
+        let server = try ScriptedModelServer(replies: [
+            ScriptedModelServer.toolCall("read_expenses", "{}"),
+            ScriptedModelServer.toolCall("made_up_tool", "{}"),
+            ScriptedModelServer.script("read_expenses", "{}"),
+            ScriptedModelServer.say("还没有记账。"),
+        ])
+        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!), apiKey: "test-key", codeMode: true,
+                                         ports: { target, method, arguments in try store.harnessCall(target: target, method: method, arguments: arguments) }, onEvent: { _ in })
+        let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
+                                               scope: .ledger(id: ledger.id.description), recover: false,
+                                               environment: HarnessEnvironment(actorId: store.actorId.description))
+        #expect(result == .complete, "\(result)")
+        let tools = try store.agentTranscript(conversationId: conversation).map { try AgentJSON.object($0.payload) }.filter { $0["role"] as? String == "toolResult" }
+        #expect(tools.map { $0["toolName"] as? String } == ["read_expenses", "made_up_tool", "repl"])
+        #expect(tools.map { $0["isError"] as? Bool } == [true, true, false])
+        #expect(tools.prefix(2).map { AgentJSON.text($0) } == ["Tool read_expenses not found", "Tool made_up_tool not found"])
+        await session.close()
+    }
+
     @Test func analysisReadsRealLedgerFactsAndStoresResultsWithoutCards() async throws {
         let store = try LedgerStore.inMemory()
         let (ledger, me) = try store.createLedger(name: "Analysis", currency: "CNY", myName: "Alice")
@@ -272,9 +361,11 @@ struct HarnessSessionTests {
 actor EventLog {
     private(set) var count = 0
     private(set) var compactions: [Bool] = []
+    private(set) var toolsStarted: [String] = []
     func append(_ event: HarnessEvent) {
         count += 1
         if case .compaction(let started) = event { compactions.append(started) }
+        if case .agent(let agent) = event, case .toolStarted(let call) = agent.kind { toolsStarted.append(call.name) }
     }
 }
 

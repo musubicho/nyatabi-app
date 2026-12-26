@@ -1,7 +1,7 @@
 import { StoreError } from './errors.ts';
 import { newEntityId } from './ids.ts';
 import type {
-  CompactionState, ContextState, Contribution, HarnessStore, LedgerFacts, LedgerReader, Memory, MemoryJob, MemoryJobInput, MemoryOp, PendingCall, ProposalCard, Row,
+  CompactionState, ContextState, Contribution, HarnessStore, InnerCommit, LedgerFacts, LedgerReader, Memory, MemoryJob, MemoryJobInput, MemoryOp, PendingCall, ProposalCard, Row,
   SealRequest, SnapshotEntry, ToolCommit,
 } from './ports.ts';
 
@@ -163,6 +163,27 @@ export class CapsuleStore implements HarnessStore {
     const execution = { resultJSON: JSON.stringify(result), isError: error !== null, errorMessage: error };
     this.executions.set(key, execution);
     if (commit.recoveredRunId) this.append(`recovered:${commit.assistantMessageId}:${commit.toolCallId}`, commit.recoveredRunId, commit.assistantMessageId, result);
+    return execution;
+  }
+
+  async commitInnerCall(commit: InnerCommit) {
+    this.run(commit.recoveredRunId ?? commit.runId);
+    // Same identity rule as the iOS store: the repl call belongs to this run, or to the run being recovered.
+    const source = this.transcript.find(entry => entry.id === commit.assistantMessageId);
+    const call = (source?.message.content as any[] | undefined)?.find(block => block.type === 'toolCall' && block.id === commit.toolCallId);
+    if (!source || call?.name !== 'repl' || !commit.innerId.startsWith(`${commit.toolCallId}:`) || (!commit.recoveredRunId && source.runId !== commit.runId)) {
+      throw new StoreError('invalidMessage');
+    }
+    const key = `${commit.assistantMessageId}|${commit.innerId}`;
+    const stored = this.executions.get(key);
+    if (stored) return stored;
+    if (!('kind' in commit.outcome)) throw new StoreError('invalidMessage');
+    const proposalId = this.proposalId();
+    this.cards.push({ id: proposalId, kind: commit.outcome.kind, targetLedgerName: null, state: 'pending', payload: commit.arguments });
+    const text = JSON.stringify({ proposalId, status: 'pending_confirmation' });
+    const result = { role: 'toolResult', toolCallId: commit.innerId, toolName: commit.name, content: [{ type: 'text', text }], details: {}, isError: false, timestamp: 1_790_600_000_000 };
+    const execution = { resultJSON: JSON.stringify(result), isError: false, errorMessage: null };
+    this.executions.set(key, execution);
     return execution;
   }
 

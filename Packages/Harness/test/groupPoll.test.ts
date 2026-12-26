@@ -5,7 +5,7 @@ import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
 import { chatToolDefinitions, groupCapsule, type GroupMessage, groupMessageText, isMessageLabel, pollPlacesOf, type NearbyRequest } from '../src/index.ts';
 import type { LedgerFacts } from '../src/ports.ts';
-import { chatSystemPrompt } from '../src/scenes/index.ts';
+import { chatFunctions, chatSystemPrompt } from '../src/scenes/index.ts';
 import { runTurn } from '../src/turn.ts';
 
 const model: ModelConfig = {
@@ -124,7 +124,7 @@ test('poll messages read as labels in the transcript with their options, votes a
 test('a group expense can point at the closed poll and option it came from', async () => {
   const definition = chatToolDefinitions('group', false, false, true).find(tool => tool.name === 'propose_expense')!;
   assert.deepEqual((definition.parameters as any).properties.fromPoll.required, ['messageId', 'optionId']);
-  assert.ok(!(chatToolDefinitions('trip', false, false, true).find(tool => tool.name === 'propose_expense')!.parameters as any).properties.fromPoll);
+  assert.ok(!(chatFunctions('trip', false, false, true).find(tool => tool.definition.name === 'propose_expense')!.definition.parameters as any).properties.fromPoll);
   const { capsule, result } = pollTurn([
     toolCall('propose_expense', { merchant: 'Dinner', amount: '6240', currency: 'JPY', payer: 'Aki', fromPoll: { messageId: '1500', optionId: 'o1' } }),
     say('Card is ready.'),

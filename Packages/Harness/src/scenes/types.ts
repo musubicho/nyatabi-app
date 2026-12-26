@@ -1,3 +1,4 @@
+import type { Reads } from '../modes/types.ts';
 import type { Env, LedgerReader } from '../ports.ts';
 import type { SceneTool } from '../tools/support/sceneTool.ts';
 
@@ -18,7 +19,11 @@ export interface ChatOptions {
 export interface ChatScene {
   kind: 'ledger' | 'home' | 'group';
   memory?: 'participants';
-  prompt(options: ChatOptions): string;
+  /** Set when the chat's read tools come from the mode (classic or code); the group chat lists its own. */
+  reads?: Reads;
+  /** The system prompt for the tools the model will call. */
+  prompt(options: ChatOptions, tools: readonly SceneTool[]): string;
+  /** The tools the scene offers, before a mode turns them into model tools. */
   tools(options: ChatOptions): SceneTool[];
 }
 

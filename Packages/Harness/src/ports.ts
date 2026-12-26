@@ -178,7 +178,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace> } | { text: string; card?: string; cardKind?: 'expenseBackfill' } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace> } | { text: string; card?: string; cardKind?: 'expenseBackfill'; choice?: boolean } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;
@@ -188,6 +188,21 @@ export interface ToolCommit {
   name: string;
   arguments: string;
   outcome: ToolOutcome;
+  recoveredRunId?: string;
+}
+
+/** A proposal made by a repl script: keyed by innerId (`<repl call id>:<n>`), so the same call committed again returns the first result. */
+export interface InnerCommit {
+  conversationId: string;
+  runId: string;
+  /** The assistant message and repl call that started the script. */
+  assistantMessageId: string;
+  toolCallId: string;
+  innerId: string;
+  name: string;
+  arguments: string;
+  outcome: ToolOutcome;
+  /** Set while recovering: the repl call belongs to an earlier run of the same message. */
   recoveredRunId?: string;
 }
 
@@ -207,6 +222,8 @@ export interface HarnessStore {
   compactionState(runId: string): Promise<CompactionState>;
   checkpoint(conversationId: string, runId: string, id: string, payload: string): Promise<void>;
   commitToolExecution(commit: ToolCommit): Promise<{ resultJSON: string; isError: boolean; errorMessage: string | null }>;
+  /** Only stores that run code mode implement it. */
+  commitInnerCall?(commit: InnerCommit): Promise<{ resultJSON: string; isError: boolean; errorMessage: string | null }>;
   pendingCalls(conversationId: string): Promise<PendingCall[]>;
   memories(ledgerId: string | null): Promise<Memory[]>;
   queueMemoryJob(runId: string, input: MemoryJobInput): Promise<void>;

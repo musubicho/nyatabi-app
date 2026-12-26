@@ -42,7 +42,7 @@ export const planChangesSchema = {
   },
 } as const;
 
-const planChangesInstructions = `Combine requested changes into one card. relocate is the only way to set or fix a plan's place; never use edit_note for it. Copy each plan title from <plans>, adding date for duplicate titles. For rescheduling, supply changed fields only; moving just the start date preserves a multi-day plan's length. add_alternative attaches a backup to a plan without changing it (startTime/endTime only when the backup runs at a different time); swap_alternative puts a backup listed under the plan in its place, and the old plan stays as a backup.`;
+const planChangesInstructions = `Combine requested changes into one card. relocate is the only way to set or fix a plan's place, never edit_note. Copy titles from <plans>, with date for duplicate titles. reschedule takes only the changed fields; moving just the start date keeps a multi-day plan's length. add_alternative attaches a backup without changing the plan (times only when the backup runs at another time); swap_alternative puts a listed backup in the plan's place and keeps the old plan as a backup.`;
 
 export const proposePlanChangesDefinition: ToolDefinition = {
   name: 'propose_plan_changes',

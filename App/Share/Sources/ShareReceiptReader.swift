@@ -35,7 +35,6 @@ enum ShareReceiptReader {
             case .complete: status = "complete"
             case .failed(let message): status = "failed"; throw ShareReceiptError.noDraft(AgentFailure.text(message))
             case .aborted: throw CancellationError()
-            case .requiresExecutionLocation: throw ShareReceiptError.noDraft("")
             }
         } catch {
             await finish(session, credentials, relay: relay, runId: runId, turnId: turnId, status: status)

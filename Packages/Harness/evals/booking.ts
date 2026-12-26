@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { model, requireKey, save } from './support.ts';
+import { committedCalls, evalMode, innerCall, modeHost, model, requireKey, save } from './support.ts';
 
 const ledger = { id: 'L1', name: '冲绳 2026.11', defaultCurrency: 'JPY', settlementCurrency: 'CNY', deletedAt: null, archivedAt: null, note: null,
   startsOn: '2026-11-01', endsOn: '2026-11-06', timeZone: 'Asia/Tokyo' };
@@ -75,10 +75,12 @@ for (const [index, sample] of samples.entries()) {
     const mimeType = sample.image.endsWith('.png') ? 'image/png' : 'image/jpeg';
     store.transcript[0].message.content = [{ type: 'image', mimeType, data: image(sample.image) }, { type: 'text', text: sample.text }];
   }
-  const calls: any[] = [];
+  const calls: any[] = [], inner: any[] = [];
   const texts: string[] = [];
+  // Cards are made inside repl scripts; only committed ones count, as only successful 1:1 calls did before.
+  const committed = committedCalls(store);
   const turn = runTurn({
-    store, fetch, emit: (e: any) => { if (e.type === 'message_end' && e.entry.message.role === 'assistant') for (const b of e.entry.message.content) { if (b.type === 'toolCall') calls.push(b); if (b.type === 'text') texts.push(b.text); } },
+    store, fetch, ...modeHost(), emit: (e: any) => { const call = innerCall(e); if (call) inner.push(call); if (e.type === 'message_end' && e.entry.message.role === 'assistant') for (const b of e.entry.message.content) { if (b.type === 'toolCall') calls.push(b); if (b.type === 'text') texts.push(b.text); } },
     reader: {
       ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
       conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
@@ -88,9 +90,8 @@ for (const [index, sample] of samples.entries()) {
     env: { now, locale: 'zh-CN', timeZone: 'Asia/Shanghai', actorId: 'A1' }, recover: false, model });
   const result = await turn.result;
   const results = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message as any);
-  const failed = new Set(results.filter(r => r.isError).map(r => r.toolCallId));
   const errors = results.filter(r => r.isError).map(r => r.content.map((c: any) => c.text).join(''));
-  const cards = calls.filter(c => ['propose_booking', 'propose_expense', 'propose_plans', 'propose_plan_changes'].includes(c.name) && !failed.has(c.id));
+  const cards = committed.filter(c => ['propose_booking', 'propose_expense', 'propose_plans', 'propose_plan_changes'].includes(c.name));
   const card = cards.at(-1);
   const tool = card?.name ?? 'none';
   const expect = sample.expect;
@@ -105,7 +106,7 @@ for (const [index, sample] of samples.entries()) {
     date: bookingCheck(() => args.booking?.startDate === expect.startDate),
     confirmation: bookingCheck(() => key(args.booking?.confirmation).includes(key(expect.confirmation))),
   };
-  const row = { name: sample.name, text: sample.text, image: sample.image ?? null, expect, tool, cards: cards.length, card: args, scores, errors, status: result.status, calls, texts };
+  const row = { name: sample.name, text: sample.text, image: sample.image ?? null, expect, tool, cards: cards.length, card: args, scores, errors, status: result.status, calls, inner, texts };
   rows.push(row);
   const mark = Object.values(scores).every(Boolean) ? 'OK  ' : 'MISS';
   console.log(`${mark} ${sample.name} → ${tool}${card ? ` ${JSON.stringify({ plan: args.plan, booking: args.booking ? { kind: args.booking.kind, title: args.booking.title, startDate: args.booking.startDate, confirmation: args.booking.confirmation } : undefined, payment: args.payment ? `${args.payment.amount} ${args.payment.currency} @${args.payment.occurred_at}` : undefined })}` : ''}${errors.length ? ` errors: ${errors.join(' / ')}` : ''} ${JSON.stringify(scores)}`);

@@ -6,7 +6,7 @@ import type { ToolDefinition } from './support/types.ts';
 // The app draws a card for the scene and sends the user's pick back as their next message.
 const shown = JSON.stringify({ status: 'shown',
   note: "The card is now shown under your message. End your reply here: do not list or repeat the options, and wait for the user's next message, which carries their pick." });
-const question = { type: 'string', minLength: 1, maxLength: 60, description: 'Short question shown as the card title, in the user\'s language.' };
+const question = { type: 'string', minLength: 1, maxLength: 60, description: 'Card title, in the user\'s language.' };
 const reject = (message: string): never => { throw new ToolRejection(message); };
 
 function text(args: Json, key: string, max: number): string {
@@ -51,7 +51,7 @@ export const askPlaceDefinition: ToolDefinition = {
       refs: { type: 'array', minItems: 2, maxItems: 5, uniqueItems: true, items: { type: 'integer', minimum: 1 }, description: 'Refs from the latest search_nearby_places or recall_footprint result, closest or likeliest first.' },
     },
   },
-  instructions: 'When the user asks to record or confirm where they are, or which nearby place they mean, do not ask in text: call search_nearby_places with need="lookup" (even when nearby_places is already in context), then put 2 to 5 plausible places from that result on this card. Write one short sentence before the call; the card ends your reply. The pick comes back as the user\'s next message, with the place they are at.',
+  instructions: 'To record or confirm where the user is, or which nearby place they mean, do not ask in text: call search_nearby_places with need="lookup" (even with nearby_places in context) and put 2 to 5 plausible places from it on this card. One short sentence before the call; the card ends your reply, and the pick comes back as the next message.',
 };
 
 export const askPlaceTool: SceneTool = {
@@ -78,7 +78,7 @@ export const askPlaceTool: SceneTool = {
       .filter(stay => stay.refs.length > 0);
     const ordered = stays ? stays.flatMap(stay => stay.refs).map(ref => places.find(place => place.ref === ref)!) : places;
     const card = { scene: 'place', question: text(input, 'question', 60), center: nearby.center, places: ordered, stays };
-    return { text: shown, card: JSON.stringify(card) };
+    return { text: shown, card: JSON.stringify(card), choice: true };
   }),
 };
 
@@ -94,7 +94,7 @@ export const askDateDefinition: ToolDefinition = {
       dates: { type: 'array', minItems: 2, maxItems: 7, uniqueItems: true, items: { type: 'string', description: 'yyyy-MM-dd' }, description: 'Candidate days in the order to show them.' },
     },
   },
-  instructions: 'When an expense or plan needs a date the user left ambiguous between a few specific days, offer them on this card instead of asking in text. Do not ask when the date is clear or a sensible default exists. Write one short sentence before the call and stop after it.',
+  instructions: 'When an expense or plan date is ambiguous between a few specific days, offer them on this card instead of asking in text; not when the date is clear or has a sensible default. One short sentence before the call, then stop.',
 };
 
 export const askDateTool: SceneTool = {
@@ -108,7 +108,7 @@ export const askDateTool: SceneTool = {
   },
   run: guarded(async value => {
     const input = args(value);
-    return { text: shown, card: JSON.stringify({ scene: 'date', question: text(input, 'question', 60), dates: list(input, 'dates', 2, 7, realDay) }) };
+    return { text: shown, card: JSON.stringify({ scene: 'date', question: text(input, 'question', 60), dates: list(input, 'dates', 2, 7, realDay) }), choice: true };
   }),
 };
 
@@ -125,7 +125,7 @@ export const askPeopleDefinition: ToolDefinition = {
       preselected: { type: 'array', maxItems: 12, uniqueItems: true, items: { type: 'string' }, description: 'Members to tick by default, a subset of participants.' },
     },
   },
-  instructions: 'When you need to know who shares an expense and neither the message nor the context says, offer the members on this card instead of asking in text. Do not ask when the user named them or splitting with everyone is clearly fine. Write one short sentence before the call and stop after it.',
+  instructions: 'When neither the message nor the context says who shares an expense, offer the members on this card instead of asking in text; not when the user named them or splitting with everyone clearly fits. One short sentence before the call, then stop.',
 };
 
 export const askPeopleTool: SceneTool = {
@@ -152,6 +152,6 @@ export const askPeopleTool: SceneTool = {
     });
     const preselected = input.preselected == null ? [] : list(input, 'preselected', 0, 12, id);
     if (preselected.some(key => !people.some(person => person.id === key))) return { error: 'preselected must be a subset of participants.' };
-    return { text: shown, card: JSON.stringify({ scene: 'people', question: text(input, 'question', 60), people, preselected }) };
+    return { text: shown, card: JSON.stringify({ scene: 'people', question: text(input, 'question', 60), people, preselected }), choice: true };
   }),
 };

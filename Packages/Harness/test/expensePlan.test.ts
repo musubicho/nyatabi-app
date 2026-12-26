@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
 import type { Contribution, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
-import { chatSystemPrompt, toolDefinitions } from '../src/scenes/index.ts';
+import { chatFunctions, chatSystemPrompt } from '../src/scenes/index.ts';
 import { expenseSchema } from '../src/tools/proposeExpense.ts';
 import { validateTool } from './support/validateTool.ts';
 
@@ -67,18 +67,19 @@ test('an expense plan must be one dated, live plan of this trip', async () => {
 });
 
 test('only trips get the plan fields and the plan instructions', () => {
-  const schema = (kind: 'trip' | 'ledger') => toolDefinitions(kind).find(tool => tool.name === 'propose_expense')!.parameters;
+  const expense = (kind: 'trip' | 'ledger') => chatFunctions(kind).find(tool => tool.definition.name === 'propose_expense')!.definition;
+  const schema = (kind: 'trip' | 'ledger') => expense(kind).parameters;
   assert.deepEqual(schema('ledger'), withPlaceRef(expenseSchema));
   assert.deepEqual(schema('trip'), withPlaceRef({
     ...expenseSchema,
     properties: {
       ...expenseSchema.properties,
-      plan: { type: 'string', description: 'Title of the plan in <plans> this expense belongs to; omit when unsure or none fits.' },
+      plan: { type: 'string', description: 'Title of the plan in <plans> it belongs to; omit when unsure.' },
       plan_date: { type: 'string', description: 'Start date yyyy-MM-dd of that plan; only when two plans share the title.' },
     },
   }));
-  const tripInstructions = toolDefinitions('trip').find(tool => tool.name === 'propose_expense')!.instructions!;
-  assert.ok(chatSystemPrompt('trip').includes(tripInstructions));
+  const tripInstructions = expense('trip').instructions!;
+  assert.ok(chatSystemPrompt('trip', false, true, false, false, 'classic').includes(tripInstructions));
   assert.ok(!chatSystemPrompt('ledger').includes(tripInstructions));
 });
 

@@ -81,7 +81,9 @@ export function keepTurnPlaces(turn: TurnState, places: AttachablePlace[]): void
   turn.places = [...(turn.places ?? []).filter(place => !refs.has(place.ref)), ...places];
 }
 
-export const PLACE_REF_NOTE = 'When the place has a ref (in <nearby_places>, a search_nearby_places or recall_footprint result, or the place the user picked on your ask_place card), set place.ref to that ref and still write its name. Refs from search results and ask_place cards stay valid in later messages, and a number the user names from a card is that ref; if the card is refused for its ref, send it again without ref.';
+export const PLACE_REF_NOTE = 'When a place has a ref (in <nearby_places>, a search_nearby_places or recall_footprint result, or the user\'s pick on your ask_place card), set place.ref and still write its name. Refs stay valid in later messages, and a number the user names from a card is that ref; if the card is refused for its ref, send it again without.';
+// Every scene with propose_plans or propose_booking also has propose_expense, which carries the note itself.
+export const PLACE_REF_SEE = 'place.ref works as in propose_expense.';
 export const placeRefSchema = { type: 'integer', minimum: 1, description: 'Ref of this place where the app showed it, when it has one.' } as const;
 
 // The same schema with place.ref, for the cards that attach places; forms, receipts and expense changes keep the plain one.

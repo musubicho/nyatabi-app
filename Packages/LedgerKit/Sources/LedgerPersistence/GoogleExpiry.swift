@@ -27,7 +27,7 @@ extension LedgerStore {
                 guard let scrubbed = scrub(entry["payload"]) else { continue }
                 try db.execute(sql: "UPDATE agentTranscript SET payload = ? WHERE rowid = ?", arguments: [scrubbed, entry["rowid"] as Int64])
             }
-            let results = try Row.fetchAll(db, sql: "SELECT rowid, result FROM agentToolExecution WHERE name = 'search_nearby_places' AND assistantMessageId LIKE ?",
+            let results = try Row.fetchAll(db, sql: "SELECT rowid, result FROM agentToolExecution WHERE name IN ('search_nearby_places', 'repl', 'poll') AND assistantMessageId LIKE ?",
                                            arguments: [runId + ":%"])
             for row in results {
                 guard let scrubbed = scrub(row["result"]) else { continue }
@@ -39,7 +39,8 @@ extension LedgerStore {
     private static func scrub(_ json: String) -> String? {
         guard var object = try? AgentJSON.object(json) else { return nil }
         switch object["role"] as? String {
-        case "toolResult" where object["toolName"] as? String == "search_nearby_places":
+        // A repl or poll result in a run that searched Google may hold the places it read; scrub it whole.
+        case "toolResult" where ["search_nearby_places", "repl", "poll"].contains(object["toolName"] as? String ?? ""):
             object["content"] = [["type": "text", "text": #"{"status":"expired","note":"Google Maps results older than 30 days were removed."}"#]]
         case "assistant":
             guard var content = object["content"] as? [[String: Any]] else { return nil }

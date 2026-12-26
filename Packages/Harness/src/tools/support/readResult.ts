@@ -38,18 +38,19 @@ export function utf8(text: string): Uint8Array {
 
 export const MAX_RESULT_BYTES = 64 * 1024;
 
-export function resultText(value: unknown): string {
+export function resultText(value: unknown, limit = MAX_RESULT_BYTES): string {
   const text = JSON.stringify(value);
-  if (utf8(text).length > MAX_RESULT_BYTES) {
-    throw new ReadToolError('result_too_large', 'The result exceeds 64 KiB. Narrow the query.');
+  // A UTF-8 character takes at most 3 bytes per UTF-16 unit, so short text needs no count.
+  if (text.length * 3 > limit && utf8(text).length > limit) {
+    throw new ReadToolError('result_too_large', `The result exceeds ${Math.round(limit / 1024)} KiB. Narrow the query.`);
   }
   return text;
 }
 
 /** Only user-correctable errors become tool results. Host/sync/storage failures propagate. */
-export async function readResult(run: () => unknown | Promise<unknown>): Promise<ToolOutcome> {
+export async function readResult(run: () => unknown | Promise<unknown>, limit = MAX_RESULT_BYTES): Promise<ToolOutcome> {
   try {
-    return { text: resultText(await run()) };
+    return { text: resultText(await run(), limit) };
   } catch (error) {
     if (!(error instanceof ReadToolError)) throw error;
     return { error: JSON.stringify({ code: error.code, message: error.message, position: error.position }) };

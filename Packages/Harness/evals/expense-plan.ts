@@ -1,6 +1,6 @@
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { model, requireKey, save } from './support.ts';
+import { committedCalls, emptyChatHistory, evalMode, innerCall, modeHost, model, requireKey, save } from './support.ts';
 
 const ledger = { id: 'L1', name: '冲绳 2027', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null, note: null,
   startsOn: '2027-01-08', endsOn: '2027-01-12', timeZone: 'Asia/Tokyo' };
@@ -52,20 +52,21 @@ for (const [index, sample] of samples.entries()) {
   const store = new MemoryStore(`C${index}`);
   store.begin('R1', sample.text, undefined, now);
   const calls: any[] = [];
-  const texts: string[] = [];
+  const texts: string[] = [], inner: any[] = [];
+  const committed = committedCalls(store);
   const turn = runTurn({
-    store, fetch, emit: (e: any) => { if (e.type === 'message_end' && e.entry.message.role === 'assistant') for (const b of e.entry.message.content) { if (b.type === 'toolCall') calls.push(b); if (b.type === 'text') texts.push(b.text); } },
+    store, fetch, ...modeHost(), emit: (e: any) => { const call = innerCall(e); if (call) inner.push(call); if (e.type === 'message_end' && e.entry.message.role === 'assistant') for (const b of e.entry.message.content) { if (b.type === 'toolCall') calls.push(b); if (b.type === 'text') texts.push(b.text); } },
     reader: {
       ledgerFacts: async () => facts, activeLedgers: async () => [ledger], ledger: async () => ledger, profile: async () => ({ displayName: '小明' }),
       conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: null, referenceUntil: null }),
-      chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [],
+      chatHistory: emptyChatHistory, referenceMessages: async () => [], proposalCards: async () => [],
     },
   }, { runId: 'R1', conversationId: `C${index}`, scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, apiKey,
     env: { now, locale: 'zh-CN', timeZone: 'Asia/Tokyo', actorId: 'A1' }, recover: false, model });
   const result = await turn.result;
   const results = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message as any);
-  const failed = new Set(results.filter(r => r.isError).map(r => r.toolCallId));
-  const accepted = (name: string) => calls.filter(c => c.name === name && !failed.has(c.id)).at(-1)?.arguments;
+  // Cards come from repl scripts: only proposals the store committed count, as only successful 1:1 calls did before.
+  const accepted = (name: string) => committed.filter(c => c.name === name).at(-1)?.arguments;
   const booking = sample.group === 'prepaid' ? accepted('propose_booking') : undefined;
   const card = accepted('propose_expense') ?? (booking?.payment != null ? booking : undefined);
   const tool = card == null ? null : card === booking ? 'propose_booking' : 'propose_expense';
@@ -75,7 +76,7 @@ for (const [index, sample] of samples.entries()) {
     ? linked == null
     : key(linked) === key(sample.plan) && (sample.date == null || card.plan_date === sample.date));
   const row = { ...sample, card: card != null, tool, linked, planDate: card?.plan_date ?? null, correct, wrongLink: sample.plan == null && linked != null,
-    errors, selfCorrected: errors.some(isPlanError) && card != null, status: result.status, calls, texts };
+    errors, selfCorrected: errors.some(isPlanError) && card != null, status: result.status, calls, inner, texts };
   rows.push(row);
   console.log(`${correct ? 'OK  ' : 'MISS'} [${sample.group}] ${sample.text} → ${card ? `${tool === 'propose_booking' ? '[booking] ' : ''}${linked ?? '(no plan)'}` : '(no card)'}${row.planDate ? ` ${row.planDate}` : ''}${errors.length ? ` errors: ${errors.join(' / ')}` : ''}`);
 }

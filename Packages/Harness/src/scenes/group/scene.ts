@@ -53,6 +53,6 @@ const tools: readonly SceneTool[] = [
 export const groupScene: ChatScene = {
   kind: 'group',
   memory: 'participants',
-  prompt: options => chatPrompt(groupScope, 'trip', options, groupScene.tools(options)),
+  prompt: (options, tools) => chatPrompt(groupScope, 'trip', options, tools),
   tools: options => offeredTools(tools, options),
 };

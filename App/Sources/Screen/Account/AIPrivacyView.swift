@@ -70,7 +70,7 @@ struct AIPrivacyView: View {
                 } header: {
                     Text("Sync")
                 } footer: {
-                    Text("Private ledgers are kept on the server so AI replies finish in the background and new devices sync. Shared ledgers always sync.")
+                    Text("Private ledgers are kept on the server so new devices sync. Shared ledgers always sync.")
                 }
                 .listRowBackground(Color.cardBackground)
             }

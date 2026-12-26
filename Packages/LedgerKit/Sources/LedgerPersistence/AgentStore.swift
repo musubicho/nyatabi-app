@@ -227,8 +227,6 @@ extension LedgerStore {
             try db.execute(sql: "UPDATE message SET status = 'failed', error = ?, updatedAt = ? WHERE agentRunId = ? AND status = 'streaming'",
                            arguments: [error ?? (status == .aborted ? "aborted" : "interrupted"), Date(), runId.description])
             try db.execute(sql: "DELETE FROM chatHistoryCursor WHERE runId = ?", arguments: [runId.description])
-            try db.execute(sql: "UPDATE agentExecutionState SET boundary = NULL WHERE runId = ?", arguments: [runId.description])
-            try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND kind = 'executionLocation'", arguments: [runId.description])
             try Self.placeNearbyCards(db, runId: runId)
             if status != .complete {
                 try Self.ensureFailureMessage(db, run, error: error ?? (status == .aborted ? "aborted" : "failed"))
@@ -256,7 +254,7 @@ extension LedgerStore {
     }
 
     static func interruptRunningAgents(_ db: Database) throws {
-        let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local') AND id NOT IN (SELECT runId FROM agentCapsule) AND id NOT IN (SELECT runId FROM agentExecutionState WHERE boundary IS NOT NULL)"
+        let local = "status = 'running' AND conversationId IN (SELECT id FROM conversation WHERE source = 'local')"
         let runs = try AgentRunRecord.fetchAll(db, sql: "SELECT * FROM agentRun WHERE \(local)")
         try db.execute(sql: "UPDATE agentRun SET status = 'interrupted', error = 'interrupted', updatedAt = ? WHERE \(local)", arguments: [Date()])
         for run in runs {
@@ -375,14 +373,17 @@ extension LedgerStore {
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_expense_changes", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking"]
+    // Classic pick-card tools, called by the model directly; in code mode the same cards come from repl and say choice.
     public static let askTools: Set<String> = ["ask_place", "ask_date", "ask_people"]
-    public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "search_nearby_places", "recall_footprint", "query_expenses", "get_expense", "calculate"]
+    // repl and poll are code mode's two tools: their result is read text, or the card a script made.
+    public static let readTools: Set<String> = ["search_chat_history", "read_chat_history", "get_current_location", "search_nearby_places", "recall_footprint", "query_expenses", "get_expense", "calculate",
+                                                "repl", "poll"]
 
     enum ProposalOutcome {
         // places: JSON object of the places the card attached by ref, already checked.
         case accepted(MessageKind, targetLedgerId: EntityID?, places: String? = nil)
         case read(String)
-        case nearby(String, String)
+        case nearby(String, String, choice: Bool = false)
         // A card the tool built from device data (not the model's arguments): text for the model, the card payload, its kind.
         case generated(String, String, MessageKind)
         case rejected(String)
@@ -399,25 +400,17 @@ extension LedgerStore {
         let text: String
         switch outcome {
         case .accepted(let kind, let targetLedgerId, let places):
-            let id = requested ?? EntityID()
+            let id = try insertProposal(db, conversationId, source, kind: kind, targetLedgerId: targetLedgerId, payload: call.arguments, places: places,
+                                        id: requested ?? EntityID(), at: now)
             proposalId = id
-            if kind == .ledgerProposal {
-                try db.execute(sql: "UPDATE message SET proposalState = 'dismissed', updatedAt = ? WHERE conversationId = ? AND kind = 'ledgerProposal' AND proposalState = 'pending'",
-                               arguments: [now, conversationId.description])
-            }
-            let proposal = Message(id: id, conversationId: conversationId, role: .assistant, text: "", status: .complete,
-                                   createdAt: now, updatedAt: now, kind: kind, payload: call.arguments, proposalState: .pending,
-                                   targetLedgerId: targetLedgerId, resolvedPlaces: places)
-            try proposal.insert(db)
-            try db.execute(sql: "UPDATE message SET agentRunId = (SELECT runId FROM agentTranscript WHERE conversationId = ? AND id = ?) WHERE id = ?",
-                           arguments: [conversationId.description, source, id.description])
             text = try AgentJSON.encode(["proposalId": id.description, "status": "pending_confirmation"])
         case .read(let content):
             guard readTools.contains(call.name) else { throw AgentStoreError.invalidMessage(.readTool) }
             text = content
-        case .nearby(let content, let card):
-            let ask = askTools.contains(call.name)
-            guard ask || call.name == "search_nearby_places" else { throw AgentStoreError.invalidMessage(.nearbyTool) }
+        case .nearby(let content, let card, let choice):
+            // A pick card says choice (classic ask_* or one a repl script made); repl and poll also carry a script's nearby search card.
+            let ask = choice || askTools.contains(call.name)
+            guard ask || ["search_nearby_places", "repl", "poll"].contains(call.name) else { throw AgentStoreError.invalidMessage(.nearbyTool) }
             let message = Message(id: EntityID(), conversationId: conversationId, role: .assistant, text: "", status: .complete,
                                   createdAt: now, updatedAt: now, kind: ask ? .choice : .nearbyResult, payload: card,
                                   proposalState: ask ? .pending : nil)

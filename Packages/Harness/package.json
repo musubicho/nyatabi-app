@@ -12,9 +12,11 @@
     "test:jsc": "node scripts/jsc-parity.mjs"
   },
   "devDependencies": {
+    "@jitl/quickjs-ng-wasmfile-release-sync": "0.32.0",
     "@types/node": "24.10.1",
-    "typescript": "^6.0.3",
-    "rolldown": "1.2.11"
+    "quickjs-emscripten-core": "0.32.0",
+    "rolldown": "1.2.11",
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "1.1.0",

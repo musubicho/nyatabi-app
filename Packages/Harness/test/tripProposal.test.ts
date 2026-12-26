@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { LedgerReader } from '../src/ports.ts';
-import { toolDefinitions } from '../src/scenes/index.ts';
+import { chatFunctions } from '../src/scenes/index.ts';
 import { ledgerSchema } from '../src/tools/support/ledgerSchema.ts';
 import { validateTool } from './support/validateTool.ts';
 
@@ -20,7 +20,7 @@ const trip = (extra: Record<string, unknown> = {}) => ({
 const propose = (args: unknown) => validateTool('propose_ledger', args, { reader, env, conversationId: 'C1' });
 
 test('the new-ledger card takes a time zone and stays, the ledger form does not', () => {
-  const tool = toolDefinitions('home').find(t => t.name === 'propose_ledger')!;
+  const tool = chatFunctions('home').find(t => t.definition.name === 'propose_ledger')!.definition;
   const properties = (tool.parameters as { properties: Record<string, unknown> }).properties;
   assert.ok('timeZone' in properties && 'stays' in properties);
   assert.ok(!('stays' in ledgerSchema.properties) && !('timeZone' in ledgerSchema.properties));
@@ -44,7 +44,7 @@ test('stays need trip dates, an area, a checkout after check-in, the trip range 
 });
 
 test('the home chat only starts trips and ledgers, it no longer records expenses', async () => {
-  assert.deepEqual(toolDefinitions('home').map(t => t.name), ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'calculate', 'search_chat_history', 'read_chat_history']);
+  assert.deepEqual(chatFunctions('home').map(t => t.definition.name), ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'search_chat_history', 'read_chat_history']);
   const { homeText } = await import('../src/ledger/context.ts');
   const text = await homeText(reader, env);
   assert.doesNotMatch(text, /propose_expense|默认记到/);

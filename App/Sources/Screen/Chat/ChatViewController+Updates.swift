@@ -12,10 +12,6 @@ extension ChatViewController {
             guard let self else { return }
             composer.isStreaming = session.isStreaming
             usage.streamingChanged(session)
-            if shownContinuing != session.isContinuing {
-                shownContinuing = session.isContinuing
-                reconfigure(kind: .executionLocation)
-            }
             setNeedsUpdateProperties()
             refreshStatus()
             refreshPhotoMessages()
@@ -27,7 +23,6 @@ extension ChatViewController {
             self?.observe()
             if let self { usage.load(session) }
         }
-        session.onContinueFailure = { Self.showContinueFailure($0) }
         session.onRunError = { [weak self] message in
             let alert = UIAlertController(title: String(localized: "Couldn't save"), message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))

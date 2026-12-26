@@ -8,7 +8,9 @@ extension LedgerStore {
 
     static func insertGeneratedCard(_ db: Database, _ conversationId: EntityID, source: String, tool: String, card: String, kind: MessageKind,
                                     id: EntityID, now: Date) throws -> EntityID {
-        guard generatedCardTools[tool] == kind else { throw AgentStoreError.invalidMessage(.nearbyTool) }
+        // In code mode the card comes back on the repl (or poll) call whose script ran the tool.
+        let fromScript = ["repl", "poll"].contains(tool) && generatedCardTools.values.contains(kind)
+        guard generatedCardTools[tool] == kind || fromScript else { throw AgentStoreError.invalidMessage(.nearbyTool) }
         let message = Message(id: id, conversationId: conversationId, role: .assistant, text: "", status: .complete,
                               createdAt: now, updatedAt: now, kind: kind, payload: card, proposalState: .pending)
         try message.insert(db)

@@ -87,7 +87,7 @@ export const proposeBackfillTool: SceneTool = {
         to: { type: 'string', description: 'End, local time yyyy-MM-ddTHH:mm.' },
       },
     },
-    instructions: `Use only when the user asks to fill in what they did not record from their footprint ("按足迹把今天没记的补上", "add what I missed today"). Choose the range from their words: "today" is 00:00 until now. The device leaves out stays that already have an expense within 10 minutes, home, transit and overnight stays, and keeps the newest ${MAX_BACKFILL_STAYS}. Say one short line before calling it; the card is the rest of the reply.`,
+    instructions: `Only when the user asks to fill in, from their footprint, what they did not record ("按足迹把今天没记的补上", "add what I missed today"). Range from their words: "today" is 00:00 until now. The device skips stays with an expense within 10 minutes, home, transit and overnight stays, and keeps the newest ${MAX_BACKFILL_STAYS}. One short line before the call; the card is the rest of the reply.`,
   },
   validate: (args, context) => { window(args as Record<string, unknown>, context); },
   run: async (args, context) => {

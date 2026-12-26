@@ -110,8 +110,8 @@ export const recallFootprintTool: SceneTool = {
         need: { type: 'string', enum: ['lookup', 'list'], description: 'lookup: the user wants to pin down a place they were at (to record it); adds nearby places with refs. list: only which stays there were.' },
       },
     },
-    instructions: `Use when the user refers to a place they were at earlier ("the place I just ate at", "that café yesterday afternoon", "where did I go yesterday"). Choose the range from their words and the current time: "just now" is the last few hours, "yesterday afternoon" is 12:00 to 18:00 yesterday. Stays come newest first, at most ${MAX_STAYS}.
-For lookup, follow with ask_place on refs from this result; the user's pick comes back as their next message, then record the expense there. For where they are right now, use search_nearby_places instead.`,
+    instructions: `For a place the user was at earlier ("the place I just ate at", "that café yesterday afternoon", "where did I go yesterday"). Pick the range from their words and the current time: "just now" is the last few hours, "yesterday afternoon" 12:00 to 18:00 yesterday. Stays come newest first, at most ${MAX_STAYS}.
+For lookup, follow with ask_place on its refs; the pick comes back as the next message, then record the expense there. For where they are now, use search_nearby_places.`,
   },
   validate: (args, context) => { window(args as Record<string, unknown>, context); },
   run: async (args, context) => {

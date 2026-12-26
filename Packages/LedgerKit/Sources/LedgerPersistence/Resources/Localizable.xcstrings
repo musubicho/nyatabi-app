@@ -1722,22 +1722,6 @@
         }
       }
     },
-    "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry, or turn on Cloud Sync in Settings → Privacy so replies can finish in the background.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "にゃ旅がバックグラウンドに移ったため返信が止まりました。アプリを開いたまま「再試行」をタップするか、「設定 → プライバシー」でクラウド同期をオンにすると、バックグラウンドでも返信を完了できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "喵旅切到后台时回复中断了。请保持 App 打开再点重试，或在「设置 → 隐私」打开云端同步，让回复在后台也能完成。"
-          }
-        }
-      }
-    },
     "The reply stopped when Nyatabi went to the background. Keep the app open and tap Retry.": {
       "localizations": {
         "ja": {

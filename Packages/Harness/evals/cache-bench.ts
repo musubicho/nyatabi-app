@@ -1,19 +1,19 @@
 import type { LedgerFacts, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
 import { type HarnessHost, runTurn, type UsageRecord } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { model, requireKey, save } from './support.ts';
+import { evalMode, modeHost, model, requireKey, save, scriptStep } from './support.ts';
 
 type Step = { type: 'text'; text: string } | { type: 'tool'; name: string; input: Record<string, unknown> };
 interface Turn { text: string; replies: Step[][]; later?: number }
 
 const TURNS: Turn[] = [
   { text: '午饭一兰拉面 2980 日元我付的', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '一兰拉面', amount: '2980', currency: 'JPY', payer: '小明', category: '餐饮' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '一兰拉面', amount: '2980', currency: 'JPY', payer: '小明', category: 'food' } }],
     [{ type: 'text', text: '已生成记账卡片：一兰拉面 2980 日元，小明支付，两人平摊。确认后入账。' }]] },
   { text: '今天下午什么安排', replies: [
     [{ type: 'text', text: '今天（1/10 周日）下午 13:00 是美ら海水族馆，最后入馆 17:30。从那霸开车过去大约 1 小时 40 分钟，建议 11:00 前出发，路上可以在きしもと食堂吃午饭。' }]] },
   { text: '打车去水族馆 1800，小周付的', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '出租车', amount: '1800', currency: 'JPY', payer: '小周', category: '打车' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '出租车', amount: '1800', currency: 'JPY', payer: '小周', category: 'taxi' } }],
     [{ type: 'text', text: '已生成记账卡片：出租车 1800 日元，小周支付，两人平摊。' }]] },
   { text: '水族馆附近还有什么值得去的？推荐 3 个', replies: [
     [{ type: 'tool', name: 'propose_plans', input: { plans: [
@@ -24,39 +24,39 @@ const TURNS: Turn[] = [
   { text: '今天一共花了多少', replies: [
     [{ type: 'text', text: '今天目前记了 2 笔，共 4780 日元：一兰拉面 2980（小明付）、出租车 1800（小周付）。' }]] },
   { text: '晚饭烤肉 8600 日元我付，两人平摊', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '烤肉', amount: '8600', currency: 'JPY', payer: '小明', category: '餐饮' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '烤肉', amount: '8600', currency: 'JPY', payer: '小明', category: 'food' } }],
     [{ type: 'text', text: '已生成记账卡片：烤肉 8600 日元，小明支付，两人平摊。' }]] },
   { text: '小周现在欠我多少', replies: [
     [{ type: 'text', text: '按目前的账，小周应付小明 4890 日元。结清时小周转给小明 4890 日元即可。' }]] },
   { text: '明天几点出发去恩纳比较好', replies: [
     [{ type: 'text', text: '明天（1/11）恩纳住宿 15:00 可以入住。上午可以先去古宇利岛，11:00 出发，下午两点左右到恩纳，时间比较宽裕。' }]] },
   { text: '早饭便利店 740，我付的', later: 12 * 60, replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '便利店', amount: '740', currency: 'JPY', payer: '小明', category: '便利店' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '便利店', amount: '740', currency: 'JPY', payer: '小明', category: 'convenience' } }],
     [{ type: 'text', text: '已生成记账卡片：便利店 740 日元，小明支付，两人平摊。' }]] },
   { text: '加油 4200 小周付', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '加油', amount: '4200', currency: 'JPY', payer: '小周', category: '自驾' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '加油', amount: '4200', currency: 'JPY', payer: '小周', category: 'driving' } }],
     [{ type: 'text', text: '已生成记账卡片：加油 4200 日元，小周支付，两人平摊。' }]] },
   { text: '古宇利岛停车场要钱吗', replies: [
     [{ type: 'text', text: '古宇利岛大桥两端有免费停车场，海滩附近有些收费停车场，一般几百日元。' }]] },
   { text: '停车 500 我付的', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '停车', amount: '500', currency: 'JPY', payer: '小明', category: '自驾' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '停车', amount: '500', currency: 'JPY', payer: '小明', category: 'driving' } }],
     [{ type: 'text', text: '已生成记账卡片：停车 500 日元，小明支付，两人平摊。' }]] },
   { text: '午饭虾饭 2400，小周请客，他一个人出', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '虾饭', amount: '2400', currency: 'JPY', payer: '小周', consumers: ['小周'], category: '餐饮' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '虾饭', amount: '2400', currency: 'JPY', payer: '小周', consumers: ['小周'], category: 'food' } }],
     [{ type: 'text', text: '已生成记账卡片：虾饭 2400 日元，小周支付并承担。' }]] },
   { text: '现在谁欠谁多少', replies: [
     [{ type: 'text', text: '按目前的账，小周应付小明约 2000 日元，具体以余额为准。' }]] },
   { text: '晚上恩纳有什么好吃的', later: 5 * 60, replies: [
     [{ type: 'text', text: '恩纳一带可以试试海鲜居酒屋和冲绳料理，酒店附近步行可达的店更方便。' }]] },
   { text: '晚饭居酒屋 9800 我付，两人平摊', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '居酒屋', amount: '9800', currency: 'JPY', payer: '小明', category: '餐饮' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '居酒屋', amount: '9800', currency: 'JPY', payer: '小明', category: 'food' } }],
     [{ type: 'text', text: '已生成记账卡片：居酒屋 9800 日元，小明支付，两人平摊。' }]] },
   { text: '今天总共花了多少', replies: [
     [{ type: 'text', text: '今天记了 5 笔，共 17640 日元。' }]] },
   { text: '明天退房后去哪', later: 13 * 60, replies: [
     [{ type: 'text', text: '明天 1/12 是最后一天，退房后可以去万座毛看看再去机场。' }]] },
   { text: '还车前加油 3100 小周付', replies: [
-    [{ type: 'tool', name: 'propose_expense', input: { merchant: '加油', amount: '3100', currency: 'JPY', payer: '小周', category: '自驾' } }],
+    [{ type: 'tool', name: 'propose_expense', input: { merchant: '加油', amount: '3100', currency: 'JPY', payer: '小周', category: 'driving' } }],
     [{ type: 'text', text: '已生成记账卡片：加油 3100 日元，小周支付，两人平摊。' }]] },
   { text: '最后怎么结清', replies: [
     [{ type: 'text', text: '按目前余额，结清时由欠款方一次转给对方即可，金额以余额为准。' }]] },
@@ -108,12 +108,9 @@ const facts: LedgerFacts = {
   ],
 };
 
+// Proposals are made inside repl scripts; the store keeps each committed card with its kind and arguments.
 function cardsFrom(store: MemoryStore, accepted: Set<string>): ProposalCard[] {
-  const kinds: Record<string, string> = { propose_expense: 'proposal', propose_repayment: 'repayment', propose_plans: 'planProposal' };
-  return store.transcript.flatMap(entry => entry.message.role !== 'assistant' ? [] : (entry.message.content as any[])
-    .filter(block => block.type === 'toolCall' && kinds[block.name])
-    .map(block => ({ id: block.id, kind: kinds[block.name], targetLedgerName: null, state: accepted.has(block.id) ? 'accepted' : 'pending',
-      payload: JSON.stringify(block.arguments) })));
+  return store.cards.map(card => ({ ...card, state: accepted.has(card.id) ? 'accepted' : 'pending' }));
 }
 
 function accept(store: MemoryStore, accepted: Set<string>, now: number) {
@@ -134,8 +131,10 @@ function sse(steps: Step[]): Response {
       events.push({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } },
         { type: 'content_block_delta', index, delta: { type: 'text_delta', text: step.text } });
     } else {
-      events.push({ type: 'content_block_start', index, content_block: { type: 'tool_use', id: `toolu_${nextRow++}`, name: step.name, input: {} } },
-        { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(step.input) } });
+      // A scripted tool step: one repl call that calls the function in code mode, the tool itself in classic.
+      const call = scriptStep(step.name, step.input);
+      events.push({ type: 'content_block_start', index, content_block: { type: 'tool_use', id: `toolu_${nextRow++}`, name: call.name, input: {} } },
+        { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: call.arguments } });
     }
     events.push({ type: 'content_block_stop', index });
   });
@@ -178,7 +177,7 @@ let scripted: Step[][] = [];
 let previous = '';
 const rows: { turn: number; call: number; chars: number; fresh: number; broken: boolean; record?: UsageRecord }[] = [];
 const host: HarnessHost = {
-  store, reader, emit: () => {},
+  store, reader, ...modeHost(), emit: () => {},
   usage: record => { const row = rows.at(-1); if (row) row.record = record; },
   fetch: async (url, init) => {
     const body = JSON.parse(String(init?.body));

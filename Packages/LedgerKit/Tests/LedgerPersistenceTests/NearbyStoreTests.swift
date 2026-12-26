@@ -30,8 +30,9 @@ private let nearbyArgs = #"{"need":"recommend","query":"cafe"}"#
 private let nearbyCard = #"{"status":"ok","backend":"lite","fetchedAt":1790000000000,"eligible":[1,2],"places":[{"ref":1,"placeId":"A","name":"Komori","latitude":35.004,"longitude":135.779,"distanceM":40},{"ref":2,"placeId":"B","name":"Kamo","latitude":35.005,"longitude":135.779,"distanceM":150}]}"#
 
 @Test func nearbyOutcomeMapsToACardOnlyWhenItCarriesOne() throws {
-    guard case .nearby(let text, let card) = try LedgerStore.toolOutcome(["text": "model text", "card": nearbyCard]) else { Issue.record("expected a nearby outcome"); return }
-    #expect(text == "model text" && card == nearbyCard)
+    guard case .nearby(let text, let card, let choice) = try LedgerStore.toolOutcome(["text": "model text", "card": nearbyCard]) else { Issue.record("expected a nearby outcome"); return }
+    #expect(text == "model text" && card == nearbyCard && !choice)
+    guard case .nearby(_, _, true) = try LedgerStore.toolOutcome(["text": "pick", "card": nearbyCard, "choice": true]) else { Issue.record("expected a pick card"); return }
     guard case .read("plain") = try LedgerStore.toolOutcome(["text": "plain"]) else { Issue.record("expected a read outcome"); return }
 }
 
@@ -125,4 +126,42 @@ private let nearbyCard = #"{"status":"ok","backend":"lite","fetchedAt":179000000
     try store.writer.write { try LedgerStore.failInterruptedStreams($0) }
     let card = try #require(try store.writer.read { try Message.filter(Column("kind") == "nearbyResult").fetchOne($0) })
     #expect(try object(#require(card.payload))["cited"] as? [Int] == [])
+}
+
+@Test func googleResultsInsideAReplScriptExpireToo() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, conversation, prepared) = try setup(store)
+    let runId = prepared.run.id.description
+    let code = #"{"code":"searchNearbyPlaces({ query: 'cafe', need: 'recommend' })"}"#
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: runId + ":1", payload: assistant([code], tool: "repl"))
+    let execution = try store.commitAgentTool(conversationId: conversation, runId: prepared.run.id, assistantMessageId: runId + ":1",
+                                              toolCallId: "call-0", name: "repl", arguments: code,
+                                              outcome: .nearby(#"{"value":{"places":[{"name":"Komori"}]},"logs":[]}"#, nearbyCard))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: runId + ":2", payload: execution.resultJSON)
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: runId + ":3", payload: assistant(text: "Komori [1] is quiet.", stop: "stop"))
+    try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .complete)
+
+    try store.expireGoogleContent(now: Date(timeIntervalSince1970: 1_790_000_000).addingTimeInterval(31 * 86_400))
+    let stored = try store.writer.read { db in
+        try String.fetchAll(db, sql: "SELECT payload FROM agentTranscript WHERE runId = ?", arguments: [runId])
+            + String.fetchAll(db, sql: "SELECT result FROM agentToolExecution WHERE assistantMessageId LIKE ?", arguments: [runId + ":%"])
+    }
+    #expect(!stored.isEmpty && stored.allSatisfy { !$0.contains("Komori") })
+}
+
+@Test func aReplScriptsPickCardAndBackfillCardBecomeTheirOwnCards() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, conversation, prepared) = try setup(store)
+    let runId = prepared.run.id.description
+    let pick = #"{"code":"return tools.ask_date({ question: 'Which day?', dates: ['2026-12-24', '2026-12-25'] })"}"#
+    let fill = #"{"code":"return tools.propose_backfill({ from: '2026-12-25T00:00', to: '2026-12-25T21:00' })"}"#
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: runId + ":1", payload: assistant([pick, fill], tool: "repl"))
+    let first = try store.commitAgentTool(conversationId: conversation, runId: prepared.run.id, assistantMessageId: runId + ":1", toolCallId: "call-0", name: "repl",
+                                          arguments: pick, outcome: .nearby("Script completed", #"{"scene":"date","question":"Which day?","dates":["2026-12-24","2026-12-25"]}"#, choice: true))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: runId + ":2", payload: first.resultJSON)
+    _ = try store.commitAgentTool(conversationId: conversation, runId: prepared.run.id, assistantMessageId: runId + ":1", toolCallId: "call-1", name: "repl",
+                                  arguments: fill, outcome: .generated("Script completed", #"{"currency":"JPY","stays":[],"recorded":[]}"#, .expenseBackfill))
+    let cards = try store.writer.read { try Message.filter(sql: "kind IN ('choice', 'expenseBackfill', 'nearbyResult')").order(Column("createdAt")).fetchAll($0) }
+    #expect(cards.map(\.kind) == [.choice, .expenseBackfill])
+    #expect(cards.allSatisfy { $0.proposalState == .pending })
 }

@@ -4,7 +4,7 @@ import { myParticipantId } from '../../../ledger/facts.ts';
 import type { ExpenseRows, LedgerFacts, Row } from '../../../ports.ts';
 import { expenseSchema, validateExpense } from '../../../tools/proposeExpense.ts';
 import { type Json, code, fail, invalidAmount, invalidCurrency, malformed, object, optionalString, parseMinor, string } from '../../../tools/support/parse.ts';
-import { text } from '../../../tools/support/schema.ts';
+import { checkFields, takesFields, text } from '../../../tools/support/schema.ts';
 import type { CardContext, SceneTool } from '../../../tools/support/sceneTool.ts';
 import type { ToolDefinition } from '../../../tools/support/types.ts';
 
@@ -16,24 +16,25 @@ const changeSchema = {
   additionalProperties: false,
   required: ['op', 'version'],
   properties: {
-    op: { type: 'string', enum: OPS, description: 'update replaces the bill with expense; reimburse marks the current user\'s share as paid back by a company or other third party; unreimburse removes that mark; cashback records card cashback on the current user\'s card payment; refund records money the merchant gave back; move moves the bill to another ledger; delete_transfer deletes a repayment.' },
-    expense_id: text('Expense ID copied from query_expenses or get_expense; every op except delete_transfer.'),
-    transfer_id: text('Repayment ID from the recent activity; only for delete_transfer.'),
-    version: text('The version returned with that expense or repayment, copied unchanged.'),
-    expense: { ...expenseSchema, description: 'Only for update: the complete corrected bill in the propose_expense format, keeping every field the user did not ask to change.' },
-    amount: text('reimburse: the reimbursed amount when it is less than the whole share (decimal string in the bill currency); cashback: the cashback amount; refund: the refunded amount in the bill currency.'),
-    item: text('refund only: the name of the line that was refunded, copied from get_expense; omit when the refund is for the bill as a whole.'),
+    op: { type: 'string', enum: OPS, description: 'update replaces the bill with expense; reimburse marks the current user\'s share as paid back by a third party, unreimburse removes that mark; cashback goes on the current user\'s card payment; refund is money the merchant gave back; move goes to another ledger; delete_transfer deletes a repayment.' },
+    expense_id: text('Expense ID; every op except delete_transfer.'),
+    transfer_id: text('Repayment ID; only for delete_transfer.'),
+    version: text('Its version, copied unchanged.'),
+    expense: takesFields('propose_expense', expenseSchema, 'Only for update: the complete corrected bill as the propose_expense fields (no place, plan or plan_date), keeping every field the user did not ask to change.'),
+    amount: text('Decimal string. reimburse: only when less than the whole share; cashback: the cashback; refund: the refunded amount, in the bill currency.'),
+    item: text('refund only: name of the refunded line; omit for the whole bill.'),
     refunded_on: text('refund only: the local date yyyy-MM-dd the money came back; omit for today.'),
-    ledger: text('move only: the exact name of the ledger to move the bill to.'),
-    currency: text('cashback only: currency of the cashback when it differs from the bill, e.g. the card\'s home currency.'),
+    ledger: text('move only: exact name of the target ledger.'),
+    currency: text('cashback only: its currency when not the bill\'s, e.g. the card\'s home currency.'),
   },
 };
 
-const instructions = `Every change to recorded expenses or repayments goes through this card; it applies only after the user confirms. Find the bills with query_expenses or get_expense first and copy each id and version unchanged; a repayment's id and version are in the recent activity. Put everything the user asked for in one call, one entry per bill and op.
-update sends the complete corrected bill in the propose_expense format, copying every field the user did not mention from get_expense, except occurred_at and ends_at: omit them to keep the stored times, or give a new local time yyyy-MM-ddTHH:mm without an offset. Places cannot change here; ask the user to edit the place in the app.reimburse means a company or another third party paid the current user back; money between members is a repayment instead. It only marks the current user's own share: say that anyone else marks their share on their own device. When the company paid for the whole group and the current user paid, combine an update whose treat has the payer cover everyone with a reimburse of the payer's whole share.
-refund adds a negative line: with item it lowers only the people who shared that line, in their original weights; without item it lowers everyone's share in proportion to what each person owes now. The payer gets the money back through the balances.
-move takes the bill out of this ledger and into another one the user named; the app matches members by name and asks the user about anyone missing. Only name another ledger when the user asked to move a bill; an unknown name returns the list to ask with.
-If it is unclear whether money came back from a merchant refund or a company reimbursement, ask in text first.`;
+const instructions = `Every change to recorded expenses or repayments goes through this card and applies once the user confirms. Copy each id and version unchanged from your read of the expenses (a repayment's from the recent activity). One call, one entry per bill and op.
+update: the complete corrected bill, copying from that read every field the user did not mention, except occurred_at and ends_at: omit them to keep the stored times, or give new local times. Places cannot change here; the user edits them in the app.
+reimburse: a company or other third party paid the current user back (between members it is a repayment). It marks only the current user's share; others mark theirs on their own device. When the company paid for the whole group and the current user paid, combine an update whose treat has the payer cover everyone with a reimburse of the payer's whole share.
+refund adds a negative line: with item it lowers only that line's sharers, in their weights; without item everyone's share in proportion to what each owes now. The payer gets it back through the balances.
+move: only when the user asked to move a bill to a ledger they named; the app matches members by name and asks about anyone missing.
+If it is unclear whether money came from a merchant refund or a company reimbursement, ask in text first.`;
 
 export const proposeExpenseChangesDefinition: ToolDefinition = {
   name: 'propose_expense_changes',
@@ -57,7 +58,7 @@ function share(row: ExpenseRows, participantId: string): bigint {
 }
 
 function current(found: Row | undefined, version: string, label: string): void {
-  if (!found) fail(`${label} is not in this ledger; read it again with query_expenses.`);
+  if (!found) fail(`${label} is not in this ledger; read the expenses again.`);
   if (String(found!.version) !== version) fail(`${label} changed since you read it; read it again and copy the new version.`);
 }
 
@@ -118,6 +119,7 @@ async function validateChange(entry: Json, facts: LedgerFacts, me: string | null
   switch (op) {
     case 'update':
       if (entry.expense === undefined) malformed();
+      checkFields(entry.expense, expenseSchema, 'expense', 'propose_expense');
       await validateExpense(object(entry.expense), context.ledgerId!, context);
       updated.add(id);
       return;

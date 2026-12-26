@@ -128,26 +128,12 @@ extension ChatViewController {
         }
     }
 
-    func executionRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Message> {
-        UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, _, message in
-            let boundary = try? JSONDecoder().decode(AgentExecutionBoundary.self, from: Data((message.payload ?? "").utf8))
-            let server = boundary?.location == "server"
-            let history = ["search_chat_history", "read_chat_history"].contains(boundary?.toolName ?? "")
-            cell.contentConfiguration = UIHostingConfiguration {
-                ExecutionLocationMessageView(server: server, history: history,
-                                             continuing: session.isContinuing || pendingTaps.continuing == message.id) { [weak self] in
-                    self?.continueReply(message)
-                } onCancel: { [weak self] in self?.session.stop() }
-            }.margins(.vertical, 8)
-        }
-    }
-
     func openPlaces(_ places: [Candidate]) {
         composer.placesPicker.show(places)
     }
 
     func items(_ message: Message) -> [Item] {
-        guard !waitingCards.contains(message.id), !hiddenCards.contains(message.id) else { return [] }
+        guard !waitingCards.contains(message.id), !hiddenCards.contains(message.id), message.kind != .executionLocation else { return [] }
         guard message.role == .assistant, message.kind == .text, message.status != .failed else { return [Item(id: message.id)] }
         return message.segments.indices.map { Item(id: message.id, bubble: $0) }
     }

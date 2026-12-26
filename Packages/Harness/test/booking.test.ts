@@ -4,9 +4,8 @@ import { test } from 'node:test';
 
 import { ledgerMiddleware } from '../src/context/middlewares.ts';
 import type { Contribution, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
-import { chatSystemPrompt, toolDefinitions } from '../src/scenes/index.ts';
+import { chatFunctions, chatSystemPrompt } from '../src/scenes/index.ts';
 import { bookingSchema } from '../src/tools/proposeBooking.ts';
-import { expenseSchema } from '../src/tools/proposeExpense.ts';
 import { planSchema } from '../src/tools/support/planSchema.ts';
 import { validateTool } from './support/validateTool.ts';
 
@@ -75,13 +74,12 @@ test('the payment goes through the expense checks', async () => {
 });
 
 test('only trips get propose_booking, with the plan schema, the expense schema and the booking rules', () => {
-  const tool = (kind: 'trip' | 'ledger') => toolDefinitions(kind).find(t => t.name === 'propose_booking');
+  const tool = (kind: 'trip' | 'ledger') => chatFunctions(kind).find(t => t.definition.name === 'propose_booking')?.definition;
   assert.equal(tool('ledger'), undefined);
   assert.equal(tool('trip')!.label, '预订卡片');
   assert.deepEqual(tool('trip')!.parameters, bookingSchema);
   assert.deepEqual(bookingSchema.properties.booking, { ...withPlaceRef(planSchema), required: ['kind', 'title', 'startDate'], description: 'What the confirmation says.' });
-  assert.deepEqual(bookingSchema.properties.payment, { ...withPlaceRef(expenseSchema), description: 'Amount already charged; omit when unpaid or paid at the property.' });
-  assert.ok(chatSystemPrompt('trip').includes(tool('trip')!.instructions!));
+  assert.ok(chatSystemPrompt('trip', false, true, false, false, 'classic').includes(tool('trip')!.instructions!));
   assert.doesNotMatch(chatSystemPrompt('ledger'), /propose_booking/);
 });
 
@@ -96,4 +94,12 @@ test('booking cards say which plan they book and what was paid', async () => {
   });
   const text = (sections.find((c: Contribution) => c.source === 'ledger-state:cards')!.content[0] as { text: string }).text;
   assert.equal(text, '<cards>\n- card K1 (booking, pending): 那霸住宿 booked, paid 2400 CNY\n- card K2 (booking, accepted): MM123 booked\n</cards>');
+});
+
+// payment's schema only names the propose_expense fields; the card checks them, so a field propose_expense lacks is refused.
+test('a booking payment takes the propose_expense fields and refuses others', async () => {
+  assert.deepEqual(await propose({ plan: '那霸住宿', booking: hotel, payment: { ...payment, items: [{ name: '房费', amount: '2400' }], place: { name: 'Hotel Collective', area: '那霸' } } }), ok);
+  const refused = await propose({ plan: '那霸住宿', booking: hotel, payment: { ...payment, paid_by: '小雨' } }) as { error: string };
+  assert.match(refused.error, /^payment takes the propose_expense fields: .*paid_by: not a field/);
+  assert.match((await propose({ plan: '那霸住宿', booking: hotel, payment: { amount: '2400', currency: 'CNY', payer: '小雨' } }) as { error: string }).error, /merchant/);
 });

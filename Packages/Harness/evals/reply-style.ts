@@ -1,7 +1,7 @@
 import type { LedgerFacts, Row } from '../src/ports.ts';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { model, requireKey, save } from './support.ts';
+import { evalMode, modeHost, model, requireKey, save } from './support.ts';
 
 const out = process.argv[2];
 
@@ -99,7 +99,7 @@ async function run(sample: typeof samples[number], index: number) {
   const messages = new Map<string, { text: string; parts: string[] }>();
   const tools: string[] = [];
   const turn = runTurn({
-    store, fetch,
+    store, fetch, ...modeHost(),
     emit: (e: any) => {
       if (e.type === 'tool_start') tools.push(e.name);
       if (e.type === 'segment') {

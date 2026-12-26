@@ -36,6 +36,8 @@ final class PiAgentRuntime: Sendable {
     }
 
     func abort(id: String) { worker.abort(id: id) }
+    // Asks the harness to answer one host call from a run_code script; it replies through the "codeReply" operation.
+    func codeCall(run: Int, call: Int, name: String, arguments: String) { worker.codeCall(run: run, call: call, name: name, arguments: arguments) }
     func close() { worker.close() }
     deinit { worker.close() }
 }
@@ -243,6 +245,10 @@ private final class PiRuntimeWorker: @unchecked Sendable {
                 catch { currentRun = nil; continuation.resume(throwing: error) }
             }
         }
+    }
+
+    func codeCall(run: Int, call: Int, name: String, arguments: String) {
+        queue.async { [self] in notify("codeCall", [run, call, name, arguments]) }
     }
 
     func abort(id: String, pending: Bool = false) {

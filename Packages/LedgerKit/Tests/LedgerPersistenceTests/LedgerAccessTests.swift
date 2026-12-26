@@ -55,8 +55,4 @@ import Testing
     #expect((try read("referenceMessages", references, excluding: locked) as? [Any])?.isEmpty == true)
     let withheld = try #require(try read("chatHistory", origin, excluding: locked) as? [String: Any])
     #expect((withheld["error"] as? [String: Any])?["code"] as? String == "scope_unavailable")
-    let snapshot = try #require(try JSONSerialization.jsonObject(with: store.handOff(runId: run.id, excludingLedgerIds: locked)) as? [String: Any])
-    let reader = try #require(snapshot["reader"] as? [String: Any])
-    #expect((reader["references"] as? [Any])?.isEmpty == true)
-    #expect((reader["conversations"] as? [String: Any])?[home.id.description] == nil)
 }

@@ -105,7 +105,6 @@ final class FormAssistant<Draft: Decodable & Sendable> {
                     status = "failed"
                     settleFailed(cloud.map { cloudFailure($0, message) } ?? message)
                 case .aborted: settleStopped()
-                case .requiresExecutionLocation: throw AgentError.invalidResponse(.unexpectedBoundary, "Unexpected execution boundary")
                 }
             } catch is CancellationError {
                 settleStopped()

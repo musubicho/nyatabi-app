@@ -6,7 +6,6 @@ import UIKit
 // (a running reply, uploading photos, an answered card) takes over, and a declined check puts the card back.
 @MainActor final class ChatPendingTaps {
     var retries: Set<EntityID> = []
-    var continuing: EntityID?
     var photos: Set<EntityID> = []
     var choices: [EntityID: ChoiceAnswer] = [:]
     var held: Set<EntityID> = []
@@ -46,29 +45,6 @@ extension ChatViewController {
     func endRetriesIfSettled() {
         guard !session.isStreaming else { return }
         for id in pendingTaps.retries { endRetry(id) }
-    }
-
-    func continueReply(_ message: Message) {
-        guard !session.isContinuing, pendingTaps.continuing == nil else { return }
-        pendingTaps.continuing = message.id
-        reconfigure(kind: .executionLocation)
-        withAIConsent { [weak self] in
-            guard let self else { return }
-            do {
-                try session.retry(message)
-                pendingTaps.continuing = nil
-            } catch {
-                endContinue()
-                Self.showContinueFailure(NetworkFailure.message(error))
-            }
-        } declined: { [weak self] in
-            self?.endContinue()
-        }
-    }
-
-    private func endContinue() {
-        pendingTaps.continuing = nil
-        reconfigure(kind: .executionLocation)
     }
 
     // A message sent before consent was known: it is already in the chat; its turn starts once the check allows AI, and a declined

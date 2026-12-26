@@ -10174,22 +10174,6 @@
         }
       }
     },
-    "Continuing": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "続行中"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在继续"
-          }
-        }
-      }
-    },
     "Contours": {
       "localizations": {
         "ja": {
@@ -11586,22 +11570,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法更新日子分类"
-          }
-        }
-      }
-    },
-    "Couldn’t continue this reply": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この返信を続けられませんでした"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法继续这条回复"
           }
         }
       }
@@ -13957,22 +13925,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "前几天日均 %@"
-          }
-        }
-      }
-    },
-    "Earlier messages are stored only on this iPhone, so the cloud can’t search them.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "履歴メッセージはこの iPhone にだけ保存されているため、クラウドでは検索できません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "历史消息只存在这台 iPhone 上，云端搜不到。"
           }
         }
       }
@@ -19788,18 +19740,18 @@
         }
       }
     },
-    "Ledgers are stored on the server so replies can finish in the background and new devices sync automatically.": {
+    "Ledgers are stored on the server so new devices sync automatically.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "帳簿はサーバーに保存されます。アプリを離れても返信が続き、新しい端末にも自動で同期します。"
+            "value": "帳簿はサーバーに保存され、新しい端末にも自動で同期します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "账本会存到服务器。切出 App 也能继续回复，换新设备自动同步。"
+            "value": "账本会存到服务器，换新设备自动同步。"
           }
         }
       }
@@ -27114,54 +27066,6 @@
         }
       }
     },
-    "Paused reply": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一時停止中の返信"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已暂停的回复"
-          }
-        }
-      }
-    },
-    "Paused: needs the cloud": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一時停止中：クラウドが必要です"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已暂停：需要云端"
-          }
-        }
-      }
-    },
-    "Paused: needs this iPhone": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一時停止中：この iPhone が必要です"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已暂停：需要这台 iPhone"
-          }
-        }
-      }
-    },
     "Pauses while you stay still": {
       "localizations": {
         "ja": {
@@ -28652,34 +28556,34 @@
         }
       }
     },
-    "Private ledgers are kept on the server so AI replies finish in the background and new devices sync. Shared ledgers always sync.": {
+    "Private ledgers are kept on the server so new devices sync. Shared ledgers always sync.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "個人の帳簿をサーバーに保存し、AIの返信をバックグラウンドで完了させたり、新しいデバイスと同期したりします。共有帳簿は常に同期されます。"
+            "value": "個人の帳簿をサーバーに保存し、新しいデバイスと同期します。共有帳簿は常に同期されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "私人账本会保存在服务器上，这样 AI 回复能在后台完成，新设备也能自动同步。共享账本始终同步。"
+            "value": "私人账本会保存在服务器上，新设备也能自动同步。共享账本始终同步。"
           }
         }
       }
     },
-    "Private ledgers stay on this iPhone. Turn on to let replies finish in the background and sync to new devices.": {
+    "Private ledgers stay on this iPhone. Turn on to sync them to new devices.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "個人の帳簿はこのiPhoneだけに保存されます。オンにすると、アプリを離れても返信が続き、新しい端末にも同期します。"
+            "value": "個人の帳簿はこのiPhoneだけに保存されます。オンにすると新しい端末にも同期します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "私人账本只存在这台手机。打开后切出 App 也能继续回复，换新设备自动同步。"
+            "value": "私人账本只存在这台手机。打开后换新设备自动同步。"
           }
         }
       }
@@ -29321,6 +29225,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取费用明细…"
+          }
+        }
+      }
+    },
+    "Reading expenses…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を読み込み中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取消费…"
           }
         }
       }
@@ -31880,6 +31800,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部运行"
+          }
+        }
+      }
+    },
+    "Running code…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードを実行中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在运行代码…"
           }
         }
       }
@@ -37486,38 +37422,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "线条匀速延伸"
-          }
-        }
-      }
-    },
-    "The next step can only run on this iPhone.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次のステップはこの iPhone でしか実行できません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下一步只能在这台 iPhone 上完成。"
-          }
-        }
-      }
-    },
-    "The next step runs on Nyatabi’s server. Continuing sends this conversation there.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次のステップは Nyatabi のサーバーで実行されます。続けると、この会話がサーバーに送信されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下一步要在 Nyatabi 服务器上完成，继续会把这段对话发送过去。"
           }
         }
       }
@@ -45242,52 +45146,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 付款"
-          }
-        }
-      }
-    },
-    "pausedReply.continue": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Continue"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "続ける"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "继续"
-          }
-        }
-      }
-    },
-    "pausedReply.stop": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Stop"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停止"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停止"
           }
         }
       }
