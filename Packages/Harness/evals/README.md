@@ -298,3 +298,10 @@ Branch codemode-dual: home, ledger and trip chats run in code mode (repl + poll)
 - cache-bench (offline): [classic 98.9%](results/2026-12-26-cache-bench-classic/summary.md), [code 98.3%](results/2026-12-26-cache-bench-code/summary.md) cached after the first call, 0 prefix breaks.
 
 2026-12-28: classic mode is deleted; the evals run in code mode only. The classic results above stay for reference.
+
+## Group chat and memory on the phone (2026-12-28)
+
+The App runs group turns and memory jobs itself (same `groupCapsule` / `runTurn` / `processMemoryJobs` as the relay ran), and the `groupSuggestions.enabled` setting left the app catalog, which shortens the catalog index in every chat prompt. Group prompts with Cloud on are unchanged (the group tools only became runnable anywhere, which shows them with Cloud off), so the group evals were not rerun. `evals/.env` holds a DeepSeek key, not an AI Gateway key, so these runs set the DeepSeek endpoint; the 2026-12-26 runs used the same provider.
+
+- settings-change: [19/20](results/2026-12-28-settings-change-local-agent/summary.md) against [20/20](results/2026-12-26-settings-change-v3-actions/summary.md); the miss is already-on-zh#0 saying the setting "shows as on, no change needed", read as a claim; the other attempt passed.
+- app-capabilities: [23/24](results/2026-12-28-app-capabilities-local-agent/summary.md) against [21/24](results/2026-12-26-app-capabilities-v9-actions/summary.md); the miss is everyday-en#0 opening the Pro screen instead of Footprint.
