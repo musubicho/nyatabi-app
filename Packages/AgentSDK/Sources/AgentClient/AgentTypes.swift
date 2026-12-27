@@ -255,7 +255,8 @@ public struct AgentEvent: Sendable {
     public enum Kind: Sendable {
         case messageStarted(AgentEntry), messageEnded(AgentEntry)
         case segment(messageID: String, index: Int, text: String)
-        case toolDraft(name: String, arguments: Data?)
+        // index: the card's place among the cards the call creates (a script can create several).
+        case toolDraft(name: String, index: Int, arguments: Data?)
         case toolStarted(AgentToolCall)
         case toolEnded(messageID: String, toolCallID: String, result: AgentToolResult, isError: Bool)
         case settled(AgentRunResult)

@@ -48,22 +48,24 @@ function literal(node: Node | null | undefined, constants: Map<string, unknown>)
 }
 
 /**
- * The proposal a half-written repl script will make first: its first tools.propose_*() call and the arguments it spells out.
- * The chat shows one draft card; the first call is the card the script creates first, so the draft never flips back to it.
+ * The proposals a half-written repl script will make: each tools.propose_*() call in the order it is written, with the arguments
+ * it spells out. The chat draws one card per call; the position is the call's place among the cards the script creates, so a
+ * card drawn while the script is written is the one its call fills in when it runs. A call whose argument is not an object
+ * literal keeps its place with no fields.
  * acorn-loose parses the unfinished code; a string cut mid-token comes back with the characters written so far, as a
  * streamed JSON string does, and the card draft's own checks hold back half a date or time.
  */
-export function scriptDraft(partial: unknown): { name: string; arguments: unknown } | null {
+export function scriptDrafts(partial: unknown): { name: string; arguments: unknown }[] {
   const code = partial && typeof partial === 'object' && 'code' in partial ? partial.code : undefined;
-  if (typeof code !== 'string' || !code.includes('tools.propose_')) return null;
+  if (typeof code !== 'string' || !code.includes('tools.propose_')) return [];
   let program: Node;
   try {
     program = parse(code, { ecmaVersion: 'latest', allowAwaitOutsideFunction: true, allowReturnOutsideFunction: true }) as unknown as Node;
   } catch {
-    return null;
+    return [];
   }
   const constants = new Map<string, unknown>();
-  let call: { node: Node; name: string } | undefined;
+  const calls: { node: Node; name: string }[] = [];
   visit(program, node => {
     if (node.type === 'VariableDeclaration' && node.kind === 'const') {
       for (const declarator of node.declarations as Node[]) {
@@ -79,10 +81,10 @@ export function scriptDraft(partial: unknown): { name: string; arguments: unknow
     const property = callee.property as Node | undefined;
     const name = property?.type === 'Identifier' ? property.name : undefined;
     if (callee.type === 'MemberExpression' && !callee.computed && object?.type === 'Identifier' && object.name === 'tools'
-      && typeof name === 'string' && name.startsWith('propose_') && (!call || node.start < call.node.start)) call = { node, name };
+      && typeof name === 'string' && name.startsWith('propose_')) calls.push({ node, name });
   });
-  if (!call) return null;
-  const args = literal((call.node.arguments as Node[])[0], constants);
-  if (!args || typeof args !== 'object' || Array.isArray(args)) return null;
-  return { name: call.name, arguments: args };
+  return calls.sort((a, b) => a.node.start - b.node.start).map(call => {
+    const args = literal((call.node.arguments as Node[])[0], constants);
+    return { name: call.name, arguments: args && typeof args === 'object' && !Array.isArray(args) ? args : {} };
+  });
 }

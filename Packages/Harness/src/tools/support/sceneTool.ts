@@ -74,8 +74,8 @@ export interface ToolContext {
   progress?(name: string, args: unknown, toolCallId: string): void;
   /** Ends the step progress started: an error, or the rows a read returned. */
   progressEnd?(toolCallId: string, result: { content: { type: string; text: string }[]; details: { count?: number } }, isError: boolean): void;
-  /** Shows the card a call made inside this tool is about to create, with its full arguments. */
-  draft?(name: string, args: unknown, toolCallId: string): Promise<void>;
+  /** Shows the card a call made inside this tool is about to create, with its full arguments; index is its place among the cards. */
+  draft?(name: string, args: unknown, toolCallId: string, index: number): Promise<void>;
 }
 
 export interface ValidationContext {
@@ -104,8 +104,8 @@ export interface SceneTool {
   functions?: readonly SceneTool[];
   /** A card tool: its arguments stream to the client as a card draft while the model writes them. */
   drafts?: boolean;
-  /** For a tool that runs other tools: the call in its half-written arguments to show as a draft, as a function name and arguments. */
-  draft?: (partial: unknown) => { name: string; arguments: unknown } | null;
+  /** For a tool that runs other tools: the card calls in its half-written arguments, in the order they create cards. */
+  draft?: (partial: unknown) => { name: string; arguments: unknown }[];
 }
 
 export const offeredTools = (tools: readonly SceneTool[], { readOnly, cloudEnabled }: { readOnly: boolean; cloudEnabled: boolean }) =>

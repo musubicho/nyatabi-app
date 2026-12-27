@@ -13,7 +13,7 @@ final class DeviceRunner: AgentRunner {
     var defaultTargetId: EntityID?
     var onChange: (() -> Void)?
     var onConversationChange: (() -> Void)?
-    var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)?
+    var onToolDraft: ((ToolDraftUpdate) -> Void)?
     private let scope: ChatScope
     typealias PhotoUploader = @Sendable (EntityID, @escaping @Sendable (EntityID, Double) -> Void) async -> Bool
 
@@ -263,7 +263,7 @@ final class DeviceRunner: AgentRunner {
         steps = AgentSteps()
         compacting = false
         reconnecting = false
-        onToolDraft?(nil)
+        onToolDraft?(.end)
     }
 
     private func settle(_ prepared: PreparedAgentRun, _ outcome: RunOutcome) {
@@ -323,10 +323,10 @@ final class DeviceRunner: AgentRunner {
         case .toolStarted(let call):
             steps.started(id: call.toolCallID, name: call.name, arguments: call.arguments, at: Date())
             onChange?()
-        case .toolDraft(let name, let arguments):
-            onToolDraft?((name, arguments.map { String(decoding: $0, as: UTF8.self) }))
+        case .toolDraft(let name, let index, let arguments):
+            onToolDraft?(.show(tool: name, payload: arguments.map { String(decoding: $0, as: UTF8.self) }, index: index))
         case .toolEnded(_, let id, let result, let isError):
-            if steps.ended(id: id, isError: isError, count: result.details["count"].flatMap(Self.count)) { onToolDraft?(nil) }
+            if let update = steps.ended(id: id, isError: isError, count: result.details["count"].flatMap(Self.count)) { onToolDraft?(update) }
             onChange?()
         case .messageStarted, .messageEnded, .settled: break
         }

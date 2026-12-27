@@ -53,18 +53,24 @@ export function draftArguments(schema: JsonSchema, partial: unknown): unknown | 
 export interface Draft { name: string; arguments: unknown }
 
 /**
- * The card a call shows while the model still writes it, or null while there is nothing worth drawing.
- * A card tool's first frame waits for its schema's required fields, so a card never opens blank; a tool that runs
- * other tools (repl) names the call inside it that is being written.
+ * The card a card tool's call shows while the model still writes it, or null while there is nothing worth drawing.
+ * Its first frame waits for the schema's required fields, so a card never opens blank.
  */
 export function sceneDraft(tools: readonly SceneTool[], name: string, partial: unknown): Draft | null {
   const tool = tools.find(candidate => candidate.definition.name === name);
-  if (!tool) return null;
-  if (tool.draft) {
-    const inner = tool.draft(partial);
-    return inner && tool.functions ? sceneDraft(tool.functions, inner.name, inner.arguments) : null;
-  }
-  if (!tool.drafts) return null;
+  if (!tool?.drafts) return null;
   const args = draftArguments(tool.definition.parameters as JsonSchema, partial);
   return args === null ? null : { name, arguments: args };
+}
+
+/**
+ * The cards a half-written call shows, by position: a card tool's call is one card; a tool that runs other tools (repl) has one
+ * position per card call written inside it, null where that call has nothing worth drawing yet.
+ */
+export function sceneDrafts(tools: readonly SceneTool[], name: string, partial: unknown): (Draft | null)[] {
+  const tool = tools.find(candidate => candidate.definition.name === name);
+  if (!tool) return [];
+  if (!tool.draft) return [sceneDraft(tools, name, partial)];
+  const { functions } = tool;
+  return functions ? tool.draft(partial).map(inner => sceneDraft(functions, inner.name, inner.arguments)) : [];
 }

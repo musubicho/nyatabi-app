@@ -53,7 +53,8 @@ final class ChatSession {
     }
 
     var draftTool: String?
-    var draftCard: Message?
+    // The cards the reply is writing, by their place among the cards its call creates.
+    var drafts: [Int: Message] = [:]
     var holdsNearbyDraft = false
 
     private var fake: FakeRunner? { runner as? FakeRunner }
@@ -94,9 +95,7 @@ final class ChatSession {
         runner.onChange = { [weak self] in self?.onStreamingStateChange?() }
         runner.onConversationChange = { [weak self] in self?.onConversationChange?() }
         runner.onPhotoProgress = { [weak self] id, fraction in self?.onPhotoProgress?(id, fraction) }
-        runner.onToolDraft = { [weak self] draft in
-            if let draft { self?.showDraft(tool: draft.tool, payload: draft.payload) } else { self?.endDraft() }
-        }
+        runner.onToolDraft = { [weak self] update in self?.apply(update) }
     }
 
     func followSource() throws {

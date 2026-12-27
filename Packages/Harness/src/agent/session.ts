@@ -65,8 +65,8 @@ export interface SessionConfig {
   hooks?: HookName[];
   toolExecution?: ToolExecutionMode;
   messageOffset?: number;
-  /** The card a half-written call shows; without it a call streams only its start, which names the tool. */
-  draft?(name: string, partial: unknown): Draft | null;
+  /** The cards a half-written call shows, by position (null: nothing to draw there yet); without it a call streams only its start, which names the tool. */
+  draft?(name: string, partial: unknown): (Draft | null)[];
 }
 
 /** One conversation, one active run. Swift supplies Web API globals before loading this bundle. */
@@ -194,19 +194,21 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     for (const text of texts) await host.onEvent({ ...identity, type: 'segment', messageId: currentMessageId, index: segmentCount++, text });
   }
 
-  async function emitDraft(identity: RunIdentity, index: number, block: AssistantMessage['content'][number] | undefined, started: boolean) {
+  // index is the card's place in the call: one card for a card tool, one per card call written inside a script.
+  async function emitDraft(identity: RunIdentity, block: AssistantMessage['content'][number] | undefined, started: boolean) {
     if (block?.type !== 'toolCall') return;
-    const draft = { ...identity, type: 'tool_draft' as const, messageId: assistantMessageId, index,
+    const draft = { ...identity, type: 'tool_draft' as const, messageId: assistantMessageId,
       ...(block.id ? { toolCallId: block.id } : {}), name: block.name };
-    if (started) return host.onEvent({ ...draft, arguments: null });
-    const shown = config.draft?.(block.name, block.arguments);
-    if (!shown) return;
-    const json = JSON.stringify(shown);
-    const last = drafts.get(index);
+    if (started) return host.onEvent({ ...draft, index: 0, arguments: null });
     const now = Date.now();
-    if (last && (last.json === json || now - last.at < 100)) return;
-    drafts.set(index, { json, at: now });
-    await host.onEvent({ ...draft, name: shown.name, arguments: shown.arguments });
+    for (const [index, shown] of (config.draft?.(block.name, block.arguments) ?? []).entries()) {
+      if (!shown) continue;
+      const json = JSON.stringify(shown);
+      const last = drafts.get(index);
+      if (last && (last.json === json || now - last.at < 100)) continue;
+      drafts.set(index, { json, at: now });
+      await host.onEvent({ ...draft, index, name: shown.name, arguments: shown.arguments });
+    }
   }
 
   agent.subscribe(async event => {
@@ -241,7 +243,7 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
         else if (delta.type === 'text_delta') await emitSegments(identity, segments.push(delta.delta));
         else if (delta.type === 'text_end') await emitSegments(identity, segments.flush());
         else if (delta.type === 'toolcall_start' || delta.type === 'toolcall_delta') {
-          await emitDraft(identity, delta.contentIndex, delta.partial.content[delta.contentIndex], delta.type === 'toolcall_start');
+          await emitDraft(identity, delta.partial.content[delta.contentIndex], delta.type === 'toolcall_start');
         }
       } else if (!active.aborted && event.type === 'tool_execution_start') {
         await host.onEvent({ ...identity, type: 'tool_start', messageId: assistantMessageId,

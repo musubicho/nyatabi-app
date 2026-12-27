@@ -210,13 +210,21 @@ test('a script draws its proposal while it is written, then each card again with
 tools.propose_expense({ merchant: 'Lunch', amount: '30', currency: 'CNY', payer: 'Alice' });
 tools.propose_expense({ merchant: 'Taxi', amount, currency: 'CNY', payer: 'Bob' });` }]);
   const drafts = events.filter(e => e.type === 'tool_draft' && e.arguments);
-  assert.deepEqual(drafts.map(e => [e.name, e.toolCallId, e.arguments.merchant, e.arguments.amount]), [
-    ['propose_expense', 'call-1', 'Lunch', '30'],
-    ['propose_expense', 'call-1:1', 'Lunch', '30'],
-    ['propose_expense', 'call-1:2', 'Taxi', '30'],
+  // Each card keeps its place: the Taxi card, whose amount is computed, first shows when its call runs, as the second card.
+  assert.deepEqual(drafts.map(e => [e.index, e.name, e.toolCallId, e.arguments.merchant, e.arguments.amount]), [
+    [0, 'propose_expense', 'call-1', 'Lunch', '30'],
+    [0, 'propose_expense', 'call-1:1', 'Lunch', '30'],
+    [1, 'propose_expense', 'call-1:2', 'Taxi', '30'],
   ]);
   const order = events.map(e => `${e.type}:${e.toolCallId ?? ''}`);
   assert.ok(order.indexOf('tool_draft:call-1:1') < order.indexOf('tool_start:call-1:2'), order.join(' '));
+});
+
+test('only proposals take a place among the drawn cards: a feedback card before one leaves it the first place', async () => {
+  const { events } = await turn([{ repl: `tools.feedback({ title: 'Wrong total', happened: 'a', expected: 'b', actual: 'c' });
+const amount = String(10 * 3);
+tools.propose_expense({ merchant: 'Lunch', amount, currency: 'CNY', payer: 'Alice' });` }]);
+  assert.deepEqual(events.filter(e => e.type === 'tool_draft' && e.arguments).map(e => [e.index, e.name]), [[0, 'propose_expense']]);
 });
 
 test('each call a script makes ends with the step it started, failed calls marked, so the chat can tick steps off', async () => {

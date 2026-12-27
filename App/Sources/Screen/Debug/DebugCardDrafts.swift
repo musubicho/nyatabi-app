@@ -39,7 +39,8 @@ final class DebugCardDraftChat: UIViewController {
         chat.didMove(toParent: self)
         let actions = DraftSample.all.map { sample in
             UIAction(title: sample.title, image: UIImage(systemName: sample.symbol)) { [weak self] _ in self?.play(sample) }
-        } + [UIAction(title: "Memories", image: UIImage(systemName: "bookmark")) { [weak self] _ in self?.insertMemories() },
+        } + [UIAction(title: "Several Expenses", image: UIImage(systemName: "square.stack")) { [weak self] _ in self?.playSeveral() },
+             UIAction(title: "Memories", image: UIImage(systemName: "bookmark")) { [weak self] _ in self?.insertMemories() },
              UIAction(title: "Nearby Search", image: UIImage(systemName: "mappin")) { [weak self] _ in self?.playNearby() },
              UIAction(title: "Nearby Cards", image: UIImage(systemName: "mappin.and.ellipse")) { [weak self] _ in self?.insertNearbyCards() }]
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Insert", image: UIImage(systemName: "plus"), menu: UIMenu(children: actions))
@@ -87,6 +88,55 @@ final class DebugCardDraftChat: UIViewController {
             _ = try? await session.store.writer.write { db in
                 try db.execute(sql: "UPDATE message SET kind = ?, payload = ?, proposalState = 'pending', status = 'complete' WHERE id = ?",
                                arguments: [kind, sample.payload, assistantId.description])
+            }
+            try? await Task.sleep(for: .milliseconds(1200))
+            session.clearDraft()
+            session.finishMockReply()
+            replay = nil
+        }
+    }
+}
+
+extension DebugCardDraftChat {
+    private static let several = [
+        #"{"merchant":"早餐","amount":"1800","currency":"JPY","payer":"innei","category":"food"}"#,
+        #"{"merchant":"午饭","amount":"4200","currency":"JPY","payer":"innei","category":"food"}"#,
+        #"{"merchant":"タクシー","amount":"2500","currency":"JPY","payer":"willow","category":"transit"}"#,
+    ]
+
+    // One script that proposes three expenses: each card is drawn at its place as its call is written, then the cards are stored in turn.
+    func playSeveral() {
+        guard replay == nil, (try? chat.startMessage("早餐 1800、午饭 4200 我付的，打车 2500 百合付的")) != nil, let assistantId else { return }
+        replay = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            self?.session.showDraft(tool: "repl", payload: nil)
+            try? await Task.sleep(for: .milliseconds(700))
+            for (index, payload) in Self.several.enumerated() {
+                let characters = Array(payload)
+                var end = 0
+                while end < characters.count, !Task.isCancelled {
+                    end = min(characters.count, end + 3)
+                    if let closed = PartialJSON.close(String(characters[..<end])) { self?.session.showDraft(tool: "propose_expense", payload: closed, index: index) }
+                    try? await Task.sleep(for: .milliseconds(40))
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            guard let self, !Task.isCancelled else { return }
+            let conversationId = session.conversation.id
+            for (index, payload) in Self.several.enumerated() {
+                _ = try? await session.store.writer.write { db in
+                    if index == 0 {
+                        try db.execute(sql: "UPDATE message SET kind = 'proposal', payload = ?, proposalState = 'pending', status = 'complete' WHERE id = ?",
+                                       arguments: [payload, assistantId.description])
+                    } else {
+                        var card = Message.draft(conversationId: conversationId, kind: .proposal, payload: payload, targetLedgerId: nil)
+                        card.id = EntityID()
+                        card.status = .complete
+                        card.proposalState = .pending
+                        try card.insert(db)
+                    }
+                }
+                try? await Task.sleep(for: .milliseconds(400))
             }
             try? await Task.sleep(for: .milliseconds(1200))
             session.clearDraft()

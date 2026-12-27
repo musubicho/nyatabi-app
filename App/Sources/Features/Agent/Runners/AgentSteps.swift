@@ -47,17 +47,19 @@ struct AgentSteps {
         script = name == "repl" ? Script(id: id, planned: Self.plannedCalls(arguments), startedAt: now) : nil
     }
 
-    // Returns whether the draft card on screen is done with: a read inside a script leaves the card the script is writing,
-    // while the script's end, or the call inside it that stored the card, ends it.
+    // What the end of a call does to the draft cards: a read inside a script leaves the cards the script is writing; a card call
+    // that failed drops its card, numbered among the script's card calls as the harness numbers them; one that worked leaves its
+    // card for the stored card to take over; the script's end ends them all.
     @discardableResult
-    mutating func ended(id: String, isError: Bool, count: Int?) -> Bool {
+    mutating func ended(id: String, isError: Bool, count: Int?) -> ToolDraftUpdate? {
         if let index = stepIds[id] {
             steps[index].state = isError ? .failed : .done
             steps[index].count = count
-            return steps[index].name.hasPrefix("propose_")
+            guard isError, steps[index].name.hasPrefix("propose_") else { return nil }
+            return .drop(index: steps[..<index].count { $0.name.hasPrefix("propose_") })
         }
         if id == call?.id { call = nil }
-        return true
+        return .end
     }
 
     var status: AgentStatus? {

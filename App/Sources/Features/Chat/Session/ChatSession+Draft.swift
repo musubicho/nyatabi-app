@@ -4,28 +4,51 @@ import LedgerDomain
 import LedgerPersistence
 
 extension ChatSession {
-    // A call the model starts writing names its tool (payload nil): the status says what it prepares. The card opens only with a
-    // frame that has what it leads with (the harness holds back thinner ones), so it never opens blank.
-    func showDraft(tool: String, payload: String?) {
+    // The first card is drawn by the status row the bubble morphs into; each later one by a row of its own, under it.
+    var draftCard: Message? { drafts.min { $0.key < $1.key }?.value }
+    var queuedDrafts: [Message] { drafts.sorted { $0.key < $1.key }.dropFirst().map(\.value) }
+
+    // Each place keeps one id, so a card's row stays the same row while it streams.
+    static func draftId(at index: Int) -> EntityID {
+        index == 0 ? Message.draftId : EntityID(rawValue: -Int64(index))
+    }
+
+    func apply(_ update: ToolDraftUpdate) {
+        switch update {
+        case .show(let tool, let payload, let index): showDraft(tool: tool, payload: payload, index: index)
+        case .drop(let index):
+            drafts[index] = nil
+            onStreamingStateChange?()
+        case .end: endDraft()
+        }
+    }
+
+    // A call the model starts writing names its tool (payload nil): the status says what it prepares. A card opens only with a
+    // frame that has what it leads with (the harness holds back thinner ones), so it never opens blank. A script that creates
+    // several cards draws each at its place among them.
+    func showDraft(tool: String, payload: String?, index: Int = 0) {
         draftTool = tool
         holdsNearbyDraft = false
         if let payload, let kind = Self.cardKind(tool) {
-            let message = Message.draft(conversationId: conversation.id, kind: kind, payload: payload, targetLedgerId: scope.ledger?.id ?? homeTarget(kind, payload))
+            var message = Message.draft(conversationId: conversation.id, kind: kind, payload: payload, targetLedgerId: scope.ledger?.id ?? homeTarget(kind, payload))
+            message.id = Self.draftId(at: index)
             // A half-written name or amount can't be drawn yet; keep the last frame that could.
-            if message.payload != draftCard?.payload, renders(message) { draftCard = message }
+            if message.payload != drafts[index]?.payload, renders(message) { drafts[index] = message }
         }
         onStreamingStateChange?()
     }
 
-    func handOffDraft() {
-        draftTool = nil
-        draftCard = nil
+    // The stored card took over this draft; the next card, if any, now leads.
+    func handOffDraft(_ id: EntityID) {
+        guard let index = drafts.first(where: { $0.value.id == id })?.key else { return }
+        drafts[index] = nil
+        if drafts.isEmpty { draftTool = nil }
         holdsNearbyDraft = false
     }
 
     func clearDraft() {
         draftTool = nil
-        draftCard = nil
+        drafts = [:]
         holdsNearbyDraft = false
         onStreamingStateChange?()
     }

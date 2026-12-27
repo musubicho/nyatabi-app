@@ -57,6 +57,8 @@ final class ChatViewController: UIViewController {
     var images: [EntityID: [BubblePhoto]] = [:]
     let photoUploads = ChatPhotoUploads()
     var shownStatus: AgentStatus?
+    // The cards after the first that the reply is writing, each in a row of its own under the status row, as the list shows them.
+    var shownQueued: [Message] = []
     var statusExpanded = false
     var morphingStatus = false
     var waitingCards: Set<EntityID> = []
@@ -365,8 +367,9 @@ final class ChatViewController: UIViewController {
             let cell = dequeue(collectionView, indexPath, item)
             (cell as? UICollectionViewListCell)?.backgroundConfiguration = .clear()
             cell.backgroundColor = .clear
-            let pending = messages[item.id]?.proposalState == .pending || (item == Self.statusItem && session.draftCard != nil)
-            let kind = messages[item.id]?.kind ?? (item == Self.statusItem ? session.draftCard?.kind : nil)
+            let queued = shownQueued.first { $0.id == item.id }
+            let pending = messages[item.id]?.proposalState == .pending || (item == Self.statusItem && session.draftCard != nil) || queued != nil
+            let kind = messages[item.id]?.kind ?? (item == Self.statusItem ? session.draftCard?.kind : queued?.kind)
             cell.contentView.isUserInteractionEnabled = Self.takesTaps(kind, pending: pending, readOnly: isReadOnlyLedger)
             // A card the status bubble is still growing into stays hidden under the morph, also when a streamed frame reconfigures it.
             cell.contentView.alpha = item == Self.statusItem && morphingStatus ? 0 : isDimmedForEdit(item.id) ? 0.35 : 1
@@ -381,6 +384,9 @@ final class ChatViewController: UIViewController {
                     return collectionView.dequeueConfiguredReusableCell(using: draft, for: indexPath, item: message)
                 }
                 return collectionView.dequeueConfiguredReusableCell(using: status, for: indexPath, item: item)
+            }
+            if let queued = shownQueued.first(where: { $0.id == item.id }) {
+                return collectionView.dequeueConfiguredReusableCell(using: draft, for: indexPath, item: queued)
             }
             guard let message = messages[item.id] else { return UICollectionViewCell() }
             if let card = cards[message.kind] {

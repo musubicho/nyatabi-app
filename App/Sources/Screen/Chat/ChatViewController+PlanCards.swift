@@ -51,8 +51,8 @@ extension ChatViewController {
         return model
     }
 
-    func adoptDraftRoute(_ message: Message) {
-        guard let model = planRoutes.removeValue(forKey: Message.draftId), message.kind == .planProposal,
+    func adoptDraftRoute(_ draftId: EntityID, by message: Message) {
+        guard let model = planRoutes.removeValue(forKey: draftId), message.kind == .planProposal,
               let items = try? PlanProposal.decode(message.payload ?? "").plans else { return }
         model.adopt(messageId: message.id, items: items)
         planRoutes[message.id] = model

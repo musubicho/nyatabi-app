@@ -1,6 +1,6 @@
 import { validateToolArguments, type JsonObject, type TSchema } from '@earendil-works/pi-ai';
 import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
-import { sceneDraft } from './agent/draft.ts';
+import { sceneDraft, sceneDrafts } from './agent/draft.ts';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { RelayKind } from './agent/relay.ts';
 import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
@@ -232,9 +232,9 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       },
       progress: (inner, innerArgs, innerId) => void host.emit({ type: 'tool_start', conversationId, runId, messageId, toolCallId: innerId, name: inner, arguments: innerArgs }),
       progressEnd: (innerId, result, isError) => void host.emit({ type: 'tool_end', conversationId, runId, messageId, toolCallId: innerId, result, isError }),
-      draft: async (inner, innerArgs, innerId) => {
+      draft: async (inner, innerArgs, innerId, index) => {
         const shown = sceneDraft(sceneTool.functions ?? [], inner, innerArgs);
-        if (shown) await host.emit({ type: 'tool_draft', conversationId, runId, messageId, index: 0, toolCallId: innerId, name: shown.name, arguments: shown.arguments });
+        if (shown) await host.emit({ type: 'tool_draft', conversationId, runId, messageId, index, toolCallId: innerId, name: shown.name, arguments: shown.arguments });
       } };
     try { await sceneTool.validate?.(args, toolContext); } catch (error) {
       if (error instanceof ToolRejection) return { error: error.message };
@@ -305,7 +305,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
         history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn', 'shouldStopAfterTurn'],
-        messageOffset: prepared.messageCounter, draft: (name, partial) => sceneDraft(sceneTools, name, partial),
+        messageOffset: prepared.messageCounter, draft: (name, partial) => sceneDrafts(sceneTools, name, partial),
       }, {
         fetch: usage.fetch,
         stream: host.stream?.('turn', usage.fetch),

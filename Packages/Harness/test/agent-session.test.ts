@@ -463,7 +463,7 @@ test('tool calls stream pruned argument drafts, throttled per call, before the t
   });
   const draft = (name: string, partial: unknown) => {
     const args = draftArguments(config.tools[0].parameters as JsonSchema, partial);
-    return args === null ? null : { name, arguments: args };
+    return [args === null ? null : { name, arguments: args }];
   };
   assert.deepEqual(await createAgentSession({ ...config, draft }, h.host).run('draft', input), { status: 'complete' });
   const drafts = h.events.filter(e => e.type === 'tool_draft');
@@ -479,6 +479,6 @@ test('a tool without a draft streams only its start, so the client can name it w
     { tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: { name: 'propose_expense', arguments: '{"amount":' } }] },
     { tool_calls: [{ index: 0, function: { arguments: '"12"}' } }] },
   ], 'tool_calls'));
-  assert.deepEqual(await createAgentSession({ ...config, draft: () => null }, h.host).run('nodraft', input), { status: 'complete' });
+  assert.deepEqual(await createAgentSession({ ...config, draft: () => [null] }, h.host).run('nodraft', input), { status: 'complete' });
   assert.deepEqual(h.events.filter(e => e.type === 'tool_draft').map(e => [e.name, e.arguments]), [['propose_expense', null]]);
 });

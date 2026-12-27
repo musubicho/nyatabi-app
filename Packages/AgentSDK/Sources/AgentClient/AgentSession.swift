@@ -214,7 +214,7 @@ struct EventWire: Decodable {
         case "message_start": .messageStarted(try required(entry))
         case "message_end": .messageEnded(try required(entry))
         case "segment": .segment(messageID: try required(messageId), index: try required(index), text: try required(text))
-        case "tool_draft": .toolDraft(name: try required(name), arguments: try arguments.map { try JSONEncoder().encode($0) })
+        case "tool_draft": .toolDraft(name: try required(name), index: index ?? 0, arguments: try arguments.map { try JSONEncoder().encode($0) })
         case "tool_start": .toolStarted(try BridgeCodec.decode(AgentToolCall.self, payload))
         case "tool_end": .toolEnded(messageID: try required(messageId), toolCallID: try required(toolCallId),
                                    result: try required(result).decode(AgentToolResult.self), isError: try required(isError))

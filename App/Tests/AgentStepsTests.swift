@@ -46,10 +46,21 @@ final class AgentStepsTests: XCTestCase {
         var steps = AgentSteps()
         steps.started(id: "c1", name: "repl", arguments: script, at: start)
         steps.started(id: "c1:1", name: "read_expenses", arguments: nil, at: start)
-        XCTAssertFalse(steps.ended(id: "c1:1", isError: false, count: 3), "a read inside the script keeps the card being written")
+        XCTAssertNil(steps.ended(id: "c1:1", isError: false, count: 3), "a read inside the script keeps the card being written")
         steps.started(id: "c1:2", name: "propose_repayment", arguments: nil, at: start)
-        XCTAssertTrue(steps.ended(id: "c1:2", isError: false, count: nil), "the card call has stored the real card")
-        XCTAssertTrue(steps.ended(id: "c1", isError: false, count: nil))
+        XCTAssertNil(steps.ended(id: "c1:2", isError: false, count: nil), "the stored card takes over the draft")
+        XCTAssertEqual(steps.ended(id: "c1", isError: false, count: nil), .end)
+    }
+
+    func testAFailedCardCallDropsOnlyItsOwnCard() {
+        var steps = AgentSteps()
+        steps.started(id: "c1", name: "repl", arguments: script, at: start)
+        steps.started(id: "c1:1", name: "propose_expense", arguments: nil, at: start)
+        steps.started(id: "c1:2", name: "read_expenses", arguments: nil, at: start)
+        steps.started(id: "c1:3", name: "propose_expense", arguments: nil, at: start)
+        XCTAssertNil(steps.ended(id: "c1:2", isError: true, count: nil), "a failed read has no card")
+        XCTAssertEqual(steps.ended(id: "c1:3", isError: true, count: nil), .drop(index: 1), "the second card call is the second card")
+        XCTAssertEqual(steps.ended(id: "c1:1", isError: true, count: nil), .drop(index: 0))
     }
 
     func testACardTheScriptCreatedReadsAsCreated() {

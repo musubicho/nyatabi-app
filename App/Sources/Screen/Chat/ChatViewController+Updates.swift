@@ -61,17 +61,15 @@ extension ChatViewController {
         if !pinnedToBottom, previous.values.first?.conversationId == list.first?.conversationId {
             unseenCount += list.count(where: { previous[$0.id] == nil && $0.role == .assistant && !Self.unannouncedKinds.contains($0.kind) })
         }
-        // Swap the draft for the stored card in one snapshot so the list never shows both or neither.
+        // Swap each draft for its stored card in one snapshot so the list never shows both or neither.
         let waiting = Set(list.filter { NearbyCard.waitsForReply($0, streaming: session.isStreaming) }.map(\.id))
-        let handOff = session.draftCard.flatMap { draft in
-            list.first { $0.kind == draft.kind && !waiting.contains($0.id) && (previous[$0.id]?.kind != draft.kind || waitingCards.contains($0.id)) }
-        }
+        let handOffs = handOffs(list, previous: previous, waiting: waiting)
         waitingCards = waiting
         hiddenCards = ChoiceCard.hiddenNearby(list)
-        let draft = handOff.flatMap { _ in detachDraft() }
-        if let handOff {
-            adoptDraftRoute(handOff)
-            session.handOffDraft()
+        let drafts = handOffs.map { detachDraft(at: $0.draft.id == session.draftCard?.id ? Self.statusItem : Item(id: $0.draft.id)) }
+        for (draft, card) in handOffs {
+            adoptDraftRoute(draft.id, by: card)
+            session.handOffDraft(draft.id)
         }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.main])
@@ -83,6 +81,7 @@ extension ChatViewController {
             if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
         }
         shownStatus = status
+        syncQueued(Self.statusCard(status) == nil ? [] : session.queuedDrafts, in: &snapshot)
         let existing = Set(dataSource.snapshot().itemIdentifiers)
         var reload: [Item] = []
         var reconfigure: [Item] = []
@@ -98,7 +97,7 @@ extension ChatViewController {
         }
         snapshot.reloadItems(reload)
         snapshot.reconfigureItems(reconfigure)
-        let animated = handOff == nil && view.window != nil && pendingSend == nil && cancelSendAnimation == nil
+        let animated = handOffs.isEmpty && view.window != nil && pendingSend == nil && cancelSendAnimation == nil
         let card = list.last { message in
             guard message.role == .assistant, message.kind != .text else { return false }
             let item = Item(id: message.id)
@@ -120,17 +119,38 @@ extension ChatViewController {
             update()
             if follow { followReply(card: card.map { Item(id: $0.id) }) }
         }
-        if let handOff, let path = dataSource.indexPath(for: Item(id: handOff.id)) {
-            collectionView.layoutIfNeeded()
+        reveal(Array(zip(handOffs.map(\.card), drafts)))
+        askConsentForNewFailure(list, previous: previous)
+    }
+
+    // Each stored card wipes in over the draft it took over.
+    private func reveal(_ cards: [(Message, UIView?)]) {
+        guard !cards.isEmpty else { return }
+        collectionView.layoutIfNeeded()
+        for (card, draft) in cards {
+            guard let path = dataSource.indexPath(for: Item(id: card.id)) else { continue }
             collectionView.cellForItem(at: path)?.firstSubview(of: ChatCardView.self)?.shine(revealing: draft)
         }
-        askConsentForNewFailure(list, previous: previous)
+    }
+
+    // The drafts the stored cards in this update take over. The cards a script creates arrive in the order it drew them; the first
+    // draft without its card yet holds back the ones after it.
+    private func handOffs(_ list: [Message], previous: [EntityID: Message], waiting: Set<EntityID>) -> [(draft: Message, card: Message)] {
+        var handOffs: [(draft: Message, card: Message)] = []
+        for draft in [session.draftCard].compactMap(\.self) + session.queuedDrafts {
+            guard let card = list.first(where: { card in
+                card.kind == draft.kind && !waiting.contains(card.id) && !handOffs.contains { $0.card.id == card.id }
+                    && (previous[card.id]?.kind != draft.kind || waitingCards.contains(card.id))
+            }) else { break }
+            handOffs.append((draft, card))
+        }
+        return handOffs
     }
 
     // The draft and stored layouts don't line up, so the stored card wipes over the draft rather than morphing from it. The draft's own
     // view moves under the wipe instead of a snapshot, so its border keeps running and its loaded map stays until the band passes.
-    func detachDraft() -> UIView? {
-        guard let path = dataSource.indexPath(for: Self.statusItem),
+    func detachDraft(at item: Item) -> UIView? {
+        guard let path = dataSource.indexPath(for: item),
               let cell = collectionView.cellForItem(at: path) as? UICollectionViewListCell,
               let card = cell.firstSubview(of: ChatCardView.self), let draft = card.superview else { return nil }
         let origin = card.frame.origin
@@ -208,13 +228,27 @@ extension ChatViewController {
     func refreshStatus() {
         guard !startingSend, pendingSend == nil else { return }
         let status = session.status
-        if Self.statusCard(status) == nil { planRoutes[Message.draftId] = nil }
+        let queued = Self.statusCard(status) == nil ? [] : session.queuedDrafts
+        // A draft's route map goes with its draft; one handed off moved to its stored card.
+        for id in planRoutes.keys where id.rawValue <= Message.draftId.rawValue && !session.drafts.values.contains(where: { $0.id == id }) {
+            planRoutes[id] = nil
+        }
         if status == nil { statusExpanded = false }
         var snapshot = dataSource.snapshot()
-        guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
+        guard status != shownStatus || queued != shownQueued, snapshot.numberOfSections > 0 else { return }
         retainVisibleBottom()
+        let queuedChanged = queued != shownQueued
+        syncQueued(queued, in: &snapshot)
+        guard status != shownStatus else {
+            dataSource.apply(snapshot, animatingDifferences: view.window != nil)
+            return UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
+                self.scrollToBottomIfPinned()
+            }
+        }
         switch (shownStatus, status) {
-        case (nil, .some): snapshot.appendItems([Self.statusItem])
+        case (nil, .some):
+            // The first card leads the ones a script drew with it.
+            if let first = queued.first { snapshot.insertItems([Self.statusItem], beforeItem: Item(id: first.id)) } else { snapshot.appendItems([Self.statusItem]) }
         case (.some, nil):
             // UIKit clamps the offset immediately when the status row disappears. Reserve
             // its height before deletion so an in-flight bounds animation never jumps back.
@@ -226,7 +260,7 @@ extension ChatViewController {
         default:
             if Self.statusCard(status) == Self.statusCard(shownStatus) { snapshot.reconfigureItems([Self.statusItem]) } else { snapshot.reloadItems([Self.statusItem]) }
         }
-        let grows = Self.statusCard(status) != nil && Self.statusCard(shownStatus) != nil && view.window != nil
+        let grows = (Self.statusCard(status) != nil && Self.statusCard(shownStatus) != nil || queuedChanged) && view.window != nil
         let opensCard = Self.statusCard(status) != nil && shownStatus != nil && Self.statusCard(shownStatus) == nil && view.window != nil
         let bubble = opensCard && !UIAccessibility.isReduceMotionEnabled
             ? dataSource.indexPath(for: Self.statusItem)
@@ -247,6 +281,22 @@ extension ChatViewController {
                 self.scrollToBottomIfPinned()
             }
         }
+    }
+
+    // The drafts after the first sit right under the status row, in their order: new ones are added after the last, one that
+    // went away leaves, and one with a new frame redraws in place.
+    func syncQueued(_ queued: [Message], in snapshot: inout NSDiffableDataSourceSnapshot<Section, Item>) {
+        snapshot.deleteItems(shownQueued.map { Item(id: $0.id) }.filter { item in snapshot.indexOfItem(item) != nil && !queued.contains { $0.id == item.id } })
+        var anchor = Self.statusItem
+        for draft in queued {
+            let item = Item(id: draft.id)
+            if snapshot.indexOfItem(item) == nil {
+                if snapshot.indexOfItem(anchor) != nil { snapshot.insertItems([item], afterItem: anchor) } else { snapshot.appendItems([item]) }
+            }
+            if shownQueued.contains(where: { $0.id == draft.id && $0 != draft }) { snapshot.reconfigureItems([item]) }
+            anchor = item
+        }
+        shownQueued = queued
     }
 
     // A script's steps fold under its status line; the reader opens them, and they stay open for the rest of the reply.

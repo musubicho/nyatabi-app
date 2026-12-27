@@ -3,6 +3,15 @@ import Foundation
 import LedgerDomain
 import LedgerPersistence
 
+// What happens to the reply's draft cards. A call shows or updates the card at its place among the cards it creates; a card call
+// that failed drops its own card; the end of a script or the run ends them all. A card call that worked leaves its card for the
+// stored card to take over.
+enum ToolDraftUpdate: Equatable {
+    case show(tool: String, payload: String?, index: Int)
+    case drop(index: Int)
+    case end
+}
+
 enum AgentStatus: Equatable {
     case thinking, compacting, reconnecting
     case working(String, progress: AgentProgress? = nil)
@@ -76,7 +85,7 @@ protocol AgentRunner: AnyObject {
     var defaultTargetId: EntityID? { get set }
     var onChange: (() -> Void)? { get set }
     var onConversationChange: (() -> Void)? { get set }
-    var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)? { get set }
+    var onToolDraft: ((ToolDraftUpdate) -> Void)? { get set }
 
     func send(_ text: String, images: [AgentImage], files: [AgentFile], places: [Candidate], sources: [SharedSource], answer: ChoiceAnswer?) throws -> EntityID
     func retry(_ assistant: Message) throws
@@ -123,7 +132,7 @@ final class FakeRunner: AgentRunner {
     var defaultTargetId: EntityID?
     var onChange: (() -> Void)?
     var onConversationChange: (() -> Void)?
-    var onToolDraft: ((_ draft: (tool: String, payload: String?)?) -> Void)?
+    var onToolDraft: ((ToolDraftUpdate) -> Void)?
     var mockReply: ((EntityID) -> Void)?
     private let store: LedgerStore
     private var mockStreaming = false
