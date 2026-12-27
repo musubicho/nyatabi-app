@@ -1071,6 +1071,22 @@
         }
       }
     },
+    "%@ used your points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ があなたのポイントを使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 用了你的点数"
+          }
+        }
+      }
+    },
     "%@ wait": {
       "localizations": {
         "ja": {

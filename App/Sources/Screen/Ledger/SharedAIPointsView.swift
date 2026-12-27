@@ -148,6 +148,7 @@ struct SharedAIPointsView: View {
 
     private func usageTitle(_ row: AIPool.Usage, pool: AIPool) -> String {
         let user = name(userId: row.userId, participantId: row.participantId, fallback: nil)
+        if row.payerUserId == myUserId { return String(localized: "\(user) used your points") }
         let payer = pool.contributors.first { $0.userId == row.payerUserId }
         let payerName = name(userId: row.payerUserId, participantId: payer?.participantId, fallback: payer?.name)
         return String(localized: "\(user) used \(payerName)’s points")
