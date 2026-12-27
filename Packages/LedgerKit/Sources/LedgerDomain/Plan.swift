@@ -254,6 +254,16 @@ public enum LocalClock {
         return calendar(zone).date(from: components)
     }
 
+    // An expense stored at exactly local midnight in its own time zone was recorded without a time of day.
+    public static func isDateOnly(_ date: Date, in zone: String) -> Bool {
+        guard let zone = TimeZone(identifier: zone) else { return false }
+        return calendar(zone).startOfDay(for: date) == date
+    }
+
+    public static func startOfDay(_ date: Date, in zone: String) -> Date {
+        calendar(TimeZone(identifier: zone) ?? .current).startOfDay(for: date)
+    }
+
     public static func string(_ date: Date, in zone: TimeZone) -> String {
         let components = calendar(zone).dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)

@@ -51,6 +51,23 @@ import Testing
     print("EXPORT_FIXTURES=\(directory.path)")
 }
 
+@Test func exportWritesDateOnlyExpensesWithoutATime() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger,a) = try store.createLedger(name:"Dates",currency:"JPY",myName:"A")
+    func add(_ merchant:String,_ time:String) throws {
+        try store.createExpense(ExpenseDraft(ledgerId:ledger.id,merchant:merchant,occurredAt:LocalClock.instant("2026-10-05",time,"Asia/Tokyo")!,timeZone:"Asia/Tokyo",currency:"JPY",
+                                             lines:[LineDraft(name:merchant,amountMinor:100,consumers:[ConsumerDraft(a.id)])],payments:[PaymentDraft(a.id,amountMinor:100)]))
+    }
+    try add("imported","00:00");try add("dinner","19:30")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+".xlsx")
+    defer { try? FileManager.default.removeItem(at:url) }
+    try store.exportXLSX(ledgerId:ledger.id,to:url)
+    let archive = String(decoding:try Data(contentsOf:url),as:UTF8.self)
+    #expect(archive.contains(">2026-10-05</t>"))
+    #expect(!archive.contains("2026-10-05 00:00"))
+    #expect(archive.contains(">2026-10-05 19:30</t>"))
+}
+
 @Test func exportMissingRatesFailsWithoutCreatingPartialFileAndEmptyLedgerExports() throws {
     let store = try LedgerStore.inMemory()
     let (ledger,a) = try store.createLedger(name:"空账本",currency:"JPY",myName:"A")

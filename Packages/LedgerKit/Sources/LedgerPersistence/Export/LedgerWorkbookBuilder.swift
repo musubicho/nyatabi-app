@@ -150,7 +150,7 @@ private extension LedgerWorkbookBuilder {
     func currencyRow(_ currency: String) -> Int { 6 + (currencyIndex[currency] ?? 0) }
     func rateRef(_ currency: String) -> String { "'\(settingsName)'!$E$\(currencyRow(currency))" }
     func date(_ date: Date, zone: String = TimeZone.current.identifier) -> String {
-        let formatter = DateFormatter();formatter.locale = Locale(identifier: "en_US_POSIX");formatter.timeZone = TimeZone(identifier: zone);formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        let formatter = DateFormatter();formatter.locale = Locale(identifier: "en_US_POSIX");formatter.timeZone = TimeZone(identifier: zone);formatter.dateFormat = LocalClock.isDateOnly(date, in: zone) ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm"
         return formatter.string(from: date)
     }
     func allocateFormula(amount: String, weights: [String], index: Int, factor: Decimal) -> String {

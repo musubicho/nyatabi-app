@@ -46,10 +46,11 @@ struct ExpenseRowView: View {
 
     private var subtitle: Text {
         let zone = TimeZone(identifier: row.timeZone) ?? .current
-        let time = ExpenseDates.time(row.occurredAt, timeZone: zone)
+        let time = LocalClock.isDateOnly(row.occurredAt, in: row.timeZone) ? nil : ExpenseDates.time(row.occurredAt, timeZone: zone)
         let span = row.endsAt.map { ExpenseDates.label(row.occurredAt, $0, timeZone: zone) }
-        guard leadsWithTime else { return Text(verbatim: "\(payers) · \(span ?? time)") }
         let rest = [payers, span].compactMap { $0 }.joined(separator: " · ")
+        guard leadsWithTime else { return Text(verbatim: [payers, span ?? time].compactMap { $0 }.joined(separator: " · ")) }
+        guard let time else { return Text(verbatim: rest) }
         let token = Text(time).fontWeight(.semibold).monospacedDigit().foregroundStyle(.primary)
         return Text("\(token) · \(rest)")
     }
@@ -87,8 +88,12 @@ struct FilterResultView: View {
 }
 
 enum ExpenseDates {
+    // A start at local midnight in `timeZone` is a date-only expense, labelled without a time.
     static func label(_ start: Date, _ end: Date?, timeZone: TimeZone = .current) -> String {
-        guard let end else { return "\(day(start, timeZone: timeZone, weekday: true)) \(time(start, timeZone: timeZone))" }
+        guard let end else {
+            let date = day(start, timeZone: timeZone, weekday: true)
+            return LocalClock.isDateOnly(start, in: timeZone.identifier) ? date : "\(date) \(time(start, timeZone: timeZone))"
+        }
         return range(start, end, timeZone: timeZone)
     }
 

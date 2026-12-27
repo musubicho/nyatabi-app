@@ -26,6 +26,7 @@ struct ProposalPreview {
     var lines: [Line]
     var occurredAt: Date
     var endsAt: Date?
+    var timeZone: TimeZone
     var original: Money?
     var category: String?
     var note: String?
@@ -79,6 +80,7 @@ struct ProposalPreview {
             lines: lines,
             occurredAt: draft.occurredAt,
             endsAt: draft.endsAt,
+            timeZone: TimeZone(identifier: draft.timeZone) ?? .current,
             original: draft.original,
             category: draft.category,
             note: draft.note,

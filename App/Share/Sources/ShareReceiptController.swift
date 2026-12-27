@@ -110,6 +110,12 @@ final class ShareReceiptController: UIViewController, UITableViewDataSource {
         }
     }
 
+    private static func dateText(_ draft: ExpenseDraft) -> String {
+        var style = Date.FormatStyle(date: .abbreviated, time: LocalClock.isDateOnly(draft.occurredAt, in: draft.timeZone) ? .omitted : .shortened)
+        style.timeZone = TimeZone(identifier: draft.timeZone) ?? .current
+        return draft.occurredAt.formatted(style)
+    }
+
     private func show(_ confirmed: ConfirmedReceipt) throws {
         let draft = try confirmed.draft()
         let people = context.participants + draft.newGuests.map { $0.participant(ledgerId: context.ledger.id, actorId: context.actorId) }
@@ -117,7 +123,7 @@ final class ShareReceiptController: UIViewController, UITableViewDataSource {
         let aggregate = try ExpenseBuilder.build(draft, ledgerParticipantIds: Set(names.keys), actorId: context.actorId)
         rows = [(String(localized: "Save to"), context.ledger.name), (String(localized: "Merchant"), draft.merchant),
                 (String(localized: "Total"), Money(minor: draft.totalMinor, currency: draft.currency).formatted),
-                (String(localized: "Date"), draft.occurredAt.formatted(date: .abbreviated, time: .shortened)),
+                (String(localized: "Date"), Self.dateText(draft)),
                 (String(localized: "Paid by"), draft.payments.compactMap { names[$0.participantId] }.joined(separator: ", "))]
         if let category = CategoryPresets.displayName(for: draft.category) { rows.append((String(localized: "Category"), category)) }
         rows += draft.lines.map { ($0.kind == .tax ? String(localized: "Tax (added)") : $0.name, Money(minor: $0.amountMinor, currency: draft.currency).formatted) }

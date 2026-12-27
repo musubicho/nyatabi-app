@@ -89,7 +89,7 @@ final class ProposalDetailsView: UIStackView {
         tile.show(symbol: CategoryStyle.symbol(for: preview.category), color: CategoryStyle.color(for: preview.category))
         for label in [merchant, subtitle, total] { label.streams = streams }
         merchant.setText(preview.merchant)
-        subtitle.setText([CategoryPresets.displayName(for: preview.category), ExpenseDates.label(preview.occurredAt, preview.endsAt)].compactMap { $0 }.joined(separator: " · "))
+        subtitle.setText([CategoryPresets.displayName(for: preview.category), ExpenseDates.label(preview.occurredAt, preview.endsAt, timeZone: preview.timeZone)].compactMap { $0 }.joined(separator: " · "))
         total.setText(preview.total.formatted)
         settled.text = preview.settled.map { "≈ \($0.formatted)" }
         settled.isHidden = preview.settled == nil

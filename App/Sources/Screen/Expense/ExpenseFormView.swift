@@ -32,6 +32,7 @@ struct ExpenseFormView: View {
     @State private var split: FormSplit
     @State private var exactAmounts: [EntityID: String]
     @State private var occurredAt: Date
+    @State private var hasTime: Bool
     @State private var spansDays: Bool
     @State private var endsAt: Date
     @State private var category: String
@@ -91,6 +92,7 @@ struct ExpenseFormView: View {
             consumer.exactMinor.map { (consumer.participantId, Money(minor: $0, currency: base.currency).plainText) }
         }))
         _occurredAt = State(initialValue: base.occurredAt)
+        _hasTime = State(initialValue: !LocalClock.isDateOnly(base.occurredAt, in: base.timeZone))
         _spansDays = State(initialValue: base.endsAt != nil)
         _endsAt = State(initialValue: base.endsAt ?? base.occurredAt.addingTimeInterval(86400))
         _category = State(initialValue: base.category ?? "")
@@ -286,9 +288,18 @@ struct ExpenseFormView: View {
     }
 
     private var timeText: String {
-        let day = Calendar.current.isDateInToday(occurredAt) ? String(localized: "Today") : occurredAt.formatted(.dateTime.month().day())
-        return day + " " + occurredAt.formatted(.dateTime.hour().minute())
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+        var dayStyle = Date.FormatStyle.dateTime.month().day()
+        dayStyle.timeZone = timeZone
+        let day = calendar.isDateInToday(occurredAt) ? String(localized: "Today") : occurredAt.formatted(dayStyle)
+        guard hasTime else { return day }
+        var clockStyle = Date.FormatStyle.dateTime.hour().minute()
+        clockStyle.timeZone = timeZone
+        return day + " " + occurredAt.formatted(clockStyle)
     }
+
+    private var pickedComponents: DatePickerComponents { hasTime ? [.date, .hourAndMinute] : .date }
 
     private var metaChips: some View {
         HStack(spacing: Spacing.s) {
@@ -321,12 +332,14 @@ struct ExpenseFormView: View {
             FormSectionTitle(text: String(localized: "Category"))
             FormCard { CategoryGrid(category: pickedCategory) }
             FormCard {
-                DatePicker(spansDays ? "Start" : "Time", selection: $occurredAt)
+                DatePicker(spansDays ? "Start" : hasTime ? "Time" : "Date", selection: $occurredAt, displayedComponents: pickedComponents)
+                Divider()
+                Toggle("Specific Time", isOn: $hasTime)
                 Divider()
                 Toggle("Spans days (lodging, car rental)", isOn: $spansDays)
                 if spansDays {
                     Divider()
-                    DatePicker("End", selection: $endsAt, in: occurredAt...)
+                    DatePicker("End", selection: $endsAt, in: occurredAt..., displayedComponents: pickedComponents)
                 }
             }
             .environment(\.timeZone, timeZone)
@@ -399,8 +412,11 @@ extension ExpenseFormView {
         draft.merchant = merchant.trimmingCharacters(in: .whitespaces)
         draft.category = category.isEmpty ? nil : category
         draft.note = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : note
-        draft.occurredAt = occurredAt
-        draft.endsAt = spansDays ? endsAt : nil
+        // Without a specific time the expense is stored at local midnight in its own zone, which marks it date-only.
+        let zone = draft.timeZone
+        let stored = { (date: Date) in hasTime ? date : LocalClock.startOfDay(date, in: zone) }
+        draft.occurredAt = stored(occurredAt)
+        draft.endsAt = spansDays ? stored(endsAt) : nil
         draft.currency = currency
         draft.planId = planId
         if hasOriginal {

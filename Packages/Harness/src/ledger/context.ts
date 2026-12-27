@@ -1,5 +1,5 @@
 import { attr, element, esc } from '../context/tags.ts';
-import { formatDecimal, formatMonthDayTime, parseStoredDate } from '../format.ts';
+import { formatDecimal, formatExpenseWhen, formatMonthDayTime, parseStoredDate } from '../format.ts';
 import type { Env, LedgerFacts, LedgerReader, Row } from '../ports.ts';
 import { activity, categories, isGuest, liveParticipants, lodging, myParticipantId, settlement } from './facts.ts';
 import { messageLines } from '../tools/support/reference.ts';
@@ -86,7 +86,7 @@ function expensesText(facts: LedgerFacts, env: Env): string | null {
   const rows = activity(facts).slice(0, 20);
   if (!rows.length) return null;
   return element('expenses', rows.map(row => {
-    const when = formatMonthDayTime(parseStoredDate(row.occurredAt), row.timeZone ?? env.timeZone, env.timeZone);
+    const when = formatExpenseWhen(parseStoredDate(row.occurredAt), row.timeZone, env.timeZone);
     let line = `- ${row.kind} ${row.id}${row.version == null ? '' : ` (version ${row.version})`}: ${when} ${row.merchant} ${formatDecimal(row.totalMinor, row.currency)} ${row.currency}, paid by ${row.payerNames}, split by ${row.consumerCount}`;
     if (row.planTitle != null) line += `, for ${row.planTitle}`;
     if (row.placeName != null) {

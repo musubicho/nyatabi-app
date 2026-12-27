@@ -1,5 +1,5 @@
 import { parseStoredDate } from '../../format.ts';
-import { expenseDetail, load, localDay } from '../../tools/expenses.ts';
+import { dateOnlyDay, expenseDetail, load, localDay } from '../../tools/expenses.ts';
 import { inputObject, invalid, readResult } from '../../tools/support/readResult.ts';
 import type { SceneTool, ToolContext } from '../../tools/support/sceneTool.ts';
 
@@ -18,15 +18,16 @@ export async function readExpenses(args: unknown, context: ToolContext) {
   if (from && before && from >= before) invalid('from_date must precede before_date (exclusive).');
   const view = await load(context, false);
   const dayOf = localDay(view.timeZone);
-  const expenses: (ReturnType<typeof expenseDetail> & { local_date: string })[] = [];
+  const read: { at: number; expense: ReturnType<typeof expenseDetail> & { local_date: string } }[] = [];
   for (const row of view.expenses) {
-    const local = dayOf(parseStoredDate(String(row.expense.occurredAt)));
+    const at = parseStoredDate(String(row.expense.occurredAt));
+    const local = dateOnlyDay(row.expense, at) ?? dayOf(at);
     if ((from && local < from) || (before && local >= before)) continue;
-    expenses.push({ ...expenseDetail(view, row), local_date: local });
+    read.push({ at, expense: { ...expenseDetail(view, row), local_date: local } });
   }
-  // occurred_at carries the zone offset, so compare instants: around a DST change the strings sort out of order.
-  expenses.sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
-  return { time_zone: view.timeZone, expenses };
+  // Compare stored instants: occurred_at mixes zone offsets and date-only days, so the strings sort out of order.
+  read.sort((a, b) => a.at - b.at);
+  return { time_zone: view.timeZone, expenses: read.map(entry => entry.expense) };
 }
 
 

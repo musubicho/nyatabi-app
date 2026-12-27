@@ -186,7 +186,7 @@ final class ReceiptExpenseCardView: ReceiptCardView {
         (handled.arrangedSubviews[1] as? UILabel)?.text = label
         tile.show(symbol: CategoryStyle.symbol(for: preview.category, merchant: preview.merchant), color: CategoryStyle.color(for: preview.category))
         merchant.text = preview.merchant
-        subtitle.text = [ExpenseDates.label(preview.occurredAt, preview.endsAt), CategoryPresets.displayName(for: preview.category)].compactMap { $0 }.joined(separator: " · ")
+        subtitle.text = [ExpenseDates.label(preview.occurredAt, preview.endsAt, timeZone: preview.timeZone), CategoryPresets.displayName(for: preview.category)].compactMap { $0 }.joined(separator: " · ")
         thumbnail.isHidden = image == nil
         if let image { thumbnail.show(image) }
         self.onZoom = onZoom

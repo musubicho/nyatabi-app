@@ -32,16 +32,45 @@ function zoneOrFallback(timeZone: string, fallback: string): string {
   }
 }
 
+const partFormatters = new Map<string, Intl.DateTimeFormat>();
+
 function parts(ms: number, timeZone: string): Record<string, string> {
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  });
+  let formatter = partFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    });
+    partFormatters.set(timeZone, formatter);
+  }
   return Object.fromEntries(formatter.formatToParts(new Date(ms)).map(part => [part.type, part.value]));
+}
+
+/** An expense stored at exactly local midnight in its own time zone was recorded without a time of day (LocalClock.isDateOnly in Swift). */
+export function isDateOnly(ms: number, timeZone: string): boolean {
+  if (ms % 1000 !== 0) return false;
+  let p: Record<string, string>;
+  try { p = parts(ms, timeZone); } catch { return false; }
+  return p.hour === '00' && p.minute === '00' && p.second === '00';
+}
+
+/** YYYY-MM-DD of a moment in a time zone. */
+export function formatLocalDate(ms: number, timeZone: string): string {
+  const p = parts(ms, timeZone);
+  return `${p.year.padStart(4, '0')}-${p.month.padStart(2, '0')}-${p.day.padStart(2, '0')}`;
 }
 
 export function formatMonthDayTime(ms: number, timeZone: string, fallbackZone: string): string {
   const p = parts(ms, zoneOrFallback(timeZone, fallbackZone));
   return `${p.month}/${p.day} ${p.hour}:${p.minute}`;
+}
+
+/** M/D, plus HH:mm unless the moment is a date-only expense in `storedZone`. */
+export function formatExpenseWhen(ms: number, storedZone: string | null, fallbackZone: string): string {
+  if (storedZone != null && isDateOnly(ms, storedZone)) {
+    const p = parts(ms, storedZone);
+    return `${p.month}/${p.day}`;
+  }
+  return formatMonthDayTime(ms, storedZone ?? fallbackZone, fallbackZone);
 }
 
 export function formatISO8601(ms: number, timeZone: string): string {

@@ -1,5 +1,5 @@
 import { sha256 } from '@noble/hashes/sha2.js';
-import { formatDecimal, formatISO8601, parseStoredDate } from '../format.ts';
+import { formatDecimal, formatISO8601, formatLocalDate, isDateOnly, parseStoredDate } from '../format.ts';
 import { expenseJournal } from '../journal.ts';
 import { CATEGORY_IDS } from '../ledger/context.ts';
 import { tripZone } from '../ledger/trip.ts';
@@ -34,6 +34,12 @@ const money = (minor: bigint, currency: string): Money => ({ amount: formatDecim
 const fold = (s: string) => s.normalize('NFC').toLowerCase();
 const category = (row: Row) => optional(row, 'category') || null;
 const total = (row: ExpenseRows) => row.lines.reduce((sum, line) => sum + BigInt(value(line, 'amountMinor')), 0n);
+
+/** The YYYY-MM-DD of an expense recorded without a time (local midnight in its stored zone), else null. */
+export function dateOnlyDay(e: Row, at: number): string | null {
+  const zone = optional(e, 'timeZone');
+  return zone != null && isDateOnly(at, zone) ? formatLocalDate(at, zone) : null;
+}
 
 function id(input: unknown, field: string): string {
   if (typeof input !== 'string' || !/^[1-9][0-9]{0,18}$/.test(input) || BigInt(input) > 9223372036854775807n) invalid(`${field} must be a participant or expense ID copied from the context.`);
@@ -265,7 +271,7 @@ export async function queryExpenses(args: unknown, context: Context) {
   }
   const scanStarted = Date.now();
   const dates = localDay(view.timeZone);
-  const matches: { row: ExpenseRows; at: number; day: string; minor: bigint }[] = [];
+  const matches: { row: ExpenseRows; at: number; day: string; dateOnly: string | null; minor: bigint }[] = [];
   const totals = new Map<string, bigint>();
   const groups = new Map<string | null, { count: number; totals: Map<string, bigint> }>();
   const filter = query.filter;
@@ -283,11 +289,12 @@ export async function queryExpenses(args: unknown, context: Context) {
       if (share <= 0n || reimbursedPart(view, row, filter.unreimbursed_for, share) > 0n) continue;
     }
     const at = parseStoredDate(value(e, 'occurredAt'));
-    const day = needsDay ? dates(at) : '';
+    const dateOnly = dateOnlyDay(e, at);
+    const day = dateOnly ?? (needsDay ? dates(at) : '');
     if ((filter.from_date && day < filter.from_date) || (filter.before_date && day >= filter.before_date)) continue;
     const minor = measured(view, row, query.measure);
     if (minor === null) continue;
-    matches.push({ row, at, day, minor });
+    matches.push({ row, at, day, dateOnly, minor });
     if (query.view === 'summary') {
       addMoney(totals, value(e, 'currency'), minor);
       if (query.group_by) {
@@ -312,8 +319,8 @@ export async function queryExpenses(args: unknown, context: Context) {
   if (after !== undefined && position < 0) throw new ReadToolError('invalid_cursor', 'The cursor is not part of this query. Restart without it.');
   let end = Math.min(position + 1 + query.limit, matches.length);
   for (;;) {
-    const expenses = matches.slice(position + 1, end).map(({ row, at, day, minor }) => ({
-      id: value(row.expense, 'id'), version: optional(row.expense, 'version'), occurred_at: formatISO8601(at, view.timeZone), local_date: day,
+    const expenses = matches.slice(position + 1, end).map(({ row, at, day, dateOnly, minor }) => ({
+      id: value(row.expense, 'id'), version: optional(row.expense, 'version'), occurred_at: dateOnly ?? formatISO8601(at, view.timeZone), local_date: day,
       merchant: value(row.expense, 'merchant'), category_id: category(row.expense),
       total: money(total(row), value(row.expense, 'currency')), measured: money(minor, value(row.expense, 'currency')),
     }));
@@ -369,10 +376,12 @@ export function expenseDetail(view: View, row: ExpenseRows) {
     lineShares.set(entry.lineId, line);
   }
   const place = view.places.get(String(e.placeId)), plan = view.plans.get(String(e.planId));
+  // A date-only moment reads as its date, so the model never states a time and copying it back keeps it date-only.
+  const occurredAt = parseStoredDate(value(e, 'occurredAt')), endsAt = e.endsAt == null ? null : parseStoredDate(value(e, 'endsAt'));
   return {
       id: expenseId, version: optional(e, 'version'), merchant: value(e, 'merchant'), category_id: category(e),
-      occurred_at: formatISO8601(parseStoredDate(value(e, 'occurredAt')), view.timeZone),
-      ends_at: e.endsAt == null ? null : formatISO8601(parseStoredDate(value(e, 'endsAt')), view.timeZone),
+      occurred_at: dateOnlyDay(e, occurredAt) ?? formatISO8601(occurredAt, view.timeZone),
+      ends_at: endsAt == null ? null : dateOnlyDay(e, endsAt) ?? formatISO8601(endsAt, view.timeZone),
       note: optional(e, 'note'), total: money(total(row), currency),
       original: e.originalMinor != null && e.originalCurrency != null ? money(BigInt(value(e, 'originalMinor')), value(e, 'originalCurrency')) : null,
       payments: amounts(payments), shares: withReimbursed(shares),
