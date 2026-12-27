@@ -3,12 +3,11 @@
 - Design: https://artideck.dev/a/Smu3q0SRSAygWH5aQR3IE
 - Artboard: https://artideck.dev/a/oBReaoOGOp3WxKRd7gNjZ
 - Read: adeck get --artifact document/agent-card-streaming --detail
-
 Local artifacts · ~/git/innei-repo/accounting-ios · complete
 Outcome: in progress
   document/agent-card-streaming · existing
     Source: ../../../.artideck/projects/-Users-innei-git-innei-repo-accounting-ios/artifacts/document/agent-card-streaming/doc.xml
-    Bytes: 22199
+    Bytes: 25654
   black-maple · 1 · Agent 卡片流式与长任务进度 · chars: 209
   purple-jar · 2 · 已定 · chars: 377
   free-ferry · 2 · 现状 · chars: 0
@@ -18,11 +17,12 @@ Outcome: in progress
   stony-jar · 3 · 问题 3：长任务的等待过程几乎没有信息 · chars: 585
   civil-tent · 2 · 设计 · chars: 0
   smooth-otter · 3 · A. 卡片出现的门槛 · chars: 641
-  civil-crane · 3 · B. code mode 的卡片流式 · chars: 1410
-  loud-spoon · 3 · C. 长任务的工作状态 · chars: 570
+  civil-crane · 3 · B. code mode 的卡片流式 · chars: 1545
+  loud-spoon · 3 · C. 长任务的工作状态 · chars: 703
   funny-summit · 3 · D. 等待状态的样式 · chars: 1034
   beige-badge · 2 · 兼容性 · chars: 238
   witty-prairie · 2 · 验证 · chars: 190
+  navy-bear · 2 · 实现结论 · chars: 1141
 
 Deliverables · none
 
@@ -150,6 +150,8 @@ Markdown
   
   结论：可行，单次解析不到 1.5 ms，8000 字符以内按现有 100 ms 节流重复全量解析没有压力。要补的两点：截断处那个未闭合的字符串会给出半截值，需要像 classic 的流式 JSON 一样当成“还在写”处理（`settled()` 已经挡住半截日期和时间；名字类字段按现有规则照常流式）；`acorn-loose` 是纯 JS，要打进 Harness 的 rolldown 产物，并跑一次 `test:jsc`，确认在 JavaScriptCore 里也能用。
   
+  [artboard/agent-card-streaming#v-code](ryugi:artboard/agent-card-streaming#v-code) 与设计不同：一个脚本里有多个 propose 调用时只显示一张草稿卡，画脚本里第一个调用，不是每张卡各自流式。
+  
   ### C. 长任务的工作状态 {#loud-spoon}
   
   能从现有信号里取出来、不需要模型额外配合的信息：
@@ -165,6 +167,8 @@ Markdown
   要不要给脚本一个 `progress('…')` 函数，让模型自己报阶段：[chosen: 不加]
   
   回复结束后步骤列表怎么处理：[chosen: 消失]
+  
+  [artboard/agent-card-streaming#v-status](ryugi:artboard/agent-card-streaming#v-status) 与设计不同：写脚本阶段只显示 “Writing a script…”，没有“接下来：…”的步骤预告。
   
   ### D. 等待状态的样式 {#funny-summit}
   
@@ -193,3 +197,27 @@ Markdown
   - [ ] Harness 单测：内层调用发出成对的 `tool_start`/`tool_end`。
   - [ ] 模拟器：classic 和 code 各跑一次记账，录屏确认没有空白卡，状态行一直接到卡片首帧。
   - [ ] 模拟器：跑一个长脚本（导入文件或趟次预算），确认步骤和计时都更新。
+  
+  ## 实现结论 {#navy-bear}
+  
+  [artboard/agent-card-streaming#v-status](ryugi:artboard/agent-card-streaming#v-status) [artboard/agent-card-streaming#v-eyebrow](ryugi:artboard/agent-card-streaming#v-eyebrow) [artboard/agent-card-streaming#v-code](ryugi:artboard/agent-card-streaming#v-code)
+  
+  与设计不同的地方：
+  
+  - 多个 propose 调用只显示一张草稿卡，画第一个（最先创建的）调用：客户端只有一个草稿卡位，并行多卡要改客户端结构；画第一个保证执行时不会翻回去。若希望第二张卡在写的时候就出现，这条就不对。
+  - 写脚本阶段没有“接下来：读取支出 · 计算 · …”的预告：Harness 不再把半截代码发给客户端，预告要新增协议字段。若写长脚本时用户需要预告，这条就不对。
+  - 新建旅行卡（LedgerProposalCard）没有类型 header，所以它的草稿没有眉题；只给记账卡补了 header。若新建旅行卡也要眉题，需要给它加 header。
+  
+  设计没定、实现时定下的：
+  
+  - 首帧门槛就用各卡片工具 schema 的 required 字段（加上 minItems），不另设字段表；现有 required 已经覆盖“已定”里的要求。
+  - `toolcall_start` 仍发 `arguments: null`：客户端靠它知道正在写哪个工具、显示对应文案，只是不再据此建空卡。
+  - 脚本在写的卡片在执行前面的读取步骤时继续留在屏幕上（不切回气泡），直到对应的卡片调用结束或脚本结束。
+  - 步骤里的勾/叉和展开箭头用 SF Symbol（与文字同行的状态字形）。
+  
+  踩到的坑：
+  
+  - 新的气泡放进聊天 cell 后，系统按无限高度测量，空文字列让高度无解，App 直接崩溃（Content view returned an invalid size）。照 `ChatCardContentView` 的做法，测量时传高度 0 求最小尺寸，并让气泡贴住文字列。
+  - 内层 `tool_end` 一律清掉草稿卡，导致脚本读完数据时卡片消失、调用卡片时再出现（终审发现）。改为只有脚本结束或卡片调用结束才清。
+  - `pnpm test:jsc` 在基线上就因 JavaScriptCore 缺 `TextEncoder` 崩溃；acorn-loose 改用单独打包在 jsc 里跑用例验证。
+  - 实机重试一条 403 失败的回复会报 “The same agent message or tool call has conflicting content”；新发一条消息正常。未排查，与本次改动无关的可能性大，但没有证实。
