@@ -35,15 +35,15 @@ flowchart LR
   end
   Log <--> Relay[Relay server<br>Tsuki + Postgres]
   Relay <--> Peers[Other members' iPhones]
-  Relay --- Cloud[Cloud agent]
+  Agent -- model calls --> Relay
 ```
 
-- **Local first.** The device database is the source of truth. Every write appends an action to a log ordered by a hybrid logical clock; members merge with last-writer-wins. Cloud sync is off by default for private ledgers. Turning it on — or sharing the ledger — uploads the action log so a new device can restore it and the cloud agent can read a replica. GPS tracks stay in a separate on-device store and never enter the action log.
-- **One agent harness, two places to run it.** `Packages/Harness` is a TypeScript agent (tools, context pipeline, memory, compaction). The app runs it in JavaScriptCore. For Nyatabi Cloud the server relays the model and, when cloud sync is on, can continue a run after the app leaves the foreground. LobeHub stays on the device.
+- **Local first.** The device database is the source of truth. Every write appends an action to a log ordered by a hybrid logical clock; members merge with last-writer-wins. Cloud sync is off by default for private ledgers. Turning it on — or sharing the ledger — uploads the action log so a new device can restore it. GPS tracks stay in a separate on-device store and never enter the action log.
+- **The agent runs on the phone.** `Packages/Harness` is a TypeScript agent (tools, context pipeline, memory, compaction). The app runs it in JavaScriptCore, group chat replies and memory extraction included: it reads the ledger and the group chat from the phone, and posts a group reply through the relay. For Nyatabi Cloud the relay only forwards model calls, charges points and checks AI consent. In a trip group, members can share their points so others can ask the assistant when their own run out.
 
 | AI source | Runs on | Account and quota |
 |---|---|---|
-| Nyatabi Cloud (default) | Device; the server continues in the background when cloud sync is on | Sign in with Apple; free and Pro tiers |
+| Nyatabi Cloud (default) | Device | Sign in with Apple; free and Pro tiers; group members can share points |
 | LobeHub | Device | The user's LobeHub quota |
 | Own API key | Device | Debug builds only |
 
