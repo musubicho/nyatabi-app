@@ -106,10 +106,15 @@ struct DebugGalleryView: View {
                 FailedMessageView(segments: [], error: "executionExpired", onRetry: {})
             }
             Section("Status") {
-                AgentStatusView(status: .thinking)
-                AgentStatusView(status: .compacting)
-                AgentStatusView(status: .working("正在生成记账卡片…"))
-                AgentStatusView(status: .tool("search_chat_history", arguments: .object(["queries": .array([.string("ramen"), .string("Shinjuku")])])))
+                TypingBubble(status: .thinking)
+                TypingBubble(status: .compacting)
+                TypingBubble(status: .reconnecting)
+                TypingBubble(status: .tool("propose_expense"))
+                TypingBubble(status: .tool("search_chat_history", arguments: .object(["queries": .array([.string("ramen"), .string("Shinjuku")])])))
+                TypingBubble(status: .working(String(localized: "Calculating…"), progress: AgentProgress(steps: [
+                    AgentStep(name: "read_expenses", state: .done, count: 128),
+                    AgentStep(name: "calculate", state: .running),
+                ], planned: 3, startedAt: Date().addingTimeInterval(-12))))
                 CompactionDividerView()
             }
         case .markdown:

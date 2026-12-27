@@ -3105,6 +3105,22 @@
         }
       }
     },
+    "%lld rows": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条"
+          }
+        }
+      }
+    },
     "%lld rows skipped": {
       "localizations": {
         "ja": {
@@ -36845,6 +36861,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "稳定命中"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld · %llds": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld ステップ · %3$lld 秒"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld/%2$lld 步 · %3$lld 秒"
+          }
+        }
+      }
+    },
+    "Step %lld · %llds": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステップ %1$lld · %2$lld 秒"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 步 · %2$lld 秒"
+          }
+        }
+      }
+    },
+    "Still working…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ処理しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还在处理…"
           }
         }
       }

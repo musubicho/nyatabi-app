@@ -99,11 +99,8 @@ extension ChatViewController {
 
     func statusRegistration() -> UICollectionView.CellRegistration<UICollectionViewListCell, Item> {
         UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [unowned self] cell, _, _ in
-            let status = shownStatus ?? .thinking
-            if case .thinking = status {
-                cell.contentConfiguration = TypingBubbleConfiguration()
-            } else {
-                cell.contentConfiguration = UIHostingConfiguration { AgentStatusView(status: status) }.margins(.vertical, 2)
+            cell.contentConfiguration = TypingBubbleConfiguration(status: shownStatus ?? .thinking, expanded: statusExpanded) { [weak self] in
+                self?.toggleStatusSteps()
             }
         }
     }

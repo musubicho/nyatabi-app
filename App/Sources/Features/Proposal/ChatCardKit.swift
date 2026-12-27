@@ -50,6 +50,7 @@ class ChatCardContentView<Configuration: UIContentConfiguration>: UIView, UICont
     private var placed = false
 
     override func layoutSubviews() {
+        defer { if minHeight.isActive, card.bounds.height > minHeight.constant { minHeight.constant = card.bounds.height } }
         guard !placed else { return super.layoutSubviews() }
         placed = true
         // A content view made inside the list's animated update would otherwise fly its subviews in from zero frames.
@@ -70,10 +71,15 @@ class ChatCardContentView<Configuration: UIContentConfiguration>: UIView, UICont
     }
 
     func setDrafting(_ drafting: Bool) {
+        if !drafting {
+            minHeight.constant = ChatCardParts.draftMinHeight
+            card.firstSubview(of: CardHeaderView.self)?.running = nil
+        }
         minHeight.isActive = drafting
         card.running = drafting
     }
 
+    // A drafting card only grows: a frame with less to show keeps the height the last one reached instead of collapsing.
     private lazy var minHeight = card.heightAnchor.constraint(greaterThanOrEqualToConstant: ChatCardParts.draftMinHeight)
 
     func resizeCell() {
@@ -357,6 +363,13 @@ private struct StreamingText: View {
 final class CardHeaderView: UIStackView {
     private let icon = UIImageView()
     private let label = UILabel()
+    private let dots = TypingDotsView(side: 5, pitch: 8)
+    private var title: String?
+    private var image: UIImage?
+    // While the card is a draft its header says what is being prepared, after the dots that carried over from the status bubble.
+    var running: String? {
+        didSet { render() }
+    }
 
     init() {
         super.init(frame: .zero)
@@ -368,6 +381,12 @@ final class CardHeaderView: UIStackView {
         icon.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
         label.font = .preferredFont(.footnote, weight: .semibold)
         label.textColor = .secondaryLabel
+        dots.translatesAutoresizingMaskIntoConstraints = false
+        icon.addSubview(dots)
+        NSLayoutConstraint.activate([
+            dots.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
+            dots.centerYAnchor.constraint(equalTo: icon.centerYAnchor),
+        ])
         addArrangedSubview(icon)
         addArrangedSubview(label)
         spacing = Spacing.m
@@ -379,8 +398,15 @@ final class CardHeaderView: UIStackView {
     required init(coder: NSCoder) { fatalError() }
 
     func show(_ title: String?, symbol: String) {
-        label.text = title
-        icon.image = Self.image(for: symbol)
+        self.title = title
+        image = Self.image(for: symbol)
+        render()
+    }
+
+    private func render() {
+        label.text = running ?? title
+        icon.image = running == nil ? image : nil
+        dots.isHidden = running == nil
     }
 
     private static var images: [String: UIImage] = [:]

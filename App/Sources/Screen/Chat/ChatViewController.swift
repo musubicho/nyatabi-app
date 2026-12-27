@@ -57,6 +57,7 @@ final class ChatViewController: UIViewController {
     var images: [EntityID: [BubblePhoto]] = [:]
     let photoUploads = ChatPhotoUploads()
     var shownStatus: AgentStatus?
+    var statusExpanded = false
     var waitingCards: Set<EntityID> = []
     var hiddenCards: Set<EntityID> = []
     var choiceSelections: [EntityID: Int] = [:]
@@ -352,8 +353,9 @@ final class ChatViewController: UIViewController {
                                                        .importProposal: importProposalConfigure(), .feedback: feedbackConfigure(),
                                                        .actionProposal: actionProposalConfigure()]
         // Drafts keep one registration so every streamed frame reconfigures the same cell and its height animates.
-        let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
+        let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, path, message in
             configures[message.kind]?(cell, path, message)
+            cell.firstSubview(of: CardHeaderView.self)?.running = session.draftTool.flatMap { AgentStatus.tool($0).title }
         }
         let memory = memoryCardRegistration()
         let cards = configures.mapValues { UICollectionView.CellRegistration(handler: $0) }

@@ -28,6 +28,7 @@ struct ProposalCardConfiguration: UIContentConfiguration {
 
 final class ProposalCardContentView: ChatCardContentView<ProposalCardConfiguration> {
     private let body = UIStackView()
+    private let header = CardHeaderView()
     private let details = ProposalDetailsView()
     private let accepted = ProposalAcceptedRowView()
     private let press = PressControl()
@@ -51,7 +52,8 @@ final class ProposalCardContentView: ChatCardContentView<ProposalCardConfigurati
         warningSlot.axis = .vertical
         footerSlot.axis = .vertical
         card.stack.addArrangedSubview(body)
-        for view in [details, accepted, warningSlot, footerSlot] { body.addArrangedSubview(view) }
+        header.show(String(localized: "Expense"), symbol: "receipt")
+        for view in [header, details, accepted, warningSlot, footerSlot] { body.addArrangedSubview(view) }
 
         press.dimmed = body
         press.isAccessibilityElement = true
@@ -99,6 +101,8 @@ final class ProposalCardContentView: ChatCardContentView<ProposalCardConfigurati
         card.isUserInteractionEnabled = !current.accepting
         spinner.isHidden = !current.accepting
         updateChip()
+        // The recorded card collapses to one row; every other state leads with what kind of card it is.
+        header.isHidden = current.state == .accepted && (try? current.preview.get()) != nil
         if current.state == .accepted, case .success(let preview) = current.preview {
             body.directionalLayoutMargins = NSDirectionalEdgeInsets(top: Spacing.m, leading: Spacing.l, bottom: Spacing.m, trailing: Spacing.l)
             accepted.show(preview, planRow: current.planRow)

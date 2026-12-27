@@ -1,47 +1,42 @@
 import SwiftUI
 import UIKit
 
-final class TypingBubbleView: UIView {
-    static let size = CGSize(width: 59, height: 33)
-    private let dotsView = UIView(frame: CGRect(origin: .zero, size: size))
+// Three dots that lift in turn. The bubble, the group chat's typing row and a drafting card's header share them.
+final class TypingDotsView: UIView {
     private let dots = (0..<3).map { _ in CALayer() }
+    private let side: CGFloat
+    private let pitch: CGFloat
+    var color: UIColor = .secondaryLabel { didSet { updateColors() } }
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        backgroundColor = .cardBackground
-        layer.cornerRadius = Self.size.height / 2
-        layer.cornerCurve = .continuous
-        layer.borderWidth = 1
-        clipsToBounds = true
-        dotsView.isUserInteractionEnabled = false
-        addSubview(dotsView)
+    init(side: CGFloat = 7, pitch: CGFloat = 12) {
+        self.side = side
+        self.pitch = pitch
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
         for (index, dot) in dots.enumerated() {
-            dot.frame = CGRect(x: 14 + CGFloat(index) * 12, y: 13, width: 7, height: 7)
-            dot.cornerRadius = 3.5
-            dotsView.layer.addSublayer(dot)
+            dot.frame = CGRect(x: CGFloat(index) * pitch, y: 0, width: side, height: side)
+            dot.cornerRadius = side / 2
+            layer.addSublayer(dot)
         }
         updateColors()
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.updateColors() }
-        isAccessibilityElement = true
-        accessibilityLabel = String(localized: "Typing")
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    override var intrinsicContentSize: CGSize { Self.size }
+    override var intrinsicContentSize: CGSize { CGSize(width: pitch * 2 + side, height: side) }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { animateDots() }
+        if window != nil { animate() }
     }
 
     private func updateColors() {
-        layer.borderColor = ChatCardView.borderColor(traitCollection)
-        dots.forEach { $0.backgroundColor = UIColor.secondaryLabel.resolvedColor(with: traitCollection).cgColor }
+        dots.forEach { $0.backgroundColor = color.resolvedColor(with: traitCollection).cgColor }
     }
 
-    private func animateDots() {
+    private func animate() {
         guard !UIAccessibility.isReduceMotionEnabled else {
             dots.forEach { $0.removeAllAnimations(); $0.opacity = 0.5 }
             return
@@ -55,7 +50,7 @@ final class TypingBubbleView: UIView {
             opacity.values = lifts.map { 0.25 + 0.75 * $0 }
             opacity.keyTimes = times
             let lift = CAKeyframeAnimation(keyPath: "transform.translation.y")
-            lift.values = lifts.map { -3 * $0 }
+            lift.values = lifts.map { -3 * side / 7 * $0 }
             lift.keyTimes = times
             let group = CAAnimationGroup()
             group.animations = [opacity, lift]
@@ -67,6 +62,197 @@ final class TypingBubbleView: UIView {
             dot.add(group, forKey: "lift")
         }
     }
+}
+
+// The reply's waiting state: the dots alone while the model thinks; with what it is doing, and for a script its steps, while it works.
+// A card that opens from it grows out of this bubble (morph).
+final class TypingBubbleView: UIView {
+    static let height: CGFloat = 33
+    let dots = TypingDotsView()
+    private let title = UILabel()
+    private let meta = UILabel()
+    private let chevron = UIImageView()
+    private let detail = UILabel()
+    private let steps = UIStackView()
+    private let column = UIStackView()
+    private var progress: AgentProgress?
+    private var baseTitle: String?
+    private var ticker: Timer?
+    private var onToggle: (() -> Void)?
+    // Without text the column is empty and the bubble is the dots alone.
+    private lazy var columnLead = column.leadingAnchor.constraint(equalTo: dots.trailingAnchor)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .cardBackground
+        layer.cornerRadius = Self.height / 2
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 1
+        clipsToBounds = true
+        title.font = .appPreferredFont(forTextStyle: .subheadline)
+        title.adjustsFontForContentSizeCategory = true
+        title.numberOfLines = 0
+        meta.font = .appPreferredFont(forTextStyle: .footnote).monospacedDigits
+        meta.adjustsFontForContentSizeCategory = true
+        meta.textColor = .tertiaryLabel
+        chevron.tintColor = .tertiaryLabel
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .caption2, scale: .small)
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+        detail.font = .appPreferredFont(forTextStyle: .footnote)
+        detail.adjustsFontForContentSizeCategory = true
+        detail.textColor = .secondaryLabel
+        detail.numberOfLines = 0
+        steps.axis = .vertical
+        steps.spacing = Spacing.xs + 2
+        let metaRow = UIStackView(arrangedSubviews: [meta, chevron])
+        metaRow.spacing = 2
+        metaRow.alignment = .center
+        column.axis = .vertical
+        column.alignment = .leading
+        column.spacing = 2
+        for view in [title, metaRow, detail, steps] as [UIView] { column.addArrangedSubview(view) }
+        column.setCustomSpacing(Spacing.s, after: detail)
+        column.setCustomSpacing(Spacing.s, after: metaRow)
+        dots.setContentHuggingPriority(.required, for: .horizontal)
+        for view in [dots, column] as [UIView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        // The dots sit where a lone bubble has them, centered on the first line, so the bubble widens around them.
+        let collapsed = column.widthAnchor.constraint(equalToConstant: 0)
+        collapsed.priority = .defaultLow
+        // The bubble hugs its text, never shorter than the lone dots.
+        let hug = bottomAnchor.constraint(equalTo: column.bottomAnchor, constant: 6.5)
+        hug.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(greaterThanOrEqualToConstant: Self.height),
+            dots.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            dots.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.height / 2),
+            columnLead,
+            column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            column.topAnchor.constraint(equalTo: topAnchor, constant: 6.5),
+            column.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -6.5),
+            collapsed,
+            hug,
+        ])
+        updateBorder()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.updateBorder() }
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toggle)))
+        isAccessibilityElement = true
+        show(title: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateTicker()
+    }
+
+    private func updateBorder() {
+        layer.borderColor = ChatCardView.borderColor(traitCollection)
+    }
+
+    func show(_ status: AgentStatus, expanded: Bool = false, onToggle: (() -> Void)? = nil) {
+        switch status {
+        case .thinking, .drafting:
+            show(title: nil)
+        case .compacting:
+            show(title: String(localized: "Tidying up earlier messages…"),
+                 detail: String(localized: "The conversation is getting long, so it's summarized before replying. This usually takes a few seconds."))
+        case .reconnecting:
+            show(title: String(localized: "Can't reach the server. Retrying…"), warning: true)
+        case .working(let text, let progress):
+            show(title: text, progress: progress, expanded: expanded, onToggle: onToggle)
+        }
+    }
+
+    func show(title text: String?, detail note: String? = nil, warning: Bool = false, progress: AgentProgress? = nil, expanded: Bool = false,
+              onToggle: (() -> Void)? = nil) {
+        baseTitle = text
+        self.progress = progress
+        self.onToggle = progress?.steps.isEmpty == false ? onToggle : nil
+        dots.color = warning ? .kin : .secondaryLabel
+        title.isHidden = text == nil
+        column.isHidden = text == nil
+        columnLead.constant = text == nil ? 0 : Spacing.m
+        detail.text = note
+        detail.isHidden = note == nil
+        chevron.image = UIImage(systemName: expanded ? "chevron.up" : "chevron.down")
+        chevron.isHidden = self.onToggle == nil
+        meta.superview?.isHidden = progress == nil
+        steps.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if expanded, let progress { progress.steps.map(Self.row).forEach(steps.addArrangedSubview) }
+        steps.isHidden = steps.arrangedSubviews.isEmpty
+        accessibilityTraits = self.onToggle == nil ? [] : .button
+        refresh()
+        updateTicker()
+    }
+
+    @objc private func toggle() {
+        onToggle?()
+    }
+
+    private func updateTicker() {
+        let ticks = window != nil && progress != nil
+        guard ticks != (ticker != nil) else { return }
+        ticker?.invalidate()
+        ticker = ticks ? Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        } : nil
+    }
+
+    private func refresh() {
+        var text = baseTitle
+        if let progress {
+            let seconds = max(0, Int(Date().timeIntervalSince(progress.startedAt)))
+            let (index, total) = progress.position
+            meta.text = total.map { String(localized: "Step \(index) of \($0) · \(seconds)s") } ?? String(localized: "Step \(index) · \(seconds)s")
+            // A script that runs long between calls says it is still at it, so the wait doesn't read as stuck.
+            if seconds >= 10, !progress.steps.contains(where: { $0.state == .running }) { text = String(localized: "Still working…") }
+        }
+        title.text = text
+        accessibilityLabel = [text ?? String(localized: "Typing"), progress == nil ? nil : meta.text, detail.text].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private static func row(_ step: AgentStep) -> UIView {
+        let mark: UIView
+        switch step.state {
+        case .running:
+            mark = TypingDotsView(side: 4, pitch: 6)
+        case .done, .failed:
+            let image = UIImageView(image: UIImage(systemName: step.state == .done ? "checkmark" : "xmark"))
+            image.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .caption1, scale: .small)
+            image.tintColor = step.state == .done ? .matcha : .tertiaryLabel
+            mark = image
+        }
+        let markColumn = UIView()
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        markColumn.addSubview(mark)
+        let label = UILabel()
+        label.font = .appPreferredFont(forTextStyle: .footnote)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = step.state == .failed ? .secondaryLabel : .label
+        label.text = step.title
+        label.numberOfLines = 0
+        let count = UILabel()
+        count.font = .appPreferredFont(forTextStyle: .footnote).monospacedDigits
+        count.adjustsFontForContentSizeCategory = true
+        count.textColor = .tertiaryLabel
+        count.text = step.count.map { String(localized: "\($0) rows") }
+        count.setContentHuggingPriority(.required, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [markColumn, label, count])
+        row.spacing = Spacing.s
+        row.alignment = .firstBaseline
+        NSLayoutConstraint.activate([
+            markColumn.widthAnchor.constraint(equalToConstant: 16),
+            markColumn.heightAnchor.constraint(equalTo: label.heightAnchor),
+            mark.centerXAnchor.constraint(equalTo: markColumn.centerXAnchor),
+            mark.centerYAnchor.constraint(equalTo: label.firstBaselineAnchor, constant: -label.font.xHeight / 2),
+        ])
+        return row
+    }
 
     static func morph(from start: CGRect, into cell: UICollectionViewCell, in container: UIView, alongside: @escaping () -> Void) {
         guard let card = cell.firstSubview(of: ChatCardView.self) else { return alongside() }
@@ -75,7 +261,7 @@ final class TypingBubbleView: UIView {
         container.addSubview(shell)
         // The draft cell swaps its content view when the first frame arrives, so hide the whole content, not one card.
         cell.contentView.alpha = 0
-        UIView.animate(withDuration: 0.15) { shell.dotsView.alpha = 0 }
+        UIView.animate(withDuration: 0.15) { shell.dots.alpha = 0 }
         UIView.animate(springDuration: 0.45, bounce: 0, options: [.allowUserInteraction]) {
             shell.frame = card.convert(card.bounds, to: container)
             shell.layer.cornerRadius = Spacing.radius
@@ -93,34 +279,68 @@ final class TypingBubbleView: UIView {
     }
 }
 
+private extension UIFont {
+    var monospacedDigits: UIFont {
+        UIFont(descriptor: fontDescriptor.addingAttributes([.featureSettings: [[
+            UIFontDescriptor.FeatureKey.type: kNumberSpacingType, UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
+        ]]]), size: 0)
+    }
+}
+
 struct TypingBubbleConfiguration: UIContentConfiguration {
+    var status: AgentStatus = .thinking
+    var expanded = false
+    var onToggle: (@MainActor () -> Void)?
+
     func makeContentView() -> UIView & UIContentView { TypingBubbleContentView(configuration: self) }
     func updated(for state: UIConfigurationState) -> TypingBubbleConfiguration { self }
 }
 
 private final class TypingBubbleContentView: UIView, UIContentView {
-    var configuration: UIContentConfiguration
+    private let bubble = TypingBubbleView()
+    var configuration: UIContentConfiguration {
+        didSet { apply() }
+    }
 
     init(configuration: UIContentConfiguration) {
         self.configuration = configuration
         super.init(frame: .zero)
         preservesSuperviewLayoutMargins = true
-        let bubble = TypingBubbleView()
         bubble.translatesAutoresizingMaskIntoConstraints = false
         addSubview(bubble)
         NSLayoutConstraint.activate([
             bubble.topAnchor.constraint(equalTo: topAnchor, constant: Spacing.s),
             bubble.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Spacing.s),
             bubble.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
+            bubble.trailingAnchor.constraint(lessThanOrEqualTo: layoutMarginsGuide.trailingAnchor),
         ])
+        apply()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    // Cells measure against an unbounded height; the dots-only bubble has an empty text column, so ask for the smallest fit.
+    override func systemLayoutSizeFitting(_ target: CGSize, withHorizontalFittingPriority horizontal: UILayoutPriority,
+                                          verticalFittingPriority vertical: UILayoutPriority) -> CGSize {
+        super.systemLayoutSizeFitting(CGSize(width: target.width, height: 0), withHorizontalFittingPriority: horizontal, verticalFittingPriority: vertical)
+    }
+
+    private func apply() {
+        guard let configuration = configuration as? TypingBubbleConfiguration else { return }
+        bubble.show(configuration.status, expanded: configuration.expanded, onToggle: configuration.onToggle)
+    }
 }
 
 struct TypingBubble: UIViewRepresentable {
+    var status: AgentStatus = .thinking
+
     func makeUIView(context: Context) -> TypingBubbleView { TypingBubbleView() }
-    func updateUIView(_ uiView: TypingBubbleView, context: Context) {}
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: TypingBubbleView, context: Context) -> CGSize? { TypingBubbleView.size }
+    func updateUIView(_ uiView: TypingBubbleView, context: Context) { uiView.show(status, expanded: true) }
+    // Natural width when it fits; otherwise the offered width, with the text wrapping onto more lines.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: TypingBubbleView, context: Context) -> CGSize? {
+        let natural = uiView.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        guard let width = proposal.width, natural.width > width else { return natural }
+        return uiView.systemLayoutSizeFitting(CGSize(width: width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+    }
 }

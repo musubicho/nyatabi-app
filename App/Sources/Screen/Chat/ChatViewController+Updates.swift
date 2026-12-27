@@ -209,6 +209,7 @@ extension ChatViewController {
         guard !startingSend, pendingSend == nil else { return }
         let status = session.status
         if Self.statusCard(status) == nil { planRoutes[Message.draftId] = nil }
+        if status == nil { statusExpanded = false }
         var snapshot = dataSource.snapshot()
         guard status != shownStatus, snapshot.numberOfSections > 0 else { return }
         retainVisibleBottom()
@@ -242,6 +243,19 @@ extension ChatViewController {
             UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
                 self.scrollToBottomIfPinned()
             }
+        }
+    }
+
+    // A script's steps fold under its status line; the reader opens them, and they stay open for the rest of the reply.
+    func toggleStatusSteps() {
+        statusExpanded.toggle()
+        var snapshot = dataSource.snapshot()
+        guard snapshot.indexOfItem(Self.statusItem) != nil else { return }
+        retainVisibleBottom()
+        snapshot.reconfigureItems([Self.statusItem])
+        dataSource.apply(snapshot, animatingDifferences: true)
+        UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
+            self.scrollToBottomIfPinned()
         }
     }
 
