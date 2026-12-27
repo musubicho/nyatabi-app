@@ -1,5 +1,5 @@
 export interface ToolDefinition {
-  execution: 'either' | 'client' | 'server';
+  execution: 'either' | 'client';
   name: string;
   label: string;
   description: string;

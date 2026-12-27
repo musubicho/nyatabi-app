@@ -439,21 +439,3 @@ test('SDK argument coercion cannot silently replace a null history limit with a 
   assert.match(tool.content[0].text, /limit/);
 });
 
-test('a server-only capability is hidden locally and answered with a tool error on a cloud-enabled device', async () => {
-  const { calculateTool } = await import('../src/tools/calculate.ts');
-  const calculateDefinition = calculateTool.definition;
-  const original = calculateDefinition.execution;
-  calculateDefinition.execution = 'server';
-  try {
-    for (const cloudEnabled of [false, true]) {
-      const store = new MemoryStore('C1');
-      store.begin('R1', 'Calculate');
-      const requests: any[] = [];
-      const result = await runTurn({ ...host(store, [toolCall('calculate', { expression: '2+3' }), say('Unavailable.')], requests), cloudEnabled, executionLocation: 'client' },
-        { runId: 'R1', conversationId: 'C1', scope: groupScope, model, apiKey: 'k', env, recover: false }).result;
-      assert.equal(requests[0].tools.some((t: any) => t.function.name === 'calculate'), cloudEnabled);
-      assert.equal(result.status, 'complete');
-      assert.equal(store.transcript.find(e => e.message.role === 'toolResult')!.message.isError, true);
-    }
-  } finally { calculateDefinition.execution = original; }
-});

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
-import { chatToolDefinitions, groupCapsule, groupCards, type GroupMessage, groupMessageText, groupTranscript, type InterveneContext, interventionQuestions, isMessageLabel, pickIntent, shouldConsider } from '../src/index.ts';
+import { chatToolDefinitions, groupCapsule, groupCards, type GroupMessage, groupMessageText, groupTranscript, isMessageLabel } from '../src/index.ts';
 import type { LedgerFacts, Memory } from '../src/ports.ts';
 import { chatSystemPrompt } from '../src/scenes/index.ts';
 import { runTurn } from '../src/turn.ts';
@@ -100,7 +100,7 @@ test('earlier cards become context lines with their state and asker, never assis
   const capsule = openCapsule(snapshot);
   const bodies: any[] = [];
   const turn = runTurn({
-    store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true,
+    store: capsule.store, reader: capsule.reader, emit: () => {}, cloudEnabled: true,
     fetch: async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return say('Ben still has to confirm the taxi.'); },
   }, { runId: 'R1', conversationId: 'G1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k', env });
   assert.deepEqual(await turn.result, { status: 'complete' });
@@ -152,7 +152,6 @@ test('the group scene offers trip and poll tools without location, nearby search
   assert.deepEqual(names(true, true), ['query_expenses', 'get_expense', 'calculate', 'find_poll_places', 'find_backup_places']);
   assert.ok(!names(false, true).some(name => ['get_current_location', 'search_nearby_places', 'search_chat_history', 'read_chat_history', 'propose_ledger']
     .includes(name)));
-  assert.ok(chatToolDefinitions('group', false, false, true).every(tool => tool.execution !== 'client'));
   assert.match(chatSystemPrompt('group', true, false, false, true), /For other nearby requests, use web search when you have it, or ask which area/);
 });
 
@@ -163,7 +162,7 @@ function groupTurn(memories: Memory[], replies: Response[]) {
   const capsule = openCapsule(snapshot);
   const bodies: any[] = [];
   const turn = runTurn({
-    store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true,
+    store: capsule.store, reader: capsule.reader, emit: () => {}, cloudEnabled: true,
     fetch: async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return replies.shift()!; },
   }, { runId: 'R1', conversationId: 'G1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k', env });
   return { capsule, bodies, result: turn.result };
@@ -192,7 +191,7 @@ test('a group turn injects only participant memories, including the asker, and n
   assert.ok(roles.includes('assistant'));
 });
 
-test('a group turn proposes cards on the server and refuses a nearby search', async () => {
+test('a group turn proposes cards and refuses a nearby search', async () => {
   const { capsule, bodies, result } = groupTurn([], [
     toolCall('search_nearby_places', { query: 'ramen', need: 'lookup' }),
     toolCall('propose_expense', { merchant: 'Ichiran', amount: '4800', currency: 'JPY', payer: 'Aki' }),
@@ -204,57 +203,6 @@ test('a group turn proposes cards on the server and refuses a nearby search', as
   assert.match(results[0].content[0].text, /Tool search_nearby_places not found/);
   assert.deepEqual(capsule.store.cards.map(card => card.kind), ['proposal']);
   assert.equal(bodies.length, 3);
-});
-
-test('the rule gate skips agent, mention, media-only, short and acknowledgement messages', () => {
-  const context: InterveneContext = { agentParticipantId: 'agent', now, lastAgentReplyAt: null, senderEnabled: true, senderCoolingDown: false, hourlyCapReached: false,
-    jevBudgetExhausted: false };
-  const consider = (fields: Partial<GroupMessage>, overrides: Partial<InterveneContext> = {}) => shouldConsider(message(fields), { ...context, ...overrides });
-  assert.equal(consider({ body: 'I paid 3000 yen for the taxi' }), true);
-  assert.equal(consider({ body: '我刚付了打车钱' }), true);
-  assert.equal(consider(agent({ body: 'I paid 3000 yen for the taxi' })), false);
-  assert.equal(consider({ body: '@Musubi I paid 3000 yen', mentions: ['agent'] }), false);
-  assert.equal(consider({ kind: 'image', body: '' }), false);
-  assert.equal(consider({ kind: 'image', body: 'receipt from the taxi' }), true);
-  assert.equal(consider({ kind: 'location', body: '', location: { name: 'Kyoto Station' } }), false);
-  assert.equal(consider({ kind: 'liveLocation', body: '' }), false);
-  assert.equal(consider({ kind: 'poll', body: 'Where should we eat tonight?' }), false);
-  for (const body of ['ok', '好的', '👍👍👍👍', 'abc 😂😂', '好吧!!']) assert.equal(consider({ body }), false, body);
-  for (const body of ['okay', 'Thank you!', 'hahaha', 'Sounds good 👍', '好的好的', '收到收到', '哈哈哈哈', 'ありがとう', 'wwww', '了解です']) {
-    assert.equal(consider({ body }), false, body);
-  }
-  assert.equal(consider({ body: 'ok see you at the station' }), true);
-  const body = 'Who paid for lunch?';
-  assert.equal(consider({ body }, { lastAgentReplyAt: now - 60_000 }), false);
-  assert.equal(consider({ body }, { lastAgentReplyAt: now - 121_000 }), true);
-  assert.equal(consider({ body }, { senderEnabled: false }), false);
-  assert.equal(consider({ body }, { senderCoolingDown: true }), false);
-  assert.equal(consider({ body }, { hourlyCapReached: true }), false);
-  assert.equal(consider({ body }, { jevBudgetExhausted: true }), false);
-});
-
-test('the intervention question is one choice over the six intents with earlier messages as context', () => {
-  const earlier = Array.from({ length: 12 }, (_, i) => message({ body: `earlier ${i}` }));
-  const batch = [message({ body: 'I paid 3000 for the taxi' }), message({ senderName: 'Chie', kind: 'image', body: '' })];
-  const { state, questions } = interventionQuestions(batch, [...earlier, agent({ body: 'Noted.' })]);
-  assert.deepEqual(Object.keys(questions), ['intent']);
-  const question = questions.intent;
-  assert.equal(question.type, 'choice');
-  assert.ok(question.type === 'choice' && Object.keys(question.criteria).join() === 'none,expense,plan,nearby,decide,question');
-  assert.ok(!state.includes('earlier 2\n') && state.includes('earlier 3'));
-  assert.match(state, /Assistant: Noted\.\n\nNew messages:\nBen: I paid 3000 for the taxi\nChie: \[Image\]$/);
-  assert.equal(interventionQuestions(batch).state, 'New messages:\nBen: I paid 3000 for the taxi\nChie: [Image]');
-});
-
-test('pickIntent applies the 0.8 confidence threshold and ignores none or unknown choices', () => {
-  assert.equal(pickIntent({ type: 'choice', choice: 'expense', confidence: 0.8 }), 'expense');
-  assert.equal(pickIntent({ type: 'choice', choice: 'nearby', confidence: 0.95 }), 'nearby');
-  assert.equal(pickIntent({ type: 'choice', choice: 'decide', confidence: 0.9 }), 'decide');
-  assert.equal(pickIntent({ type: 'choice', choice: 'plan', confidence: 0.79 }), null);
-  assert.equal(pickIntent({ type: 'choice', choice: 'question' }), null);
-  assert.equal(pickIntent({ type: 'choice', choice: 'none', confidence: 0.99 }), null);
-  assert.equal(pickIntent({ type: 'choice', choice: 'toString', confidence: 0.99 }), null);
-  assert.equal(pickIntent(undefined), null);
 });
 
 test('a weather notice shows in the transcript with whether the group switched', () => {

@@ -45,7 +45,7 @@ function backupTurn(replies: Response[]) {
   const capsule = openCapsule(groupCapsule({ conversationId: 'G1', runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo', facts, memories: [], messages: [trigger] }));
   const searches: ApplePlaceSearch[] = [];
   const turn = runTurn({
-    store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true,
+    store: capsule.store, reader: capsule.reader, emit: () => {}, cloudEnabled: true,
     fetch: async () => replies.shift()!,
     searchApplePlaces: async (request) => { searches.push(request); return found; },
   }, { runId: 'R1', conversationId: 'G1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k',

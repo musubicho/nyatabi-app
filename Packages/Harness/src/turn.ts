@@ -30,7 +30,6 @@ import type { ToolDefinition } from './tools/support/types.ts';
 import { validateCard } from './tools/support/card.ts';
 
 export interface HarnessHost {
-  executionLocation?: 'client' | 'server';
   cloudEnabled?: boolean;
   /** UTF-8 SHA-256 as lowercase hex; hosts may accelerate snapshot hashing. */
   sha256?(text: string): string;
@@ -240,7 +239,6 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       if (error instanceof ToolRejection) return { error: error.message };
       throw error;
     }
-    if (tool.execution !== 'either' && tool.execution !== (host.executionLocation ?? 'client')) return { error: 'This tool is not available here.' };
     return sceneTool.run ? sceneTool.run(args, toolContext) : validateCard(sceneTool, args, { ...context, turn });
   };
   const result = (async (): Promise<RunResult> => {

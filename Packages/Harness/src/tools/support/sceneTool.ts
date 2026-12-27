@@ -108,5 +108,4 @@ export interface SceneTool {
   draft?: (partial: unknown) => { name: string; arguments: unknown }[];
 }
 
-export const offeredTools = (tools: readonly SceneTool[], { readOnly, cloudEnabled }: { readOnly: boolean; cloudEnabled: boolean }) =>
-  tools.filter(tool => (!readOnly || tool.readOnly) && (cloudEnabled || tool.definition.execution !== 'server'));
+export const offeredTools = (tools: readonly SceneTool[], { readOnly }: { readOnly: boolean }) => tools.filter(tool => !readOnly || tool.readOnly);

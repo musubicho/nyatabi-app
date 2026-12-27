@@ -45,13 +45,13 @@ const places = {
   ],
 };
 
-function pollTurn(replies: Response[], host: { location?: unknown; nearby?: unknown; on?: 'client' | 'server' } = {}) {
+function pollTurn(replies: Response[], host: { location?: unknown; nearby?: unknown } = {}) {
   const snapshot = groupCapsule({ conversationId: 'G1', runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo', facts, memories: [], messages: [trigger] });
   const capsule = openCapsule(snapshot);
   const searches: NearbyRequest[] = [];
   const bodies: any[] = [];
   const turn = runTurn({
-    store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: host.on ?? 'server', cloudEnabled: true,
+    store: capsule.store, reader: capsule.reader, emit: () => {}, cloudEnabled: true,
     fetch: async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return replies.shift()!; },
     requestLocation: async () => (host.location ?? { status: 'available', latitude: 35.0036, longitude: 135.7685, accuracyM: 20, capturedAt: Date.now() - 60_000 }) as never,
     searchNearby: async (request) => { searches.push(request); return host.nearby ?? places; },
@@ -65,7 +65,6 @@ const toolResults = (capsule: ReturnType<typeof openCapsule>) =>
 test('the group scene offers poll tools on the server and no longer refuses nearby requests outright', () => {
   const names = chatToolDefinitions('group', false, false, true).map(tool => tool.name);
   for (const name of ['find_poll_places', 'propose_poll', 'add_poll_places']) assert.ok(names.includes(name), name);
-  assert.ok(chatToolDefinitions('group', false, false, true).every(tool => tool.execution !== 'client'));
   assert.ok(!chatToolDefinitions('group', false, true, true).some(tool => tool.name === 'propose_poll'));
   const prompt = chatSystemPrompt('group', true, false, false, true);
   assert.ok(!prompt.includes('You cannot search places near anyone here'));
@@ -93,7 +92,7 @@ test('a group turn on the phone posts its poll with only the places it found, an
     toolCall('propose_poll', { question: 'Menya Hinata or yakitori?', multi: true, closesInMinutes: 30,
       options: [{ placeId: 'ChIJramen' }, { placeId: 'ChIJyaki' }, { placeId: 'ChIJinvented' }, { text: 'Menya Hinata again' }, { text: 'Convenience store' }] }),
     say('Menya Hinata is closest.<next/>Vote below.'),
-  ], { on: 'client' });
+  ]);
   assert.deepEqual(await result, { status: 'complete' });
   const rows = groupReply(capsule.store, 'R1', 'en-US');
   assert.deepEqual(rows.map(row => row.kind), ['poll', 'text', 'text']);
