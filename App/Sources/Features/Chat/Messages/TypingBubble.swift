@@ -69,7 +69,7 @@ final class TypingDotsView: UIView {
 final class TypingBubbleView: UIView {
     static let height: CGFloat = 33
     let dots = TypingDotsView()
-    private let title = UILabel()
+    let title = UILabel()
     private let meta = UILabel()
     private let chevron = UIImageView()
     private let detail = UILabel()
@@ -255,17 +255,53 @@ final class TypingBubbleView: UIView {
         return row
     }
 
-    static func morph(from start: CGRect, into cell: UICollectionViewCell, in container: UIView, alongside: @escaping () -> Void) {
+    // The bubble as it looked when the card's first frame arrived: its frame, and bitmaps of its dots and text, in the list's space.
+    struct Origin {
+        let frame: CGRect
+        let dots: UIView?
+        let title: UIView?
+    }
+
+    // Taken before the list swaps the bubble's cell for the card; the bitmaps are only moved and scaled after this, never laid out.
+    static func capture(_ bubble: TypingBubbleView, in container: UIView) -> Origin {
+        func bitmap(_ view: UIView) -> UIView? {
+            guard !view.isHidden, view.bounds.width > 0, let copy = view.snapshotView(afterScreenUpdates: false) else { return nil }
+            copy.frame = view.convert(view.bounds, to: container)
+            return copy
+        }
+        return Origin(frame: bubble.convert(bubble.bounds, to: container), dots: bitmap(bubble.dots),
+                      title: bubble.title.text == nil ? nil : bitmap(bubble.title))
+    }
+
+    static func morph(from origin: Origin, into cell: UICollectionViewCell, in container: UIView, alongside: @escaping () -> Void) {
         guard let card = cell.firstSubview(of: ChatCardView.self) else { return alongside() }
-        let shell = TypingBubbleView(frame: start)
+        let shell = TypingBubbleView(frame: origin.frame)
         shell.layer.zPosition = 1
+        shell.dots.alpha = 0
         container.addSubview(shell)
         // The draft cell swaps its content view when the first frame arrives, so hide the whole content, not one card.
         cell.contentView.alpha = 0
-        UIView.animate(withDuration: 0.15) { shell.dots.alpha = 0 }
+        cell.layoutIfNeeded()
+        // The bubble's dots and words travel to the card header's: one line, so a bitmap moved and scaled on the GPU stands in for the
+        // text, and the header's real text takes over at the end (the weights differ, so the bitmap cannot simply land).
+        let header = cell.firstSubview(of: CardHeaderView.self)
+        let travels = [(origin.dots, header?.morphTargets.dots), (origin.title, header?.morphTargets.label)].compactMap { bitmap, target in
+            bitmap.map { ($0, target.flatMap { $0.isHidden ? nil : $0.convert($0.bounds, to: container) }) }
+        }
+        for (bitmap, _) in travels {
+            bitmap.layer.zPosition = 2
+            container.addSubview(bitmap)
+        }
         UIView.animate(springDuration: 0.45, bounce: 0, options: [.allowUserInteraction]) {
             shell.frame = card.convert(card.bounds, to: container)
             shell.layer.cornerRadius = Spacing.radius
+            for (bitmap, target) in travels {
+                guard let target else { bitmap.alpha = 0; continue }
+                // Scale by height and pin the leading edge, so the words start where the header's do.
+                let scale = target.height / bitmap.bounds.height
+                bitmap.transform = CGAffineTransform(scaleX: scale, y: scale)
+                bitmap.center = CGPoint(x: target.minX + bitmap.bounds.width * scale / 2, y: target.midY)
+            }
             alongside()
         } completion: { _ in
             cell.contentView.alpha = 1
@@ -273,8 +309,10 @@ final class TypingBubbleView: UIView {
             UIView.animate(withDuration: 0.2) {
                 if let current { shell.frame = current.convert(current.bounds, to: container) }
                 shell.alpha = 0
+                travels.forEach { $0.0.alpha = 0 }
             } completion: { _ in
                 shell.removeFromSuperview()
+                travels.forEach { $0.0.removeFromSuperview() }
             }
         }
     }

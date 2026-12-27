@@ -403,6 +403,9 @@ final class CardHeaderView: UIStackView {
         render()
     }
 
+    // Where the status bubble's dots and words land when it grows into this card.
+    var morphTargets: (dots: UIView, label: UIView) { (dots, label) }
+
     private func render() {
         label.text = running ?? title
         icon.image = running == nil ? image : nil

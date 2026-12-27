@@ -231,7 +231,7 @@ extension ChatViewController {
         let bubble = opensCard && !UIAccessibility.isReduceMotionEnabled
             ? dataSource.indexPath(for: Self.statusItem)
                 .flatMap { collectionView.cellForItem(at: $0)?.firstSubview(of: TypingBubbleView.self) }
-                .map { $0.convert($0.bounds, to: collectionView) }
+                .map { TypingBubbleView.capture($0, in: collectionView) }
             : nil
         shownStatus = status
         dataSource.apply(snapshot, animatingDifferences: grows || opensCard)
