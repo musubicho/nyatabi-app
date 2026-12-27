@@ -21,7 +21,9 @@ final class ProposalDetailsView: UIStackView {
 
     private let tile = IconTileView()
     private let merchant = StreamingLabel(.body, weight: .medium)
-    private let subtitle = StreamingLabel(.footnote, color: .secondaryLabel)
+    // One line: the list measured a wrapped date while the drawn text kept to one line, leaving the second line's height as empty space
+    // at the card's bottom, and a draft's wrapped date reflowed when the card was done.
+    private let subtitle = StreamingLabel(.footnote, color: .secondaryLabel, lines: 1)
     private let total = StreamingLabel(.title3, weight: .semibold)
     private let settled = UILabel()
     private let grid = UIStackView()
