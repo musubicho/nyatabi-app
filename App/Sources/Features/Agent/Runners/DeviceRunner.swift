@@ -327,8 +327,7 @@ final class DeviceRunner: AgentRunner {
         case .toolDraft(let name, let arguments):
             onToolDraft?((name, arguments.map { String(decoding: $0, as: UTF8.self) }))
         case .toolEnded(_, let id, let result, let isError):
-            steps.ended(id: id, isError: isError, count: result.details["count"].flatMap(Self.count))
-            onToolDraft?(nil)
+            if steps.ended(id: id, isError: isError, count: result.details["count"].flatMap(Self.count)) { onToolDraft?(nil) }
             onChange?()
         case .messageStarted, .messageEnded, .settled: break
         }

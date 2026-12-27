@@ -7,7 +7,9 @@ struct AgentStep: Equatable {
     var state: State
     var count: Int?
 
-    var title: String { AgentStatus.tool(name).title ?? name }
+    var title: String {
+        state == .done && name.hasPrefix("propose_") ? String(localized: "Card created") : AgentStatus.tool(name).title ?? name
+    }
 }
 
 // `planned` counts the calls a script's code spells out; loops can make more, so it is only a guide.
@@ -45,13 +47,17 @@ struct AgentSteps {
         script = name == "repl" ? Script(id: id, planned: Self.plannedCalls(arguments), startedAt: now) : nil
     }
 
-    mutating func ended(id: String, isError: Bool, count: Int?) {
+    // Returns whether the draft card on screen is done with: a read inside a script leaves the card the script is writing,
+    // while the script's end, or the call inside it that stored the card, ends it.
+    @discardableResult
+    mutating func ended(id: String, isError: Bool, count: Int?) -> Bool {
         if let index = stepIds[id] {
             steps[index].state = isError ? .failed : .done
             steps[index].count = count
-        } else if id == call?.id {
-            call = nil
+            return steps[index].name.hasPrefix("propose_")
         }
+        if id == call?.id { call = nil }
+        return true
     }
 
     var status: AgentStatus? {

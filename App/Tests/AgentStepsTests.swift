@@ -42,6 +42,21 @@ final class AgentStepsTests: XCTestCase {
         XCTAssertEqual(steps.status, .working(String(localized: "Searching expenses…")))
     }
 
+    func testOnlyTheEndOfTheScriptOrOfACardCallEndsTheDraftCard() {
+        var steps = AgentSteps()
+        steps.started(id: "c1", name: "repl", arguments: script, at: start)
+        steps.started(id: "c1:1", name: "read_expenses", arguments: nil, at: start)
+        XCTAssertFalse(steps.ended(id: "c1:1", isError: false, count: 3), "a read inside the script keeps the card being written")
+        steps.started(id: "c1:2", name: "propose_repayment", arguments: nil, at: start)
+        XCTAssertTrue(steps.ended(id: "c1:2", isError: false, count: nil), "the card call has stored the real card")
+        XCTAssertTrue(steps.ended(id: "c1", isError: false, count: nil))
+    }
+
+    func testACardTheScriptCreatedReadsAsCreated() {
+        XCTAssertEqual(AgentStep(name: "propose_repayment", state: .done).title, String(localized: "Card created"))
+        XCTAssertEqual(AgentStep(name: "propose_repayment", state: .running).title, String(localized: "Preparing the repayment…"))
+    }
+
     func testToolsWithoutTheirOwnWordingSayWorkingNotExpense() {
         XCTAssertEqual(AgentStatus.tool("propose_action").title, String(localized: "Preparing an action…"))
         XCTAssertEqual(AgentStatus.tool("read_file").title, String(localized: "Reading the file…"))

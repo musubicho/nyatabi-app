@@ -48,7 +48,8 @@ function literal(node: Node | null | undefined, constants: Map<string, unknown>)
 }
 
 /**
- * The proposal a half-written repl script is about to make: the last tools.propose_*() call and the arguments it spells out.
+ * The proposal a half-written repl script will make first: its first tools.propose_*() call and the arguments it spells out.
+ * The chat shows one draft card; the first call is the card the script creates first, so the draft never flips back to it.
  * acorn-loose parses the unfinished code; a string cut mid-token comes back with the characters written so far, as a
  * streamed JSON string does, and the card draft's own checks hold back half a date or time.
  */
@@ -78,7 +79,7 @@ export function scriptDraft(partial: unknown): { name: string; arguments: unknow
     const property = callee.property as Node | undefined;
     const name = property?.type === 'Identifier' ? property.name : undefined;
     if (callee.type === 'MemberExpression' && !callee.computed && object?.type === 'Identifier' && object.name === 'tools'
-      && typeof name === 'string' && name.startsWith('propose_') && (!call || node.start > call.node.start)) call = { node, name };
+      && typeof name === 'string' && name.startsWith('propose_') && (!call || node.start < call.node.start)) call = { node, name };
   });
   if (!call) return null;
   const args = literal((call.node.arguments as Node[])[0], constants);

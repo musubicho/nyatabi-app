@@ -8301,6 +8301,22 @@
         }
       }
     },
+    "Card created": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードを作成しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已生成卡片"
+          }
+        }
+      }
+    },
     "Carp Streamer": {
       "localizations": {
         "ja": {

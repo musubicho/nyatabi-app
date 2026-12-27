@@ -35,10 +35,10 @@ test('an array still being written keeps the items written so far', () => {
   assert.deepEqual(at("'Akira', 'M")?.arguments, { merchant: '居酒屋', currency: 'JPY', payer: 'Innei', consumers: ['Innei', 'Akira', 'M'] });
 });
 
-test('the last proposal call in the script is the one drawn', () => {
+test('a script with several proposals draws the first, the card it will create first, while the next one is written', () => {
   const code = `tools.propose_expense({ merchant: 'Lunch', amount: '30', currency: 'CNY', payer: 'Alice' });
 tools.propose_repayment({ from: 'Bob', to: 'Alice', amou`;
-  assert.deepEqual(scriptDraft({ code }), { name: 'propose_repayment', arguments: { from: 'Bob', to: 'Alice' } });
+  assert.deepEqual(scriptDraft({ code }), { name: 'propose_expense', arguments: { merchant: 'Lunch', amount: '30', currency: 'CNY', payer: 'Alice' } });
 });
 
 test('a variable that is reassigned is not trusted as a literal', () => {
