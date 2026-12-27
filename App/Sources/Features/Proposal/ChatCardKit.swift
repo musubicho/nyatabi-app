@@ -361,9 +361,11 @@ private struct StreamingText: View {
 }
 
 final class CardHeaderView: UIStackView {
+    private static let titleStyle = RasterTextView.Style(textStyle: .footnote, weight: .semibold, color: .secondaryLabel)
     private let icon = UIImageView()
-    private let label = UILabel()
-    private let dots = TypingDotsView(side: 5, pitch: 8)
+    let label = RasterTextView()
+    // The status bubble's dots, drawn smaller: the morph lands the bubble's own on these.
+    let dotsView = TypingDotsView()
     private var title: String?
     private var image: UIImage?
     // While the card is a draft its header says what is being prepared, after the dots that carried over from the status bubble.
@@ -379,13 +381,11 @@ final class CardHeaderView: UIStackView {
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
-        label.font = .preferredFont(.footnote, weight: .semibold)
-        label.textColor = .secondaryLabel
-        dots.translatesAutoresizingMaskIntoConstraints = false
-        icon.addSubview(dots)
+        dotsView.translatesAutoresizingMaskIntoConstraints = false
+        icon.addSubview(dotsView)
         NSLayoutConstraint.activate([
-            dots.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
-            dots.centerYAnchor.constraint(equalTo: icon.centerYAnchor),
+            dotsView.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
+            dotsView.centerYAnchor.constraint(equalTo: icon.centerYAnchor),
         ])
         addArrangedSubview(icon)
         addArrangedSubview(label)
@@ -403,13 +403,18 @@ final class CardHeaderView: UIStackView {
         render()
     }
 
-    // Where the status bubble's dots and words land when it grows into this card.
-    var morphTargets: (dots: UIView, label: UIView) { (dots, label) }
-
+    // A drafting header draws the bubble's words with the bubble's style, at the header's size.
     private func render() {
-        label.text = running ?? title
+        if let running {
+            let scale = RasterTextView.font(Self.titleStyle, for: traitCollection).pointSize
+                / RasterTextView.font(TypingBubbleView.titleStyle, for: traitCollection).pointSize
+            label.show(running, style: TypingBubbleView.titleStyle, scale: scale)
+            dotsView.transform = CGAffineTransform(scaleX: scale, y: scale)
+        } else {
+            label.show(title, style: Self.titleStyle)
+        }
         icon.image = running == nil ? image : nil
-        dots.isHidden = running == nil
+        dotsView.isHidden = running == nil
     }
 
     private static var images: [String: UIImage] = [:]

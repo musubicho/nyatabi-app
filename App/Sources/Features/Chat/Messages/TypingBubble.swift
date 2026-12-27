@@ -68,8 +68,10 @@ final class TypingDotsView: UIView {
 // A card that opens from it grows out of this bubble (morph).
 final class TypingBubbleView: UIView {
     static let height: CGFloat = 33
+    // The words a drafting card's header shows are drawn exactly like this, smaller, so the morph can hand them over without a switch.
+    static let titleStyle = RasterTextView.Style(textStyle: .subheadline, color: .label)
     let dots = TypingDotsView()
-    let title = UILabel()
+    let title = RasterTextView()
     private let meta = UILabel()
     private let chevron = UIImageView()
     private let detail = UILabel()
@@ -89,9 +91,6 @@ final class TypingBubbleView: UIView {
         layer.cornerCurve = .continuous
         layer.borderWidth = 1
         clipsToBounds = true
-        title.font = .appPreferredFont(forTextStyle: .subheadline)
-        title.adjustsFontForContentSizeCategory = true
-        title.numberOfLines = 0
         meta.font = .appPreferredFont(forTextStyle: .footnote).monospacedDigits
         meta.adjustsFontForContentSizeCategory = true
         meta.textColor = .tertiaryLabel
@@ -213,7 +212,7 @@ final class TypingBubbleView: UIView {
             // A script that runs long between calls says it is still at it, so the wait doesn't read as stuck.
             if seconds >= 10, !progress.steps.contains(where: { $0.state == .running }) { text = String(localized: "Still working…") }
         }
-        title.text = text
+        title.show(text, style: Self.titleStyle)
         accessibilityLabel = [text ?? String(localized: "Typing"), progress == nil ? nil : meta.text, detail.text].compactMap { $0 }.joined(separator: ", ")
     }
 
@@ -255,22 +254,22 @@ final class TypingBubbleView: UIView {
         return row
     }
 
-    // The bubble as it looked when the card's first frame arrived: its frame, and bitmaps of its dots and text, in the list's space.
+    // The bubble as it looked when the card's first frame arrived, in the list's space: its frame, its dots, and its words' bitmap.
     struct Origin {
         let frame: CGRect
-        let dots: UIView?
-        let title: UIView?
+        let dots: CGRect
+        let dotsColor: UIColor
+        let text: String?
+        let image: UIImage?
+        let ink: CGRect
     }
 
-    // Taken before the list swaps the bubble's cell for the card; the bitmaps are only moved and scaled after this, never laid out.
+    // Taken before the list swaps the bubble's cell for the card.
     static func capture(_ bubble: TypingBubbleView, in container: UIView) -> Origin {
-        func bitmap(_ view: UIView) -> UIView? {
-            guard !view.isHidden, view.bounds.width > 0, let copy = view.snapshotView(afterScreenUpdates: false) else { return nil }
-            copy.frame = view.convert(view.bounds, to: container)
-            return copy
-        }
-        return Origin(frame: bubble.convert(bubble.bounds, to: container), dots: bitmap(bubble.dots),
-                      title: bubble.title.text == nil ? nil : bitmap(bubble.title))
+        let title = bubble.title
+        return Origin(frame: bubble.convert(bubble.bounds, to: container), dots: bubble.dots.convert(bubble.dots.bounds, to: container),
+                      dotsColor: bubble.dots.color, text: title.isHidden ? nil : title.text, image: title.isHidden ? nil : title.image,
+                      ink: title.convert(title.inkFrame, to: container))
     }
 
     static func morph(from origin: Origin, into cell: UICollectionViewCell, in container: UIView, alongside: @escaping () -> Void) {
@@ -282,25 +281,33 @@ final class TypingBubbleView: UIView {
         // The draft cell swaps its content view when the first frame arrives, so hide the whole content, not one card.
         cell.contentView.alpha = 0
         cell.layoutIfNeeded()
-        // The bubble's dots and words travel to the card header's: one line, so a bitmap moved and scaled on the GPU stands in for the
-        // text, and the header's real text takes over at the end (the weights differ, so the bitmap cannot simply land).
+        // The dots and words travel to the header's own: live dots on the shared clock, and the very bitmap the header draws, so both
+        // land on what the header shows and stay there as the card appears.
         let header = cell.firstSubview(of: CardHeaderView.self)
-        let travels = [(origin.dots, header?.morphTargets.dots), (origin.title, header?.morphTargets.label)].compactMap { bitmap, target in
-            bitmap.map { ($0, target.flatMap { $0.isHidden ? nil : $0.convert($0.bounds, to: container) }) }
+        let dots = TypingDotsView()
+        dots.color = origin.dotsColor
+        dots.frame = origin.dots
+        var travels: [(view: UIView, to: CGRect?)] = [(dots, header.map { $0.dotsView.convert($0.dotsView.bounds, to: container) })]
+        if let image = origin.image {
+            let words = UIImageView(image: image)
+            words.frame = origin.ink
+            let label = header?.label
+            // The header draws the same words with the same style; anything else is not the same bitmap and fades instead.
+            let lands = label.map { $0.text == origin.text && $0.image != nil } ?? false
+            travels.append((words, lands ? label.map { $0.convert($0.inkFrame, to: container) } : nil))
         }
-        for (bitmap, _) in travels {
-            bitmap.layer.zPosition = 2
-            container.addSubview(bitmap)
+        for travel in travels {
+            travel.view.layer.zPosition = 2
+            container.addSubview(travel.view)
         }
         UIView.animate(springDuration: 0.45, bounce: 0, options: [.allowUserInteraction]) {
             shell.frame = card.convert(card.bounds, to: container)
             shell.layer.cornerRadius = Spacing.radius
-            for (bitmap, target) in travels {
-                guard let target else { bitmap.alpha = 0; continue }
-                // Scale by height and pin the leading edge, so the words start where the header's do.
-                let scale = target.height / bitmap.bounds.height
-                bitmap.transform = CGAffineTransform(scaleX: scale, y: scale)
-                bitmap.center = CGPoint(x: target.minX + bitmap.bounds.width * scale / 2, y: target.midY)
+            for travel in travels {
+                guard let target = travel.to else { travel.view.alpha = 0; continue }
+                let scale = target.width / travel.view.bounds.width
+                travel.view.transform = CGAffineTransform(scaleX: scale, y: scale)
+                travel.view.center = CGPoint(x: target.midX, y: target.midY)
             }
             alongside()
         } completion: { _ in
@@ -309,10 +316,10 @@ final class TypingBubbleView: UIView {
             UIView.animate(withDuration: 0.2) {
                 if let current { shell.frame = current.convert(current.bounds, to: container) }
                 shell.alpha = 0
-                travels.forEach { $0.0.alpha = 0 }
             } completion: { _ in
                 shell.removeFromSuperview()
-                travels.forEach { $0.0.removeFromSuperview() }
+                // Landed views sit on the header's own pixels above the fading cover; once it is gone they are indistinguishable.
+                travels.forEach { $0.view.removeFromSuperview() }
             }
         }
     }
