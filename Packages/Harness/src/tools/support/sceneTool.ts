@@ -72,6 +72,8 @@ export interface ToolContext {
   checkArguments?(definition: ToolDefinition, args: unknown): string | null;
   /** Shows a call made inside this tool as the current step. */
   progress?(name: string, args: unknown, toolCallId: string): void;
+  /** Ends the step progress started: an error, or the rows a read returned. */
+  progressEnd?(toolCallId: string, result: { content: { type: string; text: string }[]; details: { count?: number } }, isError: boolean): void;
   /** Shows the card a call made inside this tool is about to create, with its full arguments. */
   draft?(name: string, args: unknown, toolCallId: string): Promise<void>;
 }

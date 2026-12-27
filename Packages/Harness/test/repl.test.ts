@@ -219,6 +219,21 @@ tools.propose_expense({ merchant: 'Taxi', amount: '12', currency: 'CNY', payer: 
   assert.ok(order.indexOf('tool_draft:call-1:1') < order.indexOf('tool_start:call-1:2'), order.join(' '));
 });
 
+test('each call a script makes ends with the step it started, failed calls marked, so the chat can tick steps off', async () => {
+  const { events } = await turn([{ repl: `const rows = tools.read_expenses({});
+try { tools.propose_expense({ merchant: 'Lunch', amount: '30', currency: 'CNY', payer: 'Nobody' }); } catch {}
+return rows.length` }]);
+  const inner = events.filter(e => (e.type === 'tool_start' || e.type === 'tool_end') && /:/.test(e.toolCallId));
+  assert.deepEqual(inner.map(e => [e.type, e.toolCallId, e.isError]), [
+    ['tool_start', 'call-1:1', undefined], ['tool_end', 'call-1:1', false],
+    ['tool_start', 'call-1:2', undefined], ['tool_end', 'call-1:2', true],
+  ]);
+  const read = inner[1];
+  assert.equal(read.messageId, inner[0].messageId);
+  assert.equal(typeof read.result.details.count, 'number');
+  assert.match(inner[3].result.content[0].text, /.+/);
+});
+
 test('an invalid proposal throws inside the script and creates no card', async () => {
   const { tools, values, store } = await turn([{ repl: `let r;
 try { tools.propose_expense({ merchant: 'Lunch', amount: '30', currency: 'CNY', payer: 'Nobody' }); } catch (error) { r = 'caught: ' + error.message; }

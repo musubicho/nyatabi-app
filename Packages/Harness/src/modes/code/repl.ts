@@ -97,6 +97,23 @@ function cut(text: string, limit: number): string {
 // What a script's calls left for its result: the cards to show and whether a call ends the reply.
 interface Found { cards: { card: string; cardKind?: 'expenseBackfill'; choice: boolean }[]; endsTurn: boolean; committed: string[]; failed?: boolean }
 
+// How many rows a read returned, for the step the chat shows: an array, a file page's rows, or the one list in an object.
+function rowCount(value: unknown): number | undefined {
+  if (Array.isArray(value)) return value.length;
+  if (!value || typeof value !== 'object') return undefined;
+  const record = value as Record<string, unknown>;
+  if (Array.isArray(record.rows)) return record.rows.length;
+  const lists = Object.values(record).filter(Array.isArray);
+  return lists.length === 1 ? lists[0].length : undefined;
+}
+
+// Ends the step progress started, with the reply the script gets: its error, or for a value the rows it holds.
+function stepEnd(reply: string) {
+  const parsed = JSON.parse(reply) as { value?: unknown; error?: string };
+  const count = 'error' in parsed ? undefined : rowCount(parsed.value);
+  return { result: { content: [{ type: 'text', text: parsed.error ?? '' }], details: count === undefined ? {} : { count } }, isError: 'error' in parsed };
+}
+
 function call(tools: Map<string, SceneTool>, context: ToolContext, limits: CodeLimits, found: Found): CodeHostCall {
   let calls = 0;
   return async (name, argumentsJSON) => {
@@ -115,29 +132,43 @@ function call(tools: Map<string, SceneTool>, context: ToolContext, limits: CodeL
       throw error;
     }
     context.progress?.(definition.name, args, toolCallId);
-    if (tool.card) {
-      // The card the script was drawn with may hold only its literal fields; show it whole before it is created.
-      await context.draft?.(definition.name, args, toolCallId);
-      const outcome = await validateCard(tool, args, context);
-      if ('error' in outcome) return JSON.stringify({ error: outcome.error });
-      if (!context.commitInner) return JSON.stringify({ error: `${name} is not available.` });
-      const committed = await context.commitInner({ innerId: toolCallId, name: definition.name, arguments: JSON.stringify(args), outcome });
-      const text = (JSON.parse(committed.resultJSON) as { content: { type: string; text: string }[] }).content.map(block => block.text).join('');
-      if (committed.isError) return JSON.stringify({ error: committed.errorMessage ?? text });
-      if (tool.endsTurn) found.endsTurn = true;
-      const value = JSON.parse(text) as { proposalId?: unknown };
-      found.committed.push(`${definition.name} (proposal ${String(value.proposalId)})`);
-      return JSON.stringify({ value });
+    let reply: string | undefined;
+    try {
+      reply = await perform(tool, args, inner, context, found);
+      return reply;
+    } finally {
+      const end = reply === undefined ? { result: { content: [{ type: 'text', text: 'The call failed.' }], details: {} }, isError: true } : stepEnd(reply);
+      context.progressEnd?.(toolCallId, end.result, end.isError);
     }
-    const outcome: ToolOutcome = tool.run ? await tool.run(args, inner) : { error: `${name} is not available.` };
-    if ('error' in outcome) return JSON.stringify({ error: outcome.error });
-    if (!('text' in outcome)) return JSON.stringify({ error: `${name} returned no result.` });
-    if (outcome.card) found.cards.push({ card: outcome.card, ...(outcome.cardKind ? { cardKind: outcome.cardKind } : {}), choice: outcome.choice === true });
-    if (tool.endsTurn) found.endsTurn = true;
-    let value: unknown = outcome.text;
-    try { value = JSON.parse(outcome.text); } catch { /* plain text results stay strings */ }
-    return JSON.stringify({ value });
   };
+}
+
+// Runs one call a script makes and answers it as JSON { value } or { error }.
+async function perform(tool: SceneTool, args: unknown, inner: ToolContext, context: ToolContext, found: Found): Promise<string> {
+  const { name } = tool.definition;
+  const { toolCallId } = inner;
+  if (tool.card) {
+    // The card the script was drawn with may hold only its literal fields; show it whole before it is created.
+    await context.draft?.(name, args, toolCallId);
+    const outcome = await validateCard(tool, args, context);
+    if ('error' in outcome) return JSON.stringify({ error: outcome.error });
+    if (!context.commitInner) return JSON.stringify({ error: `${name} is not available.` });
+    const committed = await context.commitInner({ innerId: toolCallId, name, arguments: JSON.stringify(args), outcome });
+    const text = (JSON.parse(committed.resultJSON) as { content: { type: string; text: string }[] }).content.map(block => block.text).join('');
+    if (committed.isError) return JSON.stringify({ error: committed.errorMessage ?? text });
+    if (tool.endsTurn) found.endsTurn = true;
+    const value = JSON.parse(text) as { proposalId?: unknown };
+    found.committed.push(`${name} (proposal ${String(value.proposalId)})`);
+    return JSON.stringify({ value });
+  }
+  const outcome: ToolOutcome = tool.run ? await tool.run(args, inner) : { error: `${name} is not available.` };
+  if ('error' in outcome) return JSON.stringify({ error: outcome.error });
+  if (!('text' in outcome)) return JSON.stringify({ error: `${name} returned no result.` });
+  if (outcome.card) found.cards.push({ card: outcome.card, ...(outcome.cardKind ? { cardKind: outcome.cardKind } : {}), choice: outcome.choice === true });
+  if (tool.endsTurn) found.endsTurn = true;
+  let value: unknown = outcome.text;
+  try { value = JSON.parse(outcome.text); } catch { /* plain text results stay strings */ }
+  return JSON.stringify({ value });
 }
 
 /** A script started by repl in this turn. */
