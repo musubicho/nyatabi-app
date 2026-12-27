@@ -38342,22 +38342,6 @@
         }
       }
     },
-    "The conversation is getting long, so it's summarized before replying. This usually takes a few seconds.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会話が長くなったので、整理してから返信します。通常は数秒です。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "对话有点长，先整理一下再回答，通常几秒"
-          }
-        }
-      }
-    },
     "The conversation is still here. Tap Retry to try again.": {
       "localizations": {
         "ja": {

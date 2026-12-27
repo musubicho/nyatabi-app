@@ -159,8 +159,8 @@ final class TypingBubbleView: UIView {
         case .thinking, .drafting:
             show(title: nil)
         case .compacting:
-            show(title: String(localized: "Tidying up earlier messages…"),
-                 detail: String(localized: "The conversation is getting long, so it's summarized before replying. This usually takes a few seconds."))
+            // Summarizing a long chat is housekeeping; to the user it only reads as a slow reply, so they see the agent thinking.
+            show(title: DeveloperMode.isEnabled ? String(localized: "Tidying up earlier messages…") : nil)
         case .reconnecting:
             show(title: String(localized: "Can't reach the server. Retrying…"), warning: true)
         case .working(let text, let progress):
