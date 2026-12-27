@@ -370,7 +370,7 @@ final class CardHeaderView: UIStackView {
     // The status bubble's dots, drawn smaller: the morph lands the bubble's own on these.
     let dotsView = TypingDotsView()
     private var title: String?
-    private var image: UIImage?
+    private var symbol: String?
     // While the card is a draft its header says what is being prepared, after the dots that carried over from the status bubble.
     var running: String? {
         didSet { render() }
@@ -384,8 +384,6 @@ final class CardHeaderView: UIStackView {
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
-        // The row keeps the icon's height while the dots stand in for it, so the header does not shift when the draft is done.
-        icon.heightAnchor.constraint(greaterThanOrEqualToConstant: 20).isActive = true
         dotsView.translatesAutoresizingMaskIntoConstraints = false
         icon.addSubview(dotsView)
         NSLayoutConstraint.activate([
@@ -397,6 +395,7 @@ final class CardHeaderView: UIStackView {
         spacing = Spacing.m
         setCustomSpacing(Spacing.m + IconTileView.columnWidth - IconTileView.columnCenter * 2, after: icon)
         alignment = .center
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in self.render() }
     }
 
     @available(*, unavailable)
@@ -404,7 +403,7 @@ final class CardHeaderView: UIStackView {
 
     func show(_ title: String?, symbol: String) {
         self.title = title
-        image = Self.image(for: symbol)
+        self.symbol = symbol
         render()
     }
 
@@ -418,16 +417,20 @@ final class CardHeaderView: UIStackView {
         } else {
             label.show(title, style: Self.titleStyle)
         }
-        icon.image = running == nil ? image : nil
+        // The icon sits a little under the words' size, so the line reads as a caption, not as an icon with a label; the row's height
+        // is then the words', whether the icon or the dots lead it.
+        let side = (RasterTextView.font(Self.titleStyle, for: traitCollection).pointSize - 2).rounded()
+        icon.image = running == nil ? symbol.flatMap { Self.image(for: $0, side: side) } : nil
         dotsView.isHidden = running == nil
     }
 
     private static var images: [String: UIImage] = [:]
 
-    private static func image(for symbol: String) -> UIImage? {
-        if let image = images[symbol] { return image }
-        let image = MusubiIcon.uiImage(for: symbol, side: 20)
-        images[symbol] = image
+    private static func image(for symbol: String, side: CGFloat) -> UIImage? {
+        let key = "\(symbol)@\(side)"
+        if let image = images[key] { return image }
+        let image = MusubiIcon.uiImage(for: symbol, side: side)
+        images[key] = image
         return image
     }
 }
