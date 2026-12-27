@@ -450,6 +450,28 @@
         }
       }
     },
+    "%@ gets back ≈ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ gets back ≈ %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ はインポート後 約 %2$@ を受け取ります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 导入后应收约 %2$@"
+          }
+        }
+      }
+    },
     "%@ hit": {
       "localizations": {
         "ja": {
@@ -2233,6 +2255,28 @@
         }
       }
     },
+    "%lld expenses and %lld plans, split as in the file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld expenses and %2$lld plans, split as in the file"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 件の支出と %2$lld 件の予定、表のとおりに割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 笔消费和 %2$lld 个行程，按表格分摊"
+          }
+        }
+      }
+    },
     "%lld expenses today": {
       "localizations": {
         "ja": {
@@ -2245,6 +2289,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天 %lld 笔"
+          }
+        }
+      }
+    },
+    "%lld expenses, paid and split as in the file": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の支出、支払いと割り勘は表のとおり"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 笔消费，谁付、谁分照表格"
           }
         }
       }
@@ -2865,6 +2925,28 @@
         }
       }
     },
+    "%lld people · settles in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld people · settles in %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 人 · %2$@ で精算"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 人 · 以 %2$@ 结算"
+          }
+        }
+      }
+    },
     "%lld photos": {
       "localizations": {
         "en": {
@@ -3011,6 +3093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个计划"
+          }
+        }
+      }
+    },
+    "%lld plans for the itinerary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程に %lld 件の予定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个行程"
           }
         }
       }
@@ -3229,22 +3327,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已跳过 %lld 行"
-          }
-        }
-      }
-    },
-    "%lld rows will be skipped": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 行はスキップされます"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将跳过 %lld 行"
           }
         }
       }
@@ -10590,6 +10672,22 @@
         }
       }
     },
+    "Converted at today's %@ rates": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日の %@ レートで換算"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按今天的 %@ 汇率换算"
+          }
+        }
+      }
+    },
     "Cooldown": {
       "localizations": {
         "ja": {
@@ -15337,6 +15435,22 @@
         }
       }
     },
+    "Expenses %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消费 %lld"
+          }
+        }
+      }
+    },
     "Expenses for This Plan": {
       "localizations": {
         "ja": {
@@ -17651,22 +17765,6 @@
         }
       }
     },
-    "Hide Rows": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "明細を隠す"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "收起明细"
-          }
-        }
-      }
-    },
     "Hide home and private places": {
       "localizations": {
         "ja": {
@@ -18105,6 +18203,118 @@
         }
       }
     },
+    "Import %lld expenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を読み込む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 %lld 笔"
+          }
+        }
+      }
+    },
+    "Import adds to this ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿にインポート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入到这个账本"
+          }
+        }
+      }
+    },
+    "Import created this ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートでこの帳簿を作成しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入新建了这个账本"
+          }
+        }
+      }
+    },
+    "Import created this trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートでこの旅行を作成しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入新建了这个旅行"
+          }
+        }
+      }
+    },
+    "Import creates this ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートするとこの帳簿を作成します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入后会新建这个账本"
+          }
+        }
+      }
+    },
+    "Import creates this trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートするとこの旅行を作成します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入后会新建这个旅行"
+          }
+        }
+      }
+    },
+    "Import fetches it, or asks you for it": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポート時に取得し、取れなければ入力を求めます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入时自动获取，取不到再问你"
+          }
+        }
+      }
+    },
     "Import finished": {
       "localizations": {
         "ja": {
@@ -18117,6 +18327,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入完成"
+          }
+        }
+      }
+    },
+    "Import saves them to the ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポート時に帳簿へ保存します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入时会存进账本"
           }
         }
       }
@@ -18165,6 +18391,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已导入"
+          }
+        }
+      }
+    },
+    "Imported into this ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この帳簿にインポートしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入这个账本"
           }
         }
       }
@@ -18659,22 +18901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "兴趣"
-          }
-        }
-      }
-    },
-    "Into %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ に取り込み"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入到 %@"
           }
         }
       }
@@ -23832,22 +24058,6 @@
         }
       }
     },
-    "New ledger · %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しい帳簿 · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新账本 · %@"
-          }
-        }
-      }
-    },
     "New member's name": {
       "localizations": {
         "ja": {
@@ -23930,22 +24140,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增 %lld 个定位点，涉及 %lld 天。"
-          }
-        }
-      }
-    },
-    "New trip · %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しい旅 · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新旅行 · %@"
           }
         }
       }
@@ -24192,6 +24386,22 @@
         }
       }
     },
+    "No %@ rate yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のレートはまだありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有 %@ 汇率"
+          }
+        }
+      }
+    },
     "No Music": {
       "localizations": {
         "ja": {
@@ -24332,6 +24542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这一天没有连续轨迹。"
+          }
+        }
+      }
+    },
+    "No date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无日期"
           }
         }
       }
@@ -27614,6 +27840,22 @@
         }
       }
     },
+    "Paid %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払い %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付了 %@"
+          }
+        }
+      }
+    },
     "Paid %@ · %@": {
       "localizations": {
         "en": {
@@ -28054,6 +28296,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "按月"
+          }
+        }
+      }
+    },
+    "Per Person": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メンバー別"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每人"
           }
         }
       }
@@ -28902,6 +29160,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "行程"
+          }
+        }
+      }
+    },
+    "Plans %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定 %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程 %lld"
           }
         }
       }
@@ -32812,28 +33086,6 @@
         }
       }
     },
-    "Row %lld skipped · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Row %1$lld skipped · %2$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 行目をスキップ · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %lld 行跳过 · %@"
-          }
-        }
-      }
-    },
     "Rules": {
       "localizations": {
         "ja": {
@@ -34364,6 +34616,22 @@
         }
       }
     },
+    "Settles in %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ で精算"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 %@ 结算"
+          }
+        }
+      }
+    },
     "Several people paid this bill; record the refund in the app": {
       "localizations": {
         "ja": {
@@ -34392,6 +34660,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享"
+          }
+        }
+      }
+    },
+    "Share %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "負担 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该出 %@"
           }
         }
       }
@@ -34984,6 +35268,22 @@
         }
       }
     },
+    "Show All Rows": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての行を見る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看全部行"
+          }
+        }
+      }
+    },
     "Show Amounts": {
       "localizations": {
         "ja": {
@@ -35076,22 +35376,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示我的位置"
-          }
-        }
-      }
-    },
-    "Show Rows": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "明細を表示"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看明细"
           }
         }
       }
@@ -35911,6 +36195,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不记这一处"
+          }
+        }
+      }
+    },
+    "Skipped %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキップ %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过 %lld"
           }
         }
       }
@@ -45996,22 +46296,6 @@
         }
       }
     },
-    "and %lld more": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ほか %lld 件"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还有 %lld 条"
-          }
-        }
-      }
-    },
     "another member": {
       "localizations": {
         "ja": {
@@ -46104,6 +46388,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "个国家和地区"
+          }
+        }
+      }
+    },
+    "custom split": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個別に分担"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义分摊"
           }
         }
       }
@@ -46386,6 +46686,38 @@
         }
       }
     },
+    "just them": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本人のみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自己的"
+          }
+        }
+      }
+    },
+    "just you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のみ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自己的"
+          }
+        }
+      }
+    },
     "km": {
       "localizations": {
         "ja": {
@@ -46657,6 +46989,54 @@
     },
     "sk-…": {
       "shouldTranslate": false
+    },
+    "split evenly among %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 人で割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 人平分"
+          }
+        }
+      }
+    },
+    "split with %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ と割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和 %@ 平分"
+          }
+        }
+      }
+    },
+    "split with you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたと割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和你平分"
+          }
+        }
+      }
     },
     "steady %@ · %lld cold": {
       "localizations": {
@@ -47205,6 +47585,22 @@
     },
     "≈ %@": {
       "shouldTranslate": false
+    },
+    "≈ %@ daily average": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1日平均 約 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日均约 %@"
+          }
+        }
+      }
     },
     "≈ %@ marathons": {
       "localizations": {

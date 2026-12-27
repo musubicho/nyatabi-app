@@ -50,7 +50,9 @@ final class ChatViewController: UIViewController {
     var planOverrides: [EntityID: ProposalPlanChoice] = [:]
     var cardErrors: [EntityID: String] = [:]
     var memoryCards: [EntityID: MemoryCardState] = [:]
-    var expandedImports: Set<EntityID> = []
+    // Rates fetched for import cards' totals, per card, and the cards whose fetch has started.
+    var importRates: [EntityID: [String: Decimal]] = [:]
+    var importRateFetches: Set<EntityID> = []
     var acceptingProposal: EntityID?
     // An action card's export, kept while its progress and share sheet are up.
     var exportController: LedgerExportController?
