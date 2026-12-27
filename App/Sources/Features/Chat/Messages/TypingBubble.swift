@@ -164,7 +164,8 @@ final class TypingBubbleView: UIView {
         case .reconnecting:
             show(title: String(localized: "Can't reach the server. Retrying…"), warning: true)
         case .working(let text, let progress):
-            show(title: text, progress: progress, expanded: expanded, onToggle: onToggle)
+            // The label says what is being done; a script's steps, counts and timer are for developers.
+            show(title: text, progress: DeveloperMode.isEnabled ? progress : nil, expanded: expanded, onToggle: onToggle)
         }
     }
 
