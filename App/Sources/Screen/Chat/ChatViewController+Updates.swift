@@ -234,10 +234,13 @@ extension ChatViewController {
                 .map { TypingBubbleView.capture($0, in: collectionView) }
             : nil
         shownStatus = status
-        dataSource.apply(snapshot, animatingDifferences: grows || opensCard)
+        // When the bubble morphs into the card, the morph is the transition: the list's own reload animation would show the new card
+        // around the growing bubble.
+        dataSource.apply(snapshot, animatingDifferences: grows || (opensCard && bubble == nil))
         if status != nil, !grows, !opensCard { followReply() }
         if let bubble, let path = dataSource.indexPath(for: Self.statusItem), let cell = collectionView.cellForItem(at: path) {
-            TypingBubbleView.morph(from: bubble, into: cell, in: collectionView) { self.scrollToBottomIfPinned() }
+            morphingStatus = true
+            TypingBubbleView.morph(from: bubble, into: cell, in: collectionView) { self.scrollToBottomIfPinned() } done: { self.morphingStatus = false }
         } else if grows || opensCard {
             // The card grows over the list's update animation; scrolling in its completion would jump the history up at once.
             UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {

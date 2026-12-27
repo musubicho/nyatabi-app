@@ -260,7 +260,8 @@ final class TypingBubbleView: UIView {
         let dots: CGRect
         let dotsColor: UIColor
         let text: String?
-        let image: UIImage?
+        let glyphs: UIImage?
+        let color: UIColor?
         let ink: CGRect
     }
 
@@ -268,12 +269,16 @@ final class TypingBubbleView: UIView {
     static func capture(_ bubble: TypingBubbleView, in container: UIView) -> Origin {
         let title = bubble.title
         return Origin(frame: bubble.convert(bubble.bounds, to: container), dots: bubble.dots.convert(bubble.dots.bounds, to: container),
-                      dotsColor: bubble.dots.color, text: title.isHidden ? nil : title.text, image: title.isHidden ? nil : title.image,
-                      ink: title.convert(title.inkFrame, to: container))
+                      dotsColor: bubble.dots.color, text: title.isHidden ? nil : title.text, glyphs: title.isHidden ? nil : title.glyphs,
+                      color: title.color, ink: title.convert(title.inkFrame, to: container))
     }
 
-    static func morph(from origin: Origin, into cell: UICollectionViewCell, in container: UIView, alongside: @escaping () -> Void) {
-        guard let card = cell.firstSubview(of: ChatCardView.self) else { return alongside() }
+    static func morph(from origin: Origin, into cell: UICollectionViewCell, in container: UIView, alongside: @escaping () -> Void,
+                      done: @escaping () -> Void) {
+        guard let card = cell.firstSubview(of: ChatCardView.self) else {
+            done()
+            return alongside()
+        }
         let shell = TypingBubbleView(frame: origin.frame)
         shell.layer.zPosition = 1
         shell.dots.alpha = 0
@@ -287,14 +292,14 @@ final class TypingBubbleView: UIView {
         let dots = TypingDotsView()
         dots.color = origin.dotsColor
         dots.frame = origin.dots
-        var travels: [(view: UIView, to: CGRect?)] = [(dots, header.map { $0.dotsView.convert($0.dotsView.bounds, to: container) })]
-        if let image = origin.image {
-            let words = UIImageView(image: image)
+        var travels: [(view: UIView, to: CGRect?, color: UIColor?)] = [(dots, header.map { $0.dotsView.convert($0.dotsView.bounds, to: container) }, nil)]
+        if let glyphs = origin.glyphs, let color = origin.color {
+            let words = RasterTextView.copy(glyphs: glyphs, color: color)
             words.frame = origin.ink
             let label = header?.label
-            // The header draws the same words with the same style; anything else is not the same bitmap and fades instead.
-            let lands = label.map { $0.text == origin.text && $0.image != nil } ?? false
-            travels.append((words, lands ? label.map { $0.convert($0.inkFrame, to: container) } : nil))
+            // The header draws the same words in the same font; anything else is not the same mask and fades instead.
+            let lands = label.map { $0.text == origin.text && $0.glyphs != nil } ?? false
+            travels.append((words, lands ? label.map { $0.convert($0.inkFrame, to: container) } : nil, label?.color))
         }
         for travel in travels {
             travel.view.layer.zPosition = 2
@@ -308,9 +313,12 @@ final class TypingBubbleView: UIView {
                 let scale = target.width / travel.view.bounds.width
                 travel.view.transform = CGAffineTransform(scaleX: scale, y: scale)
                 travel.view.center = CGPoint(x: target.midX, y: target.midY)
+                // The words ease from the bubble's ink to the header's quieter one as they shrink into place.
+                if let color = travel.color { travel.view.backgroundColor = color }
             }
             alongside()
         } completion: { _ in
+            done()
             cell.contentView.alpha = 1
             let current = cell.window == nil ? nil : cell.firstSubview(of: ChatCardView.self)
             UIView.animate(withDuration: 0.2) {

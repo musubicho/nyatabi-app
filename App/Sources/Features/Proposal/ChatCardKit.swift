@@ -362,6 +362,9 @@ private struct StreamingText: View {
 
 final class CardHeaderView: UIStackView {
     private static let titleStyle = RasterTextView.Style(textStyle: .footnote, weight: .semibold, color: .secondaryLabel)
+    // The bubble's words in the header's quieter ink: same glyphs as the bubble, so the morph lands on them.
+    private static let runningStyle = RasterTextView.Style(textStyle: TypingBubbleView.titleStyle.textStyle, weight: TypingBubbleView.titleStyle.weight,
+                                                           color: .secondaryLabel)
     private let icon = UIImageView()
     let label = RasterTextView()
     // The status bubble's dots, drawn smaller: the morph lands the bubble's own on these.
@@ -381,6 +384,8 @@ final class CardHeaderView: UIStackView {
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
+        // The row keeps the icon's height while the dots stand in for it, so the header does not shift when the draft is done.
+        icon.heightAnchor.constraint(greaterThanOrEqualToConstant: 20).isActive = true
         dotsView.translatesAutoresizingMaskIntoConstraints = false
         icon.addSubview(dotsView)
         NSLayoutConstraint.activate([
@@ -408,7 +413,7 @@ final class CardHeaderView: UIStackView {
         if let running {
             let scale = RasterTextView.font(Self.titleStyle, for: traitCollection).pointSize
                 / RasterTextView.font(TypingBubbleView.titleStyle, for: traitCollection).pointSize
-            label.show(running, style: TypingBubbleView.titleStyle, scale: scale)
+            label.show(running, style: Self.runningStyle, scale: scale)
             dotsView.transform = CGAffineTransform(scaleX: scale, y: scale)
         } else {
             label.show(title, style: Self.titleStyle)

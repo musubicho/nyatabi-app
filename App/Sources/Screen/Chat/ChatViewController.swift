@@ -58,6 +58,7 @@ final class ChatViewController: UIViewController {
     let photoUploads = ChatPhotoUploads()
     var shownStatus: AgentStatus?
     var statusExpanded = false
+    var morphingStatus = false
     var waitingCards: Set<EntityID> = []
     var hiddenCards: Set<EntityID> = []
     var choiceSelections: [EntityID: Int] = [:]
@@ -367,7 +368,8 @@ final class ChatViewController: UIViewController {
             let pending = messages[item.id]?.proposalState == .pending || (item == Self.statusItem && session.draftCard != nil)
             let kind = messages[item.id]?.kind ?? (item == Self.statusItem ? session.draftCard?.kind : nil)
             cell.contentView.isUserInteractionEnabled = Self.takesTaps(kind, pending: pending, readOnly: isReadOnlyLedger)
-            cell.contentView.alpha = isDimmedForEdit(item.id) ? 0.35 : 1
+            // A card the status bubble is still growing into stays hidden under the morph, also when a streamed frame reconfigures it.
+            cell.contentView.alpha = item == Self.statusItem && morphingStatus ? 0 : isDimmedForEdit(item.id) ? 0.35 : 1
             return cell
         }
         func dequeue(_ collectionView: UICollectionView, _ indexPath: IndexPath, _ item: Item) -> UICollectionViewCell {
