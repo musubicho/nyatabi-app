@@ -152,7 +152,8 @@ async function promptOnce(host: HarnessHost, credentials: Credentials, options: 
     model: { ...credentials.model, maxTokens: options.maxTokens } as AiModel, apiKey: credentials.apiKey, tools: [], timeoutMs: options.timeoutMs,
   }, {
     fetch: usage.fetch,
-    stream: host.stream?.('compaction', usage.fetch),
+    // Memory work is its own relay kind: the relay records it without charging points.
+    stream: host.stream?.(options.usage.kind === 'memory' ? 'memory' : 'compaction', usage.fetch),
     checkpoint: async () => {},
     executeTool: async () => { throw new FatalHostError('No tools'); },
     onEvent: usage.report,

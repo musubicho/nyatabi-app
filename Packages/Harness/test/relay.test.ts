@@ -34,6 +34,20 @@ test('relay requests name the run, conversation and turn instead of an execution
   assert.equal(headers?.get('authorization'), 'Bearer t');
 });
 
+test('a group run names the group whose shared points may pay for it', async () => {
+  const sent: Record<string, unknown>[] = [];
+  const done = async (_: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return new Response('data: {"type":"done","reason":"stop","message":{"role":"assistant","content":[]}}\n');
+  };
+  const model = { api: 'openai-completions', provider: 'openai', id: 'fixture', maxTokens: 256 } as Model<'openai-completions'>;
+  const transport = { url: 'https://relay.invalid', token: 't', runId: 'r', conversationId: 'c', turnId: 'u', timeZone: 'UTC' };
+  for await (const _ of await createRelayStream({ ...transport, poolLedgerId: 'L1' }, done, 'turn')(model, normalizeContext({ messages: [] }))) {}
+  for await (const _ of await createRelayStream(transport, done, 'turn')(model, normalizeContext({ messages: [] }))) {}
+  assert.equal(sent[0].poolLedgerId, 'L1');
+  assert.equal('poolLedgerId' in sent[1], false);
+});
+
 test('a finished reply lets the body end instead of cancelling it', async () => {
   let cancelled = false;
   const done = 'data: {"type":"done","reason":"stop","message":{"role":"assistant","content":[]}}\n';

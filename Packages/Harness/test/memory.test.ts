@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import type { ModelConfig } from '../src/configuration.ts';
 import { aboutUser, ledgerMemorySection, type MemoryView, recallMiddleware } from '../src/memory/inject.ts';
+import { createRelayStream, relaySnapshot } from '../src/agent/relay.ts';
 import type { JevCall } from '../src/jev.ts';
 import { memoryText } from '../src/memory/context.ts';
 import { classify, route } from '../src/memory/jev.ts';
@@ -256,6 +257,25 @@ test('processMemoryJobs classifies with Jev, asks the operator with every memory
   const input = JSON.parse(typeof last === 'string' ? last : last.map((b: any) => b.text).join(''));
   assert.deepEqual([input.retracting, input.existing.map((m: any) => m.id)], [['self'], ['m7']]);
   assert.deepEqual(usage.map(u => u.kind), ['jev', 'jev', 'memory', 'memory']);
+});
+
+test('a memory job relayed from the phone asks the model as memory work, which the relay never charges points for', async () => {
+  const store = new MemoryStore('C1');
+  store.jobs.push({ ...job, runId: 'J1', text: '我不吃牛肉', subjects: [{ participantId: null, fact: true, retract: false }] });
+  const kinds: string[] = [];
+  const host = memoryHost(store, [() => ({ s0_diet_avoid: 0.96 }), () => ({ s0_diet_avoid__source: 'stated', s0_diet_avoid__lifetime: 'long' })], []);
+  const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+  const reply = { role: 'assistant', api: 'openai-completions', provider: 'openai', model: 'fixture', usage, timestamp: 1, stopReason: 'stop',
+    content: [{ type: 'text', text: '{"ops":[{"op":"add","subject":"self","feature":"diet.avoid","text":"不吃牛肉","evidence":"我不吃牛肉"}]}' }] };
+  host.stream = kind => {
+    kinds.push(kind);
+    return createRelayStream({ url: 'https://relay.invalid', token: 't', runId: 'J1', conversationId: 'J1', turnId: 'J1', timeZone: 'UTC' },
+      async () => new Response(relaySnapshot(reply as never, true)
+        .map(event => `data: ${JSON.stringify(event)}\n`).join('')), kind);
+  };
+  await processMemoryJobs(host, { model, apiKey: 'cloud', env, jev });
+  assert.deepEqual(kinds, ['memory']);
+  assert.equal(store.completed.length, 1);
 });
 
 test('processMemoryJobs skips jobs once the memory quota is used up', async () => {

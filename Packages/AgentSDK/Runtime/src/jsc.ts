@@ -1,7 +1,10 @@
 import { native, clearTimers } from './globals.ts';
 import 'formdata-polyfill/formdata.min.js';
 import { createAgentSession, FatalHostError, type SessionConfig } from '@musubicho/harness/agent';
-import { assistLedgerForm, createRelayStream, runTurn, type HarnessHost, type ModelConfig, type Running, type RelayTransport } from '@musubicho/harness';
+import {
+  assistLedgerForm, createRelayStream, groupCapsule, type GroupCapsuleInput, groupReply, openCapsule, processMemoryJobs, runTurn,
+  type HarnessHost, type ModelConfig, type Running, type RelayTransport,
+} from '@musubicho/harness';
 import { withCatalogPrice } from './pricing.ts';
 import { nativeFetch, cancelHTTP } from './nativeFetch.ts';
 export { fireTimer } from './globals.ts';
@@ -96,6 +99,24 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
     const form = assistLedgerForm(host, { ...input.request, ...credentials } as Parameters<typeof assistLedgerForm>[1]);
     running = form;
     form.result.then(value => finish({ ...value.result, history: value.history }), fail);
+  } else if (input.entry === 'groupTurn') {
+    // A group run has no chat of its own on the phone: it reads the group's recent messages and posts what it wrote, so it runs in a capsule.
+    const request = input.request as GroupCapsuleInput & { runId: string; triggerId: string; ledgerId: string };
+    const capsule = openCapsule(groupCapsule(request));
+    const turn = runTurn({ ...host, store: capsule.store, reader: capsule.reader }, {
+      runId: request.runId, conversationId: request.conversationId, scope: { kind: 'group', ledgerId: request.ledgerId, defaultTargetId: null }, recover: true, ...credentials,
+    });
+    running = turn;
+    turn.result.then(result => finish({
+      ...result, rows: result.status === 'complete' ? groupReply(capsule.store, request.runId, credentials.env.locale) : [], memoryJobs: capsule.store.jobs,
+    }), fail);
+  } else if (input.entry === 'memoryJobs') {
+    // The relay answers Jev with its own model and key; the phone only names where to send it and signs in with its session.
+    const jev = { model: 'relay', baseUrl: String(input.request.jevBaseUrl), apiKey: harness!.relay?.token ?? '' };
+    const result = processMemoryJobs(host, { ...credentials, jev }).then(() => ({ status: 'complete' as const }));
+    // Each job has its own Jev and model timeouts; a job already sent finishes, and the next launch picks up the rest.
+    running = { result, abort: () => {} };
+    result.then(finish, fail);
   } else {
     fail('Unknown harness entry');
   }

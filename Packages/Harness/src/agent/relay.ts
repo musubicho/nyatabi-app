@@ -11,6 +11,8 @@ export interface RelayTransport {
   turnId: string;
   timeZone: string;
   headers?: Record<string, string>;
+  /** A group run: when the asker's own points run out, members of this group who share theirs may pay. */
+  poolLedgerId?: string;
 }
 
 type WireEvent = Record<string, any>;
@@ -44,7 +46,7 @@ export function relaySnapshot(message: AssistantMessage, complete: boolean): Wir
   return result;
 }
 
-export type RelayKind = 'turn' | 'compaction' | 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm';
+export type RelayKind = 'turn' | 'compaction' | 'memory' | 'ledgerForm' | 'planForm' | 'receipt' | 'expenseForm';
 
 export function createRelayStream(transport: RelayTransport, fetch: typeof globalThis.fetch, kind: RelayKind): StreamFn {
   return (model, context, options) => {
@@ -77,7 +79,8 @@ export function createRelayStream(transport: RelayTransport, fetch: typeof globa
         const response = await fetch(transport.url, {
           method: 'POST', signal: options?.signal,
           headers,
-          body: JSON.stringify({ runId: transport.runId, conversationId: transport.conversationId, turnId: transport.turnId, timeZone: transport.timeZone, expectedModel: { id: model.id, api: model.api, provider: model.provider, baseUrl: model.baseUrl }, kind, context,
+          body: JSON.stringify({ runId: transport.runId, conversationId: transport.conversationId, turnId: transport.turnId, timeZone: transport.timeZone,
+            ...(transport.poolLedgerId ? { poolLedgerId: transport.poolLedgerId } : {}), expectedModel: { id: model.id, api: model.api, provider: model.provider, baseUrl: model.baseUrl }, kind, context,
             maxTokens: options?.maxTokens ?? model.maxTokens, temperature: options?.temperature, reasoning: options?.reasoning }),
         });
         if (!response.ok || !response.body) {
