@@ -1,17 +1,15 @@
 import GRDB
-import LedgerAgent
 import LedgerDomain
 import LedgerPersistence
-import LedgerSync
 import SwiftUI
 
 struct AgentMemoryDetailView: View {
-    var memory: CloudMemory
+    var memory: AgentMemory
     var place: String?
     var onChange: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var sources: [CloudMemoryDetail.Source] = []
+    @State private var sources: [AgentMemory.Source] = []
     @State private var ledgerNames: [EntityID: String] = [:]
     @State private var rewriting = false
     @State private var draft = ""
@@ -60,14 +58,14 @@ struct AgentMemoryDetailView: View {
                 if let error { Text(error).foregroundStyle(.red).listRowBackground(Color.cardBackground) }
                 if memory.source == "inferred" {
                     Section {
-                        Button { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } } label: {
+                        Button { act { try $0.confirmMemory(id: memory.id) } } label: {
                             Text("Yes, Remember").font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
                         }
                         .listRowBackground(Color.accentColor)
                     }
                 }
                 Section {
-                    Button("Forget This", role: .destructive) { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
+                    Button("Forget This", role: .destructive) { act { try $0.forgetMemory(id: memory.id) } }
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                 }
@@ -93,7 +91,7 @@ struct AgentMemoryDetailView: View {
                 Button("Cancel", role: .cancel) {}
                 Button("Save") {
                     let text = draft
-                    act { try await $0.rewriteMemory(sessionToken: $1, id: memory.id, text: text) }
+                    act { try $0.rewriteMemory(id: memory.id, text: text) }
                 }
             } message: {
                 Text("Your wording will be used from now on.")
@@ -103,7 +101,7 @@ struct AgentMemoryDetailView: View {
         .presentationDetents([.large])
     }
 
-    private func origin(_ source: CloudMemoryDetail.Source) -> String {
+    private func origin(_ source: AgentMemory.Source) -> String {
         let when = Date(timeIntervalSince1970: source.at / 1000).formatted(MemoryLabels.monthDay.hour().minute())
         let scope = source.scope == "home" ? String(localized: "Home chat") : source.ledgerId.map { ledgerNames[$0] ?? String(localized: "Deleted ledger") } ?? String(localized: "Chat")
         return "\(scope) · \(when)"
@@ -113,20 +111,17 @@ struct AgentMemoryDetailView: View {
         ledgerNames = (try? await AppServices.store.writer.read { db in
             Dictionary(uniqueKeysWithValues: try Ledger.fetchAll(db).map { ($0.id, $0.name) })
         }) ?? [:]
-        guard let token = AISource.sessionToken else { return }
         do {
-            sources = try await AppServices.relay.memoryDetail(sessionToken: token, id: memory.id).sources.sorted { $0.at > $1.at }
+            sources = try AppServices.store.memorySources(id: memory.id).sorted { $0.at > $1.at }
         } catch {
-            self.error = AppServices.syncMessage(for: error)
+            self.error = error.localizedDescription
         }
     }
 
-    private func act(_ operation: @escaping (RelayClient, String) async throws -> Void) {
-        Task {
-            error = await MemoryActions.run(operation)
-            guard error == nil else { return }
-            onChange()
-            dismiss()
-        }
+    private func act(_ operation: (LedgerStore) throws -> Void) {
+        error = MemoryActions.run(operation)
+        guard error == nil else { return }
+        onChange()
+        dismiss()
     }
 }

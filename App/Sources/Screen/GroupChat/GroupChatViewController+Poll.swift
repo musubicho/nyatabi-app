@@ -63,7 +63,7 @@ extension GroupChatViewController {
         GroupPollEvents(
             toggle: { [weak self] option in self?.toggleVote(option, in: id) },
             addOption: { [weak self] in self?.askForOption(in: id) },
-            addPlaces: { [weak self] in self?.pollRequest(id) { group, ledgerId, me in try await group.addPollPlaces(ledgerId: ledgerId, id: id, participantId: me) } },
+            addPlaces: { [weak self] in self?.enrichPoll(id) },
             pick: { [weak self] option in self?.pollRequest(id) { group, ledgerId, me in try await group.pickPollWinner(ledgerId: ledgerId, id: id, participantId: me, optionId: option) } },
             pickRandom: { [weak self] in self?.pollRequest(id) { group, ledgerId, me in try await group.pickPollWinner(ledgerId: ledgerId, id: id, participantId: me, optionId: "random") } },
             openMap: { [weak self] option in self?.openPollPlace(option, in: id) },
@@ -71,6 +71,12 @@ extension GroupChatViewController {
             route: { [weak self] option in self?.pollRoute(option, in: id) },
             retryPlace: { GroupPlaceDetails.shared.retry($0) },
             menu: { [weak self] option in self?.optionMenu(option, in: id) })
+    }
+
+    // Finding places for the poll runs on this phone like a mention; its typing and failures show the same way.
+    private func enrichPoll(_ id: EntityID) {
+        guard let me = people.me else { return }
+        GroupAgentRunner.shared.enrich(ledgerId: ledger.id, title: ledger.name, pollId: id, participantId: me)
     }
 
     private func toggleVote(_ option: String, in id: EntityID) {

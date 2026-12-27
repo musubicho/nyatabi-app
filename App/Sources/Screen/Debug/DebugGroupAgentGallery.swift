@@ -9,7 +9,6 @@ final class DebugGroupAgentGalleryController: UIViewController {
         case caption(String)
         case row(EntityID)
         case typing
-        case suggestion(GroupSuggestion.Intent, asking: Bool)
         case card(Int)
     }
 
@@ -54,11 +53,6 @@ final class DebugGroupAgentGalleryController: UIViewController {
             cell.contentConfiguration = GroupAgentTypingConfiguration()
             cell.backgroundConfiguration = .clear()
         }
-        let suggestion = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { cell, _, item in
-            guard case let .suggestion(intent, asking) = item else { return }
-            cell.contentConfiguration = GroupSuggestionConfiguration(intent: intent, asking: asking)
-            cell.backgroundConfiguration = .clear()
-        }
         let card = UICollectionView.CellRegistration<UICollectionViewListCell, Int> { [cards] cell, _, index in
             cell.contentConfiguration = cards[index].configuration
             cell.backgroundConfiguration = .clear()
@@ -69,7 +63,6 @@ final class DebugGroupAgentGalleryController: UIViewController {
             case let .caption(text): list.dequeueConfiguredReusableCell(using: caption, for: indexPath, item: text)
             case let .row(id): list.dequeueConfiguredReusableCell(using: bubble, for: indexPath, item: id)
             case .typing: list.dequeueConfiguredReusableCell(using: typing, for: indexPath, item: item)
-            case .suggestion: list.dequeueConfiguredReusableCell(using: suggestion, for: indexPath, item: item)
             }
         }
         var snapshot = NSDiffableDataSourceSnapshot<Int, Item>()
@@ -114,9 +107,8 @@ final class DebugGroupAgentGalleryController: UIViewController {
                     card: GroupAgentCard(kind: .proposal, tool: "propose_expense", payload: "{}")),
             message(7, agent, "The invoker left the trip, so only the points show.", invokedBy: "left-the-trip", points: 9, trigger: 99),
         ]
-        let trigger = message(8, "me", "昨晚居酒屋一共 ¥18,600，我先付了")
         var previous: GroupRow?
-        let built = (thread + [trigger]).map { item in
+        let built = thread.map { item in
             var row = GroupRow(message: item, people: people, me: me, quoted: nil)
             row.showsSender = previous.map { $0.mine || $0.sender != row.sender } ?? true
             previous = row
@@ -131,9 +123,6 @@ final class DebugGroupAgentGalleryController: UIViewController {
         let threadCard = cards.count - 1
         items = [.caption("Replies")] + thread.map { $0.card == nil || threadCard < 0 ? .row($0.id) : .card(threadCard) }
             + [.caption("Thinking"), .typing]
-            + [.caption("Suggestion"), .row(trigger.id)]
-            + [GroupSuggestion.Intent.expense, .plan, .nearby, .question, .decide].map { .suggestion($0, asking: false) }
-            + [.caption("Asking"), .suggestion(.expense, asking: true)]
         items += cards.indices.dropLast().flatMap { [Item.caption(cards[$0].caption), .card($0)] }
     }
 }

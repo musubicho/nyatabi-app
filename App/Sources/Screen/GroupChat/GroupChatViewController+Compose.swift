@@ -134,12 +134,17 @@ extension GroupChatViewController {
         chosenMentions = [:]
         composer.clear()
         updateMentions("")
+        let title = ledger.name
         do {
             let images = try jpegs.map { try Self.draftImage($0, ledgerId: ledgerId) }
             Task {
                 do {
-                    try await AppServices.group.send(ledgerId: ledgerId, body: body, mentions: mentions, replyTo: replyTo, images: images,
-                                                     participantId: participantId, senderName: senderName)
+                    let draftId = try await AppServices.group.send(ledgerId: ledgerId, body: body, mentions: mentions, replyTo: replyTo, images: images,
+                                                                   participantId: participantId, senderName: senderName)
+                    // Musubi answers this member's own mention on this phone once the server has the message.
+                    if mentions.contains(GroupMessage.agentParticipantId) {
+                        GroupAgentRunner.shared.mention(ledgerId: ledgerId, title: title, draftId: draftId, participantId: participantId)
+                    }
                 } catch {
                     Toast.show(String(localized: "Couldn't send"), detail: NetworkFailure.message(error), style: .failure)
                 }

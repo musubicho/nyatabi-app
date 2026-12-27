@@ -97,7 +97,7 @@ enum SettingsWriter {
     typealias Write = @MainActor (_ value: String, _ context: Context) async throws -> Void
 
     // Pro-only settings need Pro to turn on; turning them off stays free.
-    static let proToTurnOn: Set<String> = ["groupSuggestions.enabled", "footprint.autoFine", "footprint.readWorkouts", "weatherReminders.enabled", "backup.automatic"]
+    static let proToTurnOn: Set<String> = ["footprint.autoFine", "footprint.readWorkouts", "weatherReminders.enabled", "backup.automatic"]
     static let proValues: [String: Set<String>] = [
         "footprint.tripDefault": ["fine"], "footprint.everyday": ["saver", "fine"], "ledger.trackDetail": ["saver", "fine"],
     ]
@@ -116,7 +116,6 @@ enum SettingsWriter {
             }
             LobeHubAccount.shared.select(model)
         },
-        "groupSuggestions.enabled": { value, _ in try await GroupAgentSync.shared.setSuggestions(try bool(value, "groupSuggestions.enabled")) },
         "tripView.default": { value, _ in
             guard value == "automatic" || TripView(rawValue: value) != nil else { throw SettingsChangeError.invalid("tripView.default") }
             if value == "automatic" { UserDefaults.standard.removeObject(forKey: TripView.defaultKey) } else { UserDefaults.standard.set(value, forKey: TripView.defaultKey) }
@@ -198,7 +197,7 @@ enum SettingsWriter {
     ]
 
     private static let bools: Set<String> = [
-        "groupSuggestions.enabled", "footprint.pauseWhenStill", "footprint.autoFine", "footprint.readWorkouts", "footprint.suggestPlaces",
+        "footprint.pauseWhenStill", "footprint.autoFine", "footprint.readWorkouts", "footprint.suggestPlaces",
         "widget.showAmounts.home", "widget.showAmounts.lock", "liveActivity.showsDuringTrips", "liveActivity.showsSpend", "liveActivity.departureReminder",
         "liveActivity.liveDistance", "weatherReminders.enabled", "experiments.watchFootprints", "backup.automatic", "chat.shareLocation",
     ]

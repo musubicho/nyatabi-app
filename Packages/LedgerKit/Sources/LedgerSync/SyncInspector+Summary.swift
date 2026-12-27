@@ -28,13 +28,14 @@ extension SyncInspector {
             return [name(of: draft.ledgerId), kind, "msg \(msgId.suffix(8))"].joined(separator: " · ")
         case let .groupEdit(msgId, ledgerId, _, _, _), let .groupRecall(msgId, ledgerId, _), let .groupLiveStop(msgId, ledgerId, _), let .groupReact(msgId, ledgerId, _, _, _, _),
              let .groupPollVote(msgId, ledgerId, _, _, _, _), let .groupPollAddOption(msgId, ledgerId, _, _, _), let .groupPollRemoveOption(msgId, ledgerId, _, _, _),
-             let .groupPollPick(msgId, ledgerId, _, _, _), let .groupPollEnrich(msgId, ledgerId, _, _, _):
+             let .groupPollPick(msgId, ledgerId, _, _, _):
             return "\(name(of: ledgerId)) · msg \(msgId.suffix(8))"
-        case let .groupAgentAsk(msgId, ledgerId, _, _), let .groupAgentRetry(msgId, ledgerId, _, _), let .groupAgentResolve(msgId, ledgerId, _, _),
-             let .groupWeatherResolve(msgId, ledgerId, _, _, _):
+        case let .groupAgentResolve(msgId, ledgerId, _, _), let .groupWeatherResolve(msgId, ledgerId, _, _, _):
             return "\(name(of: ledgerId)) · msg \(msgId.suffix(8))"
-        case let .groupAgentDismiss(ledgerId, suggestionId):
-            return "\(name(of: ledgerId)) · suggestion \(suggestionId.description.suffix(6))"
+        case let .groupAgentPost(msgId, post):
+            return "\(name(of: post.ledgerId)) · run \(post.runId.description.suffix(6)) · msg \(msgId.suffix(8))"
+        case let .groupAgentTyping(ledgerId, _, on):
+            return "\(name(of: ledgerId)) · typing \(on ? "on" : "off")"
         case let .groupRead(ledgerId, ordinal):
             return "\(name(of: ledgerId)) · ordinal \(ordinal)"
         case let .groupMute(ledgerId, until):
@@ -93,8 +94,6 @@ extension SyncInspector {
             return "msg \(msgId.suffix(8)) · seq \(seq)"
         case let .groupMember(update):
             return "\(name(of: update.ledgerId)) · read \(update.readOrdinal) · unread \(update.unread)"
-        case let .groupAgentSuggest(suggestion):
-            return "\(name(of: suggestion.ledgerId)) · \(suggestion.intent.rawValue)"
         case let .groupAgentTyping(ledgerId, _, on):
             return "\(name(of: ledgerId)) · \(on ? "on" : "off")"
         case let .groupAgentError(error):
@@ -121,11 +120,11 @@ extension SyncOutbound {
         case let .register(ledgerId, _): "ledger:\(ledgerId)"
         case let .fetch(ledgerId, _, _): Self.fetchKey(ledgerId)
         case .chatFetch: "chat"
-        case .chatAck, .agentCancel, .groupRead, .groupMute, .presence, .groupAgentDismiss: nil
+        case .chatAck, .agentCancel, .groupRead, .groupMute, .presence, .groupAgentTyping: nil
         case let .agentModel(streamId, _, _, _): "agent:\(streamId)"
         case let .groupSend(msgId, _, _), let .groupEdit(msgId, _, _, _, _), let .groupRecall(msgId, _, _), let .groupLiveStop(msgId, _, _), let .groupReact(msgId, _, _, _, _, _),
-             let .groupAgentAsk(msgId, _, _, _), let .groupAgentRetry(msgId, _, _, _), let .groupAgentResolve(msgId, _, _, _), let .groupWeatherResolve(msgId, _, _, _, _), let .groupPollVote(msgId, _, _, _, _, _), let .groupPollAddOption(msgId, _, _, _, _),
-             let .groupPollRemoveOption(msgId, _, _, _, _), let .groupPollPick(msgId, _, _, _, _), let .groupPollEnrich(msgId, _, _, _, _): "ack:\(msgId)"
+             let .groupAgentPost(msgId, _), let .groupAgentResolve(msgId, _, _, _), let .groupWeatherResolve(msgId, _, _, _, _), let .groupPollVote(msgId, _, _, _, _, _), let .groupPollAddOption(msgId, _, _, _, _),
+             let .groupPollRemoveOption(msgId, _, _, _, _), let .groupPollPick(msgId, _, _, _, _): "ack:\(msgId)"
         case let .groupFetch(ledgerId, _): "group:\(ledgerId)"
         case let .groupHistory(ledgerId, _): "groupPage:\(ledgerId)"
         }
@@ -153,7 +152,6 @@ extension SyncInbound {
         case .groupPage: "group.page"
         case .groupAck: "group.ack"
         case .groupMember: "group.member"
-        case .groupAgentSuggest: "group.agent.suggest"
         case .groupAgentTyping: "group.agent.typing"
         case .groupAgentError: "group.agent.error"
         }

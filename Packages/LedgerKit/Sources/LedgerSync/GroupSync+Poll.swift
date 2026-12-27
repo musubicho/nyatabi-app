@@ -26,8 +26,4 @@ extension GroupSync {
     public func pickPollWinner(ledgerId: EntityID, id: EntityID, participantId: String, optionId: String) async throws {
         try await request { .groupPollPick(msgId: $0, ledgerId: ledgerId, id: id, participantId: participantId, optionId: optionId) }
     }
-
-    public func addPollPlaces(ledgerId: EntityID, id: EntityID, participantId: String) async throws {
-        try await request { .groupPollEnrich(msgId: $0, ledgerId: ledgerId, id: id, participantId: participantId, context: .current) }
-    }
 }

@@ -1,5 +1,4 @@
-import LedgerAgent
-import LedgerSync
+import LedgerPersistence
 import SwiftUI
 
 struct CompanionMemoriesView: View {
@@ -7,12 +6,12 @@ struct CompanionMemoriesView: View {
         var id: String
         var ledger: String
         var name: String
-        var memories: [CloudMemory]
+        var memories: [AgentMemory]
     }
 
     var groups: [Group]
-    var select: (CloudMemory) -> Void
-    var forget: (CloudMemory) -> Void
+    var select: (AgentMemory) -> Void
+    var forget: (AgentMemory) -> Void
 
     private var byLedger: [Group] { groups.sorted { $0.ledger < $1.ledger } }
 
@@ -57,7 +56,7 @@ struct CompanionMemoriesView: View {
         .navigationTitle("Companions")
     }
 
-    private func row(_ memory: CloudMemory) -> some View {
+    private func row(_ memory: AgentMemory) -> some View {
         Button { select(memory) } label: {
             HStack(spacing: Spacing.m) {
                 VStack(alignment: .leading, spacing: 2) {

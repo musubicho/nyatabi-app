@@ -89,8 +89,8 @@ public actor GroupSync {
     var retryBackoff: Duration?
     var userId: String?
     var liveHandler: (@Sendable (GroupMessage) -> Void)?
-    var asks: [String: PendingAsk] = [:]
-    nonisolated let suggestionFeed = GroupLedgerFeed<[GroupSuggestion]>(empty: [])
+    var deliveries: [EntityID: [CheckedContinuation<Bool, Never>]] = [:]
+    var pages: [EntityID: [CheckedContinuation<Void, Never>]] = [:]
     nonisolated let typingFeed = GroupLedgerFeed<[String]>(empty: [])
     nonisolated let errorFeed = GroupLedgerEvents<GroupAgentError>()
     let photoStore: LedgerStore?
@@ -148,8 +148,8 @@ public actor GroupSync {
 
     public func wipe() throws {
         try store.wipe()
-        suggestionFeed.clear()
         typingFeed.clear()
+        settleDeliveries(nil, delivered: false)
         fetching = [:]
         sent = []
         unconfirmedReads = []
@@ -184,7 +184,7 @@ public actor GroupSync {
         fetching = [:]
         sent = []
         typingFeed.clear()
-        asks = [:]
+        settlePages(nil)
         let waiting = pending
         pending = [:]
         waiting.values.forEach { $0.resume(throwing: RelayError.offline) }
@@ -192,7 +192,6 @@ public actor GroupSync {
 
     func removed(ledgerId: EntityID) {
         try? store.dropDrafts(ledgerId: ledgerId)
-        suggestionFeed.clear(ledgerId)
         typingFeed.clear(ledgerId)
         fetching[ledgerId] = nil
     }
@@ -244,12 +243,13 @@ public actor GroupSync {
             try store.reset(ledgerId: ledgerId, lastSeq: lastSeq, messages: messages, more: more)
         case let .groupPage(ledgerId, messages, more):
             try store.page(ledgerId: ledgerId, messages: messages, more: more)
+            settlePages(ledgerId)
         case let .groupAck(msgId, _, _, _, changed):
             if pending[msgId] != nil { changes[msgId] = changed }
             acknowledged(msgId)
         case let .groupMember(update):
             try member(update)
-        case .groupAgentSuggest, .groupAgentTyping, .groupAgentError:
+        case .groupAgentTyping, .groupAgentError:
             receiveAgent(message)
         default:
             break
@@ -261,6 +261,7 @@ public actor GroupSync {
         guard let id = draftId(msgId) else { return }
         sent.remove(id)
         try? store.setDraft(id, state: .failed, error: code)
+        settleDeliveries(id, delivered: false)
     }
 
     public func markRead(ledgerId: EntityID, ordinal: Int64) {
@@ -343,6 +344,7 @@ public actor GroupSync {
         if pending[msgId] != nil { return finish(msgId, nil) }
         guard let id = draftId(msgId) else { return }
         sent.remove(id)
+        settleDeliveries(id, delivered: true)
         if let draft = try? store.drafts().first(where: { $0.id == id }) {
             for image in draft.images {
                 for file in [image.file, image.thumbFile] { try? FileManager.default.removeItem(at: draftDirectory.appending(path: file)) }
@@ -364,6 +366,7 @@ public actor GroupSync {
     private func retire(_ drafts: [GroupDraft]) {
         for draft in drafts {
             sent.remove(draft.id)
+            settleDeliveries(draft.id, delivered: true)
             for image in draft.images {
                 for file in [image.file, image.thumbFile] { try? FileManager.default.removeItem(at: draftDirectory.appending(path: file)) }
             }

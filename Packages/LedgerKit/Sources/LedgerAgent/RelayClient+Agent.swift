@@ -9,35 +9,6 @@ public struct CloudAgentConfig: Decodable, Sendable {
     public var memoryEnabled: Bool
 }
 
-public struct CloudMemory: Decodable, Sendable, Identifiable {
-    public var id: String
-    public var subjectParticipantId: EntityID?
-    public var ledgerId: EntityID?
-    public var dimension: String
-    public var feature: String
-    public var resident: Bool
-    public var lifetime: String
-    public var source: String
-    public var observations: Int
-    public var expiresAt: Double?
-    public var text: String
-    public var evidence: String
-    public var createdAt: Double
-    public var writerName: String?
-    public var recordedAt: Double
-    public var mine: Bool
-}
-
-public struct CloudMemoryDetail: Decodable, Sendable {
-    public struct Source: Decodable, Sendable, Hashable {
-        public var evidence: String
-        public var at: Double
-        public var scope: String?
-        public var ledgerId: EntityID?
-    }
-    public var sources: [Source]
-}
-
 extension RelayClient {
     public func agentConfig(sessionToken: String) async throws -> CloudAgentConfig {
         try await request("GET", "agent/config", body: nil, token: sessionToken, as: CloudAgentConfig.self).value
@@ -53,10 +24,6 @@ extension RelayClient {
         return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["intent"] as? String
     }
 
-    public func memoryContext(sessionToken: String, ledgerId: EntityID?) async throws -> Data {
-        try await unwrapped("GET", "agent/memory/context", query: ledgerId.map { ["ledgerId": $0.description] } ?? [:], body: nil, token: sessionToken)
-    }
-
     public func finishTurn(sessionToken: String, turnId: EntityID, runId: EntityID, status: String, ledgerId: EntityID?, locale: String, timeZone: String,
                            memoryJob: Data?) async throws -> Data {
         var body: [String: Any] = ["runId": runId.description, "status": status, "ledgerId": ledgerId?.description ?? NSNull(), "locale": locale, "timeZone": timeZone]
@@ -70,33 +37,5 @@ extension RelayClient {
         let (data, _) = try await load(method, path, query: query, body: body, token: token)
         let value = (try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) as? [String: Any])?["data"] ?? NSNull()
         return try JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)
-    }
-
-    public func memories(sessionToken: String) async throws -> [CloudMemory] {
-        try await request("GET", "agent/memories", body: nil, token: sessionToken, as: [CloudMemory].self).value
-    }
-
-    public func forgetMemory(sessionToken: String, id: String) async throws {
-        _ = try await request("DELETE", "agent/memories/\(memoryPath(id))", body: nil, token: sessionToken, as: Ignored.self)
-    }
-
-    public func memoryDetail(sessionToken: String, id: String) async throws -> CloudMemoryDetail {
-        try await request("GET", "agent/memories/\(memoryPath(id))", body: nil, token: sessionToken, as: CloudMemoryDetail.self).value
-    }
-
-    public func rewriteMemory(sessionToken: String, id: String, text: String) async throws {
-        _ = try await request("PATCH", "agent/memories/\(memoryPath(id))", body: try JSONEncoder().encode(["text": text]), token: sessionToken, as: Ignored.self)
-    }
-
-    public func restoreMemory(sessionToken: String, id: String) async throws {
-        _ = try await request("POST", "agent/memories/\(memoryPath(id))/restore", body: Data("{}".utf8), token: sessionToken, as: Ignored.self)
-    }
-
-    public func confirmMemory(sessionToken: String, id: String) async throws {
-        _ = try await request("POST", "agent/memories/\(memoryPath(id))/confirm", body: Data("{}".utf8), token: sessionToken, as: Ignored.self)
-    }
-
-    private func memoryPath(_ id: String) -> String {
-        id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? id
     }
 }

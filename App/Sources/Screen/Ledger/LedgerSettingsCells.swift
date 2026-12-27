@@ -1,5 +1,6 @@
 import LedgerAgent
 import LedgerDomain
+import LedgerPersistence
 import LedgerSync
 import SwiftUI
 import UIKit
@@ -173,7 +174,7 @@ struct LedgerParticipantRow: View {
 }
 
 struct LedgerMemoryChip: View {
-    var memory: CloudMemory
+    var memory: AgentMemory
 
     var body: some View {
         HStack(spacing: Spacing.s) {

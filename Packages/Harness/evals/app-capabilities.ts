@@ -13,7 +13,7 @@ const trip = { id: 'L1', name: 'Kyoto', type: 'kyoto', defaultCurrency: 'JPY', s
 const participants = [{ id: 'P1', name: '小明', isGuest: '0' }, { id: 'P2', name: '百合', isGuest: '0' }];
 const facts = { ledger: trip, participants, members: [{ participantId: 'P1', actorId: 'A1' }], exchangeRates: [], places: [], expenses: [], transfers: [], plans: [] };
 const settings: Record<string, string | number | boolean | null> = {
-  'profile.displayName': '小明', 'ai.enabled': true, 'ai.source': 'lobehub', 'lobehub.model': 'deepseek-flash', 'groupSuggestions.enabled': null,
+  'profile.displayName': '小明', 'ai.enabled': true, 'ai.source': 'lobehub', 'lobehub.model': 'deepseek-flash',
   'tripView.default': 'automatic', 'footprint.tripDefault': 'saver', 'footprint.everyday': 'off', 'footprint.pauseWhenStill': true,
   'footprint.autoFine': false, 'footprint.readWorkouts': false, 'footprint.suggestPlaces': true, 'footprint.simplifyAfter': 'never',
   'widget.showAmounts.home': true, 'widget.showAmounts.lock': true, 'liveActivity.showsDuringTrips': true, 'liveActivity.showsSpend': true,

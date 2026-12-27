@@ -2506,6 +2506,22 @@
         }
       }
     },
+    "This memory has already changed. Pull to refresh and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメモリーはすでに変更されています。引っ張って更新し、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条记忆已经变了。请下拉刷新后再试。"
+          }
+        }
+      }
+    },
     "This month's AI points are used up": {
       "localizations": {
         "ja": {
@@ -2790,6 +2806,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还不知道你是谁，请先填写你的名字"
+          }
+        }
+      }
+    },
+    "Write the memory in 200 characters or fewer.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリーは200文字以内で書いてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记忆请控制在 200 个字符以内。"
           }
         }
       }

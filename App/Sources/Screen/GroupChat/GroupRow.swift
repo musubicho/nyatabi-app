@@ -14,13 +14,39 @@ struct GroupRow: Hashable {
     }
 
     struct Invocation: Hashable {
+        struct Payer: Hashable {
+            var name: String?
+            var points: Int
+        }
+
         var invoker: String?
         var points: Int
         var triggerId: EntityID
+        var payers: [Payer]?
         var endsRun = true
 
+        init(invoker: String?, points: Int, triggerId: EntityID, payers: [Payer]? = nil) {
+            self.invoker = invoker
+            self.points = points
+            self.triggerId = triggerId
+            self.payers = payers
+        }
+
+        init(_ agent: GroupAgentInfo, people: GroupPeople) {
+            let paidByOthers = agent.paidBy?.contains { $0.userId != agent.invokedByUserId } == true
+            self.init(invoker: people.name(ofParticipant: agent.invokedBy), points: agent.points, triggerId: agent.triggerId,
+                      payers: paidByOthers ? agent.paidBy?.map { Payer(name: $0.participantId.flatMap(people.name(ofParticipant:)), points: $0.points) } : nil)
+        }
+
         var footnote: String {
-            switch (invoker, points) {
+            if let payers {
+                let list = payers.map { payer in
+                    let name = payer.name ?? String(localized: "a member")
+                    return payer.points == 0 ? String(localized: "\(name) <1 pt") : String(localized: "\(name) \(payer.points) pts")
+                }.joined(separator: " · ")
+                return invoker.map { String(localized: "\($0) invoked · Used \(list)") } ?? String(localized: "Used \(list)")
+            }
+            return switch (invoker, points) {
             case let (invoker?, 0): String(localized: "\(invoker) invoked · <1 pt")
             case let (invoker?, points): String(localized: "\(invoker) invoked · \(points) pts")
             case (nil, 0): String(localized: "<1 pt")
@@ -152,7 +178,7 @@ struct GroupRow: Hashable {
         edited = message.editedAt != nil
         recalled = message.isRecalled
         isAgent = message.isAgent
-        invocation = message.agent.map { Invocation(invoker: people.name(ofParticipant: $0.invokedBy), points: $0.points, triggerId: $0.triggerId) }
+        invocation = message.agent.map { Invocation($0, people: people) }
         card = message.card
         cardState = message.cardState
         poll = message.isRecalled ? nil : message.poll

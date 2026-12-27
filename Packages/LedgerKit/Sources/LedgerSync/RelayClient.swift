@@ -39,7 +39,6 @@ public struct RelayAccount: Hashable, Sendable, Decodable {
     public var deviceIds: [EntityID]
     public var ledgerIds: [EntityID]
     public var cloudSync = false
-    public var groupSuggestions: Bool?
     public var cloudAI = false
     public var weatherReminders = true
 }

@@ -275,6 +275,36 @@ struct HarnessSessionTests {
         await session.close()
     }
 
+    @Test func aGroupTurnRunsInACapsuleAndReturnsATextAndACardRow() async throws {
+        let store = try LedgerStore.inMemory()
+        let ledger = try store.createLedger(name: "Kyoto", currency: "JPY", myName: "Alice").ledger
+        let server = try ScriptedModelServer(replies: [
+            ScriptedModelServer.toolCall("propose_expense", #"{"merchant":"Ramen","amount":"1200","currency":"JPY","payer":"Alice"}"#),
+            ScriptedModelServer.say("Card's up, Alice."),
+        ])
+        let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!)
+        let session = try HarnessSession(model: model, apiKey: "test-key", ports: { target, method, arguments in
+            try store.harnessCall(target: target, method: method, arguments: arguments)
+        })
+        let facts = try JSONSerialization.jsonObject(with: store.harnessCall(target: "reader", method: "ledgerFacts",
+                                                                             arguments: JSONSerialization.data(withJSONObject: [ledger.id.description])))
+        let participant = try #require(((facts as? [String: Any])?["participants"] as? [[String: Any]])?.first?["id"])
+        let trigger: [String: Any] = ["id": "501", "senderParticipantId": "\(participant)", "senderName": "Alice", "kind": "text",
+                                      "body": "@Musubi I paid 1200 for ramen", "mentions": ["agent"], "createdAt": 1_790_000_000_000, "isAgent": false]
+        let input: [String: Any] = ["conversationId": ledger.id.description, "ledgerId": ledger.id.description, "triggerId": "501", "facts": facts,
+                                    "messages": [trigger], "memories": [], "profile": ["displayName": "Alice"], "timeZone": "Asia/Tokyo"]
+        let reply = try await session.runGroupTurn(runID: "900", input: JSONSerialization.data(withJSONObject: input),
+                                                   environment: HarnessEnvironment(actorId: store.actorId.description))
+        #expect(reply.result == .complete, "\(reply.result)")
+        let rows = try #require(try JSONSerialization.jsonObject(with: reply.rows) as? [[String: Any]])
+        #expect(rows.map { $0["kind"] as? String } == ["agentCard", "text"])
+        #expect(rows[1]["body"] as? String == "Card's up, Alice.")
+        let card = try #require(rows[0]["card"] as? [String: Any])
+        #expect(card["kind"] as? String == "proposal" && card["tool"] as? String == "propose_expense")
+        #expect(server.bodies.first?.contains("I paid 1200 for ramen") == true)
+        await session.close()
+    }
+
     @Test func aCompactingTurnReportsCompactionAndLeavesAMarker() async throws {
         let store = try LedgerStore.inMemory()
         let ledger = try store.createLedger(name: "京都", currency: "JPY", myName: "小明").ledger
@@ -337,8 +367,8 @@ actor EventLog {
     try await store.writer.write { try original.insert($0) }
     let prepared = try store.beginAgentRun(conversationId: conversation, text: "Find the original deposit correction")
     let server = try ScriptedModelServer(replies: [
-        ScriptedModelServer.toolCall("search_chat_history", #"{"queries":["Momiji deposit"]}"#),
-        ScriptedModelServer.toolCall("read_chat_history", #"{"anchor_message_id":"\#(original.id.description)","before":0,"after":0}"#),
+        ScriptedModelServer.toolCall("repl", #"{"code":"return tools.search_chat_history({ queries: ['Momiji deposit'] })"}"#),
+        ScriptedModelServer.toolCall("repl", #"{"code":"return tools.read_chat_history({ anchor_message_id: '\#(original.id.description)', before: 0, after: 0 })"}"#),
         ScriptedModelServer.say("Alice paid 3200 JPY."),
     ])
     let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!)

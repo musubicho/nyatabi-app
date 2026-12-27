@@ -3,7 +3,8 @@ import LedgerDomain
 import LedgerPersistence
 
 extension SyncOutbound {
-    static let features = ["groupPoll", "weatherCard"]
+    // localGroupAgent: this app runs Musubi for its own mentions and posts the reply, so the server runs no agent for its messages.
+    static let features = ["groupPoll", "weatherCard", "localGroupAgent"]
 
     var pollFields: [String: Any] {
         switch self {
@@ -15,9 +16,6 @@ extension SyncOutbound {
             return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "participantId": participantId, "option": ["text": text]]
         case let .groupPollRemoveOption(msgId, ledgerId, id, participantId, optionId), let .groupPollPick(msgId, ledgerId, id, participantId, optionId):
             return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "participantId": participantId, "optionId": optionId]
-        case let .groupPollEnrich(msgId, ledgerId, id, participantId, context):
-            return ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "participantId": participantId,
-                    "locale": context.locale, "timeZone": context.timeZone]
         default:
             return [:]
         }

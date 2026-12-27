@@ -13,11 +13,6 @@ extension AgentSettingsViewController {
                 subtitle: String(localized: "Online features are paused until you update. Your local data is kept."), identifier: "settings-server-update", isError: true))], to: &snapshot)
         }
         addAssistant(to: &snapshot)
-        if !DeveloperMode.isSandbox {
-            let footer = GroupSuggestionsSetting.footer(enabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: account.isSignedIn)
-            append(.group, rows: [(.groupSuggestions, Row(title: String(localized: "Show Musubi suggestions in group chats"), symbol: "sparkles", disclosure: false))],
-                   footer: footer, to: &snapshot)
-        }
         addGeneral(to: &snapshot)
         append(.privacy, rows: [
             (.privacy, Row(title: String(localized: "Privacy"), symbol: "hand.raised", identifier: "settings-privacy")),

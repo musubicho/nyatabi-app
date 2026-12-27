@@ -19,6 +19,7 @@ enum Migrations {
         registerReimbursements(&migrator)
         registerLineRefund(&migrator)
         registerResolvedPlaces(&migrator)
+        registerLocalMemory(&migrator)
         return migrator
     }
 
@@ -333,6 +334,26 @@ extension Migrations {
                 DELETE FROM message WHERE kind = 'executionLocation';
                 UPDATE agentExecutionState SET boundary = NULL;
                 DROP TABLE agentCapsule;
+                """)
+        }
+    }
+
+    // Memories live on the phone again: every version of each (times in epoch milliseconds, like the harness), the messages each was learned from,
+    // and the jobs that learn them. Ids are the harness's strings, so they stay out of the INTEGER-id tables highestEntityID reads.
+    private static func registerLocalMemory(_ migrator: inout DatabaseMigrator) {
+        migrator.registerMigration("local-memory-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE memory (id TEXT NOT NULL, version INTEGER NOT NULL, subjectParticipantId TEXT, ledgerId TEXT, feature TEXT NOT NULL,
+                  lifetime TEXT NOT NULL, source TEXT NOT NULL, observations INTEGER NOT NULL DEFAULT 1, expiresAt INTEGER, text TEXT NOT NULL,
+                  evidence TEXT NOT NULL DEFAULT '', deleted BOOLEAN NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)), sourceMessageId TEXT, sourceLedgerId TEXT,
+                  createdAt INTEGER NOT NULL, recordedAt INTEGER NOT NULL, writerName TEXT, mine BOOLEAN NOT NULL DEFAULT 1 CHECK (mine IN (0, 1)),
+                  PRIMARY KEY (id, version));
+                CREATE TABLE memorySource (memoryId TEXT NOT NULL, evidence TEXT NOT NULL, sourceMessageId TEXT NOT NULL DEFAULT '', sourceLedgerId TEXT,
+                  at INTEGER NOT NULL, UNIQUE (memoryId, evidence, sourceMessageId));
+                CREATE TABLE memoryJob (runId TEXT PRIMARY KEY NOT NULL, sourceMessageId TEXT NOT NULL, ledgerId TEXT, input TEXT NOT NULL,
+                  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'failed', 'complete', 'skipped')),
+                  attempts INTEGER NOT NULL DEFAULT 0, error TEXT, notices TEXT, noticed BOOLEAN NOT NULL DEFAULT 0, createdAt DATETIME NOT NULL);
+                CREATE INDEX memoryJob_queue ON memoryJob(status, createdAt);
                 """)
         }
     }

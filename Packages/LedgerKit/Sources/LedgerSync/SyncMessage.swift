@@ -29,9 +29,8 @@ public enum SyncOutbound: Sendable {
     case groupEdit(msgId: String, ledgerId: EntityID, id: EntityID, body: String, mentions: [String])
     case groupRecall(msgId: String, ledgerId: EntityID, id: EntityID)
     case groupLiveStop(msgId: String, ledgerId: EntityID, id: EntityID)
-    case groupAgentAsk(msgId: String, ledgerId: EntityID, suggestionId: EntityID, context: GroupRequestContext)
-    case groupAgentRetry(msgId: String, ledgerId: EntityID, triggerId: EntityID, context: GroupRequestContext)
-    case groupAgentDismiss(ledgerId: EntityID, suggestionId: EntityID)
+    case groupAgentPost(msgId: String, post: GroupAgentPost)
+    case groupAgentTyping(ledgerId: EntityID, participantId: String, on: Bool)
     case groupAgentResolve(msgId: String, ledgerId: EntityID, id: EntityID, state: GroupCardResolution)
     case groupWeatherResolve(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, state: GroupCardResolution)
     case groupReact(msgId: String, ledgerId: EntityID, id: EntityID, emoji: String, on: Bool, participantId: String)
@@ -39,7 +38,6 @@ public enum SyncOutbound: Sendable {
     case groupPollAddOption(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, text: String)
     case groupPollRemoveOption(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, optionId: String)
     case groupPollPick(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, optionId: String)
-    case groupPollEnrich(msgId: String, ledgerId: EntityID, id: EntityID, participantId: String, context: GroupRequestContext)
     case groupRead(ledgerId: EntityID, ordinal: Int64)
     case groupMute(ledgerId: EntityID, until: Date?)
     case groupFetch(ledgerId: EntityID, after: Int64)
@@ -60,9 +58,8 @@ public enum SyncOutbound: Sendable {
         case .groupEdit: "group.edit"
         case .groupRecall: "group.recall"
         case .groupLiveStop: "group.live.stop"
-        case .groupAgentAsk: "group.agent.ask"
-        case .groupAgentRetry: "group.agent.retry"
-        case .groupAgentDismiss: "group.agent.dismiss"
+        case .groupAgentPost: "group.agent.post"
+        case .groupAgentTyping: "group.agent.typing"
         case .groupAgentResolve: "group.agent.resolve"
         case .groupWeatherResolve: "group.weather.resolve"
         case .groupReact: "group.react"
@@ -70,7 +67,6 @@ public enum SyncOutbound: Sendable {
         case .groupPollAddOption: "group.poll.addOption"
         case .groupPollRemoveOption: "group.poll.removeOption"
         case .groupPollPick: "group.poll.pick"
-        case .groupPollEnrich: "group.poll.enrich"
         case .groupRead: "group.read"
         case .groupMute: "group.mute"
         case .groupFetch: "group.fetch"
@@ -215,7 +211,6 @@ public enum SyncInbound: Sendable {
     case groupPage(ledgerId: EntityID, messages: [GroupMessage], more: Bool)
     case groupAck(msgId: String, id: EntityID, seq: Int64, ordinal: Int64, changed: Bool = true)
     case groupMember(GroupMemberUpdate)
-    case groupAgentSuggest(GroupSuggestion)
     case groupAgentTyping(ledgerId: EntityID, invokedBy: String, on: Bool)
     case groupAgentError(GroupAgentError)
 }
@@ -225,7 +220,8 @@ struct SyncFrameError: Error, Equatable, CustomNSError {
     enum Site: Int, Sendable {
         case actions = 1, actionItem, ack, ledger, role, chatEvent, transfer, location, agentEvent, agentError, error
         case group, groupReset, groupPage, groupAck, groupMember, groupMessage, groupPoint, groupLive
-        case agentSuggest, agentTyping, agentErrorFields, agentErrorTrigger
+        // 20 was the retired group.agent.suggest frame.
+        case agentTyping = 21, agentErrorFields, agentErrorTrigger
         case messageAgent, messageResolvedBy, messageAgentMissing, messageCardUnexpected, messageCard, messageCardTarget
         case groupPoll, messageWeather
     }

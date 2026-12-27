@@ -15,7 +15,7 @@ extension LedgerSettingsViewController {
         cell.accessibilityValue = nil
         cell.accessibilityTraits = []
         cell.accessibilityIdentifier = nil
-        paint(cell, selectable: (content.ownerEditable && item == .settlement) || item == .groupMemory)
+        paint(cell, selectable: (content.ownerEditable && item == .settlement) || item == .groupMemory || item == .aiPool)
         switch item {
         case .icon:
             let cover = model.cover
@@ -80,7 +80,7 @@ extension LedgerSettingsViewController {
         case .lock:
             cell.contentConfiguration = valueRow(String(localized: "Require Face ID or Passcode"), enabled: true)
             cell.accessories = [accessory(lockSwitch)]
-        case .groupSuggestions, .groupMemory:
+        case .aiPool, .groupMemory:
             configureAssistant(cell, item)
         case .memberDraft, .addMember, .toLedger, .toTrip, .rate, .updateRates, .dateStart, .dateEnd:
             break
@@ -88,8 +88,11 @@ extension LedgerSettingsViewController {
     }
 
     private func configureAssistant(_ cell: UICollectionViewListCell, _ item: Item) {
-        if item == .groupSuggestions {
-            cell.contentConfiguration = UIHostingConfiguration { GroupSuggestionsRow() }
+        if item == .aiPool {
+            cell.contentConfiguration = UIHostingConfiguration {
+                TileRow(String(localized: "Shared AI Points"), symbol: "gift", color: .accentColor, chevron: true)
+            }
+            describe(cell, String(localized: "Shared AI Points"), value: "", identifier: "ledger-settings-ai-pool")
             return
         }
         cell.contentConfiguration = UIHostingConfiguration {

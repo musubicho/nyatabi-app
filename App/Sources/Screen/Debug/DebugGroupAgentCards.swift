@@ -42,7 +42,7 @@ import UIKit
                                               ledgerReadOnly: false, people: people)
             let factory = GroupCardFactory(store: store, ledger: ledger, model: model)
             guard let card = factory.configuration(message, presentation: shown, events: GroupCardEvents()) else { return nil }
-            let invocation = message.agent.map { GroupRow.Invocation(invoker: people.name(ofParticipant: $0.invokedBy), points: $0.points, triggerId: $0.triggerId) }
+            let invocation = message.agent.map { GroupRow.Invocation($0, people: people) }
             return Sample(caption: caption, configuration: GroupAgentCardConfiguration(card: card, invocation: invocation?.footnote, interactive: shown.interactive))
         }
     }

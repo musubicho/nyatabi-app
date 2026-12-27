@@ -30,11 +30,6 @@ final class GroupAgentRowTests: XCTestCase {
                      reactions: [:], createdAt: start, editedAt: nil, deletedAt: nil, agent: agent, card: card, cardState: card == nil ? nil : .pending)
     }
 
-    private func suggestion(_ id: Int64, trigger: Int64, expiresIn seconds: TimeInterval = 600) -> GroupSuggestion {
-        GroupSuggestion(id: EntityID(rawValue: id), ledgerId: ledger, intent: .expense, triggerId: EntityID(rawValue: trigger),
-                        expiresAt: start.addingTimeInterval(seconds))
-    }
-
     func testAgentRowsUseTheAssistantNameAndSayWhoInvokedItAndWhatItCost() {
         let info = GroupAgentInfo(invokedBy: mika, invokedByUserId: "u-mika", points: 12, triggerId: EntityID(rawValue: 1))
         let reply = message(2, from: GroupMessage.agentParticipantId, body: "Leave at 7:50.", agent: info)
@@ -59,6 +54,25 @@ final class GroupAgentRowTests: XCTestCase {
         let invoked = GroupRow.Invocation(invoker: "Mika", points: 0, triggerId: EntityID(rawValue: 1))
         XCTAssertEqual(invoked.footnote, "Mika invoked · <1 pt")
         XCTAssertEqual(GroupRow.Invocation(invoker: nil, points: 0, triggerId: EntityID(rawValue: 1)).footnote, "<1 pt")
+    }
+
+    func testAReplyPaidByTheSharedPoolNamesWhoPaid() {
+        let paid = [GroupAgentPayment(userId: "u-mika", participantId: mika, points: 3), GroupAgentPayment(userId: "u-shiro", participantId: shiro, points: 5)]
+        let info = GroupAgentInfo(invokedBy: mika, invokedByUserId: "u-mika", points: 8, triggerId: EntityID(rawValue: 1), paidBy: paid)
+        let row = GroupRow(message: message(2, from: GroupMessage.agentParticipantId, body: "Done.", agent: info), people: people(), me: me, quoted: nil)
+        XCTAssertEqual(row.invocation?.footnote, "Mika invoked · Used Mika 3 pts · Shiro 5 pts")
+
+        let gone = GroupAgentInfo(invokedBy: "p-gone", invokedByUserId: "u-gone", points: 2, triggerId: EntityID(rawValue: 1),
+                                  paidBy: [GroupAgentPayment(userId: "u-x", participantId: nil, points: 0), GroupAgentPayment(userId: "u-shiro", participantId: shiro, points: 2)])
+        let goneRow = GroupRow(message: message(3, from: GroupMessage.agentParticipantId, body: "Done.", agent: gone), people: people(), me: me, quoted: nil)
+        XCTAssertEqual(goneRow.invocation?.footnote, "Used a member <1 pt · Shiro 2 pts")
+    }
+
+    func testAReplyPaidOnlyByTheAskerKeepsThePlainPoints() {
+        let info = GroupAgentInfo(invokedBy: mika, invokedByUserId: "u-mika", points: 4, triggerId: EntityID(rawValue: 1),
+                                  paidBy: [GroupAgentPayment(userId: "u-mika", participantId: mika, points: 4)])
+        let row = GroupRow(message: message(2, from: GroupMessage.agentParticipantId, body: "Done.", agent: info), people: people(), me: me, quoted: nil)
+        XCTAssertEqual(row.invocation?.footnote, "Mika invoked · 4 pts")
     }
 
     func testMemberRowsHaveNoInvocationAndHighlightTheAgentMention() {
@@ -130,26 +144,10 @@ final class GroupAgentRowTests: XCTestCase {
         XCTAssertEqual(rows.map { $0.invocation?.endsRun }, [nil, false, true, nil, false, true, nil])
     }
 
-    func testASuggestionSitsUnderItsTriggerAndTypingStaysLast() {
-        let messages = [1, 2, 3].map { EntityID(rawValue: $0) }
-        let items = GroupItem.layout(messages: messages, suggestions: [suggestion(10, trigger: 2)], typing: true, now: start)
-        XCTAssertEqual(items, [.message(messages[0]), .message(messages[1]), .suggestion(EntityID(rawValue: 10)), .message(messages[2]), .typing])
-    }
-
-    func testAnExpiredSuggestionIsHidden() {
+    func testTypingStaysLast() {
         let messages = [1, 2].map { EntityID(rawValue: $0) }
-        let shown = GroupItem.layout(messages: messages, suggestions: [suggestion(10, trigger: 1, expiresIn: 1)], typing: false, now: start)
-        XCTAssertTrue(shown.contains(.suggestion(EntityID(rawValue: 10))))
-        let expired = GroupItem.layout(messages: messages, suggestions: [suggestion(10, trigger: 1, expiresIn: 1)], typing: false,
-                                       now: start.addingTimeInterval(1))
-        XCTAssertEqual(expired, messages.map(GroupItem.message))
-        XCTAssertEqual(GroupItem.layout(messages: messages, suggestions: [], typing: false, now: start), messages.map(GroupItem.message))
-    }
-
-    func testASuggestionWhoseTriggerIsNotLoadedGoesAtTheBottom() {
-        let messages = [EntityID(rawValue: 1)]
-        let items = GroupItem.layout(messages: messages, suggestions: [suggestion(10, trigger: 99)], typing: true, now: start)
-        XCTAssertEqual(items, [.message(messages[0]), .suggestion(EntityID(rawValue: 10)), .typing])
+        XCTAssertEqual(GroupItem.layout(messages: messages, typing: true), messages.map(GroupItem.message) + [.typing])
+        XCTAssertEqual(GroupItem.layout(messages: messages, typing: false), messages.map(GroupItem.message))
     }
 
     func testTheAgentLeadsTheMentionsOnlyWithCloudAI() {
@@ -182,12 +180,9 @@ final class GroupAgentRowTests: XCTestCase {
             XCTAssertNotNil(GroupAgentFeedback(code).toast)
             XCTAssertTrue(GroupAgentFeedback(code).retryable, "the toast offers Try Again")
         }
-        for code in [GroupAgentError.Code.quotaExceeded, .signInRequired, .cloudRequired, .suggestionExpired] {
+        for code in [GroupAgentError.Code.quotaExceeded, .signInRequired, .cloudRequired] {
             XCTAssertFalse(GroupAgentFeedback(code).retryable)
         }
-        let expired = GroupAgentFeedback(.suggestionExpired)
-        XCTAssertNil(expired.toast)
-        XCTAssertNil(expired.notice)
     }
 
     func testQuotaOpensThePaywallNoticeAndBusyOnlyToasts() {

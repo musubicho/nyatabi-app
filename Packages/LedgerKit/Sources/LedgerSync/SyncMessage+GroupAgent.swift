@@ -16,33 +16,12 @@ public struct GroupRequestContext: Hashable, Sendable {
     }
 }
 
-public struct GroupSuggestion: Hashable, Sendable, Identifiable {
-    public enum Intent: String, Sendable {
-        case expense, plan, nearby, decide, question
-    }
-
-    public var id: EntityID
-    public var ledgerId: EntityID
-    public var intent: Intent
-    public var triggerId: EntityID
-    public var expiresAt: Date
-
-    public init(id: EntityID, ledgerId: EntityID, intent: Intent, triggerId: EntityID, expiresAt: Date) {
-        self.id = id
-        self.ledgerId = ledgerId
-        self.intent = intent
-        self.triggerId = triggerId
-        self.expiresAt = expiresAt
-    }
-}
-
 public struct GroupAgentError: Error, Hashable, Sendable {
     public enum Code: String, Sendable {
         case signInRequired = "AI_SIGN_IN_REQUIRED"
         case cloudRequired = "AI_CLOUD_REQUIRED"
         case quotaExceeded = "AI_QUOTA_EXCEEDED"
         case busy = "AGENT_BUSY"
-        case suggestionExpired = "SUGGESTION_EXPIRED"
         case failed = "AGENT_FAILED"
     }
 
@@ -64,12 +43,10 @@ public enum GroupCardResolution: String, Sendable {
 extension SyncOutbound {
     var agentFields: [String: Any] {
         switch self {
-        case let .groupAgentAsk(msgId, ledgerId, suggestionId, context):
-            ["msgId": msgId, "ledgerId": ledgerId.description, "suggestionId": suggestionId.description, "locale": context.locale, "timeZone": context.timeZone]
-        case let .groupAgentRetry(msgId, ledgerId, triggerId, context):
-            ["msgId": msgId, "ledgerId": ledgerId.description, "id": triggerId.description, "locale": context.locale, "timeZone": context.timeZone]
-        case let .groupAgentDismiss(ledgerId, suggestionId):
-            ["ledgerId": ledgerId.description, "suggestionId": suggestionId.description]
+        case let .groupAgentPost(msgId, post):
+            post.fields.merging(["msgId": msgId]) { $1 }
+        case let .groupAgentTyping(ledgerId, participantId, on):
+            ["ledgerId": ledgerId.description, "participantId": participantId, "on": on]
         case let .groupAgentResolve(msgId, ledgerId, id, state):
             ["msgId": msgId, "ledgerId": ledgerId.description, "id": id.description, "state": state.rawValue]
         case let .groupWeatherResolve(msgId, ledgerId, id, participantId, state):
@@ -83,12 +60,6 @@ extension SyncOutbound {
 extension SyncInbound {
     static func agent(_ type: String, _ frame: [String: Any]) throws -> SyncInbound? {
         switch type {
-        case "group.agent.suggest":
-            guard let ledgerId = entityID(frame["ledgerId"]), let id = entityID(frame["suggestionId"]),
-                  let intent = (frame["intent"] as? String).flatMap(GroupSuggestion.Intent.init(rawValue:)), let triggerId = entityID(frame["triggerId"]),
-                  let expiresAt = (frame["expiresAt"] as? NSNumber)?.doubleValue else { throw SyncFrameError(type, .agentSuggest) }
-            return .groupAgentSuggest(GroupSuggestion(id: id, ledgerId: ledgerId, intent: intent, triggerId: triggerId,
-                                                      expiresAt: Date(timeIntervalSince1970: expiresAt / 1000)))
         case "group.agent.typing":
             guard let ledgerId = entityID(frame["ledgerId"]), let invokedBy = frame["invokedBy"] as? String, let on = frame["on"] as? Bool else { throw SyncFrameError(type, .agentTyping) }
             return .groupAgentTyping(ledgerId: ledgerId, invokedBy: invokedBy, on: on)
@@ -129,7 +100,15 @@ extension SyncInbound {
     private static func groupAgent(_ value: Any, _ type: String) throws -> GroupAgentInfo {
         guard let fields = value as? [String: Any], let invokedBy = fields["invokedBy"] as? String, let userId = fields["invokedByUserId"] as? String,
               let points = (fields["points"] as? NSNumber)?.intValue, let triggerId = entityID(fields["triggerId"]) else { throw SyncFrameError(type, .messageAgent) }
-        return GroupAgentInfo(invokedBy: invokedBy, invokedByUserId: userId, points: points, triggerId: triggerId)
+        let paidBy = try nullable(fields["paidBy"], SyncFrameError(type, .messageAgent)) { value -> [GroupAgentPayment]? in
+            guard let rows = value as? [[String: Any]] else { return nil }
+            return try rows.map { row in
+                guard let payer = row["userId"] as? String, let paid = row["points"] as? NSNumber else { throw SyncFrameError(type, .messageAgent) }
+                let participant = try nullable(row["participantId"], SyncFrameError(type, .messageAgent)) { $0 as? String }
+                return GroupAgentPayment(userId: payer, participantId: participant, points: paid.intValue)
+            }
+        }
+        return GroupAgentInfo(invokedBy: invokedBy, invokedByUserId: userId, points: points, triggerId: triggerId, paidBy: paidBy)
     }
 
     private static func isNull(_ value: Any?) -> Bool {

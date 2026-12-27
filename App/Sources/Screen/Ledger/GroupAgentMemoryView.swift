@@ -1,4 +1,3 @@
-import LedgerAgent
 import LedgerDomain
 import LedgerPersistence
 import SwiftUI
@@ -6,10 +5,10 @@ import UIKit
 
 struct GroupMemoryGroup: Identifiable {
     var person: Participant
-    var memories: [CloudMemory]
+    var memories: [AgentMemory]
     var id: EntityID { person.id }
 
-    static func make(memories: [EntityID: [CloudMemory]], participants: [Participant]) -> [GroupMemoryGroup] {
+    static func make(memories: [EntityID: [AgentMemory]], participants: [Participant]) -> [GroupMemoryGroup] {
         participants.compactMap { person in
             let own = (memories[person.id] ?? []).sorted { ($0.recordedAt, $1.id) > ($1.recordedAt, $0.id) }
             return own.isEmpty ? nil : GroupMemoryGroup(person: person, memories: own)

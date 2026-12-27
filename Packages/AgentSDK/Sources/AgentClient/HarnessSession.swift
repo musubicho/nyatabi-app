@@ -39,12 +39,23 @@ public struct HarnessRelay: Codable, Sendable {
     public var turnId: String
     public var timeZone: String
     public var headers: [String: String]?
+    // A group run: when the asker's own points run out, members of this group who share theirs may pay.
+    public var poolLedgerId: String?
 
-    public init(url: URL, token: String, runId: String, conversationId: String, turnId: String, timeZone: String, headers: [String: String]? = nil) {
+    public init(url: URL, token: String, runId: String, conversationId: String, turnId: String, timeZone: String, headers: [String: String]? = nil,
+                poolLedgerId: String? = nil) {
         self.url = url.absoluteString; self.token = token; self.runId = runId; self.conversationId = conversationId; self.turnId = turnId
         self.timeZone = timeZone
         self.headers = headers
+        self.poolLedgerId = poolLedgerId
     }
+}
+
+// What a group run wrote: the rows to post to the group (the harness's GroupReplyRow JSON array) and the memory jobs it queued.
+public struct HarnessGroupReply: Sendable {
+    public let result: AgentRunResult
+    public let rows: Data
+    public let memoryJobs: Data
 }
 
 public struct HarnessUsage: Decodable, Sendable {
@@ -154,6 +165,27 @@ public actor HarnessSession {
         struct FormWire: Decodable { let status: String; let error: String?; let history: [AgentEntry]? }
         let wire = try BridgeCodec.decode(FormWire.self, result)
         return (try BridgeCodec.decode(ResultWire.self, result).result, AgentSnapshot(entries: wire.history ?? history.entries))
+    }
+
+    // Runs one group turn in a capsule. `input` is the harness's GroupCapsuleInput JSON plus `runId`, `triggerId` and `ledgerId`.
+    public func runGroupTurn(runID: String, input: Data, environment: HarnessEnvironment) async throws -> HarnessGroupReply {
+        guard var request = try JSONSerialization.jsonObject(with: input) as? [String: Any] else {
+            throw AgentError.invalidConfiguration(.harnessConfiguration, "A group turn needs an object")
+        }
+        request["runId"] = runID
+        let result = try await run(id: runID, entry: "groupTurn", request: request, environment: environment)
+        guard let object = try JSONSerialization.jsonObject(with: Data(result.utf8)) as? [String: Any] else {
+            throw AgentError.invalidResponse(.invalidPayload, "Invalid group turn result")
+        }
+        return HarnessGroupReply(result: try BridgeCodec.decode(ResultWire.self, result).result,
+                                 rows: try JSONSerialization.data(withJSONObject: object["rows"] ?? []),
+                                 memoryJobs: try JSONSerialization.data(withJSONObject: object["memoryJobs"] ?? []))
+    }
+
+    // Works through the memory jobs the `store` port hands out. Jev goes through the relay at `jevBaseURL` with this session's relay token.
+    public func runMemoryJobs(jevBaseURL: URL, environment: HarnessEnvironment) async throws -> AgentRunResult {
+        let result = try await run(id: UUID().uuidString, entry: "memoryJobs", request: ["jevBaseUrl": jevBaseURL.absoluteString], environment: environment)
+        return try BridgeCodec.decode(ResultWire.self, result).result
     }
 
     private static let drafts: [String: @Sendable (Data) -> HarnessEvent] = [

@@ -49,17 +49,15 @@ final class CloudAgent {
                                   ports: ports, onUsage: onUsage, onEvent: onEvent)
     }
 
-    func port(target: String, method: String, arguments: Data, runId: EntityID, ledgerId: EntityID?, excludingLedgerIds: Set<String>) async throws -> Data? {
-        // Personal memories can contain information learned in another ledger.
-        if target == "store", method == "memories", !excludingLedgerIds.isEmpty { return Data("[]".utf8) }
-        guard let token = AISource.sessionToken else { return nil }
+    // Memories themselves are read from the store; only routing a message asks the server.
+    func port(target: String, method: String, arguments: Data, runId: EntityID) async throws -> Data? {
         let args = try JSONSerialization.jsonObject(with: arguments) as? [Any] ?? []
         switch (target, method) {
         case ("memory", "route"):
+            guard let token = AISource.sessionToken else { return nil }
             return try await AppServices.relay.routeMemory(sessionToken: token, runId: runId,
                                                            message: JSONSerialization.data(withJSONObject: args.first ?? [:]))
-        case ("store", "memories"):
-            return try await AppServices.relay.memoryContext(sessionToken: token, ledgerId: ledgerId)
+        // Only a turn that completes is learned from, so its job waits for finish.
         case ("store", "queueMemoryJob"):
             memoryJob = try args.dropFirst().first.map { try JSONSerialization.data(withJSONObject: $0) }
             return Data("null".utf8)
@@ -77,15 +75,17 @@ final class CloudAgent {
         if status == .complete, let usedMemories {
             try? store.insertMemoryNotice(conversationId: conversationId, runId: run.id, kind: .memoryUsed, items: Self.used(usedMemories))
         }
-        guard let token = AISource.sessionToken else { return }
-        let job = status == .complete ? memoryJob : nil
+        // MemoryProcessor picks the job up and adds what it remembered to this chat.
+        if status == .complete, let memoryJob {
+            try? store.queueMemoryJob(runId: run.id.description, ledgerId: ledgerId?.description, input: memoryJob)
+        }
         memoryJob = nil
         usedMemories = nil
-        let notices = try? await AppServices.relay.finishTurn(sessionToken: token, turnId: run.userMessageId, runId: run.id, status: status.rawValue,
-                                                             ledgerId: ledgerId, locale: Locale.reply.identifier(.bcp47),
-                                                             timeZone: TimeZone.current.identifier, memoryJob: job)
-        guard let notices, (try? JSONSerialization.jsonObject(with: notices) as? [Any])?.isEmpty == false else { return }
-        try? store.insertMemoryNotice(conversationId: conversationId, runId: run.id, kind: .memoryWritten, items: notices)
+        // The server still settles the turn's photo quota.
+        guard let token = AISource.sessionToken else { return }
+        _ = try? await AppServices.relay.finishTurn(sessionToken: token, turnId: run.userMessageId, runId: run.id, status: status.rawValue,
+                                                   ledgerId: ledgerId, locale: Locale.reply.identifier(.bcp47),
+                                                   timeZone: TimeZone.current.identifier, memoryJob: nil)
     }
 
     // Relay failures arrive as the harness's error text, "<status> <body>"; only the body carries the server's code.

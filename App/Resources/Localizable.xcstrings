@@ -45,6 +45,22 @@
       },
       "shouldTranslate": false
     },
+    "%@ %lld pts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld pt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld 点"
+          }
+        }
+      }
+    },
     "%@ %lld%%": {
       "localizations": {
         "en": {
@@ -117,6 +133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@（你）"
+          }
+        }
+      }
+    },
+    "%@ <1 pt": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ <1 pt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ <1 点"
           }
         }
       }
@@ -500,6 +532,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 唤醒 · 不到 1 点"
+          }
+        }
+      }
+    },
+    "%@ invoked · Used %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が呼び出し · %2$@ を使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 调用 · 用了 %2$@"
           }
         }
       }
@@ -1003,6 +1051,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ tokens"
+          }
+        }
+      }
+    },
+    "%@ used %@’s points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が %2$@ のポイントを使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 用了 %2$@ 的点数"
           }
         }
       }
@@ -1779,6 +1843,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld 天"
+          }
+        }
+      }
+    },
+    "%lld / %lld pts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld pt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld 点"
           }
         }
       }
@@ -3777,6 +3857,22 @@
         }
       }
     },
+    "A former member": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出したメンバー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已离开的成员"
+          }
+        }
+      }
+    },
     "A link that lets someone join this ledger.": {
       "localizations": {
         "ja": {
@@ -3805,6 +3901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一个链接，别人点开就能加入这趟旅行。"
+          }
+        }
+      }
+    },
+    "A member can share AI points in Ledger Settings › Shared AI Points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メンバーは台帳設定 › AI ポイントの共有 でポイントを分け合えます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成员可以在账本设置 › 共享 AI 点数中分享点数"
           }
         }
       }
@@ -8217,22 +8329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已取消的安排"
-          }
-        }
-      }
-    },
-    "Can’t decide? Want me to start a poll?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "決まらない？投票を作りましょうか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "定不下来？要我发个投票吗？"
           }
         }
       }
@@ -17945,22 +18041,6 @@
         }
       }
     },
-    "Ignore": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無視"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "忽略"
-          }
-        }
-      }
-    },
     "Ignored %lld duplicate points.": {
       "localizations": {
         "ja": {
@@ -20460,6 +20540,22 @@
         }
       }
     },
+    "Let members use my points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メンバーに自分のポイントを使ってもらう"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许成员使用我的点数"
+          }
+        }
+      }
+    },
     "Lifetime Pro unlocked": {
       "localizations": {
         "ja": {
@@ -22219,6 +22315,22 @@
         }
       }
     },
+    "Mention @Musubi in the group chat to ask for help with expenses, plans, and places.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループチャットで @Musubi をメンションすると、支出・予定・お店探しを手伝います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在群聊里 @Musubi，请它帮忙记账、排行程、找地方。"
+          }
+        }
+      }
+    },
     "Mention food restrictions, allergies, or travel habits in a chat and Musubi will save them automatically.": {
       "localizations": {
         "ja": {
@@ -22439,6 +22551,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "月付"
+          }
+        }
+      }
+    },
+    "Monthly limit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月間上限"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月上限"
           }
         }
       }
@@ -26637,22 +26765,6 @@
         }
       }
     },
-    "Only you can see this · uses your points": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あなたにだけ表示 · ポイントを使います"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有你看得到 · 用你的点数"
-          }
-        }
-      }
-    },
     "Only you can see your own memories. Manage them in Settings › Saved Memories.": {
       "localizations": {
         "ja": {
@@ -28838,6 +28950,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "对准小票。长小票可以分开拍，最多 %lld 页。"
+          }
+        }
+      }
+    },
+    "Points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポイント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点数"
           }
         }
       }
@@ -34450,6 +34578,22 @@
         }
       }
     },
+    "Shared AI Points": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ポイントの共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享 AI 点数"
+          }
+        }
+      }
+    },
     "Shared By": {
       "localizations": {
         "ja": {
@@ -34628,6 +34772,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享设置"
+          }
+        }
+      }
+    },
+    "Sharing This Month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今月の共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月分享"
           }
         }
       }
@@ -34884,22 +35044,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看实时位置横条"
-          }
-        }
-      }
-    },
-    "Show Musubi suggestions in group chats": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "グループチャットでむすびの提案を表示"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在群聊中显示饭团的建议"
           }
         }
       }
@@ -35401,18 +35545,18 @@
         }
       }
     },
-    "Sign in to manage memories": {
+    "Sign in to share AI points.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリを管理するにはサインインしてください"
+            "value": "AI ポイントを共有するにはサインインしてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录后才能管理记忆"
+            "value": "登录后才能共享 AI 点数。"
           }
         }
       }
@@ -42188,6 +42332,22 @@
         }
       }
     },
+    "Used %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を使用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用了 %@"
+          }
+        }
+      }
+    },
     "Used %lld AI points, %lld left": {
       "localizations": {
         "en": {
@@ -42240,6 +42400,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "参考了 %lld 条记忆"
+          }
+        }
+      }
+    },
+    "Used This Month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今月の利用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月使用"
           }
         }
       }
@@ -42858,70 +43034,6 @@
         }
       }
     },
-    "Want me to add this to the plans?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "これを予定に追加しましょうか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要我把这个加进行程吗？"
-          }
-        }
-      }
-    },
-    "Want me to answer this?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "私が答えましょうか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要我来回答吗？"
-          }
-        }
-      }
-    },
-    "Want me to look up some places online?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ネットで候補を探しましょうか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要我上网搜搜有哪些地方吗？"
-          }
-        }
-      }
-    },
-    "Want me to record this expense?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この支出を記録しましょうか？"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要我把这笔记下来吗？"
-          }
-        }
-      }
-    },
     "Want more member benefits?": {
       "localizations": {
         "ja": {
@@ -43387,6 +43499,22 @@
         }
       }
     },
+    "When a member runs out of AI points, Musubi uses points from members who share theirs, up to each one's monthly limit. Limits reset at the start of each month (UTC).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メンバーの AI ポイントがなくなると、Musubi はポイントを分け合っているメンバーのポイントを、各自の月間上限まで使います。上限は毎月初め（UTC）にリセットされます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成员的 AI 点数用完时，Musubi 会使用分享了点数的成员的点数，不超过每人的每月上限。上限在每月初（UTC）重置。"
+          }
+        }
+      }
+    },
     "When data changes, at most once a day": {
       "localizations": {
         "ja": {
@@ -43447,22 +43575,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在账本里说到同行人的忌口、过敏或身体状况，会记在那个账本里。成员都能看到，任何成员都能删掉。"
-          }
-        }
-      }
-    },
-    "When your group talks about expenses or plans, Musubi can offer help. Only you see the offer until you tap it.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "グループで支出や計画の話が出たとき、むすびが手伝いを提案します。タップするまで、提案はあなたにだけ表示されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群里聊到花费或计划时，饭团可以主动帮忙。你点开之前，只有你能看到这条提示。"
           }
         }
       }
@@ -46114,51 +46226,6 @@
         }
       }
     },
-    "groupSuggestion.ask": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Ask Musubi"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "むすびに頼む"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让饭团来"
-          }
-        }
-      }
-    },
-    "groupSuggestion.askShort": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お願い"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "交给我"
-          }
-        }
-      }
-    },
     "hit %@": {
       "localizations": {
         "ja": {
@@ -46487,6 +46554,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "家"
+          }
+        }
+      }
+    },
+    "pts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点"
           }
         }
       }

@@ -8,7 +8,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
     enum Section: Hashable { case icon, members, guests, assistant, dates, location, footprint, settlement, rates, privacy }
 
     enum Item: Hashable {
-        case icon, participant(EntityID), memoryNote, memory(String), memberDraft, addMember, note(Section, String), groupSuggestions, groupMemory
+        case icon, participant(EntityID), memoryNote, memory(String), memberDraft, addMember, note(Section, String), aiPool, groupMemory
         case dateStart, dateEnd, timeZone, toLedger, toTrip, shareLocation, trackDetail, settlement, rate(String), updateRates, lock
     }
 
@@ -16,7 +16,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         var ledger: Ledger?
         var participants: [Participant] = []
         var statuses: [EntityID: String] = [:]
-        var memories: [EntityID: [CloudMemory]] = [:]
+        var memories: [EntityID: [AgentMemory]] = [:]
         var me: EntityID?
         var memoriesAvailable = false
         var memoryError: String?
@@ -228,7 +228,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         }
         if content.offersGroupChat, !DeveloperMode.isSandbox {
             snapshot.appendSections([.assistant])
-            snapshot.appendItems([.groupSuggestions, .groupMemory])
+            snapshot.appendItems((AccountModel.shared.isSignedIn ? [.aiPool] : []) + [.groupMemory])
         }
         snapshot.appendSections([.dates])
         snapshot.appendItems(content.dates != nil ? [.dateStart, .dateEnd, .timeZone, .toLedger] : addingDates ? [.dateStart, .dateEnd] : [.toTrip])
@@ -283,8 +283,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
             let rate = content.rates.first { $0.currency == currency }
             return [rate, content.settlement, readOnly]
         case .updateRates: return [content.fetching, content.foreign.isEmpty, readOnly]
-        case .memoryNote, .note, .lock, .groupMemory: return []
-        case .groupSuggestions: return content.aiSignature
+        case .memoryNote, .note, .lock, .groupMemory, .aiPool: return []
         case .timeZone, .toLedger, .toTrip: return [ownerEditable]
         case .shareLocation, .trackDetail: return [readOnly]
         }
@@ -309,7 +308,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         case .icon: nil
         case .members: content.memoriesAvailable && !content.offersGroupChat ? String(localized: "Companions' food restrictions, allergies, or health mentioned in chat are saved here. All members can see them, and any member can delete them.") : nil
         case .guests: String(localized: "Guests only share the expenses they're selected for. Make one a companion and new expenses include them by default; recorded ones don't change.")
-        case .assistant: GroupSuggestionsSetting.footer(enabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: AccountModel.shared.isSignedIn)
+        case .assistant: GroupAgentSetting.footer(enabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: AccountModel.shared.isSignedIn)
         case .dates: content.dates == nil ? String(localized: "With dates, Home and the ledger show plans day by day.") : String(localized: "The time zone sets the local time for plans.")
         case .location: String(localized: "During the trip, companions see your last location on the map and can ask your iPhone for a fresh one. When off, they only see the cities you check in to.")
         case .footprint: String(localized: "Today's choice in the map menu comes first, then this trip, then Settings › Footprint. Only affects this iPhone.")
@@ -343,7 +342,7 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
 
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
-        if item == .groupMemory { return true }
+        if item == .groupMemory || item == .aiPool { return true }
         guard !content.isReadOnly else { return false }
         return item == .icon || (item == .settlement && content.isOwner)
     }
@@ -359,6 +358,8 @@ final class LedgerSettingsViewController: UIViewController, UICollectionViewDele
         case .settlement: chooseSettlement()
         case .groupMemory:
             navigationController?.pushViewController(GroupAgentMemoryViewController(memories: memories, participants: content.participants), animated: true)
+        case .aiPool:
+            navigationController?.pushViewController(SharedAIPointsViewController(ledgerId: model.ledgerId, participants: content.participants), animated: true)
         default: break
         }
     }

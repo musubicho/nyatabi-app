@@ -4,9 +4,9 @@ import SafariServices
 import UIKit
 
 final class AgentSettingsViewController: UIViewController, UICollectionViewDelegate, @preconcurrency SFSafariViewControllerDelegate {
-    enum Section: Hashable { case profile, serverUpgrade, ai, group, general, privacy, help, about, developer }
+    enum Section: Hashable { case profile, serverUpgrade, ai, general, privacy, help, about, developer }
     enum Item: Hashable {
-        case profile, login, ai, source, model, reconnect, pro, usage, heroCloud, retry, memory, groupSuggestions
+        case profile, login, ai, source, model, reconnect, pro, usage, heroCloud, retry, memory
         case footprint, tripView, widgets, liveActivities, weatherReminders, siri, language, experiments, privacy, storage, backup, dataUpdates, diagnostics, version, licenses, developer, serverUpgrade
     }
 
@@ -37,7 +37,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private let aiSwitch = UISwitch()
-    private let groupSwitch = UISwitch()
     private var profileTask: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
     private var storageTask: Task<Void, Never>?
@@ -69,13 +68,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
         aiSwitch.addAction(UIAction { [weak self] _ in
             guard let self else { return }
             AIPreference.shared.isEnabled = aiSwitch.isOn
-        }, for: .valueChanged)
-        groupSwitch.accessibilityLabel = String(localized: "Show Musubi suggestions in group chats")
-        groupSwitch.accessibilityIdentifier = "group-suggestions"
-        groupSwitch.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            let value = groupSwitch.isOn
-            Task { try? await GroupAgentSync.shared.setSuggestions(value) }
         }, for: .valueChanged)
         setUpCollectionView()
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -127,8 +119,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
     override func updateProperties() {
         super.updateProperties()
         aiSwitch.setOn(AIPreference.shared.isEnabled, animated: false)
-        groupSwitch.setOn(GroupSuggestionsSetting.isOn(stored: GroupAgentSync.shared.suggestions, isPro: billing.isPro), animated: false)
-        groupSwitch.isEnabled = !AppServices.relay.compatibility.requiresUpgrade && GroupSuggestionsSetting.isEnabled(aiEnabled: AIPreference.shared.isEnabled, source: AISource.current, signedIn: account.isSignedIn)
         let previousHeaders = headers
         let previousFooters = footers
         let snapshot = makeSnapshot()
@@ -211,7 +201,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
     private func control(for item: Item) -> UIView? {
         switch item {
         case .ai: aiSwitch
-        case .groupSuggestions: groupSwitch
         default: nil
         }
     }

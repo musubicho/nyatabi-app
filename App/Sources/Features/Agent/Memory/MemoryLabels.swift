@@ -1,6 +1,5 @@
 import Foundation
-import LedgerAgent
-import LedgerSync
+import LedgerPersistence
 
 enum MemoryLabels {
     static let dimensions = ["diet", "profile", "travel", "style"]
@@ -62,12 +61,12 @@ enum MemoryLabels {
         return String(localized: "Shared with Musubi \(moment(feature)); not used otherwise.")
     }
 
-    static func inferredTag(_ memory: CloudMemory) -> String? {
+    static func inferredTag(_ memory: AgentMemory) -> String? {
         guard memory.source == "inferred" else { return nil }
         return memory.observations < 2 ? String(localized: "Inferred · used once you mention it again") : String(localized: "Inferred · mentioned \(memory.observations) times")
     }
 
-    static func tags(_ memory: CloudMemory) -> [String] {
+    static func tags(_ memory: AgentMemory) -> [String] {
         var tags = [title(memory.dimension)]
         if let inferred = inferredTag(memory) { tags.append(inferred) }
         if memory.lifetime == "trip" { tags.append(String(localized: "This trip")) }
@@ -79,7 +78,7 @@ enum MemoryLabels {
         String(localized: "Until \(Date(timeIntervalSince1970: milliseconds / 1000).formatted(monthDay))")
     }
 
-    static func recorded(_ memory: CloudMemory) -> String {
+    static func recorded(_ memory: AgentMemory) -> String {
         let day = Date(timeIntervalSince1970: memory.recordedAt / 1000).formatted(monthDay)
         if memory.mine { return String(localized: "Saved by you on \(day)") }
         return String(localized: "Saved by \(memory.writerName ?? String(localized: "a member")) on \(day)")
@@ -88,13 +87,13 @@ enum MemoryLabels {
 
 @MainActor
 enum MemoryActions {
-    static func run(_ operation: (RelayClient, String) async throws -> Void) async -> String? {
-        guard let token = AISource.sessionToken else { return String(localized: "Sign in to manage memories") }
+    // Edits the memories in the ledger database; returns the message to show when it fails.
+    static func run(_ operation: (LedgerStore) throws -> Void) -> String? {
         do {
-            try await operation(AppServices.relay, token)
+            try operation(AppServices.store)
             return nil
         } catch {
-            return AppServices.syncMessage(for: error)
+            return error.localizedDescription
         }
     }
 }

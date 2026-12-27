@@ -33,9 +33,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
     var liveObserving: Task<Void, Never>?
     var liveRefresh: Task<Void, Never>?
     var liveConnection: Task<Void, Never>?
-    var suggestions: [GroupSuggestion] = []
     var agentTyping: [String] = []
-    var asking: Set<EntityID> = []
     var agentNotice: GroupAgentNotice? { didSet { updateComposerMode() } }
     var agentObserving: [Task<Void, Never>] = []
     let cards = GroupCardModel()
@@ -189,7 +187,6 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         let card = cardRegistration()
         let poll = pollRegistration()
         let weather = weatherRegistration()
-        let suggestion = suggestionRegistration()
         let typing = typingRegistration()
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
             switch item {
@@ -201,8 +198,6 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
                 collectionView.dequeueConfiguredReusableCell(using: card, for: indexPath, item: id)
             case let .message(id):
                 collectionView.dequeueConfiguredReusableCell(using: message, for: indexPath, item: id)
-            case let .suggestion(id):
-                collectionView.dequeueConfiguredReusableCell(using: suggestion, for: indexPath, item: id)
             case .typing:
                 collectionView.dequeueConfiguredReusableCell(using: typing, for: indexPath, item: item)
             }
@@ -286,7 +281,7 @@ final class GroupChatViewController: UIViewController, UICollectionViewDelegate 
         let wasAtBottom = !didPosition || isNearBottom
         let previousFirst = dataSource.snapshot().itemIdentifiers.first
         let previousHeight = collectionView.contentSize.height
-        let order = GroupItem.layout(messages: messageOrder, suggestions: suggestions, typing: !agentTyping.isEmpty, now: Date())
+        let order = GroupItem.layout(messages: messageOrder, typing: !agentTyping.isEmpty)
         var snapshot = NSDiffableDataSourceSnapshot<Int, GroupItem>()
         snapshot.appendSections([0])
         snapshot.appendItems(order)

@@ -344,6 +344,26 @@ extension LedgerStore {
         case ("store", "commitToolExecution"): try harnessCommitToolExecution(object(0))
         case ("store", "commitInnerCall"): try harnessCommitInnerCall(object(0))
         case ("store", "pendingCalls"): try harnessPendingCalls(conversationId: string(0))
+        // Personal memories can carry what was learned in another ledger, so a locked ledger withholds them all.
+        case ("store", "memories"): try excludingLedgerIds.isEmpty ? harnessMemories(ledgerId: optional(0)) : []
+        case ("store", "queueMemoryJob"): try {
+            let runId = try string(0)
+            let ledgerId = try writer.read { db in
+                try String.fetchOne(db, sql: """
+                    SELECT CAST(c.ledgerId AS TEXT) FROM agentRun r JOIN conversation c ON c.id = r.conversationId WHERE r.id = ?
+                    """, arguments: [runId])
+            }
+            try queueMemoryJob(runId: runId, ledgerId: ledgerId, input: JSONSerialization.data(withJSONObject: object(1)))
+            return NSNull()
+        }()
+        case ("store", "nextMemoryJob"): orNull(try nextMemoryJob())
+        case ("store", "completeMemoryJob"): try {
+            guard args.count > 1, let ops = args[1] as? [[String: Any]] else { throw AgentStoreError.invalidMessage(.portArguments) }
+            try completeMemoryJob(runId: string(0), ops: ops)
+            return NSNull()
+        }()
+        case ("store", "failMemoryJob"): try { try failMemoryJob(runId: string(0), error: string(1)); return NSNull() }()
+        case ("store", "skipMemoryJob"): try { try skipMemoryJob(runId: string(0)); return NSNull() }()
         default: throw AgentStoreError.invalidMessage(.portMethod)
         }
         return try JSONSerialization.data(withJSONObject: result, options: [.fragmentsAllowed, .sortedKeys])

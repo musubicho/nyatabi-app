@@ -7,7 +7,6 @@ enum SettingsLabels {
         switch id {
         case "profile.displayName": String(localized: "Name")
         case "lobehub.model": String(localized: "Model")
-        case "groupSuggestions.enabled": String(localized: "Show Musubi suggestions in group chats")
         case "tripView.default": String(localized: "Trip Home")
         case "footprint.tripDefault": String(localized: "Footprint · During Trips")
         case "footprint.everyday": String(localized: "Footprint · Everyday")

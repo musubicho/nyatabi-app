@@ -21,16 +21,14 @@ extension ChatViewController {
     private func flipMemory(_ item: MemoryNotice, in messageId: EntityID) {
         let flipped = memoryCards[messageId]?.flipped.contains(item.id) == true
         let restore = item.isForget || flipped
-        Task {
-            let error = await MemoryActions.run { relay, token in
-                if restore { try await relay.restoreMemory(sessionToken: token, id: item.id) } else { try await relay.forgetMemory(sessionToken: token, id: item.id) }
-            }
-            var state = memoryCards[messageId] ?? MemoryCardState()
-            state.error = error
-            if error == nil { if flipped { state.flipped.remove(item.id) } else { state.flipped.insert(item.id) } }
-            memoryCards[messageId] = state
-            refreshPlaceRow(for: messageId)
+        let error = MemoryActions.run { store in
+            if restore { try store.restoreMemory(id: item.id) } else { try store.forgetMemory(id: item.id) }
         }
+        var state = memoryCards[messageId] ?? MemoryCardState()
+        state.error = error
+        if error == nil { if flipped { state.flipped.remove(item.id) } else { state.flipped.insert(item.id) } }
+        memoryCards[messageId] = state
+        refreshPlaceRow(for: messageId)
     }
 
     func showMemories() {

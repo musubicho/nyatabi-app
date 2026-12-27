@@ -1,5 +1,4 @@
 import GRDB
-import LedgerAgent
 import LedgerDomain
 import LedgerPersistence
 import LedgerSync
@@ -8,17 +7,17 @@ import UIKit
 
 struct AgentMemoryView: View {
     var onLogin: () -> Void
-    @State private var memories: [CloudMemory] = []
+    @State private var memories: [AgentMemory] = []
     @State private var ledgerNames: [EntityID: String] = [:]
     @State private var participantNames: [EntityID: String] = [:]
-    @State private var selected: CloudMemory?
+    @State private var selected: AgentMemory?
     @State private var error: String?
     @State private var account = AccountModel.shared
     @AppStorage(AISource.choiceKey) private var choice = AISource.cloud.rawValue
 
-    private var mine: [CloudMemory] { sorted(memories.filter { $0.subjectParticipantId == nil }) }
-    private var pending: [CloudMemory] { mine.filter { $0.source == "inferred" } }
-    private var confirmed: [CloudMemory] { mine.filter { $0.source != "inferred" } }
+    private var mine: [AgentMemory] { sorted(memories.filter { $0.subjectParticipantId == nil }) }
+    private var pending: [AgentMemory] { mine.filter { $0.source == "inferred" } }
+    private var confirmed: [AgentMemory] { mine.filter { $0.source != "inferred" } }
 
     var body: some View {
         List {
@@ -77,7 +76,7 @@ struct AgentMemoryView: View {
     }
 
     @ViewBuilder
-    private func section(_ title: LocalizedStringKey, footer: LocalizedStringKey, _ rows: [CloudMemory]) -> some View {
+    private func section(_ title: LocalizedStringKey, footer: LocalizedStringKey, _ rows: [AgentMemory]) -> some View {
         if !rows.isEmpty {
             Section {
                 ForEach(rows) { row($0) }
@@ -94,7 +93,7 @@ struct AgentMemoryView: View {
         let count = groups.reduce(0) { $0 + $1.memories.count }
         let people = Set(groups.map(\.name)).count
         return NavigationLink {
-            CompanionMemoriesView(groups: groups, select: { selected = $0 }, forget: { memory in act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } })
+            CompanionMemoriesView(groups: groups, select: { selected = $0 }, forget: { memory in act { try $0.forgetMemory(id: memory.id) } })
         } label: {
             HStack(spacing: Spacing.m) {
                 HStack(spacing: -10) {
@@ -130,7 +129,7 @@ struct AgentMemoryView: View {
         .listRowBackground(Color.clear)
     }
 
-    private func pendingRow(_ memory: CloudMemory) -> some View {
+    private func pendingRow(_ memory: AgentMemory) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Button { selected = memory } label: {
                 HStack(alignment: .top, spacing: Spacing.m) {
@@ -147,9 +146,9 @@ struct AgentMemoryView: View {
             .buttonStyle(.plain)
             HStack(spacing: Spacing.s) {
                 Spacer()
-                Button("No, Forget It") { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
+                Button("No, Forget It") { act { try $0.forgetMemory(id: memory.id) } }
                     .buttonStyle(.capsule(.neutral))
-                Button("Yes, Remember") { act { try await $0.confirmMemory(sessionToken: $1, id: memory.id) } }
+                Button("Yes, Remember") { act { try $0.confirmMemory(id: memory.id) } }
                     .buttonStyle(.capsule(.primary))
             }
             .controlSize(.small)
@@ -158,7 +157,7 @@ struct AgentMemoryView: View {
         .listRowBackground(Color.cardBackground)
     }
 
-    private func row(_ memory: CloudMemory) -> some View {
+    private func row(_ memory: AgentMemory) -> some View {
         Button { selected = memory } label: {
             HStack(spacing: Spacing.m) {
                 IconTile(symbol: MemoryLabels.symbol(memory.dimension), color: .kin)
@@ -182,23 +181,23 @@ struct AgentMemoryView: View {
         .buttonStyle(.plain)
         .listRowBackground(Color.cardBackground)
         .swipeActions(edge: .trailing) {
-            Button("Forget", role: .destructive) { act { try await $0.forgetMemory(sessionToken: $1, id: memory.id) } }
+            Button("Forget", role: .destructive) { act { try $0.forgetMemory(id: memory.id) } }
         }
     }
 
-    private func scope(_ memory: CloudMemory) -> String? {
+    private func scope(_ memory: AgentMemory) -> String? {
         var parts: [String] = []
         if memory.lifetime == "trip", let ledger = memory.ledgerId { parts.append(ledgerNames[ledger] ?? String(localized: "This trip")) }
         if let expiresAt = memory.expiresAt { parts.append(MemoryLabels.until(expiresAt)) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    private func place(_ memory: CloudMemory) -> String? {
+    private func place(_ memory: AgentMemory) -> String? {
         memory.ledgerId.map { ledgerNames[$0] ?? String(localized: "Deleted ledger") }
     }
 
-    private func sorted(_ list: [CloudMemory]) -> [CloudMemory] {
-        let order = { (memory: CloudMemory) in MemoryLabels.dimensions.firstIndex(of: memory.dimension) ?? MemoryLabels.dimensions.count }
+    private func sorted(_ list: [AgentMemory]) -> [AgentMemory] {
+        let order = { (memory: AgentMemory) in MemoryLabels.dimensions.firstIndex(of: memory.dimension) ?? MemoryLabels.dimensions.count }
         return list.sorted { (order($0), $0.recordedAt) < (order($1), $1.recordedAt) }
     }
 
@@ -222,20 +221,17 @@ struct AgentMemoryView: View {
                 (Dictionary(uniqueKeysWithValues: try Ledger.fetchAll(db).map { ($0.id, $0.name) }),
                  Dictionary(uniqueKeysWithValues: try Participant.fetchAll(db).map { ($0.id, $0.name) }))
             }
-            guard AISource.isCloud, let token = AISource.sessionToken else { return memories = [] }
-            await BillingModel.shared.refresh()
-            memories = try await AppServices.relay.memories(sessionToken: token)
+            guard AISource.isCloud, AISource.sessionToken != nil else { return memories = [] }
+            memories = try AppServices.store.memoryList()
             error = nil
         } catch {
-            self.error = AppServices.syncMessage(for: error)
+            self.error = error.localizedDescription
         }
     }
 
-    private func act(_ operation: @escaping (RelayClient, String) async throws -> Void) {
-        Task {
-            error = await MemoryActions.run(operation)
-            await reload()
-        }
+    private func act(_ operation: (LedgerStore) throws -> Void) {
+        error = MemoryActions.run(operation)
+        Task { await reload() }
     }
 }
 

@@ -131,7 +131,7 @@ extension GroupChatAcceptance {
     @MainActor
     private static func musubi(_ cast: Cast, _ stage: GroupChatStage) throws -> GroupChatStage {
         var stage = stage
-        let posted = try cast.post([
+        _ = try cast.post([
             Message(from: .mika, body: "@\(GroupPeople.agentName) 明天岚山几点出发比较好？", minutesAgo: 40, mentions: [.musubi]),
             Message(from: .musubi, body: "8:30 前到嵯峨岚山站，先去竹林，人少很多。从酒店坐 JR 约 25 分钟，7:50 出门就够。", minutesAgo: 39,
                     invokedBy: .mika, trigger: 0),
@@ -140,11 +140,6 @@ extension GroupChatAcceptance {
             Message(from: .me, body: "明早 8:30 岚山站集合", minutesAgo: 6),
             Message(from: .shiro, body: "@\(GroupPeople.agentName) 附近有什么好吃的？", minutesAgo: 1, mentions: [.musubi]),
         ])
-        let expires = cast.now.addingTimeInterval(3600)
-        let expense = GroupSuggestion(id: EntityID(), ledgerId: cast.ledger.id, intent: .expense, triggerId: posted[3].id, expiresAt: expires)
-        let plan = GroupSuggestion(id: EntityID(), ledgerId: cast.ledger.id, intent: .plan, triggerId: posted[4].id, expiresAt: expires)
-        stage.suggestions = [expense, plan]
-        stage.asking = [plan.id]
         stage.typing = [cast.id(.shiro)]
         return stage
     }

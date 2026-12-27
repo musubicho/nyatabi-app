@@ -52,11 +52,6 @@ private let samplePoll = GroupPoll(
     #expect(rows.map(\.kind) == [.unsupported, .text])
 }
 
-@Test func announcesPollsInTheHello() throws {
-    let hello = try object(.hello(ledgers: [], chatCursor: 0))
-    #expect(hello["features"] as? [String] == ["groupPoll", "weatherCard"])
-}
-
 @Test func encodesAPollSendWithItsOptions() throws {
     let draft = GroupDraft(id: pollId, ledgerId: ledger, body: "", mentions: [], replyTo: nil, images: [], participantId: "p1", senderName: "Rin", createdAt: Date(),
                            kind: .poll, poll: GroupPollDraft(question: "Dinner?", multi: false, closesInMinutes: 45, options: ["Ramen", "Sushi"]))
@@ -79,8 +74,6 @@ private let samplePoll = GroupPoll(
     #expect(remove["type"] as? String == "group.poll.removeOption" && remove["optionId"] as? String == "o2")
     let pick = try object(.groupPollPick(msgId: "p", ledgerId: ledger, id: pollId, participantId: "p1", optionId: "random"))
     #expect(pick["type"] as? String == "group.poll.pick" && pick["optionId"] as? String == "random")
-    let enrich = try object(.groupPollEnrich(msgId: "e", ledgerId: ledger, id: pollId, participantId: "p1", context: GroupRequestContext(locale: "ja-JP", timeZone: "Asia/Tokyo")))
-    #expect(enrich["type"] as? String == "group.poll.enrich" && enrich["locale"] as? String == "ja-JP" && enrich["participantId"] as? String == "p1")
 }
 
 @Test func storesAndReadsBackAPoll() throws {
@@ -88,12 +81,6 @@ private let samplePoll = GroupPoll(
     let message = try #require(try decodeRows(row(kind: "poll", extra: pollJSON)).first)
     _ = try store.apply(ledgerId: ledger, prevSeq: 0, messages: [message])
     #expect(try store.message(id: pollId)?.poll == samplePoll)
-}
-
-@Test func decodesADecideSuggestion() throws {
-    let frame = try SyncInbound.decode(#"{"type":"group.agent.suggest","ledgerId":"77","suggestionId":"901","intent":"decide","triggerId":"501","expiresAt":1790000600000}"#)
-    guard case let .groupAgentSuggest(suggestion)? = frame else { Issue.record("no suggestion"); return }
-    #expect(suggestion.intent == .decide)
 }
 
 @Test func sendsAndReadsBackAnApplePlacePinnedToAnOption() throws {

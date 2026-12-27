@@ -3,25 +3,7 @@ import LedgerDomain
 import LedgerPersistence
 import Synchronization
 
-struct PendingAsk {
-    var ledgerId: EntityID
-    var triggerId: EntityID?
-
-    func matches(_ error: GroupAgentError) -> Bool {
-        guard ledgerId == error.ledgerId else { return false }
-        switch (triggerId, error.triggerId) {
-        case let (mine?, theirs?): return mine == theirs
-        case (_, nil): return error.code == .suggestionExpired
-        case (nil, _?): return false
-        }
-    }
-}
-
 extension GroupSync {
-    public nonisolated func suggestions(ledgerId: EntityID) -> AsyncStream<[GroupSuggestion]> {
-        suggestionFeed.stream(ledgerId)
-    }
-
     public nonisolated func agentTyping(ledgerId: EntityID) -> AsyncStream<[String]> {
         typingFeed.stream(ledgerId)
     }
@@ -30,41 +12,49 @@ extension GroupSync {
         errorFeed.stream(ledgerId)
     }
 
-    public func ask(ledgerId: EntityID, suggestionId: EntityID) async throws {
-        let triggerId = suggestionFeed.value(ledgerId).first { $0.id == suggestionId }?.triggerId
-        var msgId: String?
-        defer { if let msgId { asks[msgId] = nil } }
-        do {
-            try await request { id in
-                msgId = id
-                asks[id] = PendingAsk(ledgerId: ledgerId, triggerId: triggerId)
-                return .groupAgentAsk(msgId: id, ledgerId: ledgerId, suggestionId: suggestionId, context: .current)
-            }
-        } catch RelayError.offline {
-            throw RelayError.offline
-        } catch {
-            dropSuggestion(ledgerId, suggestionId)
-            throw error
-        }
-        dropSuggestion(ledgerId, suggestionId)
+    // A run on this phone failed: shown like a failed server run.
+    public nonisolated func reportAgentError(_ error: GroupAgentError) {
+        errorFeed.emit(error.ledgerId, error)
     }
 
-    // Runs a mention of Musubi again after its turn failed. A refusal (an old server, or not the mention's author) throws; a turn that fails
-    // again arrives on agentErrors like the first one.
-    public func retryAgent(ledgerId: EntityID, triggerId: EntityID) async throws {
-        var msgId: String?
-        defer { if let msgId { asks[msgId] = nil } }
-        try await request { id in
-            msgId = id
-            asks[id] = PendingAsk(ledgerId: ledgerId, triggerId: triggerId)
-            return .groupAgentRetry(msgId: id, ledgerId: ledgerId, triggerId: triggerId, context: .current)
-        }
+    // Posts what a run on this phone wrote; resolves on the server's ack.
+    public func postAgentReply(_ post: GroupAgentPost) async throws {
+        try await request { .groupAgentPost(msgId: $0, post: post) }
     }
 
-    public func dismiss(ledgerId: EntityID, suggestionId: EntityID) {
-        dropSuggestion(ledgerId, suggestionId)
+    // "Musubi is typing" for a run on this phone: shown here at once and relayed to the other members.
+    public func setAgentTyping(ledgerId: EntityID, participantId: String, on: Bool) {
+        typingFeed.update(ledgerId) { list in
+            list.removeAll { $0 == participantId }
+            if on { list.append(participantId) }
+        }
         guard isOnline else { return }
-        post(.groupAgentDismiss(ledgerId: ledgerId, suggestionId: suggestionId))
+        post(.groupAgentTyping(ledgerId: ledgerId, participantId: participantId, on: on))
+    }
+
+    // Waits until a queued message reaches the server: true once it is acked or arrives, false when it fails or the group is wiped.
+    public func delivered(_ draftId: EntityID) async -> Bool {
+        if (try? store.message(id: draftId)) != nil { return true }
+        guard (try? store.drafts())?.contains(where: { $0.id == draftId && $0.state != .failed }) == true else { return false }
+        return await withCheckedContinuation { deliveries[draftId, default: []].append($0) }
+    }
+
+    // The trigger and the messages before it, paging older history in from the server until `count` earlier ones are here or none are left.
+    public func agentHistory(ledgerId: EntityID, through trigger: GroupMessage, count: Int) async throws -> [GroupMessage] {
+        var rounds = 0
+        while true {
+            let earlier = try store.messages(ledgerId: ledgerId, before: trigger.ordinal, limit: count * 2).filter { $0.deletedAt == nil }
+            let complete = try store.state(ledgerId: ledgerId)?.historyComplete ?? true
+            if earlier.count >= count || complete || !isOnline || rounds >= 3 { return Array(earlier.suffix(count)) + [trigger] }
+            rounds += 1
+            try await loadEarlier(ledgerId: ledgerId)
+            let timeout = Task { [weak self] in
+                try await Task.sleep(for: .seconds(10))
+                await self?.settlePages(ledgerId)
+            }
+            await withCheckedContinuation { pages[ledgerId, default: []].append($0) }
+            timeout.cancel()
+        }
     }
 
     public func resolve(ledgerId: EntityID, id: EntityID, state: GroupCardResolution) async throws {
@@ -75,40 +65,28 @@ extension GroupSync {
         try await request { .groupWeatherResolve(msgId: $0, ledgerId: ledgerId, id: id, participantId: participantId, state: state) }
     }
 
+    func settleDeliveries(_ draftId: EntityID?, delivered: Bool) {
+        let ids = draftId.map { [$0] } ?? Array(deliveries.keys)
+        for id in ids { deliveries.removeValue(forKey: id)?.forEach { $0.resume(returning: delivered) } }
+    }
+
+    func settlePages(_ ledgerId: EntityID?) {
+        let ids = ledgerId.map { [$0] } ?? Array(pages.keys)
+        for id in ids { pages.removeValue(forKey: id)?.forEach { $0.resume() } }
+    }
+
     func receiveAgent(_ message: SyncInbound) {
         switch message {
-        case let .groupAgentSuggest(suggestion):
-            let remaining = suggestion.expiresAt.timeIntervalSinceNow
-            guard remaining > 0 else { return }
-            suggestionFeed.update(suggestion.ledgerId) { list in
-                list.removeAll { $0.id == suggestion.id }
-                list.append(suggestion)
-            }
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(remaining))
-                await self?.dropSuggestion(suggestion.ledgerId, suggestion.id)
-            }
         case let .groupAgentTyping(ledgerId, invokedBy, on):
             typingFeed.update(ledgerId) { list in
                 list.removeAll { $0 == invokedBy }
                 if on { list.append(invokedBy) }
             }
         case let .groupAgentError(error):
-            for (msgId, ask) in asks where ask.matches(error) {
-                asks[msgId] = nil
-                finish(msgId, error)
-            }
-            if error.code == .suggestionExpired, let triggerId = error.triggerId {
-                suggestionFeed.update(error.ledgerId) { list in list.removeAll { $0.triggerId == triggerId } }
-            }
             errorFeed.emit(error.ledgerId, error)
         default:
             break
         }
-    }
-
-    func dropSuggestion(_ ledgerId: EntityID, _ id: EntityID) {
-        suggestionFeed.update(ledgerId) { list in list.removeAll { $0.id == id } }
     }
 }
 

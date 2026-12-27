@@ -201,7 +201,7 @@ final class DeviceRunner: AgentRunner {
 
     private func makeSession(_ prepared: PreparedAgentRun, excludedLedgerIds: Set<String>) async throws -> HarnessSession {
         let runId = prepared.run.id
-        let store = store, conversation = conversation, scope = scope, requestLocation = requestLocation, cloud = cloud
+        let store = store, conversation = conversation, requestLocation = requestLocation, cloud = cloud
         let ports: HarnessSession.Ports = { target, method, arguments in
             try await NetworkDiagnostics.$operationID.withValue(runId.description) {
                 if target == "location", method == "request" {
@@ -217,8 +217,7 @@ final class DeviceRunner: AgentRunner {
                     let ledgerId = (try JSONSerialization.jsonObject(with: arguments) as? [Any])?.first as? String
                     return try await MainActor.run { try SettingsRegistry.snapshot(ledgerId: ledgerId.flatMap { excludedLedgerIds.contains($0) ? nil : $0 }, store: store) }
                 }
-                if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId,
-                                                              ledgerId: scope.ledger?.id, excludingLedgerIds: excludedLedgerIds) {
+                if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId) {
                     return answer
                 }
                 return try store.harnessCall(target: target, method: method, arguments: arguments, excludingLedgerIds: excludedLedgerIds)

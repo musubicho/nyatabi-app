@@ -136,10 +136,10 @@ import XCTest
     }
 
     func testLockedLedgerPreventsCrossLedgerMemoryReads() async throws {
-        let cloud = CloudAgent(store: try LedgerStore.inMemory())
-        let data = try await cloud.port(target: "store", method: "memories", arguments: Data("[]".utf8),
-            runId: EntityID(), ledgerId: EntityID(), excludingLedgerIds: [EntityID().description])
-        let memories = try JSONSerialization.jsonObject(with: XCTUnwrap(data)) as? [Any]
+        let store = try LedgerStore.inMemory()
+        let data = try store.harnessCall(target: "store", method: "memories", arguments: Data("[null]".utf8),
+                                         excludingLedgerIds: [EntityID().description])
+        let memories = try JSONSerialization.jsonObject(with: data) as? [Any]
         XCTAssertEqual(memories?.count, 0)
     }
 

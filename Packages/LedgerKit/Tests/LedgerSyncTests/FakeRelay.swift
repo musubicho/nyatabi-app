@@ -28,6 +28,8 @@ final class FakeRelay: @unchecked Sendable {
     var groupAgent: [String: (suggestions: Bool?, cloudAI: Bool)] = [:]
     var weatherOff: Set<String> = []
     var notices: [WeatherNotice] = []
+    var aiPool: [String: Any] = ["mine": ["enabled": false, "monthlyCapPoints": 0], "contributors": [], "usage": [], "month": "2026-12"]
+    var aiPoolPuts: [String] = []
     var extraNoticeRows: [[String: Any]] = []
     var shared: Set<String> = []
     var subscriptions: [String: String] = [:]
@@ -344,6 +346,13 @@ final class FakeRelay: @unchecked Sendable {
         case ("POST", let path) where path.count == 5 && path[2] == "cards":
             cardActions.append("\(path[4]) \(path[3]) \(body["expenseId"] ?? "-")")
             return ok(200, ["state": path[4] == "accept" ? "accepted" : "dismissed"])
+        case ("GET", let path) where path.count == 4 && path[1] == "ledgers" && path[3] == "ai-pool":
+            return ok(200, aiPool)
+        case ("PUT", let path) where path.count == 4 && path[1] == "ledgers" && path[3] == "ai-pool":
+            guard let enabled = body["enabled"] as? Bool, let cap = body["monthlyCapPoints"] as? Int else { return error(422, "VALIDATION_FAILED") }
+            aiPoolPuts.append("\(path[2]) \(enabled) \(cap)")
+            aiPool["mine"] = ["enabled": enabled, "monthlyCapPoints": cap]
+            return ok(200, aiPool)
         case ("GET", ["api", "billing", "status"]):
             return ok(200, billingStatus(user))
         case ("POST", ["api", "billing", "transactions"]):

@@ -46,7 +46,7 @@ enum GroupChatAcceptance {
             case .pending: "Sending at 55%; clock after 2 s; uploading tiles with spinners; red ! + \"Not sent\"; tap ! for Try Again / Manage Storage / Delete by code."
             case .photos: "1 portrait, 1 + caption, 2, 3 (tall + 2), 4, 6 (+2), one and two deleted as a single row, thumbhash placeholders."
             case .location: "Live banner on top; place card, accuracy-only card, live active / stale / waiting / ended, sending place."
-            case .musubi: "Invocation run with \"Mika invoked\" footer, one-row suggestion under my message, asking spinner on the second, \"Musubi is thinking…\" row."
+            case .musubi: "Invocation run with \"Mika invoked\" footer, \"Musubi is thinking…\" row."
             case .cards: "Expense pending (mine, interactive), Mika's pending (read-only), dismissed, repayment with \"Record\", plans, booking."
             case .reply: "Composer reply notice for Mika's message; keyboard up."
             case .edit: "Composer editing notice with my message text."

@@ -73,12 +73,26 @@ public struct GroupAgentInfo: Hashable, Sendable, Codable {
     public var invokedByUserId: String
     public var points: Int
     public var triggerId: EntityID
+    public var paidBy: [GroupAgentPayment]?
 
-    public init(invokedBy: String, invokedByUserId: String, points: Int, triggerId: EntityID) {
+    public init(invokedBy: String, invokedByUserId: String, points: Int, triggerId: EntityID, paidBy: [GroupAgentPayment]? = nil) {
         self.invokedBy = invokedBy
         self.invokedByUserId = invokedByUserId
         self.points = points
         self.triggerId = triggerId
+        self.paidBy = paidBy
+    }
+}
+
+public struct GroupAgentPayment: Hashable, Sendable, Codable {
+    public var userId: String
+    public var participantId: String?
+    public var points: Int
+
+    public init(userId: String, participantId: String?, points: Int) {
+        self.userId = userId
+        self.participantId = participantId
+        self.points = points
     }
 }
 

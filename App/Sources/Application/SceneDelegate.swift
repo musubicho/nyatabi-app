@@ -157,6 +157,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             guard !AppServices.relay.compatibility.requiresUpgrade else { return }
             AppServices.startSyncIfNeeded()
             GroupAgentSync.shared.start()
+            MemoryProcessor.shared.start()
             await AppServices.sync.refreshOnForeground()
             await AccountModel.resume()
             await AppServices.group.setForeground(true)
