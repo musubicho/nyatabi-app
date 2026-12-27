@@ -5,6 +5,7 @@ import { checkPrompts } from '../parity/prompts.ts';
 import type { Fixture } from '../parity/support.ts';
 import { checkTools } from '../parity/tools.ts';
 import { checkAnalysis } from '../parity/analysis.ts';
+import { scriptDraft } from '../../src/modes/code/scriptDraft.ts';
 
 declare const read: (path: string) => string;
 declare const print: (...values: unknown[]) => void;
@@ -32,6 +33,11 @@ const checks: [string, (fixture: Fixture) => string[] | Promise<string[]>][] = [
   const analysisFailures = await checkAnalysis();
   failed += analysisFailures.length;
   print(`${analysisFailures.length ? '✖' : '✔'} ledger analysis${analysisFailures.length ? '\n' + analysisFailures.join('\n') : ''}`);
+  // acorn-loose runs in JavaScriptCore on the phone; a half-written script must parse there as it does in Node.
+  const drawn = JSON.stringify(scriptDraft({ code: "const p = 'Mei';\ntools.propose_expense({ merchant: '居酒屋', payer: p, consumers: ['Mei', 'Ak" }));
+  const expected = JSON.stringify({ name: 'propose_expense', arguments: { merchant: '居酒屋', payer: 'Mei', consumers: ['Mei', 'Ak'] } });
+  if (drawn !== expected) failed++;
+  print(`${drawn === expected ? '✔' : '✖'} script draft${drawn === expected ? '' : `\n${drawn}`}`);
   for (const locale of ['en-US', 'en-CN', 'en-JP']) {
     for (const [file, check] of checks) {
       const failures = await check(JSON.parse(read(`${root}/${locale}/${file}.json`)));

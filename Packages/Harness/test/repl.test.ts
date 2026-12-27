@@ -205,6 +205,20 @@ return [a, b]` }]);
   assert.deepEqual(store.cards.map(card => JSON.parse(card.payload ?? '{}').merchant), ['Lunch', 'Taxi']);
 });
 
+test('a script draws its proposal while it is written, then each card again with its full arguments just before it is created', async () => {
+  const { events } = await turn([{ repl: `const amount = String(10 * 3);
+tools.propose_expense({ merchant: 'Lunch', amount, currency: 'CNY', payer: 'Alice' });
+tools.propose_expense({ merchant: 'Taxi', amount: '12', currency: 'CNY', payer: 'Bob' });` }]);
+  const drafts = events.filter(e => e.type === 'tool_draft' && e.arguments);
+  assert.deepEqual(drafts.map(e => [e.name, e.toolCallId, e.arguments.merchant, e.arguments.amount]), [
+    ['propose_expense', 'call-1', 'Taxi', '12'],
+    ['propose_expense', 'call-1:1', 'Lunch', '30'],
+    ['propose_expense', 'call-1:2', 'Taxi', '12'],
+  ]);
+  const order = events.map(e => `${e.type}:${e.toolCallId ?? ''}`);
+  assert.ok(order.indexOf('tool_draft:call-1:1') < order.indexOf('tool_start:call-1:2'), order.join(' '));
+});
+
 test('an invalid proposal throws inside the script and creates no card', async () => {
   const { tools, values, store } = await turn([{ repl: `let r;
 try { tools.propose_expense({ merchant: 'Lunch', amount: '30', currency: 'CNY', payer: 'Nobody' }); } catch (error) { r = 'caught: ' + error.message; }

@@ -229,7 +229,11 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
         try { validateToolArguments({ ...definition, parameters: definition.parameters as TSchema }, { type: 'toolCall', id: toolCallId, name: definition.name, arguments: innerArgs as JsonObject }); return null; }
         catch (error) { return error instanceof Error ? error.message : 'Invalid arguments.'; }
       },
-      progress: (inner, innerArgs, innerId) => void host.emit({ type: 'tool_start', conversationId, runId, messageId, toolCallId: innerId, name: inner, arguments: innerArgs }) };
+      progress: (inner, innerArgs, innerId) => void host.emit({ type: 'tool_start', conversationId, runId, messageId, toolCallId: innerId, name: inner, arguments: innerArgs }),
+      draft: async (inner, innerArgs, innerId) => {
+        const shown = sceneDraft(sceneTool.functions ?? [], inner, innerArgs);
+        if (shown) await host.emit({ type: 'tool_draft', conversationId, runId, messageId, index: 0, toolCallId: innerId, name: shown.name, arguments: shown.arguments });
+      } };
     try { await sceneTool.validate?.(args, toolContext); } catch (error) {
       if (error instanceof ToolRejection) return { error: error.message };
       throw error;

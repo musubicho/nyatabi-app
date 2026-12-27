@@ -2,6 +2,7 @@ import type { ToolOutcome } from '../../ports.ts';
 import { validateCard } from '../../tools/support/card.ts';
 import { type SceneTool, type ToolContext, ToolRejection } from '../../tools/support/sceneTool.ts';
 import { declarations } from './declarations.ts';
+import { scriptDraft } from './scriptDraft.ts';
 
 export interface CodeLimits {
   /** Script time per repl call, not counting time spent waiting for host functions. */
@@ -115,6 +116,8 @@ function call(tools: Map<string, SceneTool>, context: ToolContext, limits: CodeL
     }
     context.progress?.(definition.name, args, toolCallId);
     if (tool.card) {
+      // The card the script was drawn with may hold only its literal fields; show it whole before it is created.
+      await context.draft?.(definition.name, args, toolCallId);
       const outcome = await validateCard(tool, args, context);
       if ('error' in outcome) return JSON.stringify({ error: outcome.error });
       if (!context.commitInner) return JSON.stringify({ error: `${name} is not available.` });
@@ -207,6 +210,7 @@ export function replTool(inner: readonly SceneTool[]): SceneTool {
   return {
     readOnly: true,
     functions: inner,
+    draft: scriptDraft,
     definition: {
       name: 'repl',
       execution: 'client',
