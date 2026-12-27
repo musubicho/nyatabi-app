@@ -161,6 +161,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             await AppServices.sync.refreshOnForeground()
             await AccountModel.resume()
             await AppServices.group.setForeground(true)
+            GroupAgentRunner.shared.refundLeftovers()
             WeatherNotices.pull()
             await PushNotifications.shared.refresh()
         }

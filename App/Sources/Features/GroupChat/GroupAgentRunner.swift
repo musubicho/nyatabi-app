@@ -27,6 +27,33 @@ final class GroupAgentRunner {
     private static let locationMaxAge: TimeInterval = 5 * 60
 
     private var running: Set<EntityID> = []
+    private var activeRuns: Set<String> = []
+    private let pending = GroupAgentPendingRuns.shared
+
+    // At launch and on foreground: a run the app was killed or suspended in never posted, so its points go back.
+    func refundLeftovers() {
+        guard let token = AISource.sessionToken else { return }
+        let group = AppServices.group, active = activeRuns
+        Task {
+            await pending.sweep(now: Date(), active: active, refund: { run in
+                guard let runId = EntityID(run.runId) else { return true }
+                return try await Self.refund(runId, token: token)
+            }, typingOff: { run in
+                guard let ledgerId = EntityID(run.ledgerId) else { return }
+                await group.setAgentTyping(ledgerId: ledgerId, participantId: run.participantId, on: false)
+            })
+        }
+    }
+
+    // True once the server refunded it or refused (already posted, over an hour old, someone else's).
+    private static func refund(_ runId: EntityID, token: String) async throws -> Bool {
+        do {
+            try await AppServices.relay.refundAgentRun(sessionToken: token, runId: runId)
+        } catch let error as ServerCodedError where ["FORBIDDEN", "NOT_FOUND"].contains(error.serverCode ?? "") {
+            return true
+        }
+        return true
+    }
 
     // The member sent a message mentioning Musubi: once the server has it, Musubi answers it here.
     func mention(ledgerId: EntityID, title: String, draftId: EntityID, participantId: String) {
@@ -83,6 +110,8 @@ final class GroupAgentRunner {
             let built = try await makeSession(job, runId: runId, token: token)
             control.session = built
             if control.stopped { throw CancellationError() }
+            activeRuns.insert(runId.description)
+            pending.begin(GroupAgentPendingRun(runId: runId.description, ledgerId: job.ledgerId.description, participantId: job.participantId, startedAt: Date()))
             let reply = try await NetworkDiagnostics.$operationID.withValue(runId.description) {
                 try await built.runGroupTurn(runID: runId.description, input: input,
                                              environment: HarnessEnvironment(actorId: AppServices.store.actorId.description, locale: .reply))
@@ -91,6 +120,7 @@ final class GroupAgentRunner {
             case .complete:
                 let post = try GroupAgentPost(ledgerId: job.ledgerId, runId: runId, triggerId: job.triggerId, reply: reply.rows, enriching: job.pollId)
                 if !post.isEmpty { try await group.postAgentReply(post) }
+                pending.end(runId: runId.description)
                 try? AppServices.store.queueMemoryJobs(reply.memoryJobs)
                 outcome = .success(())
             case .aborted:
@@ -106,10 +136,12 @@ final class GroupAgentRunner {
         await group.setAgentTyping(ledgerId: job.ledgerId, participantId: job.participantId, on: false)
         background?.finish(success: (try? outcome.get()) != nil)
         finished(job)
+        defer { activeRuns.remove(runId.description) }
         guard case let .failure(error) = outcome else { return }
         await NetworkDiagnostics.shared.record(.init("group.agent.run", operationID: runId.description), phase: "failed", error: error)
         group.reportAgentError(GroupAgentError(ledgerId: job.ledgerId, triggerId: job.triggerId, code: Self.code(error)))
-        if let token = AISource.sessionToken { try? await AppServices.relay.refundAgentRun(sessionToken: token, runId: runId) }
+        // A refund that can't reach the server now stays pending for refundLeftovers.
+        if let token = AISource.sessionToken, (try? await Self.refund(runId, token: token)) == true { pending.end(runId: runId.description) }
     }
 
     static func code(_ error: Error) -> GroupAgentError.Code {
