@@ -52,7 +52,7 @@ export const findBackupPlacesTool: SceneTool = {
   readOnly: true,
   definition: {
     name: FIND_BACKUP_PLACES,
-    execution: 'server',
+    execution: 'either',
     label: 'Find backup places',
     description: 'Search Apple Maps for places near one of the plans, to offer as its backup.',
     parameters: {

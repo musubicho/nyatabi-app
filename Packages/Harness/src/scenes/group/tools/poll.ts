@@ -40,7 +40,7 @@ export const findPollPlacesTool: SceneTool = {
   readOnly: true,
   definition: {
     name: FIND_POLL_PLACES,
-    execution: 'server',
+    execution: 'either',
     label: 'Find places for a poll',
     description: 'Find up to 6 places open now within 1 km of the asker, to put into a poll.',
     parameters: {
@@ -90,7 +90,7 @@ export const proposePollTool: SceneTool = {
   readOnly: false,
   definition: {
     name: 'propose_poll',
-    execution: 'server',
+    execution: 'either',
     label: 'Poll',
     description: 'Post a poll card the whole group votes on. It is posted right away; nobody confirms it.',
     parameters: {
@@ -116,7 +116,7 @@ export const addPollPlacesTool: SceneTool = {
   readOnly: false,
   definition: {
     name: 'add_poll_places',
-    execution: 'server',
+    execution: 'either',
     label: 'Add places to a poll',
     description: 'Add up to 3 places to the poll you were asked to fill. They appear in the poll right away; nobody confirms them.',
     parameters: {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { openCapsule } from '../src/capsule.ts';
 import type { ModelConfig } from '../src/configuration.ts';
-import { chatToolDefinitions, groupCapsule, type GroupMessage, groupMessageText, isMessageLabel, pollPlacesOf, type NearbyRequest } from '../src/index.ts';
+import { chatToolDefinitions, groupCapsule, type GroupMessage, groupMessageText, groupReply, isMessageLabel, pollPlacesOf, type NearbyRequest } from '../src/index.ts';
 import type { LedgerFacts } from '../src/ports.ts';
 import { chatFunctions, chatSystemPrompt } from '../src/scenes/index.ts';
 import { runTurn } from '../src/turn.ts';
@@ -45,13 +45,13 @@ const places = {
   ],
 };
 
-function pollTurn(replies: Response[], host: { location?: unknown; nearby?: unknown } = {}) {
+function pollTurn(replies: Response[], host: { location?: unknown; nearby?: unknown; on?: 'client' | 'server' } = {}) {
   const snapshot = groupCapsule({ conversationId: 'G1', runId: 'R1', triggerId: trigger.id, timeZone: 'Asia/Tokyo', facts, memories: [], messages: [trigger] });
   const capsule = openCapsule(snapshot);
   const searches: NearbyRequest[] = [];
   const bodies: any[] = [];
   const turn = runTurn({
-    store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: 'server', cloudEnabled: true,
+    store: capsule.store, reader: capsule.reader, emit: () => {}, executionLocation: host.on ?? 'server', cloudEnabled: true,
     fetch: async (_url, init) => { bodies.push(JSON.parse(String(init?.body))); return replies.shift()!; },
     requestLocation: async () => (host.location ?? { status: 'available', latitude: 35.0036, longitude: 135.7685, accuracyM: 20, capturedAt: Date.now() - 60_000 }) as never,
     searchNearby: async (request) => { searches.push(request); return host.nearby ?? places; },
@@ -85,6 +85,23 @@ test('finding poll places searches open places near the asker and lists them by 
   assert.deepEqual(payload.places.map((place: { placeId: string }) => place.placeId), ['ChIJramen', 'ChIJyaki']);
   assert.match(payload.note, /placeId/);
   assert.deepEqual(pollPlacesOf(capsule.store, 'R1'), [{ placeId: 'ChIJramen', name: 'Menya Hinata' }, { placeId: 'ChIJyaki', name: 'Tori Yoshi' }]);
+});
+
+test('a group turn on the phone posts its poll with only the places it found, and no place names anywhere', async () => {
+  const { capsule, result } = pollTurn([
+    toolCall('find_poll_places', { query: 'dinner' }),
+    toolCall('propose_poll', { question: 'Menya Hinata or yakitori?', multi: true, closesInMinutes: 30,
+      options: [{ placeId: 'ChIJramen' }, { placeId: 'ChIJyaki' }, { placeId: 'ChIJinvented' }, { text: 'Menya Hinata again' }, { text: 'Convenience store' }] }),
+    say('Menya Hinata is closest.<next/>Vote below.'),
+  ], { on: 'client' });
+  assert.deepEqual(await result, { status: 'complete' });
+  const rows = groupReply(capsule.store, 'R1', 'en-US');
+  assert.deepEqual(rows.map(row => row.kind), ['poll', 'text', 'text']);
+  const [poll, first, second] = rows;
+  assert.deepEqual(poll.kind === 'poll' && poll.poll, { question: 'this place or yakitori?', multi: true, closesInMinutes: 30,
+    options: [{ place: { provider: 'google', placeId: 'ChIJramen' } }, { place: { provider: 'google', placeId: 'ChIJyaki' } }, { text: 'Convenience store' }] });
+  assert.deepEqual([first, second].map(row => row.kind === 'text' && row.body), ['this place is closest.', 'Vote below.']);
+  assert.equal(poll.id, capsule.store.cards[0].id);
 });
 
 test('finding poll places without a shared location or without Pro tells the model to make a text poll', async () => {
