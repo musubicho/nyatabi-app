@@ -2,7 +2,7 @@ import type { AgentMessage, AgentTool, AgentToolResult, AgentContext, ToolExecut
 import type { AssistantMessage, TSchema, UserMessage } from '@earendil-works/pi-ai';
 import { createInitialSystemMessage, getCurrentSystemPrompt, toToolDeclaration } from '@earendil-works/pi-ai/utils/transcript';
 import { createAgentSession as createTurnSession } from './agentSession.ts';
-import { draftArguments, type JsonSchema } from './draft.ts';
+import type { Draft } from './draft.ts';
 import { LOBEHUB_API } from './lobehub.ts';
 import { createRuntimeStreamFn, type AiModel } from './modelsRuntime.ts';
 import { SegmentBuffer } from './segments.ts';
@@ -65,6 +65,8 @@ export interface SessionConfig {
   hooks?: HookName[];
   toolExecution?: ToolExecutionMode;
   messageOffset?: number;
+  /** The card a half-written call shows; without it a call streams only its start, which names the tool. */
+  draft?(name: string, partial: unknown): Draft | null;
 }
 
 /** One conversation, one active run. Swift supplies Web API globals before loading this bundle. */
@@ -187,7 +189,6 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
   let segments = new SegmentBuffer();
   let segmentCount = 0;
   let drafts = new Map<number, { json: string; at: number }>();
-  const parameters = new Map(config.tools.map(tool => [tool.name, tool.parameters as JsonSchema]));
 
   async function emitSegments(identity: RunIdentity, texts: string[]) {
     for (const text of texts) await host.onEvent({ ...identity, type: 'segment', messageId: currentMessageId, index: segmentCount++, text });
@@ -198,15 +199,14 @@ export function createAgentSession(config: SessionConfig, host: SessionHost) {
     const draft = { ...identity, type: 'tool_draft' as const, messageId: assistantMessageId, index,
       ...(block.id ? { toolCallId: block.id } : {}), name: block.name };
     if (started) return host.onEvent({ ...draft, arguments: null });
-    const schema = parameters.get(block.name);
-    const args = schema ? draftArguments(schema, block.arguments) : null;
-    if (args === null) return;
-    const json = JSON.stringify(args);
+    const shown = config.draft?.(block.name, block.arguments);
+    if (!shown) return;
+    const json = JSON.stringify(shown);
     const last = drafts.get(index);
     const now = Date.now();
     if (last && (last.json === json || now - last.at < 100)) return;
     drafts.set(index, { json, at: now });
-    await host.onEvent({ ...draft, arguments: args });
+    await host.onEvent({ ...draft, name: shown.name, arguments: shown.arguments });
   }
 
   agent.subscribe(async event => {

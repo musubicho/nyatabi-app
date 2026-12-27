@@ -278,6 +278,7 @@ export async function resolveLedger(reader: LedgerReader, args: Json): Promise<s
 export const proposeExpenseTool: SceneTool = {
   definition: proposeExpenseDefinition(),
   readOnly: false,
+  drafts: true,
   async card(args, context) {
     if (context.scope === 'home') {
       const target = await resolveLedger(context.reader, object(args));

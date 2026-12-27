@@ -185,6 +185,7 @@ async function searchNearby(args: NearbyArguments, context: ToolContext) {
 
 export const searchNearbyPlacesTool: SceneTool = {
   readOnly: true,
+  drafts: true,
   definition: {
     name: 'search_nearby_places',
     execution: 'client',

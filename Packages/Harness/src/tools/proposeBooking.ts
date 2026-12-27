@@ -68,6 +68,7 @@ async function validateBooking(args: Json, ledgerId: string, context: Validation
 export const proposeBookingTool: SceneTool = {
   definition: proposeBookingDefinition,
   readOnly: false,
+  drafts: true,
   async card(args, context) {
     if (context.scope !== 'ledger') return malformed();
     if (!context.ledgerId) malformed();

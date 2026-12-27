@@ -100,6 +100,10 @@ export interface SceneTool {
   codeOnly?: boolean;
   /** For a tool that runs other tools (repl): the tools it calls. */
   functions?: readonly SceneTool[];
+  /** A card tool: its arguments stream to the client as a card draft while the model writes them. */
+  drafts?: boolean;
+  /** For a tool that runs other tools: the call in its half-written arguments to show as a draft, as a function name and arguments. */
+  draft?: (partial: unknown) => { name: string; arguments: unknown } | null;
 }
 
 export const offeredTools = (tools: readonly SceneTool[], { readOnly, cloudEnabled }: { readOnly: boolean; cloudEnabled: boolean }) =>

@@ -46,6 +46,7 @@ function validateRepayment(args: Json, participants: Row[]): void {
 export const proposeRepaymentTool: SceneTool = {
   definition: proposeRepaymentDefinition,
   readOnly: false,
+  drafts: true,
   async card(args, { reader, scope, ledgerId }) {
     if (scope !== 'ledger') return malformed();
     if (!ledgerId) malformed();

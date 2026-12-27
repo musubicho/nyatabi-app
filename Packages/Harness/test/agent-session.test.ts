@@ -3,6 +3,7 @@ import test from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { Model } from '@earendil-works/pi-ai';
 import { createAgentSession, type SessionConfig, type SessionEvent, type SessionHost, type StoredMessage } from '../src/agent/session.ts';
+import { draftArguments, type JsonSchema } from '../src/agent/draft.ts';
 
 const model: Model<'openai-completions'> = {
   id: 'fixture', name: 'fixture', api: 'openai-completions', provider: 'openai',
@@ -460,10 +461,24 @@ test('tool calls stream pruned argument drafts, throttled per call, before the t
       controller.enqueue(frame({ delta, finish_reason: null }));
     } }, { highWaterMark: 0 }), { headers: { 'content-type': 'text/event-stream' } });
   });
-  assert.deepEqual(await createAgentSession(config, h.host).run('draft', input), { status: 'complete' });
+  const draft = (name: string, partial: unknown) => {
+    const args = draftArguments(config.tools[0].parameters as JsonSchema, partial);
+    return args === null ? null : { name, arguments: args };
+  };
+  assert.deepEqual(await createAgentSession({ ...config, draft }, h.host).run('draft', input), { status: 'complete' });
   const drafts = h.events.filter(e => e.type === 'tool_draft');
   assert.deepEqual(drafts.map(e => e.arguments), [null, { amount: '1' }, { amount: '12.5' }]);
   assert.ok(drafts.every(e => e.name === 'propose_expense' && e.index === 0 && e.toolCallId === 'call-1' && e.messageId === 'draft:1'));
   const types = h.events.map(e => e.type);
   assert.ok(types.lastIndexOf('tool_draft') < types.indexOf('tool_start'));
+});
+
+test('a tool without a draft streams only its start, so the client can name it without drawing a card', async () => {
+  let requests = 0;
+  const h = harness(async () => ++requests > 1 ? sse([{ content: 'ok' }]) : sse([
+    { tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: { name: 'propose_expense', arguments: '{"amount":' } }] },
+    { tool_calls: [{ index: 0, function: { arguments: '"12"}' } }] },
+  ], 'tool_calls'));
+  assert.deepEqual(await createAgentSession({ ...config, draft: () => null }, h.host).run('nodraft', input), { status: 'complete' });
+  assert.deepEqual(h.events.filter(e => e.type === 'tool_draft').map(e => [e.name, e.arguments]), [['propose_expense', null]]);
 });

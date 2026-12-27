@@ -161,6 +161,7 @@ async function validateChange(entry: Json, facts: LedgerFacts, me: string | null
 export const proposeExpenseChangesTool: SceneTool = {
   definition: proposeExpenseChangesDefinition,
   readOnly: false,
+  drafts: true,
   async card(args, context) {
     if (context.scope !== 'ledger' || !context.ledgerId) return malformed();
     const changes = object(args).changes;

@@ -1,5 +1,6 @@
 import { validateToolArguments, type JsonObject, type TSchema } from '@earendil-works/pi-ai';
 import { createAgentSession, FatalHostError, type RunResult, type SessionEvent, type StoredMessage } from './agent/session.ts';
+import { sceneDraft } from './agent/draft.ts';
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { RelayKind } from './agent/relay.ts';
 import { type AiModel, hasWebSearch } from './agent/modelsRuntime.ts';
@@ -298,7 +299,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       session = createAgentSession({
         conversationId, systemPrompt: prepared.systemPrompt, model: request.model as AiModel, apiKey: request.apiKey,
         history: prepared.entries as unknown as StoredMessage[], tools, hooks: ['prepareNextTurn', 'shouldStopAfterTurn'],
-        messageOffset: prepared.messageCounter,
+        messageOffset: prepared.messageCounter, draft: (name, partial) => sceneDraft(sceneTools, name, partial),
       }, {
         fetch: usage.fetch,
         stream: host.stream?.('turn', usage.fetch),

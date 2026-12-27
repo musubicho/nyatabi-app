@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseStreamingJson } from '@earendil-works/pi-ai/utils/json-parse';
-import { draftArguments } from '../src/agent/draft.ts';
+import { draftArguments, sceneDraft } from '../src/agent/draft.ts';
+import { queryExpensesTool } from '../src/tools/expenses.ts';
+import { proposeExpenseTool } from '../src/tools/proposeExpense.ts';
+import { proposePlansTool } from '../src/tools/proposePlans.ts';
 import { plansSchema } from '../src/tools/proposePlans.ts';
 import { expenseSchema } from '../src/tools/proposeExpense.ts';
 import { proposeLedgerSchema } from '../src/scenes/home/tools/proposeLedger.ts';
@@ -38,6 +41,17 @@ test('invalid optional fields are dropped', () => {
 test('arrays are cut at maxItems', () => {
   const plans = Array.from({ length: 10 }, (_, index) => ({ kind: 'meal', title: `Meal ${index}` }));
   assert.equal((draftArguments(plansSchema, { plans }) as { plans: unknown[] }).plans.length, 8);
+});
+
+test('only card tools stream drafts, and only once their first frame has what the card leads with', () => {
+  const tools = [proposeExpenseTool, proposePlansTool, queryExpensesTool];
+  assert.equal(sceneDraft(tools, 'propose_expense', parseStreamingJson('{"merchant":"Lawson","amount":"12')), null);
+  assert.deepEqual(sceneDraft(tools, 'propose_expense', parseStreamingJson('{"merchant":"Lawson","amount":"12","currency":"JPY","payer":"Me"')), {
+    name: 'propose_expense', arguments: { merchant: 'Lawson', amount: '12', currency: 'JPY', payer: 'Me' },
+  });
+  assert.equal(sceneDraft(tools, 'propose_plans', parseStreamingJson('{"plans":[')), null);
+  assert.equal(sceneDraft(tools, 'query_expenses', { query: 'ramen' }), null);
+  assert.equal(sceneDraft(tools, 'missing', {}), null);
 });
 
 test('half-written dates and times are held back', () => {

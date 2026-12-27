@@ -120,6 +120,7 @@ function validatePlanChanges(args: Json, facts: LedgerFacts | null): void {
 export const proposePlanChangesTool: SceneTool = {
   definition: proposePlanChangesDefinition,
   readOnly: false,
+  drafts: true,
   async card(args, { reader, scope, ledgerId }) {
     if (scope !== 'ledger') return malformed();
     if (!ledgerId) malformed();

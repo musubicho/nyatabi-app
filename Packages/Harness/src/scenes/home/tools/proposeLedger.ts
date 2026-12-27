@@ -40,6 +40,7 @@ export const proposeLedgerDefinition: ToolDefinition = {
 export const proposeLedgerTool: SceneTool = {
   definition: proposeLedgerDefinition,
   readOnly: false,
+  drafts: true,
   async card(args, { scope }) {
     if (scope !== 'home') return malformed();
     decodeLedgerProposal(args);

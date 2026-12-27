@@ -1,3 +1,5 @@
+import type { SceneTool } from '../tools/support/sceneTool.ts';
+
 export interface JsonSchema {
   type?: string;
   properties?: Record<string, JsonSchema>;
@@ -46,4 +48,23 @@ function prune(schema: JsonSchema, value: unknown, key?: string): unknown {
 
 export function draftArguments(schema: JsonSchema, partial: unknown): unknown | null {
   return prune(schema, partial) ?? null;
+}
+
+export interface Draft { name: string; arguments: unknown }
+
+/**
+ * The card a call shows while the model still writes it, or null while there is nothing worth drawing.
+ * A card tool's first frame waits for its schema's required fields, so a card never opens blank; a tool that runs
+ * other tools (repl) names the call inside it that is being written.
+ */
+export function sceneDraft(tools: readonly SceneTool[], name: string, partial: unknown): Draft | null {
+  const tool = tools.find(candidate => candidate.definition.name === name);
+  if (!tool) return null;
+  if (tool.draft) {
+    const inner = tool.draft(partial);
+    return inner && tool.functions ? sceneDraft(tool.functions, inner.name, inner.arguments) : null;
+  }
+  if (!tool.drafts) return null;
+  const args = draftArguments(tool.definition.parameters as JsonSchema, partial);
+  return args === null ? null : { name, arguments: args };
 }
