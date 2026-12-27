@@ -5,14 +5,36 @@ import LedgerPersistence
 
 enum AgentStatus: Equatable {
     case thinking, compacting, reconnecting
-    case working(String)
+    case working(String, progress: AgentProgress? = nil)
     case drafting(Message)
+
+    var title: String? {
+        if case .working(let title, _) = self { return title }
+        return nil
+    }
+
+    var progress: AgentProgress? {
+        if case .working(_, let progress) = self { return progress }
+        return nil
+    }
+
+    // While the model writes a repl call the script is being written, not run.
+    static func writing(_ name: String) -> AgentStatus {
+        name == "repl" ? .working(String(localized: "Writing a script…")) : tool(name)
+    }
 
     static func tool(_ name: String, arguments: AgentValue? = nil) -> AgentStatus {
         if name == "search_chat_history", let terms = searchTerms(arguments) {
             return .working(String(localized: "Searching earlier messages for “\(terms)”…"))
         }
         let text = switch name {
+        case "propose_expense": String(localized: "Preparing the expense…")
+        case "propose_expense_changes": String(localized: "Preparing the changes…")
+        case "propose_action": String(localized: "Preparing an action…")
+        case "propose_import": String(localized: "Preparing the import…")
+        case "propose_settings_change": String(localized: "Preparing the settings change…")
+        case "feedback": String(localized: "Writing the report…")
+        case "read_file": String(localized: "Reading the file…")
         case "propose_ledger": String(localized: "Preparing the new trip…")
         case "propose_repayment": String(localized: "Preparing the repayment…")
         case "propose_plans": String(localized: "Planning the itinerary…")
@@ -29,7 +51,7 @@ enum AgentStatus: Equatable {
         case "calculate": String(localized: "Calculating…")
         case "ask_place", "ask_date", "ask_people": String(localized: "Preparing a question…")
         case "repl", "poll": String(localized: "Running code…")
-        default: String(localized: "Preparing the expense…")
+        default: String(localized: "Working…")
         }
         return .working(text)
     }

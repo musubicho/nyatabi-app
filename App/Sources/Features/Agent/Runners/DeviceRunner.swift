@@ -32,7 +32,7 @@ final class DeviceRunner: AgentRunner {
     private var stopReason: String?
     private var activeTextId: String?
     private var activeText = ""
-    private var toolCall: AgentToolCall?
+    private var steps = AgentSteps()
     private var compacting = false
     private var reconnecting = false
     private var replyTask: ReplyBackgroundTask?
@@ -72,8 +72,7 @@ final class DeviceRunner: AgentRunner {
         guard isRunning, uploading == nil else { return nil }
         if reconnecting { return .reconnecting }
         if compacting { return .compacting }
-        if let toolCall { return .tool(toolCall.name, arguments: toolCall.arguments) }
-        return .thinking
+        return steps.status ?? .thinking
     }
 
     func send(_ text: String, images: [AgentImage], files: [AgentFile] = [], places: [Candidate] = [], sources: [SharedSource] = [],
@@ -262,7 +261,7 @@ final class DeviceRunner: AgentRunner {
         task = nil
         activeTextId = nil
         activeText = ""
-        toolCall = nil
+        steps = AgentSteps()
         compacting = false
         reconnecting = false
         onToolDraft?(nil)
@@ -323,13 +322,14 @@ final class DeviceRunner: AgentRunner {
             activeTextId = id
             try store.updateAgentText(conversationId: conversation.id, runId: runId, messageId: id, text: activeText)
         case .toolStarted(let call):
-            toolCall = call
+            steps.started(id: call.toolCallID, name: call.name, arguments: call.arguments, at: Date())
             onChange?()
         case .toolDraft(let name, let arguments):
             onToolDraft?((name, arguments.map { String(decoding: $0, as: UTF8.self) }))
-        case .toolEnded:
-            toolCall = nil
+        case .toolEnded(_, let id, let result, let isError):
+            steps.ended(id: id, isError: isError, count: result.details["count"].flatMap(Self.count))
             onToolDraft?(nil)
+            onChange?()
         case .messageStarted, .messageEnded, .settled: break
         }
         replyTask?.advance(status ?? .thinking)
@@ -337,6 +337,11 @@ final class DeviceRunner: AgentRunner {
 }
 
 extension DeviceRunner {
+    private static func count(_ value: AgentValue) -> Int? {
+        guard case .number(let number) = value else { return nil }
+        return NSDecimalNumber(decimal: number).intValue
+    }
+
     func retry(_ assistant: Message) throws {
         try requireLedgerAccess()
         guard task == nil, uploading == nil else { throw AgentStoreError.busy(.runnerRetry) }

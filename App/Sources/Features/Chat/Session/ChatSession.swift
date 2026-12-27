@@ -46,8 +46,10 @@ final class ChatSession {
     var isStreaming: Bool { runner.isRunning }
     var status: AgentStatus? {
         guard let status = runner.status else { return holdsNearbyDraft ? draftCard.map { .drafting($0) } : nil }
-        guard let draftTool, status == .thinking || status == .tool(draftTool) else { return status }
-        return draftCard.map { .drafting($0) } ?? .tool(draftTool)
+        // A script keeps the card it is writing on screen while it runs the reads before the call that creates it.
+        guard let draftTool, status == .thinking || status.title == AgentStatus.tool(draftTool).title || (status.progress != nil && draftCard != nil)
+        else { return status }
+        return draftCard.map { .drafting($0) } ?? (status == .thinking ? .writing(draftTool) : status)
     }
 
     var draftTool: String?

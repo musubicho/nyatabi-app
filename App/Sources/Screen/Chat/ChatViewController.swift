@@ -351,9 +351,9 @@ final class ChatViewController: UIViewController {
                                                        .choice: choiceConfigure(), .openScreen: openScreenConfigure(), .settingsChange: settingsChangeConfigure(),
                                                        .importProposal: importProposalConfigure(), .feedback: feedbackConfigure(),
                                                        .actionProposal: actionProposalConfigure()]
-        // Drafts keep one registration so the empty card, every streamed frame and the first content reconfigure the same cell and its height animates.
+        // Drafts keep one registration so every streamed frame reconfigures the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { cell, path, message in
-            if message.payload == nil { cell.contentConfiguration = DraftShellConfiguration() } else { configures[message.kind]?(cell, path, message) }
+            configures[message.kind]?(cell, path, message)
         }
         let memory = memoryCardRegistration()
         let cards = configures.mapValues { UICollectionView.CellRegistration(handler: $0) }

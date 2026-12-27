@@ -4,16 +4,15 @@ import LedgerDomain
 import LedgerPersistence
 
 extension ChatSession {
+    // A call the model starts writing names its tool (payload nil): the status says what it prepares. The card opens only with a
+    // frame that has what it leads with (the harness holds back thinner ones), so it never opens blank.
     func showDraft(tool: String, payload: String?) {
         draftTool = tool
         holdsNearbyDraft = false
-        guard let kind = Self.cardKind(tool) else { return }
-        if let payload {
+        if let payload, let kind = Self.cardKind(tool) {
             let message = Message.draft(conversationId: conversation.id, kind: kind, payload: payload, targetLedgerId: scope.ledger?.id ?? homeTarget(kind, payload))
             // A half-written name or amount can't be drawn yet; keep the last frame that could.
             if message.payload != draftCard?.payload, renders(message) { draftCard = message }
-        } else if draftCard == nil {
-            draftCard = Message.draft(conversationId: conversation.id, kind: kind, payload: nil, targetLedgerId: scope.ledger?.id)
         }
         onStreamingStateChange?()
     }

@@ -27,7 +27,7 @@ final class ReplyBackgroundTask: @unchecked Sendable {
         return switch status {
         case .compacting: String(localized: "Tidying up earlier messages…")
         case .reconnecting: String(localized: "Can't reach the server. Retrying…")
-        case .working(let text): text
+        case .working(let text, _): text
         case .thinking, .drafting: String(localized: "Replying…")
         }
     }

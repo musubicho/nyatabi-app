@@ -354,18 +354,6 @@ private struct StreamingText: View {
     }
 }
 
-struct DraftShellConfiguration: UIContentConfiguration {
-    func makeContentView() -> UIView & UIContentView { ChatCardParts.unanimated { DraftShellContentView(configuration: self) } }
-    func updated(for state: UIConfigurationState) -> DraftShellConfiguration { self }
-}
-
-final class DraftShellContentView: ChatCardContentView<DraftShellConfiguration> {
-    override init(configuration: DraftShellConfiguration) {
-        super.init(configuration: configuration)
-        setDrafting(true)
-    }
-}
-
 final class CardHeaderView: UIStackView {
     private let icon = UIImageView()
     private let label = UILabel()

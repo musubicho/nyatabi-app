@@ -29004,6 +29004,22 @@
         }
       }
     },
+    "Preparing an action…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作を準備しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备操作…"
+          }
+        }
+      }
+    },
     "Preparing places…": {
       "localizations": {
         "ja": {
@@ -29036,6 +29052,22 @@
         }
       }
     },
+    "Preparing the changes…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更をまとめています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在整理改动…"
+          }
+        }
+      }
+    },
     "Preparing the expense…": {
       "localizations": {
         "ja": {
@@ -29048,6 +29080,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在准备记账…"
+          }
+        }
+      }
+    },
+    "Preparing the import…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートを準備しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备导入…"
           }
         }
       }
@@ -29096,6 +29144,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在整理还款…"
+          }
+        }
+      }
+    },
+    "Preparing the settings change…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定の変更を準備しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备设置改动…"
           }
         }
       }
@@ -43995,6 +44059,22 @@
         }
       }
     },
+    "Working…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理しています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理…"
+          }
+        }
+      }
+    },
     "Would Be Processed By": {
       "localizations": {
         "ja": {
@@ -44007,6 +44087,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "将由以下服务处理"
+          }
+        }
+      }
+    },
+    "Writing a script…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリプトを書いています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在写脚本…"
+          }
+        }
+      }
+    },
+    "Writing the report…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートを書いています…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在写问题报告…"
           }
         }
       }

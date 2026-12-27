@@ -12,7 +12,7 @@ struct AgentStatusView: View {
                 progress(String(localized: "Tidying up earlier messages…"), detail: String(localized: "The conversation is getting long, so it's summarized before replying. This usually takes a few seconds."))
             case .reconnecting:
                 progress(String(localized: "Can't reach the server. Retrying…"), detail: nil)
-            case .working(let title):
+            case .working(let title, _):
                 progress(title, detail: nil)
             case .drafting:
                 EmptyView()
