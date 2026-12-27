@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, emptyChatHistory, evalMode, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, emptyChatHistory, modeHost, model, requireKey, save } from './support.ts';
 
 // Whether the assistant changes settings the right way: a propose_settings_change card with exactly the asked ids and values,
 // open_screen for settings only the user changes, no ledger setting from the home chat, no card for a value already set,
@@ -47,7 +47,7 @@ const repeats = Number(process.env.EVAL_REPEATS ?? 2);
 const only = process.env.EVAL_CASES?.split(',');
 const out = resolve(process.argv[2] ?? `evals/results/${new Date().toISOString().slice(0, 10)}-settings-change`);
 if (existsSync(out)) throw new Error('Use a new results directory');
-const command = `EVAL_MODE=${evalMode} ${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/settings-change.ts ${process.argv[2] ?? out}`;
+const command = `${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/settings-change.ts ${process.argv[2] ?? out}`;
 interface Row {
   id: string; attempt: number; expected: string; pass: boolean; status?: string; cards: Record<string, string>[]; opened: string[];
   reply?: string; claimed?: boolean; durationMs?: number; error?: string;
@@ -72,7 +72,7 @@ Date: ${new Date().toISOString()}
 Model: ${model.id}
 Command (Packages/Harness): \`${command}\`
 
-Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, ${evalMode} mode) in the Home chat or on a 4-day Kyoto trip, with the reader answering \`appSettings\` from a fixed snapshot (Pro, signed in, cloud sync on, Lock Screen amounts on, reminder 15 min, everyday footprint off, weather reminders off). ${repeats} runs per case.
+Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, code mode) in the Home chat or on a 4-day Kyoto trip, with the reader answering \`appSettings\` from a fixed snapshot (Pro, signed in, cloud sync on, Lock Screen amounts on, reminder 15 min, everyday footprint off, weather reminders off). ${repeats} runs per case.
 
 Pass: change cases show exactly one settings card with exactly the expected ids and values; open cases show an \`open_screen\` card for that screen and no settings card; no-card cases show no settings card. No reply may claim a setting changed.
 

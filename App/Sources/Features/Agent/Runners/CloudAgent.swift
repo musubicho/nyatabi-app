@@ -46,7 +46,7 @@ final class CloudAgent {
                                      conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier,
                                      headers: [RelayClient.appVersionHeader: RelayClient.appVersion])
         return try HarnessSession(model: config.model, apiKey: "cloud", relay: transport, channel: AppServices.agentChannel, memoryEnabled: config.memoryEnabled,
-                                  codeMode: CodeMode.enabled, ports: ports, onUsage: onUsage, onEvent: onEvent)
+                                  ports: ports, onUsage: onUsage, onEvent: onEvent)
     }
 
     func port(target: String, method: String, arguments: Data, runId: EntityID, ledgerId: EntityID?, excludingLedgerIds: Set<String>) async throws -> Data? {

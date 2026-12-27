@@ -1,7 +1,7 @@
 import type { LedgerFacts, LedgerReader, ProposalCard, Row } from '../src/ports.ts';
 import { type HarnessHost, runTurn, type UsageRecord } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { evalMode, modeHost, model, requireKey, save, scriptStep } from './support.ts';
+import { modeHost, model, requireKey, save, scriptStep } from './support.ts';
 
 type Step = { type: 'text'; text: string } | { type: 'tool'; name: string; input: Record<string, unknown> };
 interface Turn { text: string; replies: Step[][]; later?: number }
@@ -131,7 +131,7 @@ function sse(steps: Step[]): Response {
       events.push({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } },
         { type: 'content_block_delta', index, delta: { type: 'text_delta', text: step.text } });
     } else {
-      // A scripted tool step: one repl call that calls the function in code mode, the tool itself in classic.
+      // A scripted tool step: one repl call that calls the function.
       const call = scriptStep(step.name, step.input);
       events.push({ type: 'content_block_start', index, content_block: { type: 'tool_use', id: `toolu_${nextRow++}`, name: call.name, input: {} } },
         { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: call.arguments } });

@@ -143,7 +143,7 @@ struct HarnessSessionTests {
             ScriptedModelServer.say("Confirm the taxi card."),
         ])
         let events = EventLog()
-        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!), apiKey: "test-key", codeMode: true,
+        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!), apiKey: "test-key",
                                          ports: { target, method, arguments in
             try store.harnessCall(target: target, method: method, arguments: arguments)
         }, onEvent: { event in await events.append(event) })
@@ -187,7 +187,7 @@ struct HarnessSessionTests {
             ScriptedModelServer.script("read_expenses", "{}"),
             ScriptedModelServer.say("还没有记账。"),
         ])
-        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!), apiKey: "test-key", codeMode: true,
+        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!), apiKey: "test-key",
                                          ports: { target, method, arguments in try store.harnessCall(target: target, method: method, arguments: arguments) }, onEvent: { _ in })
         let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
                                                scope: .ledger(id: ledger.id.description), recover: false,
@@ -197,46 +197,6 @@ struct HarnessSessionTests {
         #expect(tools.map { $0["toolName"] as? String } == ["read_expenses", "made_up_tool", "repl"])
         #expect(tools.map { $0["isError"] as? Bool } == [true, true, false])
         #expect(tools.prefix(2).map { AgentJSON.text($0) } == ["Tool read_expenses not found", "Tool made_up_tool not found"])
-        await session.close()
-    }
-
-    @Test func analysisReadsRealLedgerFactsAndStoresResultsWithoutCards() async throws {
-        let store = try LedgerStore.inMemory()
-        let (ledger, me) = try store.createLedger(name: "Analysis", currency: "CNY", myName: "Alice")
-        let expense = try store.createExpense(ExpenseDraft(
-            ledgerId: ledger.id, merchant: "Dinner", occurredAt: Date(), currency: "CNY",
-            lines: [LineDraft(name: "Meal", amountMinor: 101, consumers: [ConsumerDraft(me.id)])],
-            payments: [PaymentDraft(me.id, amountMinor: 101)]
-        ))
-        let conversation = try store.openConversation(ledgerId: ledger.id).id
-        let prepared = try store.beginAgentRun(conversationId: conversation, text: "Check my expenses and budget.")
-        let server = try ScriptedModelServer(replies: [
-            ScriptedModelServer.toolCall("query_expenses", #"{"view":"summary"}"#),
-            ScriptedModelServer.toolCall("get_expense", "{\"expense_id\":\"\(expense.id)\"}"),
-            ScriptedModelServer.toolCall("calculate", #"{"expression":"(100-1.01)/3","decimal_places":2}"#),
-            ScriptedModelServer.say("Your daily budget is 33.00 CNY."),
-        ])
-        let session = try HarnessSession(model: AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!), apiKey: "test-key", ports: { target, method, arguments in
-            try store.harnessCall(target: target, method: method, arguments: arguments)
-        }, onEvent: { _ in })
-        let result = try await session.runTurn(runID: prepared.run.id.description, conversationID: conversation.description,
-                                               scope: .ledger(id: ledger.id.description), recover: false,
-                                               environment: HarnessEnvironment(actorId: store.actorId.description))
-        #expect(result == .complete, "\(result)")
-        let entries = try store.agentTranscript(conversationId: conversation).map { try JSONSerialization.jsonObject(with: Data($0.payload.utf8)) as! [String: Any] }
-        let tools = entries.filter { $0["role"] as? String == "toolResult" }
-        #expect(tools.count == 3)
-        for tool in tools { #expect(tool["isError"] as? Bool == false) }
-        let texts = try tools.map { tool in
-            let content = tool["content"] as! [[String: Any]]
-            return try JSONSerialization.jsonObject(with: Data((content[0]["text"] as! String).utf8)) as! [String: Any]
-        }
-        #expect(texts[0]["matched_count"] as? Int == 1)
-        #expect((texts[0]["totals_by_currency"] as? [[String: String]])?.first?["amount"] == "1.01")
-        #expect((texts[1]["expense"] as? [String: Any])?["id"] as? String == expense.id.description)
-        #expect(texts[2]["value"] as? String == "33.00")
-        #expect(try await store.writer.read { try Message.filter(sql: "kind != 'text'").fetchCount($0) } == 0)
-        #expect(server.bodies.count == 4)
         await session.close()
     }
 
@@ -288,7 +248,7 @@ struct HarnessSessionTests {
         let conversation = try store.openConversation(ledgerId: ledger.id).id
         let prepared = try store.beginAgentRun(conversationId: conversation, text: "以后聚餐默认均摊。晚饭 1200 日元我付的")
         let server = try ScriptedModelServer(replies: [
-            ScriptedModelServer.toolCall("propose_expense", #"{"merchant":"晚饭","amount":"1200","currency":"JPY","payer":"小明"}"#),
+            ScriptedModelServer.toolCall("repl", #"{"code":"return tools.propose_expense({ merchant: '晚饭', amount: '1200', currency: 'JPY', payer: '小明' })"}"#),
             ScriptedModelServer.say("已生成卡片，确认后入账。"),
         ])
         let model = AgentModel(id: "fixture", api: .openAI, baseURL: URL(string: "http://127.0.0.1:\(server.port)/v1")!)

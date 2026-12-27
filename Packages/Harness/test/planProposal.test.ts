@@ -85,7 +85,6 @@ test('trip chats offer propose_plan_changes and no longer say plans cannot chang
   assert.ok(!chatFunctions('ledger').some(tool => tool.definition.name === 'propose_plan_changes'));
   const { chatSystemPrompt } = await import('../src/scenes/index.ts');
   assert.doesNotMatch(chatSystemPrompt('trip'), /cannot be changed/);
-  assert.ok(chatSystemPrompt('trip', false, true, false, false, 'classic').includes(changes.definition.instructions!));
 });
 
 test('changes that name existing plans become one plan-changes card', async () => {

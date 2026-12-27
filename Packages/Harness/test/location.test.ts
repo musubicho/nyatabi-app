@@ -4,6 +4,8 @@ import { locationMiddleware, locationText, parseUserLocation, type UserLocation 
 import { prepareContext } from '../src/context/pipeline.ts';
 import { runTurn, type HarnessHost } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
+import { quickjsCode } from './support/quickjsCode.ts';
+import { resultValue, scriptCall } from './support/script.ts';
 
 const now = Date.now();
 const location: UserLocation = { status: 'available', latitude: 1.3, longitude: 103.85, accuracyM: 65, capturedAt: now,
@@ -56,7 +58,7 @@ const reader: HarnessHost['reader'] = { ledgerFacts: async () => null, activeLed
   profile: async () => null, conversation: async () => null, 
   chatHistory: async () => { throw new Error('History fixture is not configured'); }, referenceMessages: async () => [], proposalCards: async () => [] };
 function reply(callId?: string) {
-  const delta = callId ? { tool_calls: [{ index: 0, id: callId, type: 'function', function: { name: 'get_current_location', arguments: '{}' } }] } : { content: '知道了' };
+  const delta = callId ? { tool_calls: [{ index: 0, id: callId, type: 'function', function: scriptCall('get_current_location') }] } : { content: '知道了' };
   return new Response(`data: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta: {}, finish_reason: callId ? 'tool_calls' : 'stop' }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream' } });
 }
 
@@ -65,7 +67,7 @@ test('one-time location is a durable scoped tool result, not a second context in
     const store = new MemoryStore('C'); store.begin('R', '附近有什么吃的', undefined, now);
     const replies = [reply('call-1'), reply('call-2'), reply()];
     let requests = 0;
-    const result = await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!,
+    const result = await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!, code: quickjsCode(),
       requestLocation: async () => { requests++; return response; } },
     { runId: 'R', conversationId: 'C', scope: { kind: 'home', ledgerId: null, defaultTargetId: null }, model, apiKey: 'k', recover: false,
       env: { now, actorId: 'A', locale: 'zh-CN', timeZone: 'UTC' } }).result;
@@ -73,8 +75,9 @@ test('one-time location is a durable scoped tool result, not a second context in
     assert.equal(requests, 1);
     const results = store.transcript.filter(e => e.message.role === 'toolResult');
     assert.equal(results.length, 2);
-    assert.match(JSON.stringify(results), /scope=\\"current_turn/);
-    assert.match(JSON.stringify(results), response.status === 'available' ? /餐厅 A/ : /denied/);
+    const texts = results.map(e => resultValue(e.message.content[0].text) as string);
+    for (const text of texts) assert.match(text, /scope="current_turn/);
+    for (const text of texts) assert.match(text, response.status === 'available' ? /餐厅 A/ : /denied/);
     assert.ok(store.requests.every(r => !r.contributions.some(c => c.source === 'user-location')));
   }
 });

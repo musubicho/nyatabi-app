@@ -4,6 +4,8 @@ import type { UserLocation } from '../src/context/location.ts';
 import { nearbyBackend, type NearbyRequest } from '../src/tools/nearby.ts';
 import { runTurn, type HarnessHost } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
+import { quickjsCode } from './support/quickjsCode.ts';
+import { resultValue, scriptCall } from './support/script.ts';
 
 const now = Date.now();
 const here: UserLocation = { status: 'available', latitude: 35.0037, longitude: 135.7788, accuracyM: 20, capturedAt: now };
@@ -17,13 +19,14 @@ const reader: HarnessHost['reader'] = { ledgerFacts: async () => null, activeLed
 function sse(delta: object, finish: string) {
   return new Response(`data: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream' } });
 }
-const call = (id: string, name: string, args: object) => sse({ tool_calls: [{ index: 0, id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }, 'tool_calls');
+// Each function runs the way home chats call it: as one repl script.
+const call = (id: string, name: string, args: object) => sse({ tool_calls: [{ index: 0, id, type: 'function', function: scriptCall(name, args) }] }, 'tool_calls');
 const say = (text: string) => sse({ content: text }, 'stop');
 
 async function turn(replies: Response[], options: { location?: UserLocation; searchNearby?: HarnessHost['searchNearby']; requestLocation?: HarnessHost['requestLocation'] } = {}) {
   const store = new MemoryStore('C');
   store.begin('R', '附近有什么好吃的', undefined, now);
-  const result = await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!,
+  const result = await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!, code: quickjsCode(),
     searchNearby: options.searchNearby, requestLocation: options.requestLocation },
   { runId: 'R', conversationId: 'C', scope: { kind: 'home', ledgerId: null, defaultTargetId: null }, model, apiKey: 'k', recover: false,
     location: options.location, env: { now, actorId: 'A', locale: 'zh-CN', timeZone: 'Asia/Tokyo' } }).result;
@@ -97,7 +100,7 @@ test('Places results are filtered and sorted in code; a missing required field n
       { placeId: 'best', name: 'Best', latitude: 35.004, longitude: 135.779, rating: 4.8, reviewCount: 300, openNow: true },
     ] }),
   });
-  const parsed = JSON.parse(JSON.parse(results[0]).content[0].text);
+  const parsed = resultValue(JSON.parse(results[0]).content[0].text);
   const byRef = Object.fromEntries(parsed.places.map((p: { ref: number; name: string }) => [p.ref, p.name]));
   assert.deepEqual(parsed.eligible.map((ref: number) => byRef[ref]), ['Best', 'Good']);
 });
@@ -162,7 +165,7 @@ test('the outcome carries an app card with place IDs, eligibility, conditions an
   const store = new MemoryStore('C');
   store.begin('R', '附近评分 4.5 以上的拉面', undefined, now);
   const replies = [call('c1', 'search_nearby_places', { query: 'ramen', need: 'recommend', minRating: 4.5, sortByRating: true }), say('好')];
-  await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!,
+  await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!, code: quickjsCode(),
     searchNearby: async () => ({ status: 'ok', backend: 'places', fetchedAt: now, points: { charged: 5, remaining: 95, resetsAt: now + 1000 }, candidates: [
       { placeId: 'low', name: 'Low', latitude: 35.004, longitude: 135.779, rating: 4.2, reviewCount: 10, url: 'https://maps.google.com/?cid=1' },
       { placeId: 'good', name: 'Good', latitude: 35.004, longitude: 135.779, rating: 4.6, reviewCount: 120, url: 'https://maps.google.com/?cid=2' },
@@ -189,7 +192,7 @@ test('a plan refusal still gives the app a card to explain it', async () => {
   const store = new MemoryStore('C');
   store.begin('R', '开着的拉面', undefined, now);
   const replies = [call('c1', 'search_nearby_places', { query: 'ramen', need: 'recommend', openNow: true }), say('好')];
-  await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!,
+  await runTurn({ store, reader, emit: () => {}, fetch: async () => replies.shift()!, code: quickjsCode(),
     searchNearby: async () => ({ status: 'quota_exceeded', remaining: 4, resetsAt: now + 1000 }) },
   { runId: 'R', conversationId: 'C', scope: { kind: 'home', ledgerId: null, defaultTargetId: null }, model, apiKey: 'k', recover: false,
     location: here, env: { now, actorId: 'A', locale: 'zh-CN', timeZone: 'Asia/Tokyo' } }).result;

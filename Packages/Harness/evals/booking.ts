@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, evalMode, innerCall, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, innerCall, modeHost, model, requireKey, save } from './support.ts';
 
 const ledger = { id: 'L1', name: '冲绳 2026.11', defaultCurrency: 'JPY', settlementCurrency: 'CNY', deletedAt: null, archivedAt: null, note: null,
   startsOn: '2026-11-01', endsOn: '2026-11-06', timeZone: 'Asia/Tokyo' };

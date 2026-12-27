@@ -79,7 +79,6 @@ test('only trips get propose_booking, with the plan schema, the expense schema a
   assert.equal(tool('trip')!.label, '预订卡片');
   assert.deepEqual(tool('trip')!.parameters, bookingSchema);
   assert.deepEqual(bookingSchema.properties.booking, { ...withPlaceRef(planSchema), required: ['kind', 'title', 'startDate'], description: 'What the confirmation says.' });
-  assert.ok(chatSystemPrompt('trip', false, true, false, false, 'classic').includes(tool('trip')!.instructions!));
   assert.doesNotMatch(chatSystemPrompt('ledger'), /propose_booking/);
 });
 

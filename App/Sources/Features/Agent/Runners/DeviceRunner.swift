@@ -250,7 +250,7 @@ final class DeviceRunner: AgentRunner {
         } else {
             let (model, apiKey) = try await LocalAgent.credentials(conversationId: conversation.id)
             runtime = try HarnessSession(model: model, apiKey: apiKey, authorizeHTTPRequest: try await AIPrivacy.shared.requestAuthorization(),
-                                         codeMode: CodeMode.enabled, ports: ports, onUsage: onUsage, onEvent: onEvent)
+                                         ports: ports, onUsage: onUsage, onEvent: onEvent)
         }
         return runtime
     }

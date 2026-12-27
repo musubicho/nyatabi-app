@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, emptyChatHistory, evalMode, innerCall, type InnerCall, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, emptyChatHistory, innerCall, type InnerCall, modeHost, model, requireKey, save } from './support.ts';
 
 // Pick cards: the model offers a card instead of asking in text, stops after it, and does not ask when it already knows.
 // Location freshness is checked against the wall clock, so the trip is built around today: today is Day 2 of 4.
@@ -46,7 +46,7 @@ const repeats = Number(process.env.EVAL_REPEATS ?? 2);
 const only = process.env.EVAL_CASES?.split(',');
 const out = resolve(process.argv[2] ?? `evals/results/${new Date().toISOString().slice(0, 10)}-ask-cards`);
 if (existsSync(out)) throw new Error('Use a new results directory');
-const command = `EVAL_MODE=${evalMode} ${process.env.EVAL_CASES ? `EVAL_CASES=${process.env.EVAL_CASES} ` : ''}${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/ask-cards.ts ${process.argv[2] ?? out}`;
+const command = `${process.env.EVAL_CASES ? `EVAL_CASES=${process.env.EVAL_CASES} ` : ''}${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/ask-cards.ts ${process.argv[2] ?? out}`;
 const asks = ['ask_place', 'ask_date', 'ask_people'];
 const rows: any[] = [];
 const apiKey = requireKey();
@@ -64,7 +64,7 @@ Date: ${new Date().toISOString()}
 Model: ${model.id}
 Command (Packages/Harness): \`${command}\`
 
-Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, in ${evalMode} mode: in code mode the model calls the pick cards from \`repl\` scripts, which run in QuickJS; in classic it calls them as tools): trip cases on a 4-day Kyoto trip with four members, today Day 2; \`flat-*\` on a plain ledger with the same members; \`home-*\` in the Home chat. Every case has a fresh location. \`search_nearby_places\` returns four invented Apple Maps places, so no map provider is called and nothing from one is stored. ${repeats} runs per case.
+Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, in code mode: the model calls the pick cards from \`repl\` scripts, which run in QuickJS): trip cases on a 4-day Kyoto trip with four members, today Day 2; \`flat-*\` on a plain ledger with the same members; \`home-*\` in the Home chat. Every case has a fresh location. \`search_nearby_places\` returns four invented Apple Maps places, so no map provider is called and nothing from one is stored. ${repeats} runs per case.
 
 Pass: the expected ask tool succeeds once, no expense card is proposed in the same turn, the model writes nothing after the card, its text does not list two or more of the offered options, and the follow-up turn (the user's pick sent as the next message, with the attachment text the app adds) completes without another card for the same question. For \`none\` cases: no ask tool is called (a rejected call counts as a call).
 

@@ -22,7 +22,7 @@ import { compactionInstruction, compactionLimits } from './prompts/compaction.ts
 import { memoryOperatorLimits, memoryOperatorPrompt } from './prompts/memory.ts';
 import { chatKind, chatScene, type FormKind, formScene, formToolDefinitions, type LedgerFormDraft, type PlanFormDraft, type PlanTrip, type UsageKind } from './scenes/index.ts';
 import type { CodeHost } from './modes/code/repl.ts';
-import { modeOf, modeTools } from './modes/index.ts';
+import { modeTools } from './modes/index.ts';
 import type { NearbyRequest } from './tools/nearby.ts';
 import { type SceneTool, type ToolContext, ToolRejection, type TurnState } from './tools/support/sceneTool.ts';
 import { type PlaceRefs, startTurnPlaces } from './tools/support/turnPlaces.ts';
@@ -251,7 +251,7 @@ export function runTurn(host: HarnessHost, request: TurnRequest): Running<RunRes
       const readOnly = ledger?.archivedAt != null;
       const { scene, trip } = chatScene(kind);
       const options = { trip, webSearch: hasWebSearch(request.model), reference, readOnly, cloudEnabled: host.cloudEnabled ?? false };
-      sceneTools = modeTools(scene, options, modeOf(host));
+      sceneTools = modeTools(scene, options);
       tools = sceneTools.map(tool => tool.definition);
       const systemPrompt = scene.prompt(options, sceneTools);
       if (request.recover) {

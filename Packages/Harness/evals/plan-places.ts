@@ -1,6 +1,6 @@
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, evalMode, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, modeHost, model, requireKey, save } from './support.ts';
 
 const ledger = { id: 'L1', name: 'Kyoto 2026.10', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null, note: null,
   startsOn: '2026-10-20', endsOn: '2026-10-22', timeZone: 'Asia/Tokyo' };
@@ -86,5 +86,5 @@ for (const c of cases) {
   console.log(`${score.pass ? 'PASS' : 'FAIL'} ${c.id}: ${score.detail}`);
 }
 const passed = rows.filter(r => r.pass).length;
-console.log(`${passed}/${rows.length} passed (model ${model.id}, mode ${evalMode})`);
-if (process.argv[2]) save(process.argv[2], { model: model.id, mode: evalMode, date: new Date().toISOString(), passed, total: rows.length, rows });
+console.log(`${passed}/${rows.length} passed (model ${model.id}, code mode)`);
+if (process.argv[2]) save(process.argv[2], { model: model.id, mode: 'code', date: new Date().toISOString(), passed, total: rows.length, rows });

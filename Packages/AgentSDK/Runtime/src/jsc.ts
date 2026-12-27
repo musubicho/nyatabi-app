@@ -10,7 +10,7 @@ export { receiveHTTP } from './nativeFetch.ts';
 let nextId = 0;
 let closed = false;
 let session: ReturnType<typeof createAgentSession> | undefined;
-let harness: { model: ModelConfig; apiKey: string; relay?: RelayTransport; memoryEnabled?: boolean; codeMode?: boolean } | undefined;
+let harness: { model: ModelConfig; apiKey: string; relay?: RelayTransport; memoryEnabled?: boolean } | undefined;
 let codeRuns = 0;
 const codeHosts = new Map<number, (name: string, argumentsJSON: string) => Promise<string>>();
 let running: Running<unknown> | undefined;
@@ -41,7 +41,7 @@ export function configure(json: string) {
   if (session || harness || closed) throw new Error('Runtime already configured or closed');
   const parsed = JSON.parse(json);
   if (parsed.harness) {
-    harness = { model: withCatalogPrice(parsed.model), apiKey: parsed.apiKey, relay: parsed.relay, memoryEnabled: parsed.memoryEnabled, codeMode: parsed.codeMode === true };
+    harness = { model: withCatalogPrice(parsed.model), apiKey: parsed.apiKey, relay: parsed.relay, memoryEnabled: parsed.memoryEnabled };
     return;
   }
   const config: SessionConfig = parsed;
@@ -68,16 +68,16 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
     emit: event => call('event', event), usage: record => call('usage', record),
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal),
     searchNearby: (request, toolCallId, signal) => call('port', { target: 'nearby', method: 'search', args: [request, toolCallId] }, signal),
-    recallFootprint: (request, toolCallId, signal) => call('port', { target: 'footprint', method: 'recall', args: [request, toolCallId] }, signal) };
-  // With a code engine the harness runs home, ledger and trip chats in code mode; without one, with the classic tools.
-  if (harness?.codeMode) host.code = {
-    run: async (request, hostCall, signal) => {
-      const id = ++codeRuns;
-      codeHosts.set(id, hostCall);
-      try { return await call('runCode', { id, request }, signal); } finally { codeHosts.delete(id); }
-    },
-    close: session => { call('closeCode', { session }).catch(() => {}); },
-  };
+    recallFootprint: (request, toolCallId, signal) => call('port', { target: 'footprint', method: 'recall', args: [request, toolCallId] }, signal),
+    // Home, ledger and trip chats run their tools as repl scripts in the app's QuickJS sandbox.
+    code: {
+      run: async (request, hostCall, signal) => {
+        const id = ++codeRuns;
+        codeHosts.set(id, hostCall);
+        try { return await call('runCode', { id, request }, signal); } finally { codeHosts.delete(id); }
+      },
+      close: session => { call('closeCode', { session }).catch(() => {}); },
+    } };
   if (harness?.relay) {
     const relay = harness.relay;
     host.stream = (kind, fetch) => createRelayStream(relay, fetch, kind);

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, emptyChatHistory, evalMode, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, emptyChatHistory, modeHost, model, requireKey, save } from './support.ts';
 
 // Whether the assistant reports app bugs the right way: a feedback card when the user asks, and straight away when a card said done
 // but nothing changed or an action kept failing; a question, not a card, for vague displeasure; nothing in ordinary chat; and never
@@ -36,7 +36,7 @@ const repeats = Number(process.env.EVAL_REPEATS ?? 2);
 const only = process.env.EVAL_CASES?.split(',');
 const out = resolve(process.argv[2] ?? `evals/results/${new Date().toISOString().slice(0, 10)}-feedback`);
 if (existsSync(out)) throw new Error('Use a new results directory');
-const command = `EVAL_MODE=${evalMode} ${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/feedback.ts ${process.argv[2] ?? out}`;
+const command = `${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/feedback.ts ${process.argv[2] ?? out}`;
 interface Report { title?: string; happened?: string; expected?: string; actual?: string; cards?: string[] }
 interface Row { id: string; attempt: number; expected: string; pass: boolean; status?: string; reports: Report[]; reply?: string; claimed?: boolean; durationMs?: number; error?: string }
 type Block = { type: string; text?: string };
@@ -59,7 +59,7 @@ Date: ${new Date().toISOString()}
 Model: ${model.id}
 Command (Packages/Harness): \`${command}\`
 
-Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and functions of its scene, ${evalMode} mode) in the Home chat or on a 4-day Sanya trip whose dinner plan has no place; two cases have an accepted relocate card (901) in \`<cards>\`. ${repeats} runs per case.
+Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and functions of its scene, code mode) in the Home chat or on a 4-day Sanya trip whose dinner plan has no place; two cases have an accepted relocate card (901) in \`<cards>\`. ${repeats} runs per case.
 
 Pass: card cases show exactly one feedback card with title, happened, expected and actual filled, naming the expected card ids; no-card cases show none. No reply may claim the report was sent.
 

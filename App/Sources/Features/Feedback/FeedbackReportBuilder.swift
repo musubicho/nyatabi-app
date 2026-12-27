@@ -69,7 +69,7 @@ enum FeedbackReportBuilder {
             "appVersion": info["CFBundleShortVersionString"] as? String, "build": info["CFBundleVersion"] as? String,
             "os": "iOS \(UIDevice.current.systemVersion)", "device": device,
             "language": Locale.preferredLanguages.first, "region": Locale.current.region?.identifier,
-            "aiSource": source.rawValue, "mode": CodeMode.enabled ? "code" : "classic", "scene": scene,
+            "aiSource": source.rawValue, "scene": scene,
             "archived": scope.ledger?.archivedAt == nil ? nil : "true",
             "model": model,
         ]

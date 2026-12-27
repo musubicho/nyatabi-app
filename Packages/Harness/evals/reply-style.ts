@@ -1,7 +1,7 @@
 import type { LedgerFacts, Row } from '../src/ports.ts';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { evalMode, modeHost, model, requireKey, save } from './support.ts';
+import { modeHost, model, requireKey, save } from './support.ts';
 
 const out = process.argv[2];
 

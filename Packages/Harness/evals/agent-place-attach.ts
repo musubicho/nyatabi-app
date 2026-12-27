@@ -4,7 +4,7 @@ import type { UserLocation } from '../src/context/location.ts';
 import type { AttachablePlace, PlaceRefs } from '../src/tools/support/turnPlaces.ts';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, evalMode, type InnerCall, innerCall, modeHost, model, requireKey, save, scriptCalls, tokyo } from './support.ts';
+import { committedCalls, type InnerCall, innerCall, modeHost, model, requireKey, save, scriptCalls, tokyo } from './support.ts';
 
 // agent-place-attach: a proposal names the place the phone already handed the model by its ref in this message's place list
 // (the ask_place pick, <nearby_places>, or a search result), so the app attaches it exactly instead of searching by name.
@@ -109,7 +109,7 @@ const only = process.env.EVAL_CASES?.split(',');
 const languages = (process.env.EVAL_LANGUAGES?.split(',') ?? ['zh', 'ja', 'en']) as (keyof typeof locales)[];
 const out = resolve(process.argv[2] ?? `evals/results/${new Date().toISOString().slice(0, 10)}-agent-place-attach`);
 if (existsSync(out)) throw new Error('Use a new results directory');
-const command = `EVAL_MODE=${evalMode} ${only ? `EVAL_CASES=${only.join(',')} ` : ''}node --env-file=evals/.env evals/agent-place-attach.ts ${process.argv[2] ?? out}`;
+const command = `${only ? `EVAL_CASES=${only.join(',')} ` : ''}node --env-file=evals/.env evals/agent-place-attach.ts ${process.argv[2] ?? out}`;
 const apiKey = requireKey();
 const rows: any[] = [];
 
@@ -175,11 +175,7 @@ for (const id of Object.keys(cases).filter(id => !only || only.includes(id))) {
       const card = Math.max(0, ...earlier.map(place => place.ref)) + 1;
       const result = await runTurn(host as never, request('401', spec.placeRefs ?? { base: spec.before ? 2000 : 1000, card, earlier })).result;
       const messages = store.transcript.filter((entry: any) => entry.runId !== '400').map(entry => entry.message as any);
-      const results = messages.filter(m => m.role === 'toolResult');
-      const calls: Call[] = evalMode === 'code' ? scriptCalls('trip', inner, committed) : messages.filter(m => m.role === 'assistant').flatMap(m => m.content.filter((b: any) => b.type === 'toolCall')).map((c: any) => {
-        const reply = results.find(r => r.toolCallId === c.id);
-        return { name: c.name, arguments: c.arguments, ok: reply != null && !reply.isError, error: reply?.isError ? reply.content : undefined };
-      });
+      const calls: Call[] = scriptCalls('trip', inner, committed);
       row.status = result.status;
       row.calls = calls;
       row.reply = messages.filter(m => m.role === 'assistant').flatMap(m => m.content.filter((b: any) => b.type === 'text').map((b: any) => b.text));

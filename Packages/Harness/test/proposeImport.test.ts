@@ -59,8 +59,8 @@ test('an import into an existing ledger uses its members and its own chat', asyn
 
 test('the import card is a script function only, summarized in <cards>', () => {
   for (const kind of ['home', 'ledger', 'trip'] as const) {
-    assert.ok(!toolDefinitions(kind, false, false, false, 'classic').some(tool => tool.name === 'propose_import'), kind);
-    assert.match(toolDefinitions(kind, false, false, false, 'code').find(tool => tool.name === 'repl')!.description, /propose_import\(args/);
+    assert.ok(!toolDefinitions(kind, false, false, false).some(tool => tool.name === 'propose_import'), kind);
+    assert.match(toolDefinitions(kind, false, false, false).find(tool => tool.name === 'repl')!.description, /propose_import\(args/);
   }
   assert.equal(cardSummary('importProposal', JSON.stringify({ new_ledger: newLedger, expenses: splitwise, unrecognized: [{ row: 5, reason: 'x' }] })),
     '2 expenses, 0 plans, 1 rows skipped → new ledger Osaka');

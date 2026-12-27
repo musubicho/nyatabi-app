@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import { replTool } from '../src/modes/code/repl.ts';
 import { RETURNS } from '../src/modes/code/returns.ts';
@@ -55,7 +52,7 @@ test('the footprint, backfill and pick-card results match the return types code 
   assert.deepEqual(schemaProblems(parsed(pick), RETURNS.ask_date as never), []);
 });
 
-test('code mode offers main\'s newer tools as script functions; classic offers them as tools beside calculate and the expense queries', () => {
+test('code mode offers every chat tool as a script function, without calculate and the expense queries', () => {
   const functions = chatFunctions('trip').map(tool => tool.definition.name);
   for (const name of ['read_footprint', 'footprint_places', 'propose_expense_changes', 'propose_backfill', 'read_expenses']) assert.ok(functions.includes(name), name);
   for (const name of ['calculate', 'query_expenses', 'get_expense']) assert.ok(!functions.includes(name), name);
@@ -63,11 +60,6 @@ test('code mode offers main\'s newer tools as script functions; classic offers t
   const repl = (readOnly: boolean) => toolDefinitions('trip', true, readOnly).find(tool => tool.name === 'repl')!.description;
   assert.match(repl(false), /Backfilling: propose_backfill\./);
   assert.match(repl(true), /Not for backfilling\./);
-  const classic = toolDefinitions('trip', true, false, false, 'classic').map(tool => tool.name);
-  for (const name of ['propose_backfill', 'query_expenses', 'get_expense', 'calculate']) assert.ok(classic.includes(name), name);
-  for (const name of ['repl', 'read_expenses', 'read_footprint', 'footprint_places', 'recall_footprint']) assert.ok(!classic.includes(name), name);
-  assert.deepEqual(toolDefinitions('home', true, false, false, 'classic').map(tool => tool.name).slice(-1), ['calculate']);
-  assert.ok(!toolDefinitions('home', true, false, false, 'classic').includes(undefined as never));
 });
 
 test('a backfill card made in a script keeps its card kind and ends the reply', async () => {
@@ -80,15 +72,4 @@ test('a backfill card made in a script keeps its card kind and ends the reply', 
   } finally {
     for (const end of ctx.turn.onEnd ?? []) end();
   }
-});
-
-test('only the mode index imports the classic mode, so deleting classic touches one line outside its directory', () => {
-  const src = fileURLToPath(new URL('../src', import.meta.url));
-  const files = (dir: string): string[] => readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? files(path) : path.endsWith('.ts') ? [path] : [];
-  });
-  const importers = files(src).filter(path => !path.includes('/modes/classic/') && /from '[^']*classic\//.test(readFileSync(path, 'utf8')))
-    .map(path => path.slice(src.length + 1));
-  assert.deepEqual(importers, ['modes/index.ts']);
 });

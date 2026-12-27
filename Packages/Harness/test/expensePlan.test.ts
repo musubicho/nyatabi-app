@@ -79,7 +79,6 @@ test('only trips get the plan fields and the plan instructions', () => {
     },
   }));
   const tripInstructions = expense('trip').instructions!;
-  assert.ok(chatSystemPrompt('trip', false, true, false, false, 'classic').includes(tripInstructions));
   assert.ok(!chatSystemPrompt('ledger').includes(tripInstructions));
 });
 

@@ -40,11 +40,12 @@ function snapshot(): CapsuleSnapshot {
   };
 }
 
+// Capsules serve the server's group chat, whose tools are called directly rather than from a repl script.
 test('a capsule resumes a turn from its snapshot and records each write for the phone to replay', async () => {
   const capsule = openCapsule(snapshot());
   const replies = [toolCall('propose_expense', { merchant: 'Dinner', amount: '2400', currency: 'JPY', payer: 'me' }), say('Recorded?')];
   const turn = runTurn({ store: capsule.store, reader: capsule.reader, emit: () => {}, fetch: async () => replies.shift()! },
-    { runId: 'R1', conversationId: 'C1', scope: { kind: 'ledger', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k', env });
+    { runId: 'R1', conversationId: 'C1', scope: { kind: 'group', ledgerId: 'L1', defaultTargetId: null }, recover: true, model, apiKey: 'k', env });
   assert.deepEqual(await turn.result, { status: 'complete' });
   const ops = capsule.store.ops;
   assert.deepEqual(ops.map(op => op.op).filter(op => op !== 'sealContext'), ['checkpoint', 'commitToolExecution', 'checkpoint', 'checkpoint']);

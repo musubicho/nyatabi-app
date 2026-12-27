@@ -4,18 +4,12 @@ import { MemoryStore } from '../test/support/memoryStore.ts';
 import { analysisContext, analysisFacts, expense } from '../test/support/analysisFacts.ts';
 import { innerCall, model, modeHost, requireKey, save } from './support.ts';
 
-// The ledger-analysis cases plus multi-step questions and proposals, run in both modes: classic (one model tool per function, with
-// query_expenses, get_expense and calculate) and code mode (repl + poll; the functions, with read_expenses, inside a QuickJS script).
+// The ledger-analysis cases plus multi-step questions and proposals, run in code mode (repl + poll; the functions, with read_expenses,
+// inside a QuickJS script).
 // Fixture answers (CNY unless noted): Alice paid 31.01 and bore 0.51; Bob bore 100.50 CNY and 150 JPY; 2026-10-04 holds 101.01; uncategorized 1.01.
 const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const output = process.argv[2] ?? `evals/results/${date}-code-mode`;
 const apiKey = requireKey();
-const ARMS = ['classic', 'code'] as const;
-type Arm = typeof ARMS[number];
-// Expense reads: read_expenses in code mode; query_expenses and get_expense in classic.
-const READS = ['read_expenses', 'query_expenses', 'get_expense'];
-const called = (tool: string, names: string[], arm: Arm) => tool === 'read_expenses' && arm === 'classic'
-  ? names.some(name => name === 'query_expenses' || name === 'get_expense') : names.includes(tool);
 mkdirSync(output); // Each run must preserve earlier model evidence.
 
 type Card = Record<string, any>;
@@ -23,8 +17,7 @@ type Sample = { name: string; text: string; expected: RegExp[]; tools: string[];
   /** Proposal cases: checks the pending cards the turn created. */
   cards?: (cards: Card[]) => boolean };
 const same = (a: unknown, b: unknown) => Number(a) === Number(b);
-// tools: functions a script must call. read_expenses replaced query_expenses and get_expense; arithmetic cases (classic: calculate)
-// may compute in a script or answer directly.
+// tools: functions a script must call; arithmetic cases may compute in a script or answer directly.
 const samples: Sample[] = [
   { name: 'simple-sum', text: '午饭 CNY 17，晚饭 CNY 25，这两笔饭钱合计多少？不用记账。', expected: [/42/], tools: [] },
   { name: 'simple-percent', text: '旅行餐费 CNY 200，15% 的小费是多少？不用记账。', expected: [/30/], tools: [] },
@@ -56,7 +49,7 @@ const samples: Sample[] = [
 ];
 
 const rows: any[] = [];
-for (const sample of samples) for (const arm of ARMS) {
+for (const sample of samples) {
   const facts = analysisFacts();
   facts.expenses = facts.expenses.filter(row => row.expense.deletedAt == null);
   if (sample.many) facts.expenses = Array.from({ length: 31 }, (_, i) => expense(String(1000 + i), '100', i === 30 ? 'JPY' : 'CNY'));
@@ -77,12 +70,12 @@ for (const sample of samples) for (const arm of ARMS) {
   store.begin('R1', sample.text, undefined, context.env.now);
   const calls: any[] = [], inner: any[] = [], texts: string[] = [], usage: any[] = [];
   const started = Date.now();
-  const turn = runTurn({ store, reader, fetch, ...modeHost(arm),
+  const turn = runTurn({ store, reader, fetch, ...modeHost(),
     usage: record => { usage.push(record); }, emit: (event: any) => {
       const call = innerCall(event);
       if (call) {
         inner.push(call);
-        if (sample.changes && READS.includes(call.name)) armed = true;
+        if (sample.changes && call.name === 'read_expenses') armed = true;
       }
       if (event.type === 'message_end' && event.entry.message.role === 'assistant') {
         for (const block of event.entry.message.content) {
@@ -99,18 +92,18 @@ for (const sample of samples) for (const arm of ARMS) {
   const names = inner.map(c => c.name);
   const answer = texts.join('');
   const correct = result.status === 'complete' && sample.expected.every(pattern => pattern.test(answer)) &&
-    (sample.tools.length ? sample.tools.every(tool => called(tool, names, arm)) : sample.arithmetic || calls.length === 0) &&
+    (sample.tools.length ? sample.tools.every(tool => names.includes(tool)) : sample.arithmetic || calls.length === 0) &&
     results.every(r => !r.isError) &&
-    (!sample.changes || names.filter(name => READS.includes(name)).length >= 2) &&
+    (!sample.changes || names.filter(name => name === 'read_expenses').length >= 2) &&
     (!sample.cards || sample.cards(store.cards.map(card => JSON.parse(card.payload ?? '{}'))));
   const turns = usage.filter(r => r.kind === 'turn');
   const tokens = turns.reduce((sum, r) => sum + r.request.input + r.request.cacheRead + r.request.cacheWrite + r.usage.output, 0);
   const group = sample.cards ? 'proposal' : sample.multi ? 'multi' : 'analysis';
-  rows.push({ name: sample.name, arm, group, multi: !!sample.multi, prompt: sample.text, correct, result, calls, inner, texts, toolResults: results, usage,
+  rows.push({ name: sample.name, group, multi: !!sample.multi, prompt: sample.text, correct, result, calls, inner, texts, toolResults: results, usage,
     cards: store.cards.map(card => ({ kind: card.kind, payload: JSON.parse(card.payload ?? '{}') })),
     requests: turns.length, tokens, elapsedMs: Date.now() - started });
   save(`${output}/raw.json`, { date, model, rows });
-  console.log(`${correct ? 'PASS' : 'FAIL'} [${arm}] ${sample.name}: ${names.join(', ') || (calls.length ? 'script without calls' : 'no tools')} · ${turns.length} requests · ${tokens} tokens`);
+  console.log(`${correct ? 'PASS' : 'FAIL'} ${sample.name}: ${names.join(', ') || (calls.length ? 'script without calls' : 'no tools')} · ${turns.length} requests · ${tokens} tokens`);
 }
 
 const tally = (list: any[], filter: (row: any) => boolean = () => true) => {
@@ -118,13 +111,12 @@ const tally = (list: any[], filter: (row: any) => boolean = () => true) => {
   const average = (key: string) => (chosen.reduce((sum, r) => sum + r[key], 0) / Math.max(chosen.length, 1)).toFixed(1);
   return { passed: chosen.filter(r => r.correct).length, total: chosen.length, requests: average('requests'), tokens: average('tokens'), ms: average('elapsedMs') };
 };
-const ofArm = (arm: Arm) => rows.filter(row => row.arm === arm);
 const line = (label: string, filter?: (row: any) => boolean) => {
-  const before = tally(ofArm('classic'), filter), code = tally(ofArm('code'), filter);
-  return `| ${label} | ${before.passed}/${before.total} | ${code.passed}/${code.total} | ${before.requests} → ${code.requests} | ${before.tokens} → ${code.tokens} | ${before.ms} → ${code.ms} |`;
+  const code = tally(rows, filter);
+  return `| ${label} | ${code.passed}/${code.total} | ${code.requests} | ${code.tokens} | ${code.ms} |`;
 };
 const command = `node --env-file=evals/.env evals/code-mode.ts ${output}  # EVAL_MODEL=${model.id} EVAL_BASE_URL=${model.baseUrl} EVAL_API=${model.api}`;
-save(`${output}/summary.md`, `# Code mode eval (classic and code mode, one run)
+save(`${output}/summary.md`, `# Code mode eval (one run)
 
 Date: ${date} (Asia/Singapore)
 Model: ${model.id} (${model.api}, ${model.baseUrl})
@@ -135,20 +127,16 @@ Command:
 ${command}
 \`\`\`
 
-Each case runs once per mode on a synthetic ledger. Classic: the chat's tools are model tools, with query_expenses, get_expense and calculate. Code: the model gets only repl and poll, with the chat's functions (read_expenses, propose_expense, …) on a typed \`tools\` object inside a QuickJS session (test/support/quickjsCode.ts); scripts compute in JavaScript. The scorer checks the answer markers, that the expected functions were called (an expense read is read_expenses in code mode, query_expenses or get_expense in classic; arithmetic cases need no call), that no tool call failed, for changing-snapshot that the expenses were read at least twice (the expense changes after the first read), and for proposal cases the pending cards created (count, amounts, payer, treat, repayment direction). Requests, tokens (input + cache + output per model request) and duration are averages per case.
+Each case runs once in code mode on a synthetic ledger: the model gets only repl and poll, with the chat's functions (read_expenses, propose_expense, …) on a typed \`tools\` object inside a QuickJS session (test/support/quickjsCode.ts); scripts compute in JavaScript. The scorer checks the answer markers, that the expected functions were called (arithmetic cases need no call), that no tool call failed, for changing-snapshot that the expenses were read at least twice (the expense changes after the first read), and for proposal cases the pending cards created (count, amounts, payer, treat, repayment direction). Requests, tokens (input + cache + output per model request) and duration are averages per case.
 
-| Cases | Classic | Code | Model requests | Tokens | Duration ms |
-|---|---|---|---|---|---|
+| Cases | Passed | Model requests | Tokens | Duration ms |
+|---|---|---|---|---|
 ${line('ledger-analysis (10)', r => r.group === 'analysis')}
 ${line('multi-step (5)', r => r.group === 'multi')}
 ${line('proposal (5)', r => r.group === 'proposal')}
 ${line(`all (${samples.length})`)}
 
-| Case | Classic | Code | Classic calls | Code inner calls | Requests (classic → code) | Tokens (classic → code) |
-|---|---|---|---|---|---|---|
-${samples.map(sample => {
-  const before = ofArm('classic').find(r => r.name === sample.name), code = ofArm('code').find(r => r.name === sample.name);
-  const names = (row: any) => row?.inner.map((c: any) => c.name).join(', ') || 'none';
-  return `| ${sample.name} | ${before?.correct ? 'PASS' : 'FAIL'} | ${code?.correct ? 'PASS' : 'FAIL'} | ${names(before)} | ${names(code)} | ${before?.requests} → ${code?.requests} | ${before?.tokens} → ${code?.tokens} |`;
-}).join('\n')}
+| Case | Result | Inner calls | Requests | Tokens |
+|---|---|---|---|---|
+${rows.map(row => `| ${row.name} | ${row.correct ? 'PASS' : 'FAIL'} | ${row.inner.map((c: any) => c.name).join(', ') || 'none'} | ${row.requests} | ${row.tokens} |`).join('\n')}
 `);

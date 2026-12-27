@@ -9,7 +9,6 @@ import { expenseFormPrompt } from '../src/scenes/form/expense.ts';
 import { ledgerFormPrompt } from '../src/scenes/form/ledger.ts';
 import { planFormPrompt } from '../src/scenes/form/plan.ts';
 import { chatSystemPrompt } from '../src/scenes/index.ts';
-import type { ModeName } from '../src/modes/index.ts';
 import { receiptPrompt } from '../src/scenes/receipt/scene.ts';
 
 const fixturePath = fileURLToPath(new URL('./fixtures/scene-snapshot.json', import.meta.url));
@@ -19,16 +18,16 @@ const flags = [false, true];
 
 function capture(): Record<string, unknown> {
   const snapshot: Record<string, unknown> = {};
-  for (const kind of chatKinds) for (const mode of (kind === 'group' ? ['code'] : ['classic', 'code']) as ModeName[]) {
-    // The group chat lists its own tools, so it has one snapshot; the others have one per mode.
-    const tag = kind === 'group' ? '' : `|mode=${mode}`;
+  for (const kind of chatKinds) {
+    // Keys keep the mode tag from when classic tools ran beside code mode, so the snapshot diff shows only classic's removal.
+    const tag = kind === 'group' ? '' : '|mode=code';
     for (const webSearch of flags) for (const reference of flags) for (const readOnly of flags) for (const cloudEnabled of flags) {
       const key = `${kind}|webSearch=${webSearch}|reference=${reference}|readOnly=${readOnly}|cloud=${cloudEnabled}${tag}`;
-      snapshot[`chatPrompt|${key}`] = chatSystemPrompt(kind, webSearch, reference, readOnly, cloudEnabled, mode);
+      snapshot[`chatPrompt|${key}`] = chatSystemPrompt(kind, webSearch, reference, readOnly, cloudEnabled);
     }
     for (const reference of flags) for (const readOnly of flags) for (const cloudEnabled of flags) {
       const key = `${kind}|reference=${reference}|readOnly=${readOnly}|cloud=${cloudEnabled}${tag}`;
-      snapshot[`chatTools|${key}`] = JSON.stringify(chatToolDefinitions(kind, reference, readOnly, cloudEnabled, mode));
+      snapshot[`chatTools|${key}`] = JSON.stringify(chatToolDefinitions(kind, reference, readOnly, cloudEnabled));
     }
   }
   for (const kind of formKinds) {

@@ -6,6 +6,8 @@ import { searchNearbyPlacesTool } from '../src/tools/nearby.ts';
 import type { ToolContext } from '../src/tools/support/sceneTool.ts';
 import { runTurn, type HarnessHost } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
+import { quickjsCode } from './support/quickjsCode.ts';
+import { scriptCall } from './support/script.ts';
 
 const now = Date.now();
 const here: UserLocation = { status: 'available', latitude: 35.0037, longitude: 135.7788, accuracyM: 20, capturedAt: now };
@@ -94,7 +96,7 @@ const fixture = { id: 'fixture', name: 'fixture', provider: 'openai', api: 'open
 function sse(delta: object, finish: string) {
   return new Response(`data: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ id: 'r', choices: [{ index: 0, delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream' } });
 }
-const toolCall = (id: string, name: string, args: object) => sse({ content: 'Which day?', tool_calls: [{ index: 0, id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }, 'tool_calls');
+const toolCall = (id: string, name: string, args: object) => sse({ content: 'Which day?', tool_calls: [{ index: 0, id, type: 'function', function: scriptCall(name, args) }] }, 'tool_calls');
 const say = (text: string) => sse({ content: text }, 'stop');
 
 async function askTurn(replies: Response[]) {
@@ -102,7 +104,7 @@ async function askTurn(replies: Response[]) {
   store.begin('R', 'coffee 680 yen, day one or two?', undefined, now);
   let requests = 0;
   const reader = { ...context().reader, ledger: async () => null } as HarnessHost['reader'];
-  const result = await runTurn({ store, reader, emit: () => {}, fetch: async () => { requests += 1; return replies.shift()!; } },
+  const result = await runTurn({ store, reader, emit: () => {}, code: quickjsCode(), fetch: async () => { requests += 1; return replies.shift()!; } },
     { runId: 'R', conversationId: 'C', scope: { kind: 'home', ledgerId: null, defaultTargetId: null }, model: fixture, apiKey: 'k', recover: false,
       env: { now, actorId: 'A', locale: 'en-US', timeZone: 'Asia/Tokyo' } }).result;
   return { result, requests, last: store.transcript.at(-1)?.message };

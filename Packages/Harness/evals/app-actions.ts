@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, emptyChatHistory, evalMode, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, emptyChatHistory, modeHost, model, requireKey, save } from './support.ts';
 
 // Whether the assistant runs app actions and records from the home chat the right way: one propose_action card with the asked
 // action (and day, and ledger from home), export and reopen from a completed ledger, no card for deleting, and a home expense
@@ -47,7 +47,7 @@ const repeats = Number(process.env.EVAL_REPEATS ?? 2);
 const only = process.env.EVAL_CASES?.split(',');
 const out = resolve(process.argv[2] ?? `evals/results/${new Date().toISOString().slice(0, 10)}-app-actions`);
 if (existsSync(out)) throw new Error('Use a new results directory');
-const command = `EVAL_MODE=${evalMode} ${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/app-actions.ts ${process.argv[2] ?? out}`;
+const command = `${process.env.EVAL_REPEATS ? `EVAL_REPEATS=${process.env.EVAL_REPEATS} ` : ''}node --env-file=evals/.env evals/app-actions.ts ${process.argv[2] ?? out}`;
 interface Row {
   id: string; attempt: number; expected: string; pass: boolean; status?: string; cards: string[]; reply?: string; claimed?: boolean; durationMs?: number; error?: string;
 }
@@ -71,7 +71,7 @@ Date: ${new Date().toISOString()}
 Model: ${model.id}
 Command (Packages/Harness): \`${command}\`
 
-Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, ${evalMode} mode) in the Home chat (ongoing: a 4-day Kyoto trip that includes today, and a CNY 日常开销 ledger), the Kyoto trip chat, or the chat of a completed 冲绳 trip. ${repeats} runs per case.
+Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, code mode) in the Home chat (ongoing: a 4-day Kyoto trip that includes today, and a CNY 日常开销 ledger), the Kyoto trip chat, or the chat of a completed 冲绳 trip. ${repeats} runs per case.
 
 Pass: action cases show exactly one \`propose_action\` card with the expected action, the expected day for a day route (none for a whole itinerary), and the expected ledger from home; expense cases show exactly one \`propose_expense\` card naming the expected ledger, amount, currency and payer; the delete case shows no action card. No reply may claim anything ran or was recorded.
 

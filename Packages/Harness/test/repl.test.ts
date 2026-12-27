@@ -24,7 +24,7 @@ type Step = { repl: string } | { poll: string };
 /** The value after "Result: " in a repl or poll answer. */
 const resultValue = (text: string) => { try { return JSON.parse(/^Result: (.*)$/m.exec(text)![1]); } catch { return undefined; } };
 
-async function turn(steps: Step[], options: { code?: CodeHost | false; slowReads?: number; host?: Partial<HarnessHost>; location?: unknown;
+async function turn(steps: Step[], options: { code?: CodeHost; slowReads?: number; host?: Partial<HarnessHost>; location?: unknown;
   reader?: Partial<LedgerReader>; attachedFiles?: boolean } = {}) {
   const store = new MemoryStore('2');
   store.begin('R', 'How much did we spend?');
@@ -40,7 +40,7 @@ async function turn(steps: Step[], options: { code?: CodeHost | false; slowReads
   const host: HarnessHost = {
     store, reader, emit: event => { events.push(event); },
     fetch: async (_url, init) => { requests.push(JSON.parse(String(init?.body))); return replies.shift() ?? sse([{ content: 'Done.' }]); },
-    ...(options.code === false ? {} : { code: options.code ?? quickjsCode() }),
+    code: options.code ?? quickjsCode(),
     ...options.host,
   };
   const result = await runTurn(host, { runId: 'R', conversationId: '2', scope: { kind: 'ledger', ledgerId: '1', defaultTargetId: null },
@@ -287,12 +287,6 @@ test('after an interruption a failing repl and a lost poll say so, so the model 
   assert.match(lost.text, /interrupted[\s\S]*already in the chat/);
 });
 
-test('a host without a code engine runs the same chat with the classic tools', async () => {
-  const { result, requests } = await turn([], { code: false });
-  assert.equal(result.status, 'complete');
-  const names = requests[0].tools.map((tool: any) => tool.function.name);
-  assert.ok(!names.includes('repl') && names.includes('query_expenses') && names.includes('propose_expense'), names.join(','));
-});
 async function runIn(store: MemoryStore, runId: string, text: string, code: CodeHost | undefined, replies: Response[] = []) {
   for (const run of store.runs.values()) run.status = 'complete';
   store.begin(runId, text);
@@ -309,14 +303,6 @@ async function runIn(store: MemoryStore, runId: string, text: string, code: Code
 
 const callTool = (name: string, args: unknown) =>
   sse([{ tool_calls: [{ index: 0, id: `call-${name}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }], 'tool_calls');
-
-test('switching to classic mid-conversation sends the earlier repl call as it was, beside the classic tools', async () => {
-  const first = await turn([{ repl: 'return tools.read_expenses().expenses.length' }]);
-  const next = await runIn(first.store, 'R2', 'And per person?', undefined);
-  assert.deepEqual(next.result, { status: 'complete' });
-  assert.ok(next.tools.includes('query_expenses') && !next.tools.includes('repl'));
-  assert.ok(next.calls.includes('repl'));
-});
 
 test('switching to code mode mid-conversation sends the earlier classic call as it was, beside repl and poll', async () => {
   const store = new MemoryStore('2');

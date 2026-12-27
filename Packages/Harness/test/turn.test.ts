@@ -8,6 +8,8 @@ import { createRelayStream, relaySnapshot } from '../src/agent/relay.ts';
 import { assistLedgerForm, type HarnessHost, runTurn } from '../src/turn.ts';
 import { MemoryStore } from './support/memoryStore.ts';
 import { analysisContext } from './support/analysisFacts.ts';
+import { quickjsCode } from './support/quickjsCode.ts';
+import { resultValue, scriptCall } from './support/script.ts';
 
 const model: ModelConfig = {
   id: 'fixture', name: 'fixture', provider: 'openai', api: 'openai-completions', baseUrl: 'https://fixture.invalid/v1',
@@ -34,11 +36,19 @@ function sse(deltas: unknown[], finish = 'stop', usage?: unknown) {
 }
 const toolCall = (name: string, args: unknown) =>
   sse([{ tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: { name, arguments: JSON.stringify(args) } }] }], 'tool_calls');
+/** A chat function called the way home, ledger and trip chats call it: inside one repl script. */
+const script = (name: string, args: unknown) => {
+  const { arguments: json } = scriptCall(name, args);
+  return toolCall('repl', JSON.parse(json));
+};
 const say = (text: string) => sse([{ content: text }]);
+/** The functions a repl tool declares, without tools.describe. */
+const functions = (tools: any[]) => [...tools.find((t: any) => t.function.name === 'repl').function.description.matchAll(/^  (\w+)\(/gm)]
+  .map(match => match[1]).filter(name => name !== 'describe');
 
 function host(store: MemoryStore, replies: Response[], requests: any[] = [], events: any[] = []): HarnessHost {
   return {
-    store, reader, emit: event => { events.push(event); },
+    store, reader, emit: event => { events.push(event); }, code: quickjsCode(),
     fetch: async (_url, init) => {
       requests.push(JSON.parse(String(init?.body)));
       const reply = replies.shift();
@@ -49,6 +59,8 @@ function host(store: MemoryStore, replies: Response[], requests: any[] = [], eve
 }
 
 const scope = { kind: 'ledger' as const, ledgerId: 'L1', defaultTargetId: null };
+// calculate, query_expenses and get_expense are tools of their own only in the group chat.
+const groupScope = { kind: 'group' as const, ledgerId: 'L1', defaultTargetId: null };
 
 test('analysis tools execute through the shared turn and persist read results without cards', async () => {
   const store = new MemoryStore('2');
@@ -62,7 +74,7 @@ test('analysis tools execute through the shared turn and persist read results wi
     say('The remaining daily budget is 1223.83 CNY.'),
   ], requests);
   const result = await runTurn({ ...base, reader: context.reader }, {
-    runId: 'analysis', conversationId: '2', scope: { ...scope, ledgerId: '1' }, model, apiKey: 'k', env: context.env, recover: false,
+    runId: 'analysis', conversationId: '2', scope: { ...groupScope, ledgerId: '1' }, model, apiKey: 'k', env: context.env, recover: false,
   }).result;
   assert.deepEqual(result, { status: 'complete' });
   const results = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message);
@@ -82,7 +94,7 @@ test('a pending arithmetic call is recovered and a calculation error is recovera
   store.runs.get('R1')!.status = 'failed';
   store.runs.set('R2', { id: 'R2', userMessageId: 'U1', status: 'running', createdAt: 1 });
   const result = await runTurn(host(store, [toolCall('calculate', { expression: '1/3', decimal_places: 2 }), say('0.33')]),
-    { runId: 'R2', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: true }).result;
+    { runId: 'R2', conversationId: 'C1', scope: groupScope, model, apiKey: 'k', env, recover: true }).result;
   assert.deepEqual(result, { status: 'complete' });
   const results = store.transcript.filter(e => e.message.role === 'toolResult').map(e => e.message);
   assert.equal(JSON.parse(results[0].content[0].text).code, 'division_by_zero');
@@ -96,13 +108,13 @@ test('runTurn seals context, validates and commits a proposal, then prepares the
   store.begin('R1', '晚饭 1200 日元我付的');
   const requests: any[] = [];
   const events: any[] = [];
-  const turn = runTurn(host(store, [toolCall('propose_expense', { merchant: '晚饭', amount: '1200', currency: 'JPY', payer: '小明' }), say('已生成卡片。')], requests, events),
+  const turn = runTurn(host(store, [script('propose_expense', { merchant: '晚饭', amount: '1200', currency: 'JPY', payer: '小明' }), say('已生成卡片。')], requests, events),
     { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false });
   assert.deepEqual(await turn.result, { status: 'complete' });
   assert.deepEqual(store.requests.map(r => r.boundary), ['input', 'tools:R1:2']);
   assert.deepEqual(store.requests.map(r => r.compacted), [false, false]);
   assert.deepEqual(store.transcript.map(e => e.message.role), ['user', 'assistant', 'toolResult', 'assistant']);
-  assert.deepEqual([...store.executions.values()].map(e => e.isError), [false]);
+  assert.deepEqual([...store.executions.values()].map(e => e.isError), [false, false]);
   assert.match(JSON.stringify(requests[0].messages), /<ledger name=\\"京都\\"/);
   assert.match(requests[0].messages[0].content, /You are Nyatabi's assistant/);
   assert.ok(events.some(e => e.type === 'tool_end'));
@@ -111,30 +123,32 @@ test('runTurn seals context, validates and commits a proposal, then prepares the
 test('runTurn attaches the place the user picked on an earlier card when the proposal refers to it', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', '就在这家吃了 1200');
+  const commits: any[] = [];
+  const commitInner = store.commitInnerCall.bind(store);
+  store.commitInnerCall = async commit => { commits.push(commit); return commitInner(commit); };
   const earlier = [{ ref: 1002, name: 'Ichiran', address: '道頓堀 1', latitude: 34.668, longitude: 135.501, placeId: 'apple-1', provider: 'apple' as const }];
-  const turn = runTurn(host(store, [toolCall('propose_expense', { merchant: 'Ichiran', amount: '1200', currency: 'JPY', payer: '小明', place: { name: 'Ichiran', ref: 1002 } }), say('好了。')]),
+  const turn = runTurn(host(store, [script('propose_expense', { merchant: 'Ichiran', amount: '1200', currency: 'JPY', payer: '小明', place: { name: 'Ichiran', ref: 1002 } }), say('好了。')]),
     { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false, placeRefs: { base: 2000, earlier } });
   assert.deepEqual(await turn.result, { status: 'complete' });
-  const commit = store.ops.find(op => op.op === 'commitToolExecution') as { commit: { outcome: { places?: unknown } } };
-  assert.deepEqual(commit.commit.outcome.places, { place: { provider: 'apple', placeId: 'apple-1', name: 'Ichiran', address: '道頓堀 1', latitude: 34.668, longitude: 135.501 } });
+  assert.deepEqual(commits.map(commit => commit.outcome.places), [{ place: { provider: 'apple', placeId: 'apple-1', name: 'Ichiran', address: '道頓堀 1', latitude: 34.668, longitude: 135.501 } }]);
 });
 
 test('runTurn returns a rejected proposal to the model as a tool error', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', '记一笔');
-  const turn = runTurn(host(store, [toolCall('propose_expense', { merchant: 'x', amount: '5', currency: 'JPY', payer: 'Bob' }), say('找不到 Bob。')]),
+  const turn = runTurn(host(store, [script('propose_expense', { merchant: 'x', amount: '5', currency: 'JPY', payer: 'Bob' }), say('找不到 Bob。')]),
     { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false });
   assert.deepEqual(await turn.result, { status: 'complete' });
   const result = store.transcript.find(e => e.message.role === 'toolResult')!.message;
   assert.equal(result.isError, true);
-  assert.equal(result.content[0].text, '找不到成员「Bob」');
+  assert.match(result.content[0].text, /Error: 找不到成员「Bob」$/);
 });
 
 test('runTurn recovers pending tool calls under the resumed run before calling the model', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', '记一笔', 'U1');
   await store.checkpoint('C1', 'R1', 'R1:1', JSON.stringify({ role: 'assistant', stopReason: 'toolUse', api: 'openai-completions', provider: 'openai', model: 'fixture', timestamp: 1,
-    content: [{ type: 'toolCall', id: 'call-9', name: 'propose_expense', arguments: { merchant: 'x', amount: '5', currency: 'JPY', payer: '小明' } }] }));
+    content: [{ type: 'toolCall', id: 'call-9', name: 'repl', arguments: JSON.parse(scriptCall('propose_expense', { merchant: 'x', amount: '5', currency: 'JPY', payer: '小明' }).arguments) }] }));
   store.runs.get('R1')!.status = 'failed';
   store.runs.set('R2', { id: 'R2', userMessageId: 'U1', status: 'running', createdAt: 1 });
   const requests: any[] = [];
@@ -251,24 +265,30 @@ test('the prompt and tools follow the ledger: trips get trip rules and plans, ot
       { runId: 'R1', conversationId: 'C1', scope: scopeKind === 'ledger' ? scope : { kind: 'home', ledgerId: null, defaultTargetId: null },
         model, apiKey: 'k', env, recover: false });
     assert.deepEqual(await turn.result, { status: 'complete' });
-    return { prompt: requests[0].messages[0].content as string, tools: requests[0].tools.map((t: any) => t.function.name) };
+    // Each function's rules travel in the repl declarations, so the model reads them beside the system prompt.
+    const repl = requests[0].tools.find((t: any) => t.function.name === 'repl').function.description as string;
+    return { prompt: `${requests[0].messages[0].content}\n${repl}`, tools: requests[0].tools.map((t: any) => t.function.name), functions: functions(requests[0].tools) };
   };
+  const has = (list: string[], names: string[]) => names.filter(name => !list.includes(name));
+  const tripOnly = ['propose_plans', 'propose_plan_changes', 'propose_booking'];
+  const ledgerOnly = ['ask_people', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'read_expenses'];
   const trip = await system(true, 'ledger');
   assert.match(trip.prompt, /This ledger is a trip/);
-  assert.match(trip.prompt, /<tool name="propose_plans">/);
-  assert.deepEqual(trip.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'query_expenses', 'get_expense', 'calculate']);
+  assert.deepEqual(trip.tools, ['repl', 'poll']);
+  assert.deepEqual(has(trip.functions, [...tripOnly, ...ledgerOnly, 'propose_expense', 'search_chat_history', 'read_chat_history', 'propose_action']), []);
   assert.doesNotMatch(trip.prompt, /read_reference_conversation/);
   const fromHome = await system(true, 'ledger', true);
-  assert.deepEqual(fromHome.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'propose_plans', 'propose_plan_changes', 'propose_booking', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'query_expenses', 'get_expense', 'calculate']);
-  assert.match(fromHome.prompt, /<tool name="read_chat_history">/);
+  assert.deepEqual(fromHome.functions, trip.functions);
   const flat = await system(false, 'ledger');
   assert.doesNotMatch(flat.prompt, /This ledger is a trip|propose_plans/);
-  assert.match(flat.prompt, /<tool name="propose_expense">\n<instructions>\n/);
-  assert.deepEqual(flat.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'ask_people', 'propose_expense', 'propose_expense_changes', 'propose_backfill', 'propose_repayment', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'query_expenses', 'get_expense', 'calculate']);
+  assert.match(flat.prompt, /^  propose_expense\(args/m);
+  assert.deepEqual(has(flat.functions, [...ledgerOnly, 'propose_expense', 'read_chat_history']), []);
+  assert.deepEqual(tripOnly.filter(name => flat.functions.includes(name)), []);
   const home = await system(false, 'home');
-  assert.match(home.prompt, /<tool name="propose_expense">[\s\S]*Set ledger to the ledger in <home>/);
+  assert.match(home.prompt, /Set ledger to the ledger in <home>/);
   assert.doesNotMatch(home.prompt, /This ledger is a trip|Link a dated, active plan/);
-  assert.deepEqual(home.tools, ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'propose_expense', 'search_chat_history', 'read_chat_history', 'app_guide', 'open_screen', 'propose_settings_change', 'propose_action', 'calculate']);
+  assert.deepEqual(has(home.functions, ['propose_ledger', 'propose_expense', 'read_chat_history']), []);
+  assert.deepEqual([...tripOnly, ...ledgerOnly].filter(name => home.functions.includes(name)), []);
 });
 
 test('the model can read further back in the home chat the ledger came from', async () => {
@@ -281,12 +301,12 @@ test('the model can read further back in the home chat the ledger came from', as
     conversation: async id => ({ id, scope: 'ledger', ledgerId: 'L1', referenceConversationId: 'H1', referenceUntil: '2026-10-01 00:00:00.000' }),
     chatHistory: async (_run, op, args) => { assert.equal(op, 'read'); assert.equal(args.scope, 'origin'); return { messages: [history[1]] }; }, referenceMessages: async (_c, _u, before, limit) => history.slice(before ? history.findIndex(m => m.id === before) + 1 : 0).slice(0, limit),
   };
-  const turn = runTurn({ ...host(store, [toolCall('read_chat_history', { scope: 'origin', anchor_message_id: 'm1' }), say('前两晚住那霸。')], requests), reader: referenced },
+  const turn = runTurn({ ...host(store, [script('read_chat_history', { scope: 'origin', anchor_message_id: 'm1' }), say('前两晚住那霸。')], requests), reader: referenced },
     { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false });
   assert.deepEqual(await turn.result, { status: 'complete' });
   const result = store.transcript.find(e => e.message.role === 'toolResult')!.message;
   assert.equal(result.isError, false);
-  assert.deepEqual(JSON.parse(result.content[0].text).messages, [history[1]]);
+  assert.deepEqual(resultValue(result.content[0].text).messages, [history[1]]);
   assert.match(JSON.stringify(requests[0].messages), /<reference_conversation id=\\"H1\\"/);
 });
 
@@ -390,10 +410,10 @@ test('completed ledger retains analysis, rejects stale proposals, and regains to
   const store = new MemoryStore('2');
   store.begin('completed', 'Query my completed ledger.');
   const requests: any[] = [];
-  const base = host(store, [toolCall('query_expenses', { view: 'summary' }), say('Analysis complete.')], requests);
+  const base = host(store, [script('read_expenses', {}), say('Analysis complete.')], requests);
   const request = { runId: 'completed', conversationId: '2', scope: { ...scope, ledgerId: '1' }, model, apiKey: 'k', env: context.env, recover: false };
   assert.deepEqual(await runTurn({ ...base, reader: context.reader }, request).result, { status: 'complete' });
-  assert.ok(requests[0].tools.every((t: any) => !t.function.name.startsWith('propose_') || t.function.name === 'propose_action'));
+  assert.deepEqual(functions(requests[0].tools).filter(name => name.startsWith('propose_')), ['propose_action']);
   assert.ok(store.transcript.some(e => e.message.role === 'toolResult' && !e.message.isError));
   const { validateTool } = await import('./support/validateTool.ts');
   for (const name of ['propose_expense', 'propose_repayment', 'propose_plans', 'propose_plan_changes', 'propose_booking']) {
@@ -405,13 +425,13 @@ test('completed ledger retains analysis, rejects stale proposals, and regains to
   store.begin('reopened', 'What can I do now?');
   const resumed = host(store, [say('You can add expenses.')], requests);
   assert.deepEqual(await runTurn({ ...resumed, reader: context.reader }, { ...request, runId: 'reopened' }).result, { status: 'complete' });
-  assert.ok(requests.at(-1).tools.some((t: any) => t.function.name === 'propose_expense'));
+  assert.ok(functions(requests.at(-1).tools).includes('propose_expense'));
 });
 
 test('SDK argument coercion cannot silently replace a null history limit with a default', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', 'Find a hotel');
-  const result = await runTurn({ ...host(store, [toolCall('search_chat_history', { queries: ['hotel'], limit: null }), say('Please give a valid limit.')]), executionLocation: 'server', cloudEnabled: true },
+  const result = await runTurn({ ...host(store, [script('search_chat_history', { queries: ['hotel'], limit: null }), say('Please give a valid limit.')]), cloudEnabled: true },
     { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
   assert.equal(result.status, 'complete');
   const tool = store.transcript.find(e => e.message.role === 'toolResult')!.message;
@@ -430,7 +450,7 @@ test('a server-only capability is hidden locally and answered with a tool error 
       store.begin('R1', 'Calculate');
       const requests: any[] = [];
       const result = await runTurn({ ...host(store, [toolCall('calculate', { expression: '2+3' }), say('Unavailable.')], requests), cloudEnabled, executionLocation: 'client' },
-        { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+        { runId: 'R1', conversationId: 'C1', scope: groupScope, model, apiKey: 'k', env, recover: false }).result;
       assert.equal(requests[0].tools.some((t: any) => t.function.name === 'calculate'), cloudEnabled);
       assert.equal(result.status, 'complete');
       assert.equal(store.transcript.find(e => e.message.role === 'toolResult')!.message.isError, true);

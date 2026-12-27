@@ -18,7 +18,6 @@ struct DebugView: View {
     var onOpen: (String) -> Void
     var onReset: () -> Void
     @State private var confirmingReset = false
-    @AppStorage(CodeMode.key) private var codeMode = true
 
     var body: some View {
         Form {
@@ -30,14 +29,6 @@ struct DebugView: View {
                 row("open-agent-settings", "App Settings", "gearshape.2")
                 row("open-siri-settings", "Siri", "mic")
                 row("open-live-activity-settings", "Live Activities", "platter.filled.top.iphone")
-                Toggle(isOn: $codeMode) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "Code mode")
-                        Text(verbatim: "On: chats run tools as repl scripts. Off: the classic tools. Takes effect from the next message.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityIdentifier("debug-code-mode")
             }
             .listRowBackground(Color.cardBackground)
             Section {

@@ -1,6 +1,6 @@
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, emptyChatHistory, evalMode, innerCall, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, emptyChatHistory, innerCall, modeHost, model, requireKey, save } from './support.ts';
 
 const ledger = { id: 'L1', name: '冲绳 2027', defaultCurrency: 'JPY', settlementCurrency: 'JPY', deletedAt: null, archivedAt: null, note: null,
   startsOn: '2027-01-08', endsOn: '2027-01-12', timeZone: 'Asia/Tokyo' };

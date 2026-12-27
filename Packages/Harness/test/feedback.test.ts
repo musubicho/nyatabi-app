@@ -36,11 +36,10 @@ test('a report needs a short title, the three parts, and only cards from this ch
   assert.match(await error(report({ cards: ['1', '2', '3', '4', '5', '6'] })), /5/);
 });
 
-test('only code-mode one-to-one chats have it, completed ledgers included', () => {
+test('one-to-one chats have it, completed ledgers included', () => {
   for (const kind of ['home', 'ledger', 'trip'] as const) {
     assert.ok(chatFunctions(kind).some(tool => tool.definition.name === 'feedback'), kind);
     assert.ok(chatFunctions(kind, true, true).some(tool => tool.definition.name === 'feedback'), `${kind} read-only`);
-    assert.ok(!chatFunctions(kind, true, false, false, 'classic').some(tool => tool.definition.name === 'feedback'), `${kind} classic`);
   }
   assert.ok(!chatFunctions('group').some(tool => tool.definition.name === 'feedback'));
   assert.ok(feedbackTool.readOnly);

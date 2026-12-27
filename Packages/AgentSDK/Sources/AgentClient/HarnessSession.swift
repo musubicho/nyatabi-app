@@ -104,15 +104,14 @@ public actor HarnessSession {
     private let authorizeHTTPRequest: (@Sendable () async throws -> Void)?
     private let channel: (any ModelRelayChannel)?
     private let onUsage: (@Sendable (HarnessUsage) async -> Void)?
-    // Chats run in code mode (repl and poll in a QuickJS sandbox) when on, with the classic tools when off.
-    private let codeMode: Bool
+    // Chats run their tools as repl scripts in a QuickJS sandbox.
     private let codeReplies = CodeReplies()
     private let codeSessions = CodeSessions()
     private var runtime: PiAgentRuntime?
     private var activeRun: String?
 
     public init(model: AgentModel, apiKey: String, relay: HarnessRelay? = nil, channel: (any ModelRelayChannel)? = nil, memoryEnabled: Bool = false,
-                authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil, codeMode: Bool = false, ports: @escaping Ports,
+                authorizeHTTPRequest: (@Sendable () async throws -> Void)? = nil, ports: @escaping Ports,
                 onRawEvent: (@Sendable (Data) async throws -> Void)? = nil,
                 onUsage: (@Sendable (HarnessUsage) async -> Void)? = nil,
                 onEvent: @escaping @Sendable (HarnessEvent) async throws -> Void = { _ in }) throws {
@@ -123,7 +122,6 @@ public actor HarnessSession {
         }
         self.model = model; self.apiKey = apiKey; self.ports = ports; self.onEvent = onEvent
         self.authorizeHTTPRequest = authorizeHTTPRequest
-        self.codeMode = codeMode
         self.relay = relay; self.channel = relay == nil ? nil : channel; self.memoryEnabled = memoryEnabled; self.onRawEvent = onRawEvent; self.onUsage = onUsage
     }
 
@@ -179,7 +177,7 @@ public actor HarnessSession {
         let active: PiAgentRuntime
         if let runtime { active = runtime } else {
             let configuration = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(model))
-            var config: [String: Any] = ["harness": true, "model": configuration, "apiKey": apiKey, "memoryEnabled": memoryEnabled, "codeMode": codeMode]
+            var config: [String: Any] = ["harness": true, "model": configuration, "apiKey": apiKey, "memoryEnabled": memoryEnabled]
             if let relay { config["relay"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(relay)) }
             let json = try JSONSerialization.data(withJSONObject: config)
             active = try PiAgentRuntime(configurationJSON: String(decoding: json, as: UTF8.self), authorizeHTTPRequest: authorizeHTTPRequest,
@@ -232,7 +230,7 @@ public actor HarnessSession {
                 let request: Request
             }
             let wire = try JSONDecoder().decode(Wire.self, from: Data(payload.utf8))
-            guard codeMode, let runtime else { throw AgentError.invalidResponse(.unknownHarnessOperation, "Running code is off") }
+            guard let runtime else { throw AgentError.invalidResponse(.unknownHarnessOperation, "Running code is off") }
             let replies = codeReplies
             let request = wire.request
             let outcome = await codeSessions.run(session: request.session, setup: request.setup, source: request.source, limits: request.limits) { name, arguments in

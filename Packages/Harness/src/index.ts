@@ -12,7 +12,6 @@ export { foundationJSON, graphemeCount, trimSwift } from './foundation.ts';
 export { advanceIds, newEntityId } from './ids.ts';
 export type { ModelConfig } from './configuration.ts';
 export { chatFunctions, formToolDefinitions, toolDefinitions as chatToolDefinitions } from './scenes/index.ts';
-export type { ModeName } from './modes/index.ts';
 export type { CodeHost, CodeOutcome, CodeRequest } from './modes/code/repl.ts';
 export type { ChatScope } from './context/middlewares.ts';
 export { dimensionOf, FEATURES, feature } from './memory/catalog.ts';

@@ -96,7 +96,6 @@ function at<T>(label: string, entry: Json, index: number, check: () => T): T {
 
 export const proposeImportTool: SceneTool = {
   readOnly: false,
-  codeOnly: true,
   definition: {
     name: 'propose_import',
     execution: 'either',

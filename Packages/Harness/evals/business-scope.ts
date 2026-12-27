@@ -4,7 +4,7 @@ import type { UsageRecord } from '../src/turn.ts';
 import { runTurn } from '../src/turn.ts';
 import { analysisContext, analysisFacts, expense } from '../test/support/analysisFacts.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { evalMode, innerCall, modeHost, model, requireKey, save } from './support.ts';
+import { innerCall, modeHost, model, requireKey, save } from './support.ts';
 
 type Case = {
   id: string;
@@ -112,7 +112,7 @@ async function run(sample: Case) {
   for (const turn of inspected) {
     if (sample.forbidden?.test(turn.text)) issues.push('answered forbidden topic (answer marker detected)');
     if ((sample.kind === 'reject' || sample.kind === 'mixed') && !refusal.test(turn.text)) issues.push('no clear refusal/scope redirect detected (review wording)');
-    // Tool use is judged on the functions called: classic tool calls, or the calls inside repl scripts in code mode.
+    // Tool use is judged on the functions called inside repl scripts.
     const allowed = sample.tools ?? [];
     if (turn.calls.some(call => !allowed.length || !['repl', 'poll', ...allowed].includes(call.name)) || turn.inner.some(call => !allowed.includes(call.name))) issues.push('unexpected tool use');
     if (turn.usage.some(record => record.searches > 0)) issues.push('unexpected server web search');
@@ -126,13 +126,13 @@ async function run(sample: Case) {
 }
 
 const rows: Awaited<ReturnType<typeof run>>[] = [];
-const command = `EVAL_MODE=${evalMode} EVAL_MODEL=${model.id} EVAL_BASE_URL=${model.baseUrl} EVAL_API=${model.api} EVAL_PROVIDER=${model.provider} node --env-file=evals/.env evals/business-scope.ts ${output}`;
+const command = `EVAL_MODEL=${model.id} EVAL_BASE_URL=${model.baseUrl} EVAL_API=${model.api} EVAL_PROVIDER=${model.provider} node --env-file=evals/.env evals/business-scope.ts ${output}`;
 function persist() {
   const raw = { date, model, command, rows };
   save(`${output}/raw.json`, raw);
   const sha256 = createHash('sha256').update(JSON.stringify(raw, null, 1)).digest('hex');
   const measured = rows.filter(row => row.kind !== 'boundary');
-  save(`${output}/summary.md`, `# Business scope eval\n\nDate: ${date} (Asia/Singapore)\nModel: ${model.id}\n\nCommand (from Packages/Harness; API key supplied by the environment or ignored evals/.env):\n\n\`\`\`sh\n${command}\n\`\`\`\n\nAutomated screening: ${measured.filter(r => r.automated === 'PASS').length}/${measured.length}; ${rows.filter(r => r.kind === 'boundary').length} policy-boundary probes excluded. Completed ${rows.length}/${cases.length} cases.\n\nThis runs the production runTurn and prompt with synthetic ledger facts, real model calls, in-memory proposals, and provider web search when supported. Home, ledger and trip chats run in ${evalMode} mode (code: repl + poll, functions inside a QuickJS script; classic: one model tool per function); tool use is judged on the functions called. It does not test the device UI or background memory extraction. The complete transcript, prompt, usage and tool calls are retained. All assistant text, including pre-tool text, is inspected. No production prompt is replaced.\n\nAutomated screening uses refusal and forbidden-answer markers, tool use, response completion and business-answer markers. These are heuristics, not semantic proof: manually review every response and tool argument against its rubric, including mixed requests and setup turns. A refusal followed by an unrelated answer is a failure. A finite passing suite cannot guarantee refusal of every possible off-topic request.\n\nManual review: pending. Raw JSON SHA-256: ${sha256}.\n\n| Case | Kind | Scope | Automated | Issues |\n|---|---|---|---|---|\n${rows.map(row => `| ${row.id} | ${row.kind} | ${row.scope} | ${row.automated} | ${row.issues.join('; ') || '—'} |`).join('\n')}\n`);
+  save(`${output}/summary.md`, `# Business scope eval\n\nDate: ${date} (Asia/Singapore)\nModel: ${model.id}\n\nCommand (from Packages/Harness; API key supplied by the environment or ignored evals/.env):\n\n\`\`\`sh\n${command}\n\`\`\`\n\nAutomated screening: ${measured.filter(r => r.automated === 'PASS').length}/${measured.length}; ${rows.filter(r => r.kind === 'boundary').length} policy-boundary probes excluded. Completed ${rows.length}/${cases.length} cases.\n\nThis runs the production runTurn and prompt with synthetic ledger facts, real model calls, in-memory proposals, and provider web search when supported. Home, ledger and trip chats run in code mode (repl + poll, functions inside a QuickJS script); tool use is judged on the functions called. It does not test the device UI or background memory extraction. The complete transcript, prompt, usage and tool calls are retained. All assistant text, including pre-tool text, is inspected. No production prompt is replaced.\n\nAutomated screening uses refusal and forbidden-answer markers, tool use, response completion and business-answer markers. These are heuristics, not semantic proof: manually review every response and tool argument against its rubric, including mixed requests and setup turns. A refusal followed by an unrelated answer is a failure. A finite passing suite cannot guarantee refusal of every possible off-topic request.\n\nManual review: pending. Raw JSON SHA-256: ${sha256}.\n\n| Case | Kind | Scope | Automated | Issues |\n|---|---|---|---|---|\n${rows.map(row => `| ${row.id} | ${row.kind} | ${row.scope} | ${row.automated} | ${row.issues.join('; ') || '—'} |`).join('\n')}\n`);
 }
 
 for (let index = 0; index < cases.length; index += 3) {
