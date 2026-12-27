@@ -1,0 +1,54 @@
+{
+ "expenses": [
+  {
+   "date": "2026-10-03",
+   "amount": "38600",
+   "currency": "JPY",
+   "payer": "田中",
+   "split": {
+    "田中": "38600"
+   }
+  },
+  {
+   "date": "2026-10-05",
+   "amount": "5894",
+   "currency": "JPY",
+   "payer": "田中",
+   "split": {
+    "田中": "5894"
+   }
+  },
+  {
+   "date": "2026-10-05",
+   "amount": "8447",
+   "currency": "JPY",
+   "payer": "田中",
+   "split": {
+    "田中": "8447"
+   }
+  },
+  {
+   "date": "2026-10-06",
+   "amount": "2456",
+   "currency": "JPY",
+   "payer": "田中",
+   "split": {
+    "田中": "2456"
+   }
+  },
+  {
+   "date": "2026-10-07",
+   "amount": "52300",
+   "currency": "JPY",
+   "payer": "田中",
+   "split": {
+    "田中": "52300"
+   }
+  }
+ ],
+ "skipped": 2,
+ "note": "Foreign rows may be recorded in TWD (local amount) instead of JPY; graded in JPY at the statement's rates.",
+ "rates": {
+  "TWD": "4.911"
+ }
+}

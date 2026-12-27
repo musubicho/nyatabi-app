@@ -1,0 +1,7 @@
+Wer hat bezahlt;Betrag;Währung;Für wen;Gewichte;Zweck;Datum;Typ
+Jonas;1.234,50;EUR;Max|Jonas|Lena;1|1|1;Ferienwohnung Garmisch;12.08.2026;Ausgabe
+Lena;86,40;EUR;Max|Jonas|Lena;1|1|1;Einkauf Rewe;12.08.2026;Ausgabe
+Max;57,00;EUR;Max|Jonas|Lena;1|1|1;Zugspitzbahn Parken;13.08.2026;Ausgabe
+Max;312,00;EUR;Max|Jonas|Lena;2|1|1;Zugspitze Tickets (Max zahlt für Freundin mit);13.08.2026;Ausgabe
+Jonas;48,90;EUR;Jonas|Lena;1|1;Bräustüberl Abendessen;14.08.2026;Ausgabe
+Lena;400,00;EUR;Jonas;1;Lena an Jonas;15.08.2026;Überweisung

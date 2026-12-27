@@ -1,0 +1,69 @@
+{
+ "expenses": [
+  {
+   "date": "2026-11-01",
+   "amount": "23.50",
+   "currency": "CNY",
+   "payer": "小明",
+   "split": {
+    "小明": "23.50"
+   },
+   "time": "08:12"
+  },
+  {
+   "date": "2026-11-01",
+   "amount": "36.00",
+   "currency": "CNY",
+   "payer": "小明",
+   "split": {
+    "小明": "36.00"
+   },
+   "time": "12:40"
+  },
+  {
+   "date": "2026-11-02",
+   "amount": "4.00",
+   "currency": "CNY",
+   "payer": "小明",
+   "split": {
+    "小明": "4.00"
+   },
+   "time": "19:05"
+  },
+  {
+   "date": "2026-11-03",
+   "amount": "58.70",
+   "currency": "CNY",
+   "payer": "小明",
+   "split": {
+    "小明": "58.70"
+   },
+   "time": "21:16"
+  },
+  {
+   "date": "2026-11-06",
+   "amount": "9.90",
+   "currency": "CNY",
+   "payer": "小明",
+   "split": {
+    "小明": "9.90"
+   },
+   "time": "20:48"
+  },
+  {
+   "date": "2026-11-07",
+   "amount": "152.36",
+   "currency": "CNY",
+   "payer": "小明",
+   "split": {
+    "小明": "152.36"
+   },
+   "time": "11:03"
+  }
+ ],
+ "skipped": 4,
+ "rows": {
+  "first": 18,
+  "last": 27
+ }
+}

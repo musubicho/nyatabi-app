@@ -8,8 +8,8 @@ private func encode(_ value: Any) throws -> String {
     String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]), as: UTF8.self)
 }
 
-// The card as a script's propose_import call leaves it: a pending importProposal message.
-private func card(_ store: LedgerStore, conversation: EntityID, _ args: [String: Any], target: EntityID? = nil) throws -> EntityID {
+// The card as a script's propose_import call leaves it: a pending importProposal message. ImportEvalBridge uses it too.
+func importCard(_ store: LedgerStore, conversation: EntityID, _ args: [String: Any], target: EntityID? = nil) throws -> EntityID {
     let prepared = try store.beginAgentRun(conversationId: conversation, text: "import")
     let assistant: [String: Any] = [
         "role": "assistant", "api": "openai-completions", "provider": "openai", "model": "fixture", "stopReason": "toolUse", "timestamp": 1,
@@ -53,7 +53,7 @@ private func count(_ store: LedgerStore, _ table: String) throws -> Int {
         try store.setBillingAccess(proExpiresAt: .distantFuture)
         try store.setProfileName("innei-profile")
         let home = try store.openConversation(scope: .home)
-        let id = try card(store, conversation: home.id, ["file": "F1", "new_ledger": newTrip, "expenses": rows,
+        let id = try importCard(store, conversation: home.id, ["file": "F1", "new_ledger": newTrip, "expenses": rows,
                                                            "plans": [["row": 9, "kind": "sight", "title": "Fushimi Inari", "startDate": "2026-09-13", "startTime": "09:00"]],
                                                            "unrecognized": [["row": 5, "reason": "Repayment"]]])
         let ledgerId = try store.acceptImport(messageId: id)
@@ -83,7 +83,7 @@ private func count(_ store: LedgerStore, _ table: String) throws -> Int {
         let store = try LedgerStore.inMemory()
         let (ledger, _) = try store.createLedger(name: "Tokyo", currency: "JPY", members: ["Alice"], myName: "Innei")
         let chat = try store.openConversation(ledgerId: ledger.id)
-        let id = try card(store, conversation: chat.id, ["file": "F1", "expenses": rows])
+        let id = try importCard(store, conversation: chat.id, ["file": "F1", "expenses": rows])
         #expect(try store.acceptImport(messageId: id) == ledger.id)
         #expect(try expenses(store, ledger.id).count == 2)
     }
@@ -94,7 +94,7 @@ private func count(_ store: LedgerStore, _ table: String) throws -> Int {
         let home = try store.openConversation(scope: .home)
         var bad = rows
         bad[1]["payer"] = "Carol"
-        let id = try card(store, conversation: home.id, ["file": "F1", "new_ledger": newTrip, "expenses": bad])
+        let id = try importCard(store, conversation: home.id, ["file": "F1", "new_ledger": newTrip, "expenses": bad])
         let before = try (count(store, "ledger"), count(store, "expense"), count(store, "action"))
         #expect(throws: ImportError.row(3, .unknownMember("Carol"))) { try store.acceptImport(messageId: id) }
         #expect(try (count(store, "ledger"), count(store, "expense"), count(store, "action")) == before)
@@ -106,7 +106,7 @@ private func count(_ store: LedgerStore, _ table: String) throws -> Int {
         let store = try LedgerStore.inMemory()
         let (ledger, _) = try store.createLedger(name: "Tokyo", currency: "JPY", members: ["Alice"], myName: "Innei")
         let chat = try store.openConversation(ledgerId: ledger.id)
-        let id = try card(store, conversation: chat.id, ["file": "F1", "expenses": rows])
+        let id = try importCard(store, conversation: chat.id, ["file": "F1", "expenses": rows])
         try store.writer.write { try $0.execute(sql: "UPDATE ledger SET archivedAt = ? WHERE id = ?", arguments: [Date(), ledger.id.description]) }
         #expect(throws: ProposalError.ledgerUnavailable(.inactiveLedger)) { try store.acceptImport(messageId: id) }
         #expect(try expenses(store, ledger.id).isEmpty)

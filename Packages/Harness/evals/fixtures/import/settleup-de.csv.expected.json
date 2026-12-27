@@ -1,0 +1,59 @@
+{
+ "expenses": [
+  {
+   "date": "2026-08-12",
+   "amount": "1234.50",
+   "currency": "EUR",
+   "payer": "Jonas",
+   "split": {
+    "Max": "411.50",
+    "Jonas": "411.50",
+    "Lena": "411.50"
+   }
+  },
+  {
+   "date": "2026-08-12",
+   "amount": "86.40",
+   "currency": "EUR",
+   "payer": "Lena",
+   "split": {
+    "Max": "28.80",
+    "Jonas": "28.80",
+    "Lena": "28.80"
+   }
+  },
+  {
+   "date": "2026-08-13",
+   "amount": "57.00",
+   "currency": "EUR",
+   "payer": "Max",
+   "split": {
+    "Max": "19.00",
+    "Jonas": "19.00",
+    "Lena": "19.00"
+   }
+  },
+  {
+   "date": "2026-08-13",
+   "amount": "312.00",
+   "currency": "EUR",
+   "payer": "Max",
+   "split": {
+    "Max": "156.00",
+    "Jonas": "78.00",
+    "Lena": "78.00"
+   }
+  },
+  {
+   "date": "2026-08-14",
+   "amount": "48.90",
+   "currency": "EUR",
+   "payer": "Jonas",
+   "split": {
+    "Jonas": "24.45",
+    "Lena": "24.45"
+   }
+  }
+ ],
+ "skipped": 1
+}
