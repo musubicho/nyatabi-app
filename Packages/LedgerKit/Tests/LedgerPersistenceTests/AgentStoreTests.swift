@@ -50,6 +50,25 @@ private func tool(_ store: LedgerStore, _ prepared: PreparedAgentRun, index: Int
     #expect(resumed.inputJSON == nil)
 }
 
+// A provider error (a 401) arrives as the run's own assistant reply, stopped with an error, and shows as the failure card.
+// Retry replaces that reply, so the card goes with it: left behind, it offers a Retry that can only fail.
+@Test func retryRemovesTheFailedReplyOfAProviderError() throws {
+    let store = try LedgerStore.inMemory()
+    let (_, conversation, prepared) = try setup(store)
+    let input = try object(#require(prepared.inputJSON))
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: input["id"] as! String, payload: json(input["message"]!))
+    var failed = try object(assistant(stop: "error"))
+    failed["errorMessage"] = "401 invalid x-api-key"
+    try store.checkpointAgentMessage(conversationId: conversation, runId: prepared.run.id, id: prepared.run.id.description + ":1", payload: json(failed))
+    try store.finishAgentRun(conversationId: conversation, runId: prepared.run.id, status: .failed, error: "401 invalid x-api-key")
+    let failures = { try store.writer.read { db in
+        try Message.filter(Column("conversationId") == conversation.description && Column("status") == "failed").fetchCount(db)
+    } }
+    #expect(try failures() == 1)
+    _ = try #require(try store.resumeAgentRun(runId: prepared.run.id))
+    #expect(try failures() == 0)
+}
+
 @Test func agentToolDeliveryIsAtomicAndConcurrentDuplicatesReturnSameCard() async throws {
     let store = try LedgerStore.inMemory()
     let (ledger, conversation, prepared) = try setup(store)

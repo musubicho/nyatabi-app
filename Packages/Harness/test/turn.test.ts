@@ -103,6 +103,35 @@ test('a pending arithmetic call is recovered and a calculation error is recovera
   assert.equal(results[1].isError, false);
 });
 
+test('retrying a failed reply replays its recorded request, or opens a new session when the model changed in between', async () => {
+  const store = new MemoryStore('C1');
+  store.begin('R1', '晚饭 1200 日元', 'U1');
+  const requests: { model: string; messages: unknown[] }[] = [];
+  const rejected = () => new Response('{"error":{"message":"invalid api key"}}', { status: 401, headers: { 'content-type': 'application/json' } });
+  // Like resumeAgentRun on iOS: the failed run ends, its error reply stays out of the context, and a new run takes the same user message.
+  const retry = async (runId: string, config: ModelConfig, reply: Response) => {
+    store.transcript = store.transcript.filter(e => e.message.stopReason !== 'error');
+    store.runs.set(runId, { id: runId, userMessageId: 'U1', status: 'running', createdAt: 1 });
+    return runTurn(host(store, [reply], requests), { runId, conversationId: 'C1', scope, model: config, apiKey: 'k', env, recover: true }).result;
+  };
+  const first = await runTurn(host(store, [rejected()], requests), { runId: 'R1', conversationId: 'C1', scope, model, apiKey: 'k', env, recover: false }).result;
+  assert.equal(first.status, 'failed');
+  store.runs.get('R1')!.status = 'failed';
+
+  assert.equal((await retry('R2', model, rejected())).status, 'failed');
+  store.runs.get('R2')!.status = 'failed';
+  assert.deepEqual(requests[1], requests[0]);
+  assert.equal(store.sessions.length, 1);
+
+  const other: ModelConfig = { ...model, id: 'other', name: 'other' };
+  assert.deepEqual(await retry('R3', other, say('记好了。')), { status: 'complete' });
+  assert.equal(requests[2].model, 'other');
+  assert.equal(store.sessions.length, 2);
+  assert.deepEqual(store.requests.map(r => [r.runId, r.sessionId === store.sessions[1].id]), [['R1', false], ['R2', false], ['R3', true]]);
+  assert.match(JSON.stringify(requests[2].messages), /<ledger name=\\"京都\\"/);
+  assert.match(JSON.stringify(requests[2].messages.at(-1)), /晚饭 1200 日元/);
+});
+
 test('runTurn seals context, validates and commits a proposal, then prepares the next turn', async () => {
   const store = new MemoryStore('C1');
   store.begin('R1', '晚饭 1200 日元我付的');

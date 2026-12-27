@@ -288,7 +288,9 @@ extension LedgerStore {
             guard latest?.id == previous.id else { throw AgentStoreError.cannotResume(.resumeNotLatest) }
             let history = try Self.contextEntries(Self.transcript(db, previous.conversationId))
             let pending = try Self.pendingCalls(history)
-            try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND agentMessageId = ?",
+            // The run's failure card goes: its own (`:failure`), or an empty reply a provider error stopped (a 401). A reply
+            // stopped partway keeps its text on screen.
+            try db.execute(sql: "DELETE FROM message WHERE agentRunId = ? AND (agentMessageId = ? OR (role = 'assistant' AND kind = 'text' AND status = 'failed' AND text = ''))",
                            arguments: [previous.id.description, previous.id.description + ":failure"])
             if let last = history.last, pending.isEmpty, (try AgentJSON.object(last.payload))["role"] as? String == "assistant" {
                 try db.execute(sql: "UPDATE agentRun SET status = 'complete', error = NULL, updatedAt = ? WHERE id = ?", arguments: [Date(), previous.id.description])

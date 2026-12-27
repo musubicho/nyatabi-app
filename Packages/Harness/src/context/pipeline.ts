@@ -57,7 +57,6 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
   const originalRequestId = latest?.id ?? null;
   let covered = session?.coveredSequence ?? 0;
   let summary = session?.summary ?? '';
-  if (session && session.configurationKey !== configurationKey && recovered) throw new StoreError('identityConflict');
   const compaction = options.compaction;
   if (compaction) {
     const { plan } = compaction;
@@ -71,6 +70,8 @@ export async function prepareContext(store: HarnessStore, options: PrepareOption
     summary = compaction.summary;
     session = null; latest = null; existing = null; recovered = false;
   } else if (session && session.configurationKey !== configurationKey) {
+    // A retried reply replays its recorded request only under the configuration it was recorded with. Once the model,
+    // prompt or tools changed it cannot be sent as recorded, so it is rebuilt in a new session, like any turn after a change.
     session = null; latest = null; existing = null; recovered = false;
   }
   const sessionId = session?.id ?? options.newId();
