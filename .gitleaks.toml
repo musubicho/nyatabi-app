@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Self-signed test CA chains for App Store receipt verification tests"
+paths = ['''^Server/test/fixtures/apple/[^/]+\.key$''']
