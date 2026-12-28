@@ -64,8 +64,6 @@ extension LedgerViewController {
 
     func duplicateExpense(id: EntityID) {
         guard var draft = try? AppServices.store.editableExpense(id: id).draft else { return }
-        draft.occurredAt = .now
-        draft.endsAt = nil
         draft.planId = nil
         draft.source = .manual
         ExpenseForm.present(from: self, ledger: ledger, draft: draft)
