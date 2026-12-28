@@ -14,7 +14,8 @@ cd ~/git/innei-repo/accounting-ios
 S=<session scratchpad dir>                          # set this; screenshots go here
 xcodegen generate                                   # Nyatabi.xcodeproj is gitignored
 mkdir -p Nyatabi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp Package.resolved Nyatabi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/   # pinned package versions; add -onlyUsePackageVersionsFromResolvedFile to the xcodebuild calls below
-UDID=2A11521C-A47C-4442-81A6-7C86F87B1E99             # iPhone 18 Pro / iOS 27.0; two sims share the name, so use the UDID
+xcrun simctl list devices available | grep iPhone    # pick a booted iPhone; simulators get recreated, so look the UDID up each session
+UDID=<that UDID>                                     # names can repeat, so use the UDID
 DEST="platform=iOS Simulator,id=$UDID"
 xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi -destination "$DEST" -derivedDataPath DerivedData build 2>&1 | grep -E "error:|BUILD"
 # optional, package tests only:
@@ -25,12 +26,12 @@ xcrun simctl terminate $UDID dev.innei.musubicho 2>/dev/null
 xcrun simctl uninstall $UDID dev.innei.musubicho  # only when you need a fresh DB
 xcrun simctl install $UDID DerivedData/Build/Products/Debug-iphonesimulator/Nyatabi.app
 xcrun simctl launch $UDID dev.innei.musubicho -debug-seed   # Debug seeds the real ledger.sqlite only with -debug-seed, and only when it has no ledger
-# or launch the sample dataset (also works on Release): -developer.sandbox YES opens Application Support/Sandbox/sandbox.sqlite, seeded and on Pro; the Home wordmark shows a Sample chip
+# or launch the sample dataset: -developer.sandbox YES opens Application Support/Sandbox/sandbox.sqlite, seeded and on Pro; the Home wordmark shows a Sample chip
 xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES
 # chat page with a local provider (Debug only, no Keychain needed); Debug builds default to the cloud AI source:
 SIMCTL_CHILD_AGENT_PROVIDER=openai SIMCTL_CHILD_AGENT_BASE_URL="$OPENAI_PROXY_URL" SIMCTL_CHILD_AGENT_MODEL=gpt-4o-mini SIMCTL_CHILD_AGENT_API_KEY="$OPENAI_API_KEY" xcrun simctl launch $UDID dev.innei.musubicho -debug.aiSource local
 
-sim-use describe-ui --device $UDID                    # confirm you are on the ledger list; gives @N aliases
+sim-use describe-ui --device $UDID                    # confirm you are on the ledger list; gives @N aliases (if it only lists the status bar, see Gotchas)
 sim-use tap --device $UDID --label "日本旅行 2026.09, JPY"   # list rows are "name, currency"
 sim-use tap --device $UDID --label "Ask Agent…"       # open chat / focus composer
 sim-use paste --device $UDID "我们一共花了多少？"; sim-use tap --device $UDID --label "发送给饭团"
@@ -44,7 +45,7 @@ xcrun simctl io $UDID screenshot "$S/activity.png" 2>/dev/null   # then Read the
 xcrun simctl launch $UDID dev.innei.musubicho -debug-open                    # land on the Debug page
 xcrun simctl launch $UDID dev.innei.musubicho -debug-open gallery-proposal   # jump straight to one row
 xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-trail-lab:share-card=all+seed+everyday+dots+post"   # share card: kyoto|all|year + seed, everyday, post, coastline|contours|dots|regions
-xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-footprint-map:seed:range=24h"   # footprint map: range=24h|today|7d|30d|year|all, seed (Kyoto sample shifted to end today), day | day=YYYY-MM-DD (that day's view: timeline, day track, replay; the sample trip's Kyoto walk is on its day 2), custom (opens the date sheet), style=coastline|standard|contours|dots|regions
+xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-footprint-map:seed:range=24h"   # footprint map: range=24h|today|7d|30d|year|all, seed (Kyoto sample shifted to end today), day | day=YYYY-MM-DD (that day's view: timeline, day track, replay), custom (opens the date sheet), style=coastline|standard|contours|dots|regions. The seeded walk is on the days before today: `day` (today) shows only the last leg, so use day=<yesterday> for a full day track
 xcrun simctl launch $UDID dev.innei.musubicho -developer.sandbox YES -debug-open "open-footprint-insights:seed:range=1"   # footprint Insights: seed (Kyoto sample this year and one year back), range=0 All Time | N = Nth year chip (1 = this year)
 sim-use tap --device $UDID --id debug-open; sim-use tap --device $UDID --label Debug   # avatar menu on the ledger list
 ```
@@ -63,6 +64,9 @@ Composer: the text field's label is the hint (`Ask Agent…`), the send button i
 |---|---|
 | App is not on the ledger list after launch | Old process survived. `terminate` then `launch` again; re-check with `describe-ui`. |
 | Tap did nothing | Coordinates missed, or you used `axe`. Use `sim-use tap --label` / `@N`; get them from `describe-ui`. |
+| `describe-ui` says the app "exposed an empty accessibility tree" and lists only the status bar | `sim-use` cannot see the app on this simulator, so taps by label fail. Reach screens with `-debug-open <row id>` launches (Debug page section) instead of tapping. |
+| `-developer.sandbox` / `-debug-open` ignored, real data shows | Release builds enable developer mode only under TestFlight. Build the Debug configuration. |
+| Screenshots for docs or marketing | `xcrun simctl ui $UDID appearance light`, `xcrun simctl status_bar $UDID override --time 9:41 --batteryState charged --batteryLevel 100`, launch with `-AppleLanguages '(en)'`; `status_bar $UDID clear` afterwards. |
 | "Apple 账户验证" dialog covers the app | `sim-use tap --device $UDID --label "以后"`, then retry. |
 | Seed data missing or stale | Launch with `-debug-seed` (or `-developer.sandbox YES`); seed only runs when the DB has no ledger, so uninstall first for a fresh one. |
 | `osascript` / System Events clicks | Don't. They don't reach the Simulator; `sim-use` does. |
