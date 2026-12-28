@@ -64,6 +64,31 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     #expect(Set(ledgerIds) == [ledger.id, local.id])
 }
 
+@Test func signingBackInRestoresTheLedgersSigningOutMadeReadOnly() async throws {
+    let relay = FakeRelay()
+    let phone = try await SyncDevice(relay)
+    let (ledger, me) = try phone.store.createLedger(name: "冲绳", currency: "JPY", myName: "innei")
+    let (session, _) = try await phone.signIn("alice")
+    try await phone.engine.setCloudSync(true)
+
+    try await phone.client.signOut(sessionToken: session)
+    await phone.engine.refresh()
+    #expect(try await eventually { try phone.store.syncLedgers().first?.state == .removed })
+    #expect(throws: SyncWriteError.ledgerReadOnly) { try phone.store.createExpense(dinner(ledger.id, payer: me.id)) }
+
+    let (_, account) = try await phone.signIn("alice")
+    #expect(account.ledgerIds == [ledger.id])
+    try await phone.engine.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
+
+    #expect(try phone.store.syncLedgers().first?.state == .active)
+    try phone.store.createExpense(dinner(ledger.id, payer: me.id))
+
+    try phone.store.setSyncState(ledgerId: ledger.id, .removed)
+    try phone.store.discardLocalCopy(ledgerId: ledger.id)
+    try await phone.engine.restore(ledgerIds: account.ledgerIds, claimingFrom: account.deviceIds)
+    #expect(try phone.store.syncLedgers().first?.state == .discarded)
+}
+
 @Test func joiningALedgerTheAccountIsInReusesItsParticipant() async throws {
     let relay = FakeRelay()
     let phone = try await SyncDevice(relay)
@@ -106,7 +131,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     #expect(try merchants(late.store) == ["晚饭", "晚饭"])
 }
 
-@Test func restoredBackupWaitsForAccountAndRecoversAfterRelayLossWithoutRevivingRemovedLedgers() async throws {
+@Test func restoredBackupWaitsForAccountAndRecoversAfterRelayLoss() async throws {
     let relay = FakeRelay()
     let phone = try await SyncDevice(relay)
     let (ledger, me) = try phone.store.createLedger(name: "Backup", currency: "JPY", myName: "Alice")
@@ -144,7 +169,7 @@ private func merchants(_ store: LedgerStore) throws -> [String] {
     #expect(try await store.writer.read { try SyncAction.fetchCount($0) } == count)
     try store.setSyncState(ledgerId: ledger.id, .removed)
     try await engine.restore(ledgerIds: [ledger.id], claimingFrom: [phone.store.actorId])
-    #expect(try store.syncLedgers().first?.state == .removed)
+    #expect(try store.syncLedgers().first?.state == .active)
     #expect(try merchants(store) == ["晚饭"])
 }
 

@@ -169,7 +169,10 @@ final class FakeRelay: @unchecked Sendable {
             case ("GET", ["api", "account"]):
                 return owners[device].map { ok(200, account($0)) } ?? error(404, "NOT_FOUND")
             case ("POST", ["api", "account", "sign-out"]):
+                // As the relay does: ledgers the device reached only through the account are removed for it.
+                let reachable = members.keys.filter { isMember(device, $0) }
                 owners[device] = nil
+                for ledger in reachable where !isMember(device, ledger) { notifyRemoved(ledger, principal: device) }
                 return (204, Data(), [:])
             case ("PUT", ["api", "account", "cloud-sync"]):
                 guard let user = owners[device] else { return error(404, "NOT_FOUND") }

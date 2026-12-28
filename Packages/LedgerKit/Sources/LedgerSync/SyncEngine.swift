@@ -192,10 +192,12 @@ public actor SyncEngine {
         try store.finishBackupRecovery(accountId: accountId)
     }
 
+    // ledgerIds are the account's active memberships on the relay, so a ledger signing out made read-only here comes back.
+    // A local copy the user deleted stays deleted.
     public func restore(ledgerIds: [EntityID], claimingFrom deviceIds: [EntityID]) async throws {
         try requireRunning()
         for ledgerId in ledgerIds {
-            if let existing = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }), existing.state != .active { continue }
+            if let existing = try store.syncLedgers().first(where: { $0.ledgerId == ledgerId }), existing.state == .discarded { continue }
             try store.markShared(ledgerId: ledgerId)
             try await sync(ledgerId: ledgerId)
             guard try store.syncLedgers().first(where: { $0.ledgerId == ledgerId })?.state == .active else { continue }
