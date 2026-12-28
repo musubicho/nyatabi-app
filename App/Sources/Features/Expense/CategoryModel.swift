@@ -38,11 +38,12 @@ enum CategoryModel {
         taxi: taxis and ride hailing
         driving: car rental, refuelling, parking, highway tolls
         lodging: hotels, inns, hostels, places to stay
-        tickets: admission to sights, temples, towers, theme parks, museums, aquariums, rides, shows
+        tickets: admission to sights, temples, towers, theme parks, museums, aquariums, shows, and rides such as Ferris wheels
+        activities: things you take part in: surfing, diving, skiing, kimono rental, day tours, classes
         visa_insurance: visas, insurance, bank, ATM and currency exchange fees
         shopping: clothes, electronics, goods
         souvenirs: gifts, local specialties and boxed sweets to bring home
-        entertainment: leisure and activities: karaoke, hot springs, public baths, massage, games, movies, sports, lessons
+        entertainment: leisure: karaoke, hot springs, public baths, massage, arcades, movies
         medical: medicine, pharmacies, clinics, hospitals
         telecom: SIM, eSIM, mobile data, pocket WiFi
         subscriptions: memberships and streaming subscriptions

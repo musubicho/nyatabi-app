@@ -85,6 +85,22 @@
         }
       }
     },
+    "Activities": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "体験"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "体验"
+          }
+        }
+      }
+    },
     "Alcohol": {
       "localizations": {
         "ja": {

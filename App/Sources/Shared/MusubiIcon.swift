@@ -55,6 +55,7 @@ struct MusubiIcon: View {
         "person.text.rectangle.fill": "musubi-passport",
         "bag.fill": "musubi-shopping",
         "gamecontroller.fill": "musubi-entertainment",
+        "figure.surfing": "musubi-activities",
         "cross.case.fill": "musubi-medicine",
         "simcard.fill": "musubi-sim",
         "repeat.circle.fill": "musubi-subscription",

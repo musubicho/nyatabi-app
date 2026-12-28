@@ -625,15 +625,13 @@
  {
   "text": "摩天轮",
   "expect": [
-   "tickets",
-   "entertainment"
+   "tickets"
   ]
  },
  {
   "text": "过山车",
   "expect": [
-   "tickets",
-   "entertainment"
+   "tickets"
   ]
  },
  {
@@ -651,15 +649,13 @@
  {
   "text": "観覧車",
   "expect": [
-   "tickets",
-   "entertainment"
+   "tickets"
   ]
  },
  {
   "text": "Ferris wheel",
   "expect": [
-   "tickets",
-   "entertainment"
+   "tickets"
   ]
  },
  {
@@ -672,29 +668,25 @@
  {
   "text": "冲浪",
   "expect": [
-   "entertainment",
-   "tickets"
+   "activities"
   ]
  },
  {
   "text": "潜水体验",
   "expect": [
-   "entertainment",
-   "tickets"
+   "activities"
   ]
  },
  {
   "text": "滑雪",
   "expect": [
-   "entertainment",
-   "tickets"
+   "activities"
   ]
  },
  {
   "text": "和服租赁",
   "expect": [
-   "entertainment",
-   "shopping"
+   "activities"
   ]
  },
  {
@@ -731,15 +723,13 @@
  {
   "text": "サーフィン",
   "expect": [
-   "entertainment",
-   "tickets"
+   "activities"
   ]
  },
  {
   "text": "着物レンタル",
   "expect": [
-   "entertainment",
-   "shopping"
+   "activities"
   ]
  },
  {
@@ -751,8 +741,7 @@
  {
   "text": "surfing lesson",
   "expect": [
-   "entertainment",
-   "tickets"
+   "activities"
   ]
  },
  {
@@ -936,6 +925,36 @@
   "text": "给小明的红包",
   "expect": [
    "other"
+  ]
+ },
+ {
+  "text": "一日游",
+  "expect": [
+   "activities"
+  ]
+ },
+ {
+  "text": "浮潜",
+  "expect": [
+   "activities"
+  ]
+ },
+ {
+  "text": "陶艺体验",
+  "expect": [
+   "activities"
+  ]
+ },
+ {
+  "text": "ダイビング",
+  "expect": [
+   "activities"
+  ]
+ },
+ {
+  "text": "kayak tour",
+  "expect": [
+   "activities"
   ]
  }
 ]

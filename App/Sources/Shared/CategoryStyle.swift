@@ -19,7 +19,7 @@ enum CategoryStyle {
     static func color(for category: String?) -> UIColor {
         switch CategoryPresets.preset(for: category)?.id {
         case "food", "alcohol", "desserts", "takeout": .accent
-        case "drinks", "convenience", "groceries", "tickets", "medical": .iconGreen
+        case "drinks", "convenience", "groceries", "tickets", "activities", "medical": .iconGreen
         case "transit", "flights", "taxi", "driving", "visa_insurance": .iconInk
         case "lodging", "telecom", "subscriptions", "rent", "utilities": .kin
         case "household", "shopping", "souvenirs", "entertainment": .iconClay

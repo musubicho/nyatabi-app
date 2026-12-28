@@ -192,6 +192,7 @@ enum FootprintRecall {
         case .hotel: "lodging"
         case .museum, .amusementPark, .aquarium, .zoo, .nationalPark, .castle, .landmark: "tickets"
         case .movieTheater, .theater, .spa: "entertainment"
+        case .surfing, .skiing, .kayaking, .rockClimbing, .golf: "activities"
         case .pharmacy, .hospital: "medical"
         case .gasStation, .parking, .evCharger: "driving"
         case .publicTransport, .airport: "transit"

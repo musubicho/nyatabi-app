@@ -267,6 +267,7 @@ enum PlaceSearch {
         case .airport, .publicTransport, .parking, .gasStation, .carRental: "transit"
         case .store: "shopping"
         case .museum, .aquarium, .amusementPark, .zoo, .theater, .movieTheater: "tickets"
+        case .surfing, .skiing, .kayaking, .rockClimbing, .golf: "activities"
         default: nil
         }
     }

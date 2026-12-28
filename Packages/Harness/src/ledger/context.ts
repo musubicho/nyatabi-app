@@ -8,7 +8,7 @@ import { plansText, tripPhase } from './trip.ts';
 export class ProposalError extends Error {}
 
 const HOME_ONLY = ['subscriptions', 'rent', 'utilities'];
-export const CATEGORY_IDS = ['food', 'drinks', 'convenience', 'alcohol', 'desserts', 'takeout', 'groceries', 'household', 'transit', 'flights', 'taxi', 'driving', 'lodging', 'tickets', 'visa_insurance', 'shopping', 'souvenirs', 'entertainment', 'medical', 'telecom', 'subscriptions', 'rent', 'utilities', 'other'];
+export const CATEGORY_IDS = ['food', 'drinks', 'convenience', 'alcohol', 'desserts', 'takeout', 'groceries', 'household', 'transit', 'flights', 'taxi', 'driving', 'lodging', 'tickets', 'activities', 'visa_insurance', 'shopping', 'souvenirs', 'entertainment', 'medical', 'telecom', 'subscriptions', 'rent', 'utilities', 'other'];
 
 export interface LedgerSections {
   overview: string[];

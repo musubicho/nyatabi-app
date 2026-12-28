@@ -25,7 +25,8 @@ public enum CategoryPresets {
         CategoryPreset(id: "taxi", symbol: "car.fill", synonyms: ["打车", "出租", "Uber", "滴滴"]),
         CategoryPreset(id: "driving", symbol: "fuelpump.fill", synonyms: ["自驾", "租车", "加油", "停车", "过路费", "高速", "ETC", "レンタカー", "ガソリン", "駐車", "rental car", "parking"]),
         CategoryPreset(id: "lodging", symbol: "bed.double.fill", synonyms: ["住宿", "酒店", "民宿", "Airbnb", "旅馆", "青旅", "ホテル", "旅館", "hotel", "hostel"]),
-        CategoryPreset(id: "tickets", symbol: "ticket.fill", synonyms: ["门票", "景点", "博物馆", "展览", "乐园", "入場", "美術館", "博物館", "museum", "admission"]),
+        CategoryPreset(id: "tickets", symbol: "ticket.fill", synonyms: ["门票", "景点", "博物馆", "展览", "乐园", "摩天轮", "过山车", "入場", "美術館", "博物館", "観覧車", "ジェットコースター", "museum", "admission", "Ferris wheel"]),
+        CategoryPreset(id: "activities", symbol: "figure.surfing", synonyms: ["体验", "冲浪", "潜水", "浮潜", "滑雪", "和服", "一日游", "体験", "サーフィン", "ダイビング", "シュノーケル", "スキー場", "着物", "ツアー", "activity", "surfing", "diving", "snorkeling", "skiing", "kayak"]),
         CategoryPreset(id: "visa_insurance", symbol: "person.text.rectangle.fill", synonyms: ["签证保险", "签证", "保险", "手续费", "换汇", "ビザ", "保険", "手数料", "両替", "visa", "insurance"]),
         CategoryPreset(id: "shopping", symbol: "bag.fill", synonyms: ["购物", "衣服", "电器", "周边", "服装", "家電", "clothes"]),
         CategoryPreset(id: "souvenirs", symbol: "gift.fill", synonyms: ["手信", "礼物", "伴手礼", "纪念品", "土産", "プレゼント", "souvenir", "gift"]),
@@ -64,6 +65,7 @@ public enum CategoryPresets {
         case "driving": String(localized: "Driving", bundle: .module)
         case "lodging": String(localized: "Lodging", bundle: .module)
         case "tickets": String(localized: "Tickets", bundle: .module)
+        case "activities": String(localized: "Activities", bundle: .module)
         case "visa_insurance": String(localized: "Visa & Insurance", bundle: .module)
         case "shopping": String(localized: "Shopping", bundle: .module)
         case "souvenirs": String(localized: "Souvenirs", bundle: .module)

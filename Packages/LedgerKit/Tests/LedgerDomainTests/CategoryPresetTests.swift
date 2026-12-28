@@ -18,6 +18,14 @@ import Testing
     #expect(CategoryPresets.preset(for: "超市")?.id == "groceries")
     #expect(CategoryPresets.preset(for: "电费")?.id == "utilities")
     #expect(CategoryPresets.preset(for: "ホテル")?.id == "lodging")
+    #expect(CategoryPresets.preset(for: "冲浪体验课")?.id == "activities")
+    #expect(CategoryPresets.preset(for: "和服租赁")?.id == "activities")
+    #expect(CategoryPresets.preset(for: "サーフィン")?.id == "activities")
+    #expect(CategoryPresets.preset(for: "snorkeling tour")?.id == "activities")
+    #expect(CategoryPresets.preset(for: "ウイスキー")?.id != "activities")
+    #expect(CategoryPresets.preset(for: "Surface Pro")?.id != "activities")
+    #expect(CategoryPresets.preset(for: "摩天轮")?.id == "tickets")
+    #expect(CategoryPresets.preset(for: "観覧車")?.id == "tickets")
     #expect(CategoryPresets.preset(for: "名古屋") == nil)
     #expect(CategoryPresets.preset(for: "モスバーガー")?.id != "alcohol")
     #expect(CategoryPresets.preset(for: "ジャパンレールパス")?.id != "desserts")
@@ -28,15 +36,16 @@ import Testing
 }
 
 @Test func presetIdsNamesAndSymbolsAreUnique() {
-    #expect(CategoryPresets.all.count == 24)
-    #expect(Set(CategoryPresets.all.map(\.id)).count == 24)
-    #expect(Set(CategoryPresets.all.map(\.name)).count == 24)
-    #expect(Set(CategoryPresets.all.map(\.symbol)).count == 24)
+    #expect(CategoryPresets.all.count == 25)
+    #expect(Set(CategoryPresets.all.map(\.id)).count == 25)
+    #expect(Set(CategoryPresets.all.map(\.name)).count == 25)
+    #expect(Set(CategoryPresets.all.map(\.symbol)).count == 25)
 }
 
 @Test func displayNamesLocalizeIdsAndPassOtherTextThrough() {
     #expect(CategoryPresets.displayName(for: "lodging") == "Lodging")
     #expect(CategoryPresets.displayName(for: "visa_insurance") == "Visa & Insurance")
+    #expect(CategoryPresets.displayName(for: "activities") == "Activities")
     #expect(CategoryPresets.displayName(for: "猫粮") == "猫粮")
     #expect(CategoryPresets.displayName(for: nil) == nil)
 }
