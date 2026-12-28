@@ -20,7 +20,14 @@ struct LiveShareResolver: ShareResolving {
         await SharePage.fetch(url)
     }
 
+    // On this iPhone first (Apple's on-device model, nothing sent); the relay's router when the model is missing or fails.
     func intent(of page: SharePage, url: URL, note: String, ledger: Ledger) async -> SharedSource.Hint? {
+        if ShareIntentModel.isReady {
+            let dates = ledger.isTrip ? ledger.startsOn.flatMap { start in ledger.endsOn.map { "\(start) – \($0)" } } : nil
+            let prompt = ShareIntentModel.prompt(url: url.absoluteString, title: page.title, type: page.type, text: page.text, note: note,
+                                                 target: .init(isTrip: ledger.isTrip, name: ledger.name, dates: dates))
+            if let intent = try? await ShareIntentModel.classify(prompt), let hint = SharedSource.Hint(rawValue: intent) { return hint }
+        }
         guard AISource.isCloud, let token = AISource.sessionToken else { return nil }
         var target: [String: Any] = ["kind": ledger.isTrip ? "trip" : "ledger", "name": ledger.name]
         if ledger.isTrip, let start = ledger.startsOn, let end = ledger.endsOn { target["dates"] = "\(start) – \(end)" }

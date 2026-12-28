@@ -66,6 +66,16 @@ public struct ExpenseProposal: Hashable, Sendable, Codable {
         case originalCurrency = "original_currency"
     }
 
+    // The fields a line typed in chat fills (QuickEntryText); the rest stay empty.
+    public init(merchant: String, amount: String, currency: String, payer: String, consumers: [String]?, category: String?) {
+        self.merchant = merchant
+        self.amount = amount
+        self.currency = currency
+        self.payer = payer
+        self.consumers = consumers
+        self.category = category
+    }
+
     public static func decode(_ json: String) throws -> ExpenseProposal {
         do {
             return try JSONDecoder().decode(ExpenseProposal.self, from: Data(json.utf8))

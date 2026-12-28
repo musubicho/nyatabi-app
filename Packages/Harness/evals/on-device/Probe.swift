@@ -52,7 +52,7 @@ struct Report: Codable {
 }
 
 enum Runner {
-    static let all = ["quick-entry", "share-intent", "outdoor", "receipt"]
+    static let all = ["quick-entry", "quick-entry-holdout", "share-intent", "outdoor", "receipt"]
 
     @MainActor
     static func run(_ show: @escaping (String) -> Void) async {
@@ -62,8 +62,8 @@ enum Runner {
             for name in names {
                 show("\(name)…")
                 switch name {
-                case "quick-entry": suites.append(await QuickEntrySuite.run())
-                case "share-intent": suites.append(await ChoiceSuite.share.run())
+                case "quick-entry", "quick-entry-holdout": suites.append(await QuickEntrySuite.run(name))
+                case "share-intent": suites.append(await ShareSuite.run())
                 case "outdoor": suites.append(await ChoiceSuite.outdoor.run())
                 case "receipt": suites.append(await ReceiptSuite.run())
                 default: break

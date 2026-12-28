@@ -207,3 +207,11 @@ final class ConversationUsageViewController: UIHostingController<ConversationUsa
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 }
+
+extension ChatViewController {
+    func openUsage() {
+        navigationController?.pushViewController(
+            ConversationUsageViewController(session: session, messages: Array(messages.values)), animated: true
+        )
+    }
+}

@@ -7,7 +7,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 udid=$1
 out=$2
-suites=${3:-quick-entry,share-intent,outdoor,receipt}
+suites=${3:-quick-entry,quick-entry-holdout,share-intent,outdoor,receipt}
 work=${TMPDIR:-/tmp}/on-device-probe
 mkdir -p "$work" "$out"
 node "$here/make-cases.ts" >/dev/null

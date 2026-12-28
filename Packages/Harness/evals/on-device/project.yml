@@ -3,6 +3,9 @@ options:
   bundleIdPrefix: dev.innei
   deploymentTarget:
     iOS: "26.0"
+packages:
+  LedgerKit:
+    path: ../../../LedgerKit
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -19,6 +22,9 @@ targets:
     sources:
       - Probe.swift
       - Suites.swift
+      - ../../../../App/Sources/Features/Expense/CategoryModel.swift
+      - ../../../../App/Sources/Features/Expense/QuickEntryModel.swift
+      - ../../../../App/Sources/Features/Receipt/ShareIntentModel.swift
       - path: cases
         buildPhase: resources
       - path: ../fixtures/receipt-tax-added.png
@@ -48,3 +54,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.innei.ondeviceprobe
+    dependencies:
+      - package: LedgerKit
+        product: LedgerDomain

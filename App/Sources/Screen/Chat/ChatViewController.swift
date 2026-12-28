@@ -72,6 +72,7 @@ final class ChatViewController: UIViewController {
     var confirmHeldOnAppear: EntityID?
     var signInWasNeeded: Bool?
     let usage = ChatUsage()
+    let quickEntry = ChatQuickEntry()
 
     convenience init(ledger: Ledger, composer: ChatComposerView? = nil) throws {
         try self.init(scope: .ledger(ledger), composer: composer)
@@ -103,6 +104,7 @@ final class ChatViewController: UIViewController {
         view.backgroundColor = .pageBackground
         try? session.store.expireGoogleContent()
         configureViews()
+        quickEntry.attach(to: self)
         configureDataSource()
         bindSession()
         observe()
@@ -114,12 +116,6 @@ final class ChatViewController: UIViewController {
                 primaryAction: UIAction(title: String(localized: "Usage")) { [weak self] _ in self?.openUsage() }
             )
         }
-    }
-
-    private func openUsage() {
-        navigationController?.pushViewController(
-            ConversationUsageViewController(session: session, messages: Array(messages.values)), animated: true
-        )
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -176,12 +172,13 @@ final class ChatViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        quickEntry.layout()
         updateBottomInset()
     }
 
     func updateBottomInset() {
         guard composer.window != nil, view.window != nil else { return }
-        let composerTop = composer.convert(composer.bounds, to: view).minY
+        let composerTop = composer.convert(composer.bounds, to: view).minY - quickEntry.occupiedHeight
         jumpBottom.constant = composerTop - view.bounds.maxY - Spacing.s
         let base = max(0, view.bounds.maxY - composerTop - view.safeAreaInsets.bottom) + 8
         let naturalBottom = collectionView.contentSize.height - collectionView.bounds.height + collectionView.safeAreaInsets.bottom + base

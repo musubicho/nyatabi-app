@@ -24,6 +24,10 @@ enum CategoryModel {
         often a brand, chain or place name: classify the business it names, not the words in it. Fast-food and \
         restaurant chains are food even when the meal is carried out; takeout is only for meals delivered through an app.
 
+        \(categories)
+        """
+
+    static let categories = """
         Categories:
         food: meals, restaurants and fast-food chains, any dish
         drinks: coffee, tea, bubble tea, juice and other non-alcoholic drinks

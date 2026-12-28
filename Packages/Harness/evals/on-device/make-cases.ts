@@ -12,10 +12,10 @@ const slice = (file: string, start: string, end: string) => {
 const trip = { kind: 'trip' as const, name: 'Kyoto 5 days', dates: '2026-10-14 – 2026-10-18' };
 const daily = { kind: 'ledger' as const, name: 'Everyday' };
 const shares = new Function('trip', 'daily', `return [${slice('../share-intent.ts', 'const cases: Case[] = [', '\n];')}];`)(trip, daily);
-writeFileSync(new URL('cases/share-intent.json', here), JSON.stringify(shares.map((c: any) => ({
-  id: c.id, expect: c.expect,
-  input: shareState({ ...c.page, note: c.note ?? '', target: c.target ?? (c.id.startsWith('expense') ? daily : trip) }),
-})), null, 1) + '\n');
+writeFileSync(new URL('cases/share-intent.json', here), JSON.stringify(shares.map((c: any) => {
+  const page = { ...c.page, note: c.note ?? '', target: c.target ?? (c.id.startsWith('expense') ? daily : trip) };
+  return { id: c.id, expect: c.expect, input: shareState(page), page };
+}), null, 1) + '\n');
 
 const plans = new Function(`return [${slice('../outdoor-plans.ts', 'const SAMPLES: Sample[] = [', '\n];')}];`)();
 writeFileSync(new URL('cases/outdoor.json', here), JSON.stringify(plans.map((p: any) => ({

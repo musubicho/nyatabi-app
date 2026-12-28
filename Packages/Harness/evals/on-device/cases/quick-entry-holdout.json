@@ -1,0 +1,342 @@
+[
+ {
+  "text": "拉面 1100",
+  "amount": 1100,
+  "category": [
+   "food"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "晚饭 烤肉 12000 小林请客",
+  "amount": 12000,
+  "category": [
+   "food"
+  ],
+  "currency": null,
+  "payer": "小林",
+  "consumers": null
+ },
+ {
+  "text": "地铁一日券 800×2",
+  "amount": 1600,
+  "category": [
+   "transit"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "抹茶冰淇淋 500 我和Alice",
+  "amount": 500,
+  "category": [
+   "desserts"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me",
+   "Alice"
+  ]
+ },
+ {
+  "text": "全家 便利店 430",
+  "amount": 430,
+  "category": [
+   "convenience"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "温泉 2400 我和小明",
+  "amount": 2400,
+  "category": [
+   "entertainment"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me",
+   "小明"
+  ]
+ },
+ {
+  "text": "浮潜 9000 小明付的 我和小明",
+  "amount": 9000,
+  "category": [
+   "activities"
+  ],
+  "currency": null,
+  "payer": "小明",
+  "consumers": [
+   "me",
+   "小明"
+  ]
+ },
+ {
+  "text": "新干线 14170 Alice 先垫",
+  "amount": 14170,
+  "category": [
+   "transit"
+  ],
+  "currency": null,
+  "payer": "Alice",
+  "consumers": null
+ },
+ {
+  "text": "UNIQLO 卫衣 3990 我自己",
+  "amount": 3990,
+  "category": [
+   "shopping"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me"
+  ]
+ },
+ {
+  "text": "啤酒 600",
+  "amount": 600,
+  "category": [
+   "alcohol"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "寿司 8800 小明和Alice",
+  "amount": 8800,
+  "category": [
+   "food"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "小明",
+   "Alice"
+  ]
+ },
+ {
+  "text": "出租车 1800 大家",
+  "amount": 1800,
+  "category": [
+   "taxi"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me",
+   "小明",
+   "小林",
+   "Alice"
+  ]
+ },
+ {
+  "text": "民宿 3晚 45000",
+  "amount": 45000,
+  "category": [
+   "lodging"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "牛奶 面包 超市 980",
+  "amount": 980,
+  "category": [
+   "groceries"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "感冒药 1280",
+  "amount": 1280,
+  "category": [
+   "medical"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "Pocket WiFi 3200 小林付",
+  "amount": 3200,
+  "category": [
+   "telecom"
+  ],
+  "currency": null,
+  "payer": "小林",
+  "consumers": null
+ },
+ {
+  "text": "USJ 门票 9800×2 我和小林",
+  "amount": 19600,
+  "category": [
+   "tickets"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me",
+   "小林"
+  ]
+ },
+ {
+  "text": "ラーメン 900 Aliceと",
+  "amount": 900,
+  "category": [
+   "food"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me",
+   "Alice"
+  ]
+ },
+ {
+  "text": "コンビニ 650",
+  "amount": 650,
+  "category": [
+   "convenience"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "お土産 3240円",
+  "amount": 3240,
+  "category": [
+   "souvenirs"
+  ],
+  "currency": "JPY",
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "居酒屋 15000 小明が払った",
+  "amount": 15000,
+  "category": [
+   "food",
+   "alcohol"
+  ],
+  "currency": null,
+  "payer": "小明",
+  "consumers": null
+ },
+ {
+  "text": "lunch 2400 with 小林",
+  "amount": 2400,
+  "category": [
+   "food"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me",
+   "小林"
+  ]
+ },
+ {
+  "text": "taxi 3100 paid by Alice",
+  "amount": 3100,
+  "category": [
+   "taxi"
+  ],
+  "currency": null,
+  "payer": "Alice",
+  "consumers": null
+ },
+ {
+  "text": "ferry 2 tickets 1500 each",
+  "amount": 3000,
+  "category": [
+   "transit",
+   "tickets"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "kimono rental 4400 me and Alice",
+  "amount": 4400,
+  "category": [
+   "activities"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": [
+   "me",
+   "Alice"
+  ]
+ },
+ {
+  "text": "coffee 6.8 EUR",
+  "amount": 6.8,
+  "category": [
+   "drinks"
+  ],
+  "currency": "EUR",
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "咖啡 32 元 我自己的",
+  "amount": 32,
+  "category": [
+   "drinks"
+  ],
+  "currency": "CNY",
+  "payer": "me",
+  "consumers": [
+   "me"
+  ]
+ },
+ {
+  "text": "高速费 2600",
+  "amount": 2600,
+  "category": [
+   "driving"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ },
+ {
+  "text": "电影票 1900 我和小明 小明付的",
+  "amount": 1900,
+  "category": [
+   "entertainment",
+   "tickets"
+  ],
+  "currency": null,
+  "payer": "小明",
+  "consumers": [
+   "me",
+   "小明"
+  ]
+ },
+ {
+  "text": "早餐 便利店饭团 360",
+  "amount": 360,
+  "category": [
+   "food",
+   "convenience"
+  ],
+  "currency": null,
+  "payer": "me",
+  "consumers": null
+ }
+]

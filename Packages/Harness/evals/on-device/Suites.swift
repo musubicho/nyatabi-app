@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import FoundationModels
 import UIKit
+import LedgerDomain
 import Vision
 
 enum QuickEntrySuite {
@@ -14,71 +15,82 @@ enum QuickEntrySuite {
         var consumers: [String]?
     }
 
-    struct Entry: Codable {
-        var merchant: String
-        var amount: Double
-        var currency: String?
-        var category: String
-        var payer: String
-        var split: String
-        var consumers: [String]?
-    }
-
     static let members = ["me", "小明", "小林", "Alice"]
-    static let categories = ["food", "drinks", "convenience", "alcohol", "desserts", "takeout", "groceries", "household", "transit", "flights", "taxi", "driving",
-                             "lodging", "tickets", "activities", "visa_insurance", "shopping", "souvenirs", "entertainment", "medical", "telecom", "subscriptions",
-                             "rent", "utilities", "other"]
-    static let currencies = ["JPY", "CNY", "USD", "EUR", "KRW", "TWD", "HKD", "THB", "SGD", "GBP", "AUD"]
+    static let currencies = QuickEntryModel.currencies
 
-    static let instructions = """
-        You turn one line the user typed into an expense form for a travel and shared-expense app. Members: me (the current user), 小明, 小林, Alice. \
-        The ledger currency is JPY.
-        merchant: what the money was for, short, in the user's words, without the amount, people or currency.
-        amount: the total paid. When the user gives a unit price and a count, such as 2000×3, multiply.
-        currency: an ISO code only when the user names a currency (円 or yen is JPY, 块 or 元 is CNY, $ is USD); otherwise leave it out.
-        category: food (meals), drinks (coffee, tea), convenience (convenience stores, drugstores), alcohol, desserts, takeout, groceries \
-        (supermarkets, fruit), household, transit (trains, buses, transit cards), flights (plane tickets, 机票), taxi, driving (fuel, \
-        parking, tolls), lodging, tickets (admission to sights, museums, aquariums, theme parks, rides), activities (surfing, diving, kimono rental, tours, classes), visa_insurance (fees, currency exchange), \
-        shopping, souvenirs, entertainment (karaoke, baths, massage, movies), medical, telecom (SIM, data), subscriptions, rent, utilities, other.
-        payer: who paid: me unless the line says someone else paid (小林付的, 小明先垫, Alice 买的, Alice paid). Being named as a sharer \
-        (我和小明, 小林と, with Alice) does not make someone the payer.
-        split: named only when the line says who shares it (我和小明, 我自己, 小林と, split with Alice, 大家); otherwise everyone.
-        consumers: when split is named, the people named, with me when the user includes themselves (我和小明 is me and 小明; 小林と is me \
-        and 小林; 小明和小林 is 小明 and 小林; 我自己 is me; 大家 is everyone).
-        """
-
-    static func run() async -> SuiteResult {
-        let person = DynamicGenerationSchema(name: "Person", anyOf: members)
-        let schema = DynamicGenerationSchema(name: "Entry", properties: [
-            .init(name: "merchant", schema: DynamicGenerationSchema(type: String.self)),
-            .init(name: "amount", schema: DynamicGenerationSchema(type: Double.self)),
-            .init(name: "currency", schema: DynamicGenerationSchema(name: "Currency", anyOf: currencies), isOptional: true),
-            .init(name: "category", schema: DynamicGenerationSchema(name: "Category", anyOf: categories)),
-            .init(name: "payer", schema: DynamicGenerationSchema(referenceTo: "Person")),
-            .init(name: "split", schema: DynamicGenerationSchema(name: "Split", anyOf: ["everyone", "named"])),
-            .init(name: "consumers", schema: DynamicGenerationSchema(arrayOf: DynamicGenerationSchema(referenceTo: "Person")), isOptional: true),
-        ])
+    // Through the app's own QuickEntryModel: model for name, amount, currency and category (keywords first, as the app ranks them),
+    // QuickEntryText's rules for people.
+    static func run(_ file: String) async -> SuiteResult {
         var rows: [Row] = []
-        for item in Runner.cases("quick-entry", as: Case.self) {
+        let name = { (person: QuickEntryText.Person) in if case .member(let name) = person { name } else { "me" } }
+        for item in Runner.cases(file, as: Case.self) {
             let expect = "\(item.amount) \(item.currency ?? "-") \(item.category.joined(separator: "|")) payer=\(item.payer) consumers=\(item.consumers?.joined(separator: ",") ?? "-")"
             do {
-                let (content, ms) = try await Runner.respond(instructions, item.text, schema, dependencies: [person])
-                let entry = try JSONDecoder().decode(Entry.self, from: Data(content.jsonString.utf8))
-                let named = entry.split == "named" ? Set(entry.consumers ?? []) : Set(members)
+                guard let entry = try await QuickEntryModel.read(item.text, members: members, me: "me") else {
+                    rows.append(Row(id: item.text, input: item.text, expect: expect, got: "no entry", ok: false, ms: 0))
+                    continue
+                }
+                let category = CategoryGuess.pick(history: nil, plan: nil, keyword: CategoryPresets.preset(for: entry.merchant)?.id, model: entry.category)?.category ?? "-"
+                let consumers = Set((entry.people.consumers ?? members.map { .member($0) }).map(name))
                 let checks = [
-                    "amount": abs(entry.amount - item.amount) < 0.005,
-                    "currency": item.currency == nil ? (entry.currency == nil || entry.currency == "JPY") : entry.currency == item.currency,
-                    "category": item.category.contains(entry.category),
-                    "payer": entry.payer == item.payer,
-                    "consumers": Set(item.consumers ?? members) == named,
-                    "merchant": !entry.merchant.trimmingCharacters(in: .whitespaces).isEmpty,
+                    "amount": entry.amount == Decimal(string: String(item.amount)),
+                    "currency": entry.currency == item.currency || (item.currency == "JPY" && entry.currency == nil),
+                    "category": item.category.contains(category),
+                    "payer": name(entry.people.payer) == item.payer,
+                    "consumers": Set(item.consumers ?? members) == consumers,
+                    "merchant": !entry.merchant.isEmpty,
                 ]
-                rows.append(Row(id: item.text, input: item.text, expect: expect, got: content.jsonString, ok: !checks.values.contains(false), checks: checks, ms: ms))
+                let got = "\(entry.merchant) · \(entry.amount) \(entry.currency ?? "-") · \(category) (model \(entry.category)) · payer=\(name(entry.people.payer)) consumers=\(consumers.sorted().joined(separator: ","))"
+                rows.append(Row(id: item.text, input: item.text, expect: expect, got: got, ok: !checks.values.contains(false), checks: checks, ms: entry.milliseconds))
             } catch {
                 rows.append(Row(id: item.text, input: item.text, expect: expect, got: "", ok: false, ms: 0, error: String(describing: error)))
             }
         }
-        return Runner.result("quick-entry", instructions, rows)
+        return Runner.result(file, QuickEntryModel.instructions, rows)
+    }
+}
+
+enum ShareSuite {
+    struct Case: Decodable {
+        struct Page: Decodable {
+            struct Target: Decodable {
+                var kind: String
+                var name: String
+                var dates: String?
+            }
+
+            var url: String
+            var title: String
+            var type: String
+            var text: String
+            var note: String
+            var target: Target
+        }
+
+        var id: String
+        var expect: String
+        var page: Page
+    }
+
+    // Through the app's ShareIntentModel, prompt included.
+    static func run() async -> SuiteResult {
+        var rows: [Row] = []
+        for item in Runner.cases("share-intent", as: Case.self) {
+            let page = item.page
+            let prompt = ShareIntentModel.prompt(url: page.url, title: page.title, type: page.type, text: page.text, note: page.note,
+                                                 target: .init(isTrip: page.target.kind == "trip", name: page.target.name, dates: page.target.dates))
+            let clock = ContinuousClock()
+            let start = clock.now
+            do {
+                let got = try await ShareIntentModel.classify(prompt)
+                let elapsed = start.duration(to: clock.now)
+                let ms = Double(elapsed.components.seconds) * 1000 + Double(elapsed.components.attoseconds) / 1e15
+                rows.append(Row(id: item.id, input: prompt, expect: item.expect, got: got, ok: got == item.expect, ms: ms))
+            } catch {
+                rows.append(Row(id: item.id, input: prompt, expect: item.expect, got: "", ok: false, ms: 0, error: String(describing: error)))
+            }
+        }
+        return Runner.result("share-intent", ShareIntentModel.instructions, rows)
     }
 }
 
@@ -94,19 +106,12 @@ struct ChoiceSuite: Sendable {
     var choices: [String]
     var accept: @Sendable (String, String) -> Bool
 
-    static let share = ChoiceSuite(name: "share-intent", instructions: """
-        Decide what a page the user shared into a travel and expense app is to them.
-        place: A place someone could go to: a restaurant, sight, shop, or a hotel or rental listing that is not yet booked.
-        booking: A confirmation of something already booked: a flight, train, hotel stay, tour or ticket.
-        expense: An order, receipt or bill for something already paid.
-        other: Anything else, or the page does not say enough to tell.
-        """, choices: ["place", "booking", "expense", "other"]) { $0 == $1 }
-
     static let outdoor = ChoiceSuite(name: "outdoor", instructions: """
         Decide whether rain would spoil a trip plan because it mostly happens outdoors.
         outdoor: Mostly outdoors: beaches, islands, parks, hikes, viewpoints, open-air markets, outdoor seating, walking a district.
         indoor: Mostly indoors: museums, aquariums, malls, restaurants and cafes with indoor seating, shows, spas.
-        """, choices: ["outdoor", "indoor"]) { expect, got in (expect == "outdoor") == (got == "outdoor") }
+        unsure: Not enough information to tell.
+        """, choices: ["outdoor", "indoor", "unsure"]) { expect, got in (expect == "outdoor") == (got == "outdoor") }
 
     func run() async -> SuiteResult {
         let schema = DynamicGenerationSchema(name: "Answer", anyOf: choices)

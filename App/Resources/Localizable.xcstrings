@@ -36933,6 +36933,22 @@
         }
       }
     },
+    "Split among everyone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全員で割り勘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大家分摊"
+          }
+        }
+      }
+    },
     "Split by amount": {
       "localizations": {
         "ja": {

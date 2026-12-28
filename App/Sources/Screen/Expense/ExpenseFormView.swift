@@ -169,6 +169,8 @@ struct ExpenseFormView: View {
                 guard !categoryTouched, base.category == nil else { return }
                 withAnimation(.easeOut(duration: 0.25)) { category = guess ?? "" }
             }
+            .splitsSentence(.init(merchant: $merchant, amount: $amount, currency: $currency, payer: $payer, split: $split,
+                                  participants: visibleParticipants, currencies: currencies, ledgerId: base.ledgerId), active: !isEditing)
             .navigationDestination(isPresented: $choosingCurrency) { CurrencyPickerView(selection: $currency) }
             .onChange(of: payer) { _, id in
                 split.setPayer(id, order: participants.map(\.id))
