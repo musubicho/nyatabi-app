@@ -6499,6 +6499,22 @@
     "Apple": {
       "shouldTranslate": false
     },
+    "Apple Intelligence": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 智能"
+          }
+        }
+      }
+    },
     "Apple Maps": {
       "localizations": {
         "ja": {
@@ -7011,6 +7027,22 @@
         }
       }
     },
+    "Automatic Categories": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動分類"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动分类"
+          }
+        }
+      }
+    },
     "Aya": {
       "localizations": {
         "ja": {
@@ -7391,6 +7423,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "依据"
+          }
+        }
+      }
+    },
+    "Basic": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ベーシック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基础"
           }
         }
       }
@@ -15383,6 +15431,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "消费地图"
+          }
+        }
+      }
+    },
+    "Expense categories come from your past expenses, plans and keywords. With Apple Intelligence on (iPhone 15 Pro or later), names those miss are sorted on this iPhone too. Nothing is sent.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分類は過去の記録・旅程・キーワードから決まります。Apple Intelligence をオンにすると（iPhone 15 Pro 以降）、それでも分からない名前もこの iPhone 上で分類されます。内容は送信されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分类来自你过去的记账、行程和关键词。开启 Apple 智能后（iPhone 15 Pro 及以上），这些没认出的名称也会在本机自动分类，内容不会上传。"
           }
         }
       }

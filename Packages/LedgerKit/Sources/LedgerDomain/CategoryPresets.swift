@@ -12,7 +12,7 @@ public enum CategoryPresets {
     public static let other = "other"
 
     public static let all: [CategoryPreset] = [
-        CategoryPreset(id: "food", symbol: "fork.knife", synonyms: ["餐饮", "吃饭", "早餐", "午餐", "晚餐", "夜宵", "居酒屋", "拉面", "寿司", "餐厅", "ランチ", "ラーメン", "レストラン", "restaurant", "lunch", "dinner"]),
+        CategoryPreset(id: "food", symbol: "fork.knife", synonyms: ["餐饮", "吃饭", "早餐", "午餐", "晚餐", "早饭", "午饭", "晚饭", "夜宵", "宵夜", "居酒屋", "拉面", "寿司", "餐厅", "食堂", "定食", "便当", "盖饭", "炒饭", "火锅", "烤肉", "烧肉", "汉堡", "麦当劳", "肯德基", "吉野家", "牛丼", "天妇罗", "乌冬", "ランチ", "ラーメン", "レストラン", "焼肉", "うどん", "そば", "弁当", "丼", "マクドナルド", "すき家", "松屋", "restaurant", "lunch", "dinner", "breakfast", "brunch", "ramen", "sushi", "burger", "McDonald", "KFC"]),
         CategoryPreset(id: "drinks", symbol: "cup.and.saucer.fill", synonyms: ["饮品", "咖啡", "奶茶", "茶", "饮料", "果汁", "コーヒー", "カフェ", "coffee", "cafe"]),
         CategoryPreset(id: "convenience", symbol: "cart.fill", synonyms: ["便利店", "药妆", "零食", "ドラッグストア", "おやつ"]),
         CategoryPreset(id: "alcohol", symbol: "wineglass.fill", synonyms: ["酒水", "啤酒", "清酒", "烧酒", "红酒", "威士忌", "酒吧", "ビール", "日本酒", "beer", "wine"]),

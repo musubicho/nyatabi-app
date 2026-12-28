@@ -52,6 +52,14 @@ enum CategoryModel {
         other: anything else
         """
 
+    static var isReady: Bool {
+        if case .available = SystemLanguageModel.default.availability { true } else { false }
+    }
+
+    static func prewarm() {
+        LanguageModelSession(model: .default, instructions: instructions).prewarm()
+    }
+
     static func classify(_ text: String, model: SystemLanguageModel) async throws -> Result {
         let session = LanguageModelSession(model: model, instructions: instructions)
         let clock = ContinuousClock()

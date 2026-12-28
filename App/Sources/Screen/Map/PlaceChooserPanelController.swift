@@ -269,7 +269,7 @@ final class PlaceChooserPanelController: UIViewController {
     }
 
     private static func row(_ suggestion: PlaceSuggestion, checked: Bool?) -> PlaceListRow {
-        let category = suggestion.category ?? suggestion.planKind.flatMap(category(for:))
+        let category = suggestion.category ?? suggestion.planKind.flatMap(CategoryGuess.category(for:))
         let label = suggestion.category.map(CategoryPresets.displayName(for:)) ?? suggestion.planKind.map(PlanStyle.label(for:))
         let day = suggestion.day.flatMap(LocalClock.day).flatMap(Calendar.current.date(from:))?.formatted(.dateTime.month(.abbreviated).day())
         let symbol = suggestion.category == nil ? suggestion.planKind.map(PlanStyle.symbol(for:)) ?? CategoryStyle.symbol(for: nil) : CategoryStyle.symbol(for: category)
@@ -277,16 +277,6 @@ final class PlaceChooserPanelController: UIViewController {
                             subtitle: [label, day].compactMap { $0 }.joined(separator: " · "), checked: checked)
     }
 
-    private static func category(for kind: PlanKind) -> String? {
-        switch kind {
-        case .lodging: "lodging"
-        case .meal: "food"
-        case .flight: "flights"
-        case .train, .bus: "transit"
-        case .sight: "tickets"
-        case .other: nil
-        }
-    }
 }
 
 extension PlaceChooserPanelController: UICollectionViewDelegate {

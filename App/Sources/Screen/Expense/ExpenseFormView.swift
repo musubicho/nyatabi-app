@@ -5,8 +5,6 @@ import SwiftUI
 import UIKit
 
 struct ExpenseFormView: View {
-    static let categories = CategoryPresets.all.map(\.id)
-
     @State private var participants: [Participant]
     @State private var newGuests: [GuestDraft]
     @State private var includedGuests: Set<EntityID>
@@ -130,7 +128,7 @@ struct ExpenseFormView: View {
                     if let scan { ExpenseFormScanCard(scan: scan) }
                     AmountHeader(amount: $amount, currency: $currency, currencies: currencies, approx: approx, locked: isItemized, focus: $amountFocused) { choosingCurrency = true }
                         .padding(.horizontal, Spacing.xs)
-                    TextField("Merchant or item", text: $merchant).modifier(CapsuleField())
+                    MerchantField(merchant: $merchant, category: pickedCategory)
                     if canSplit {
                         FormCard(title: String(localized: "Paid By"), onAddGuest: { guestEntry = .payer }) {
                             PeoplePicker(participants: visibleParticipants, selected: [payer], dimsUnselected: false) { payer = $0 }
@@ -167,9 +165,9 @@ struct ExpenseFormView: View {
                         .disabled(saving || isReading || merchant.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            .onChange(of: merchant) { _, name in
+            .guessesCategory(merchant: merchant, plan: plans.first { $0.id == planId }) { guess in
                 guard !categoryTouched, base.category == nil else { return }
-                category = CategoryPresets.preset(for: name)?.id ?? ""
+                withAnimation(.easeOut(duration: 0.25)) { category = guess ?? "" }
             }
             .navigationDestination(isPresented: $choosingCurrency) { CurrencyPickerView(selection: $currency) }
             .onChange(of: payer) { _, id in
@@ -306,10 +304,7 @@ struct ExpenseFormView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.s) {
                     Menu {
-                        Picker("Category", selection: pickedCategory) {
-                            Text("Uncategorized").tag("")
-                            ForEach(Self.categories, id: \.self) { Text(CategoryPresets.displayName(for: $0) ?? $0).tag($0) }
-                        }
+                        CategoryPicker(selection: pickedCategory)
                     } label: {
                         MetaChip(title: category.isEmpty ? String(localized: "Uncategorized") : CategoryPresets.displayName(for: category) ?? category, image: CategoryStyle.illustration(for: category))
                     }

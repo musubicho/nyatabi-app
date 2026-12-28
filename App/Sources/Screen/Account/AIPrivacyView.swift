@@ -74,6 +74,16 @@ struct AIPrivacyView: View {
                 .listRowBackground(Color.cardBackground)
             }
             Section {
+                TileRow(String(localized: "Automatic Categories"), symbol: "tag.fill", color: .secondary) {
+                    Text(CategoryModel.isReady ? String(localized: "Apple Intelligence") : String(localized: "Basic"))
+                }
+            } header: {
+                Text("On This iPhone")
+            } footer: {
+                Text("Expense categories come from your past expenses, plans and keywords. With Apple Intelligence on (iPhone 15 Pro or later), names those miss are sorted on this iPhone too. Nothing is sent.")
+            }
+            .listRowBackground(Color.cardBackground)
+            Section {
                 Link(destination: PaywallLinks.privacy) {
                     HStack {
                         Text("Privacy Policy")
