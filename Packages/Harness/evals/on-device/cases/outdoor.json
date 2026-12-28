@@ -1,0 +1,122 @@
+[
+ {
+  "id": "古宇利岛",
+  "expect": "outdoor",
+  "input": "古宇利岛 (sight, at 古宇利島)"
+ },
+ {
+  "id": "美丽海水族馆",
+  "expect": "indoor",
+  "input": "美丽海水族馆 (sight, at 沖縄美ら海水族館)"
+ },
+ {
+  "id": "Snorkeling at Blue Cave",
+  "expect": "outdoor",
+  "input": "Snorkeling at Blue Cave (activity, at Maeda Point)"
+ },
+ {
+  "id": "国际通逛街",
+  "expect": "outdoor",
+  "input": "国际通逛街 (shopping, at 国際通り)"
+ },
+ {
+  "id": "AEON Mall Rycom",
+  "expect": "indoor",
+  "input": "AEON Mall Rycom (shopping, at イオンモール沖縄ライカム)"
+ },
+ {
+  "id": "首里城",
+  "expect": "outdoor",
+  "input": "首里城 (sight)"
+ },
+ {
+  "id": "晚饭 · 烤肉",
+  "expect": "indoor",
+  "input": "晚饭 · 烤肉 (food, at 焼肉 琉球の牛)"
+ },
+ {
+  "id": "teamLab Planets",
+  "expect": "indoor",
+  "input": "teamLab Planets (sight, at teamLab Planets TOKYO)"
+ },
+ {
+  "id": "富士山五合目",
+  "expect": "outdoor",
+  "input": "富士山五合目 (sight, at 富士スバルライン五合目)"
+ },
+ {
+  "id": "河口湖骑车",
+  "expect": "outdoor",
+  "input": "河口湖骑车 (activity, at 河口湖)"
+ },
+ {
+  "id": "Ghibli Museum",
+  "expect": "indoor",
+  "input": "Ghibli Museum (sight, at Mitaka)"
+ },
+ {
+  "id": "上野公园赏樱",
+  "expect": "outdoor",
+  "input": "上野公园赏樱 (sight, at 上野恩賜公園)"
+ },
+ {
+  "id": "Tsukiji outer market breakfast",
+  "expect": "outdoor",
+  "input": "Tsukiji outer market breakfast (food, at Tsukiji Outer Market)"
+ },
+ {
+  "id": "浅草寺",
+  "expect": "outdoor",
+  "input": "浅草寺 (sight, at 浅草寺)"
+ },
+ {
+  "id": "Spa day",
+  "expect": "indoor",
+  "input": "Spa day (activity, at Oedo Onsen)"
+ },
+ {
+  "id": "西湖环湖",
+  "expect": "outdoor",
+  "input": "西湖环湖 (sight, at 西湖)"
+ },
+ {
+  "id": "浙江省博物馆",
+  "expect": "indoor",
+  "input": "浙江省博物馆 (sight, at 浙江省博物馆孤山馆区)"
+ },
+ {
+  "id": "龙井村喝茶",
+  "expect": "outdoor",
+  "input": "龙井村喝茶 (food, at 龙井村)"
+ },
+ {
+  "id": "看演出《宋城千古情》",
+  "expect": "indoor",
+  "input": "看演出《宋城千古情》 (activity, at 宋城)"
+ },
+ {
+  "id": "Chatuchak weekend market",
+  "expect": "outdoor",
+  "input": "Chatuchak weekend market (shopping, at Chatuchak)"
+ },
+ {
+  "id": "ICONSIAM",
+  "expect": "indoor",
+  "input": "ICONSIAM (shopping, at ICONSIAM)"
+ },
+ {
+  "id": "Hike to Victoria Peak",
+  "expect": "outdoor",
+  "input": "Hike to Victoria Peak (activity, at The Peak)"
+ },
+ {
+  "id": "Dim sum lunch",
+  "expect": "indoor",
+  "input": "Dim sum lunch (food, at Tim Ho Wan)"
+ },
+ {
+  "id": "海边日落",
+  "expect": "outdoor",
+  "input": "海边日落 (sight)"
+ }
+]

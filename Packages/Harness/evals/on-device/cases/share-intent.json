@@ -1,0 +1,127 @@
+[
+ {
+  "id": "place-tabelog",
+  "expect": "place",
+  "input": "Shared link: https://tabelog.com/kyoto/A2601/A260201/26002446/\nPage title: 麺屋 猪一 - 京都河原町/ラーメン | 食べログ\nPage type: restaurant\nPage text: 麺屋 猪一 京都河原町駅から徒歩3分 営業時間 11:00〜15:00 18:00〜21:00 定休日 不定休 予算 ¥1,000〜¥1,999 口コミ 4.0\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "place-hotel-listing",
+  "expect": "place",
+  "input": "Shared link: https://www.booking.com/hotel/jp/the-gate-kyoto.html\nPage title: THE GATE HOTEL Kyoto Takasegawa – Updated 2026 Prices\nPage type: Hotel\nPage text: Located in Kyoto, 1.2 km from Nishiki Market. Check availability. Select dates to see prices. Guest reviews 9.1 Superb. Facilities: free WiFi, restaurant, bar.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "place-wikipedia",
+  "expect": "place",
+  "input": "Shared link: https://en.wikipedia.org/wiki/Kinkaku-ji\nPage title: Kinkaku-ji - Wikipedia\nPage type: article\nPage text: Kinkaku-ji, officially named Rokuon-ji, is a Zen Buddhist temple in Kyoto, Japan. It is one of the most popular buildings in Kyoto, attracting many visitors annually.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "place-airbnb-listing",
+  "expect": "place",
+  "input": "Shared link: https://www.airbnb.com/rooms/48291022\nPage title: Machiya townhouse near Gion · Entire home · 2 bedrooms\nPage type: website\nPage text: Entire home hosted by Keiko. 4 guests · 2 bedrooms · 2 beds · 1 bath. Add dates for prices. Where you’ll be: Higashiyama Ward, Kyoto.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "place-museum",
+  "expect": "place",
+  "input": "Shared link: https://www.kyohaku.go.jp/eng/\nPage title: Kyoto National Museum\nPage type: website\nPage text: Opening hours 9:30–17:00 (last entry 16:30). Closed Mondays. Access: 10 min walk from Shichijo Station. Current exhibitions.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "place-xhs-cafe",
+  "expect": "place",
+  "input": "Shared link: https://www.xiaohongshu.com/explore/66f1a2b3\nPage title: 京都鸭川边的宝藏咖啡馆☕️ 一定要去！\nPage type: article\nPage text: 在鸭川边发现的超安静咖啡馆，二楼窗边能看到河景，抹茶拿铁超好喝。地址：京都市中京区木屋町通三条下ル 营业 9:00-18:00 周三休\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "place-ramen-ja",
+  "expect": "place",
+  "input": "Shared link: https://www.ichiran.com/shop/kansai/kyoto-kawaramachi/\nPage title: 一蘭 京都河原町店\nPage type: website\nPage text: 店舗情報 住所 京都府京都市中京区河原町通四条上ル 営業時間 10:00〜翌6:00 席数 49席 アクセス 阪急京都河原町駅 9番出口すぐ\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "place-tour-listing",
+  "expect": "place",
+  "input": "Shared link: https://www.klook.com/activity/1234-arashiyama-sagano-train/\nPage title: Sagano Romantic Train Ticket (Arashiyama) – Klook\nPage type: product\nPage text: From ¥880. Select date and package. Enjoy the scenic ride along the Hozugawa Ravine between Saga Torokko and Kameoka Torokko stations.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "booking-flight",
+  "expect": "booking",
+  "input": "Shared link: https://www.ana.co.jp/en/jp/book-plan/reservation/confirm\nPage title: Reservation complete | ANA\nPage type: FlightReservation\nPage text: Your reservation is complete. Reservation number 8KQ2TX. NH 920 18 Oct 2026 Tokyo (Haneda) 18:30 → Osaka (Itami) 19:40. Passengers: YAMADA/HANAKO MS. Total ¥18,450 charged to VISA ****4242.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "booking-hotel",
+  "expect": "booking",
+  "input": "Shared link: https://secure.booking.com/confirmation.html\nPage title: Your booking is confirmed – Booking.com\nPage type: LodgingReservation\nPage text: Thanks, Hanako! Your booking in Kyoto is confirmed. THE GATE HOTEL Kyoto Takasegawa. Check-in Wed 14 Oct from 15:00. Check-out Sun 18 Oct until 11:00. Confirmation number 4271.553.920. You’ll pay at the property.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "booking-airbnb",
+  "expect": "booking",
+  "input": "Shared link: https://www.airbnb.com/trips/v1/reservation-details/HMXK2YQ8\nPage title: Reservation confirmed · Machiya townhouse near Gion\nPage type: website\nPage text: You’re going to Kyoto! Check-in Oct 14, 4:00 PM. Checkout Oct 18, 10:00 AM. Confirmation code HMXK2YQ8. Total paid ¥86,400.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "booking-train-ja",
+  "expect": "booking",
+  "input": "Shared link: https://smart-ex.jp/reservation/complete\nPage title: 予約完了 | スマートEX\nPage type: TrainReservation\nPage text: ご予約が完了しました。のぞみ 21号 10月14日 東京 9:00発 → 京都 11:15着 7号車 12番A席 お預かり番号 1234 合計 14,170円\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "booking-ctrip-zh",
+  "expect": "booking",
+  "input": "Shared link: https://m.ctrip.com/webapp/hotel/orderdetail/1189234\nPage title: 订单详情 - 携程旅行\nPage type: website\nPage text: 预订成功 京都东山町家民宿 入住 10月14日 离店 10月18日 4晚 1间 订单号 1189234 在线支付 ¥4,280 已支付\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "booking-voucher",
+  "expect": "booking",
+  "input": "Shared link: https://www.klook.com/order/voucher/KLK8812\nPage title: Voucher – Sagano Romantic Train | Klook\nPage type: website\nPage text: Booking confirmed. Booking reference KLK8812. Date: 16 Oct 2026, 10:02 departure. Show this voucher at the station. 2 adults.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "booking-restaurant",
+  "expect": "booking",
+  "input": "Shared link: https://www.tablecheck.com/en/reservations/7f2a\nPage title: Reservation confirmed – Gion Karyo | TableCheck\nPage type: FoodEstablishmentReservation\nPage text: Your reservation is confirmed. Gion Karyo. Friday 16 Oct 2026, 19:00. 2 guests. Kaiseki course. Reservation ID 7F2A.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "expense-amazon",
+  "expect": "expense",
+  "input": "Shared link: https://www.amazon.co.jp/gp/your-account/order-details?orderID=249-1234567\nPage title: 注文の詳細 - Amazon.co.jp\nPage type: Order\nPage text: 注文日 2026年10月9日 注文番号 249-1234567 モバイルバッテリー 10000mAh ¥3,280 配送料 ¥0 注文合計 ¥3,280 お支払い方法 VISA 下4桁 4242\nTarget: ledger \"Everyday\""
+ },
+ {
+  "id": "expense-uber",
+  "expect": "expense",
+  "input": "Shared link: https://riders.uber.com/trips/abc\nPage title: Your Thursday evening trip with Uber\nPage type: website\nPage text: Thanks for riding, Hanako. Total ¥2,640. Trip fare ¥2,400, booking fee ¥240. Paid with Apple Pay. Kyoto Station → Gion Shijo, 15 Oct 2026 21:12.\nTarget: ledger \"Everyday\""
+ },
+ {
+  "id": "expense-apple",
+  "expect": "expense",
+  "input": "Shared link: https://reportaproblem.apple.com/receipt/MS1234\nPage title: Your receipt from Apple\nPage type: website\nPage text: Receipt. Order ID MS1234. iCloud+ 200 GB monthly ¥400. Billed to VISA ****4242. Date 1 Oct 2026.\nTarget: ledger \"Everyday\""
+ },
+ {
+  "id": "expense-taobao-zh",
+  "expect": "expense",
+  "input": "Shared link: https://buyertrade.taobao.com/trade/detail/trade_item_detail.htm?bizOrderId=301\nPage title: 订单详情 - 淘宝网\nPage type: website\nPage text: 交易成功 订单编号 301 旅行收纳袋 7件套 实付款 ¥39.90 付款时间 2026-10-08 22:31 支付宝\nTarget: ledger \"Everyday\""
+ },
+ {
+  "id": "expense-suica",
+  "expect": "expense",
+  "input": "Shared link: https://www.jreast.co.jp/mobilesuica/receipt\nPage title: モバイルSuica チャージ領収書\nPage type: website\nPage text: 領収書 2026年10月15日 チャージ金額 3,000円 お支払い方法 Apple Pay 上記正に領収いたしました\nTarget: ledger \"Everyday\""
+ },
+ {
+  "id": "other-news",
+  "expect": "other",
+  "input": "Shared link: https://www.japantimes.co.jp/news/2026/10/09/kyoto-tourism-tax/\nPage title: Kyoto to raise accommodation tax next year\nPage type: NewsArticle\nPage text: Kyoto city council approved a plan on Thursday to raise its accommodation tax, citing overtourism. The new rates take effect in March.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "other-youtube",
+  "expect": "other",
+  "input": "Shared link: https://www.youtube.com/watch?v=abc\nPage title: Lo-fi beats to study to - YouTube\nPage type: video.other\nPage text: Enjoy the videos and music you love, upload original content, and share it all with friends, family, and the world on YouTube.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "other-github",
+  "expect": "other",
+  "input": "Shared link: https://github.com/groue/GRDB.swift\nPage title: GitHub - groue/GRDB.swift: A toolkit for SQLite databases\nPage type: object\nPage text: A toolkit for SQLite databases, with a focus on application development. Swift 6, iOS 13+.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "other-weather",
+  "expect": "other",
+  "input": "Shared link: https://weather.com/weather/tenday/l/Kyoto\nPage title: Kyoto 10-Day Weather Forecast\nPage type: website\nPage text: Thu 15 | 24°/16° Partly cloudy. Fri 16 | 22°/15° Rain. Sat 17 | 21°/13° Sunny.\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ },
+ {
+  "id": "other-login",
+  "expect": "other",
+  "input": "Shared link: https://www.example-air.com/members/login\nPage title: Sign in\nPage text: Sign in to your account. Email. Password. Forgot password?\nTarget: trip \"Kyoto 5 days\" (2026-10-14 – 2026-10-18)"
+ }
+]

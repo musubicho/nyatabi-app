@@ -1,0 +1,50 @@
+name: OnDeviceProbe
+options:
+  bundleIdPrefix: dev.innei
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: 433DLLA855
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+targets:
+  OnDeviceProbe:
+    type: application
+    platform: iOS
+    sources:
+      - Probe.swift
+      - Suites.swift
+      - path: cases
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-added.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-included.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-cash.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-per-item.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-free.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-discount.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-us.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-eu.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-tax-alipay.png
+        buildPhase: resources
+      - path: ../fixtures/receipt-pages-1.jpg
+        buildPhase: resources
+      - path: ../fixtures/receipt-pages-2.jpg
+        buildPhase: resources
+      - path: ../fixtures/receipt-pages-3.jpg
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.innei.ondeviceprobe

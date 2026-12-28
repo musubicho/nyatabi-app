@@ -11,8 +11,8 @@ if [ -n "$staged" ]; then
   git add -- $staged
 fi
 
-if ! git diff --cached --quiet --diff-filter=ACM -- 'App/*.swift' 'Packages/*.swift'; then
+if ! git diff --cached --quiet --diff-filter=ACM -- 'App/*.swift' 'Packages/*.swift' ':!Packages/Harness'; then
   command -v swiftlint >/dev/null 2>&1 || { echo "pre-commit: swiftlint not found; brew install swiftlint" >&2; exit 1; }
-  git diff --cached --name-only -z --diff-filter=ACM -- 'App/*.swift' 'Packages/*.swift' \
+  git diff --cached --name-only -z --diff-filter=ACM -- 'App/*.swift' 'Packages/*.swift' ':!Packages/Harness' \
     | xargs -0 swiftlint lint --quiet --force-exclude --baseline .swiftlint-baseline.json >&2 || exit 1
 fi

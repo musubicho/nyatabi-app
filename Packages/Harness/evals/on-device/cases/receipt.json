@@ -1,0 +1,104 @@
+[
+ {
+  "id": "receipt-tax-added.png",
+  "images": [
+   "receipt-tax-added.png"
+  ],
+  "currency": "JPY",
+  "amount": 2750,
+  "tax": 250,
+  "method": "card"
+ },
+ {
+  "id": "receipt-tax-included.png",
+  "images": [
+   "receipt-tax-included.png"
+  ],
+  "currency": "JPY",
+  "amount": 606,
+  "tax": 48,
+  "method": "card"
+ },
+ {
+  "id": "receipt-tax-cash.png",
+  "images": [
+   "receipt-tax-cash.png"
+  ],
+  "currency": "JPY",
+  "amount": 1960,
+  "tax": 178,
+  "method": "cash"
+ },
+ {
+  "id": "receipt-tax-per-item.png",
+  "images": [
+   "receipt-tax-per-item.png"
+  ],
+  "currency": "JPY",
+  "amount": 495,
+  "tax": 45,
+  "method": "card"
+ },
+ {
+  "id": "receipt-tax-free.png",
+  "images": [
+   "receipt-tax-free.png"
+  ],
+  "currency": "JPY",
+  "amount": 4200,
+  "tax": 0,
+  "method": "cash"
+ },
+ {
+  "id": "receipt-tax-discount.png",
+  "images": [
+   "receipt-tax-discount.png"
+  ],
+  "currency": "JPY",
+  "amount": 540,
+  "tax": 40,
+  "method": "cash"
+ },
+ {
+  "id": "receipt-tax-us.png",
+  "images": [
+   "receipt-tax-us.png"
+  ],
+  "currency": "USD",
+  "amount": 10.34,
+  "tax": 0.84,
+  "method": "card"
+ },
+ {
+  "id": "receipt-tax-eu.png",
+  "images": [
+   "receipt-tax-eu.png"
+  ],
+  "currency": "EUR",
+  "amount": 9.5,
+  "tax": 0.86,
+  "method": "card"
+ },
+ {
+  "id": "receipt-tax-alipay.png",
+  "images": [
+   "receipt-tax-alipay.png"
+  ],
+  "currency": "CNY",
+  "amount": 25.8,
+  "tax": 0,
+  "method": "alipay"
+ },
+ {
+  "id": "receipt-pages",
+  "images": [
+   "receipt-pages-1.jpg",
+   "receipt-pages-2.jpg",
+   "receipt-pages-3.jpg"
+  ],
+  "currency": "CNY",
+  "amount": 92.55,
+  "tax": null,
+  "method": null
+ }
+]
