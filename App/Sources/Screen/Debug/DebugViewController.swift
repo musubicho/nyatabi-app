@@ -8,6 +8,7 @@ import UIKit
 struct DebugView: View {
     static let spikes: [(id: String, title: String, symbol: String, subtitle: String)] = [
         ("open-sandbox-spike", "JS sandbox engines", "cpu", "JSC vs QuickJS: stopping a runaway script, speed, host calls"),
+        ("open-category-model-spike", "On-device category", "sparkles", "Foundation Models vs the keyword match: a category from the typed name"),
     ]
     static let spreadScenarios: [(id: String, title: String)] = [
         ("open-spread:expense", "Expense"), ("open-spread:journey", "Journey Map"), ("open-spread:map", "Ledger Map"),
@@ -272,6 +273,7 @@ final class DebugViewController: UIHostingController<DebugView> {
         case "open-siri-settings": return SiriSettingsViewController()
         case "open-live-activity-settings": return LiveActivitySettingsViewController()
         case "open-sandbox-spike": return UIHostingController(rootView: SandboxSpikeView())
+        case "open-category-model-spike": return UIHostingController(rootView: CategoryModelSpikeView())
         case let route where route == "open-footprint-insights" || route.hasPrefix("open-footprint-insights:"):
             return Self.footprintInsights(route.split(separator: ":").dropFirst().map(String.init))
         case let route where route == "open-footprint-map" || route.hasPrefix("open-footprint-map:"):

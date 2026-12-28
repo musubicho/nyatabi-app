@@ -1,0 +1,941 @@
+[
+ {
+  "text": "鳗鱼饭",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "烤肉",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "定食",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "麦当劳",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "吉野家",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "一兰拉面",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "牛丼",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "火锅",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "汉堡",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "天妇罗",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "炸猪排",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "大阪烧",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "章鱼烧",
+  "expect": [
+   "food",
+   "desserts"
+  ]
+ },
+ {
+  "text": "食堂",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "便当",
+  "expect": [
+   "food",
+   "convenience"
+  ]
+ },
+ {
+  "text": "中午吃的乌冬",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "海底捞",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "萨莉亚",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "蟹道乐",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "回转寿司",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "午饭",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "早饭",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "晚饭",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "宵夜",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "和牛",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "叉烧饭",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "煎饺",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "焼肉",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "うどん",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "牛タン",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "お好み焼き",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "すき家",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "回転寿司",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "Burger King",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "KFC",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "Shake Shack",
+  "expect": [
+   "food"
+  ]
+ },
+ {
+  "text": "星巴克",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "瑞幸",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "喜茶",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "蓝瓶咖啡",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "自动贩卖机",
+  "expect": [
+   "drinks",
+   "convenience"
+  ]
+ },
+ {
+  "text": "ドトール",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "スタバ",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "bubble tea",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "Starbucks",
+  "expect": [
+   "drinks"
+  ]
+ },
+ {
+  "text": "居酒屋",
+  "expect": [
+   "food",
+   "alcohol"
+  ]
+ },
+ {
+  "text": "生啤",
+  "expect": [
+   "alcohol"
+  ]
+ },
+ {
+  "text": "ハイボール",
+  "expect": [
+   "alcohol"
+  ]
+ },
+ {
+  "text": "鸟贵族",
+  "expect": [
+   "food",
+   "alcohol"
+  ]
+ },
+ {
+  "text": "精酿",
+  "expect": [
+   "alcohol"
+  ]
+ },
+ {
+  "text": "可丽饼",
+  "expect": [
+   "desserts"
+  ]
+ },
+ {
+  "text": "パフェ",
+  "expect": [
+   "desserts"
+  ]
+ },
+ {
+  "text": "抹茶冰淇淋",
+  "expect": [
+   "desserts"
+  ]
+ },
+ {
+  "text": "布丁",
+  "expect": [
+   "desserts"
+  ]
+ },
+ {
+  "text": "大福",
+  "expect": [
+   "desserts",
+   "souvenirs"
+  ]
+ },
+ {
+  "text": "7-11",
+  "expect": [
+   "convenience"
+  ]
+ },
+ {
+  "text": "全家",
+  "expect": [
+   "convenience"
+  ]
+ },
+ {
+  "text": "ローソン",
+  "expect": [
+   "convenience"
+  ]
+ },
+ {
+  "text": "松本清",
+  "expect": [
+   "convenience",
+   "shopping",
+   "medical"
+  ]
+ },
+ {
+  "text": "唐吉诃德",
+  "expect": [
+   "shopping",
+   "convenience"
+  ]
+ },
+ {
+  "text": "永旺超市",
+  "expect": [
+   "groceries"
+  ]
+ },
+ {
+  "text": "买水果",
+  "expect": [
+   "groceries"
+  ]
+ },
+ {
+  "text": "业务超市",
+  "expect": [
+   "groceries"
+  ]
+ },
+ {
+  "text": "黑门市场",
+  "expect": [
+   "groceries",
+   "food"
+  ]
+ },
+ {
+  "text": "公交",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "西瓜卡充值",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "新干线",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "成田特快",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "利木津巴士",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "京急",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "机场大巴",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "轮渡",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "缆车",
+  "expect": [
+   "transit",
+   "tickets"
+  ]
+ },
+ {
+  "text": "共享单车",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "地下鉄",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "バス",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "Suica top-up",
+  "expect": [
+   "transit"
+  ]
+ },
+ {
+  "text": "GO 打车",
+  "expect": [
+   "taxi"
+  ]
+ },
+ {
+  "text": "出租车",
+  "expect": [
+   "taxi"
+  ]
+ },
+ {
+  "text": "Grab",
+  "expect": [
+   "taxi"
+  ]
+ },
+ {
+  "text": "タクシー",
+  "expect": [
+   "taxi"
+  ]
+ },
+ {
+  "text": "加油",
+  "expect": [
+   "driving"
+  ]
+ },
+ {
+  "text": "停车费",
+  "expect": [
+   "driving"
+  ]
+ },
+ {
+  "text": "租车",
+  "expect": [
+   "driving"
+  ]
+ },
+ {
+  "text": "高速费",
+  "expect": [
+   "driving"
+  ]
+ },
+ {
+  "text": "春秋航空",
+  "expect": [
+   "flights"
+  ]
+ },
+ {
+  "text": "机票",
+  "expect": [
+   "flights"
+  ]
+ },
+ {
+  "text": "乐桃航空",
+  "expect": [
+   "flights"
+  ]
+ },
+ {
+  "text": "行李超重费",
+  "expect": [
+   "flights"
+  ]
+ },
+ {
+  "text": "东横INN",
+  "expect": [
+   "lodging"
+  ]
+ },
+ {
+  "text": "APA酒店",
+  "expect": [
+   "lodging"
+  ]
+ },
+ {
+  "text": "民宿",
+  "expect": [
+   "lodging"
+  ]
+ },
+ {
+  "text": "胶囊旅馆",
+  "expect": [
+   "lodging"
+  ]
+ },
+ {
+  "text": "温泉旅馆",
+  "expect": [
+   "lodging"
+  ]
+ },
+ {
+  "text": "Airbnb",
+  "expect": [
+   "lodging"
+  ]
+ },
+ {
+  "text": "ホテル",
+  "expect": [
+   "lodging"
+  ]
+ },
+ {
+  "text": "环球影城",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "迪士尼",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "东京塔",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "金阁寺",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "晴空塔",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "teamLab",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "摩天轮",
+  "expect": [
+   "tickets",
+   "entertainment"
+  ]
+ },
+ {
+  "text": "过山车",
+  "expect": [
+   "tickets",
+   "entertainment"
+  ]
+ },
+ {
+  "text": "水族馆",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "动物园",
+  "expect": [
+   "tickets"
+  ]
+ },
+ {
+  "text": "観覧車",
+  "expect": [
+   "tickets",
+   "entertainment"
+  ]
+ },
+ {
+  "text": "Ferris wheel",
+  "expect": [
+   "tickets",
+   "entertainment"
+  ]
+ },
+ {
+  "text": "演唱会门票",
+  "expect": [
+   "tickets",
+   "entertainment"
+  ]
+ },
+ {
+  "text": "冲浪",
+  "expect": [
+   "entertainment",
+   "tickets"
+  ]
+ },
+ {
+  "text": "潜水体验",
+  "expect": [
+   "entertainment",
+   "tickets"
+  ]
+ },
+ {
+  "text": "滑雪",
+  "expect": [
+   "entertainment",
+   "tickets"
+  ]
+ },
+ {
+  "text": "和服租赁",
+  "expect": [
+   "entertainment",
+   "shopping"
+  ]
+ },
+ {
+  "text": "卡拉OK",
+  "expect": [
+   "entertainment"
+  ]
+ },
+ {
+  "text": "钱汤",
+  "expect": [
+   "entertainment"
+  ]
+ },
+ {
+  "text": "足疗",
+  "expect": [
+   "entertainment"
+  ]
+ },
+ {
+  "text": "电玩城",
+  "expect": [
+   "entertainment"
+  ]
+ },
+ {
+  "text": "扭蛋",
+  "expect": [
+   "shopping",
+   "entertainment"
+  ]
+ },
+ {
+  "text": "サーフィン",
+  "expect": [
+   "entertainment",
+   "tickets"
+  ]
+ },
+ {
+  "text": "着物レンタル",
+  "expect": [
+   "entertainment",
+   "shopping"
+  ]
+ },
+ {
+  "text": "銭湯",
+  "expect": [
+   "entertainment"
+  ]
+ },
+ {
+  "text": "surfing lesson",
+  "expect": [
+   "entertainment",
+   "tickets"
+  ]
+ },
+ {
+  "text": "优衣库",
+  "expect": [
+   "shopping"
+  ]
+ },
+ {
+  "text": "无印良品",
+  "expect": [
+   "shopping"
+  ]
+ },
+ {
+  "text": "Bic Camera",
+  "expect": [
+   "shopping"
+  ]
+ },
+ {
+  "text": "买鞋",
+  "expect": [
+   "shopping"
+  ]
+ },
+ {
+  "text": "手表",
+  "expect": [
+   "shopping"
+  ]
+ },
+ {
+  "text": "白色恋人",
+  "expect": [
+   "souvenirs",
+   "desserts"
+  ]
+ },
+ {
+  "text": "东京香蕉",
+  "expect": [
+   "souvenirs",
+   "desserts"
+  ]
+ },
+ {
+  "text": "伴手礼",
+  "expect": [
+   "souvenirs"
+  ]
+ },
+ {
+  "text": "明信片",
+  "expect": [
+   "souvenirs"
+  ]
+ },
+ {
+  "text": "感冒药",
+  "expect": [
+   "medical"
+  ]
+ },
+ {
+  "text": "牙医",
+  "expect": [
+   "medical"
+  ]
+ },
+ {
+  "text": "创可贴",
+  "expect": [
+   "medical",
+   "household"
+  ]
+ },
+ {
+  "text": "薬局",
+  "expect": [
+   "medical"
+  ]
+ },
+ {
+  "text": "eSIM",
+  "expect": [
+   "telecom"
+  ]
+ },
+ {
+  "text": "流量卡",
+  "expect": [
+   "telecom"
+  ]
+ },
+ {
+  "text": "随身wifi租赁",
+  "expect": [
+   "telecom"
+  ]
+ },
+ {
+  "text": "换汇",
+  "expect": [
+   "visa_insurance"
+  ]
+ },
+ {
+  "text": "旅游保险",
+  "expect": [
+   "visa_insurance"
+  ]
+ },
+ {
+  "text": "日本签证",
+  "expect": [
+   "visa_insurance"
+  ]
+ },
+ {
+  "text": "ATM取现手续费",
+  "expect": [
+   "visa_insurance"
+  ]
+ },
+ {
+  "text": "投币洗衣",
+  "expect": [
+   "household"
+  ]
+ },
+ {
+  "text": "コインランドリー",
+  "expect": [
+   "household"
+  ]
+ },
+ {
+  "text": "牙刷",
+  "expect": [
+   "household"
+  ]
+ },
+ {
+  "text": "ChatGPT Plus",
+  "expect": [
+   "subscriptions"
+  ]
+ },
+ {
+  "text": "YouTube Premium",
+  "expect": [
+   "subscriptions"
+  ]
+ },
+ {
+  "text": "Apple Music",
+  "expect": [
+   "subscriptions"
+  ]
+ },
+ {
+  "text": "电费",
+  "expect": [
+   "utilities"
+  ]
+ },
+ {
+  "text": "房租",
+  "expect": [
+   "rent"
+  ]
+ },
+ {
+  "text": "燃气费",
+  "expect": [
+   "utilities"
+  ]
+ },
+ {
+  "text": "给小明的红包",
+  "expect": [
+   "other"
+  ]
+ }
+]
