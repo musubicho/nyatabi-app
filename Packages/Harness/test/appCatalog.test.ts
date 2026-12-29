@@ -3,33 +3,9 @@ import { test } from 'node:test';
 
 import { appGuide, catalog, catalogIndex } from '../src/app/catalog.ts';
 import { chatFunctions, chatSystemPrompt } from '../src/scenes/index.ts';
-import { openScreenTool } from '../src/tools/openScreen.ts';
-import type { CardContext } from '../src/tools/support/sceneTool.ts';
-import { ProposalFailure } from '../src/tools/support/parse.ts';
-
-const cardContext = (scope: 'home' | 'ledger') => ({ scope, ledgerId: scope === 'ledger' ? 'L1' : null } as CardContext);
-const openScreen = async (args: unknown, scope: 'home' | 'ledger' = 'home') => {
-  try {
-    return await openScreenTool.card!(args, cardContext(scope));
-  } catch (error) {
-    if (error instanceof ProposalFailure) return { error: error.message };
-    throw error;
-  }
-};
-
-test('open_screen makes an open card for a catalog screen', async () => {
-  assert.deepEqual(await openScreen({ screen: 'settings.widgets' }), { kind: 'openScreen', targetLedgerId: null });
-  assert.deepEqual(await openScreen({ screen: 'ledger.settings' }, 'ledger'), { kind: 'openScreen', targetLedgerId: null });
-});
-
-test('open_screen refuses screens the catalog lacks and ledger screens outside a ledger', async () => {
-  assert.match((await openScreen({ screen: 'settings.teleport' }) as { error: string }).error, /Unknown screen/);
-  assert.match((await openScreen({ screen: 'ledger.settings' }, 'home') as { error: string }).error, /ledger chat/);
-});
-
 for (const kind of ['home', 'ledger', 'trip'] as const) {
-  test(`the ${kind} chat can open screens`, () => {
-    assert.ok(chatFunctions(kind).some(tool => tool.definition.name === 'open_screen'));
+  test(`the ${kind} chat can open screens with a card`, () => {
+    assert.ok(chatFunctions(kind).some(tool => tool.definition.name === 'show_card'));
   });
 }
 
@@ -122,25 +98,8 @@ test('app_guide for an unknown topic lists the topics it knows', () => {
   assert.match(guide.error, /liveActivity/);
 });
 
-test('an open card tells the model it was shown, and is not listed with the proposal cards', async () => {
-  const { MemoryStore } = await import('./support/memoryStore.ts');
-  const store = new MemoryStore('C1');
-  store.begin('R1', 'where are widget settings');
-  await store.checkpoint('C1', 'R1', 'A1', JSON.stringify({ role: 'assistant', stopReason: 'toolUse', timestamp: 1,
-    content: [{ type: 'toolCall', id: 'T1', name: 'open_screen', arguments: { screen: 'settings.widgets' } }] }));
-  const shown = await store.commitToolExecution({ conversationId: 'C1', runId: 'R1', assistantMessageId: 'A1', toolCallId: 'T1', name: 'open_screen',
-    arguments: '{"screen":"settings.widgets"}', outcome: { kind: 'openScreen', targetLedgerId: null } });
-  assert.match(shown.resultJSON, /\\"status\\":\\"awaiting_tap\\"/);
-  assert.deepEqual(store.cards, []);
-});
-
-test('a completed ledger still opens screens, since opening one changes no records', async () => {
-  const { validateCard } = await import('../src/tools/support/card.ts');
-  const archived = { id: 'L1', name: 'Kyoto', archivedAt: '2026-12-01 00:00:00.000' };
-  const reader = { conversation: async (id: string) => ({ id, scope: 'ledger', ledgerId: 'L1' }), ledger: async () => archived };
-  const context = { reader, env: { now: 0, locale: 'en-US', timeZone: 'Asia/Tokyo', actorId: 'A1' }, conversationId: 'C1' } as never;
-  assert.deepEqual(await validateCard(openScreenTool, { screen: 'ledger.export' }, context), { kind: 'openScreen', targetLedgerId: null });
+test('a completed ledger still offers cards, so it can send the user to a screen', () => {
   for (const kind of ['ledger', 'trip'] as const) {
-    assert.ok(chatFunctions(kind, true, true).some(tool => tool.definition.name === 'open_screen'), `${kind} read-only chats offer open_screen`);
+    assert.ok(chatFunctions(kind, true, true).some(tool => tool.definition.name === 'show_card'), `${kind} read-only chats offer show_card`);
   }
 });

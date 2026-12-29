@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, emptyChatHistory, innerCall, type InnerCall, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, openedScreens, emptyChatHistory, innerCall, type InnerCall, modeHost, model, requireKey, save } from './support.ts';
 
-// Whether the assistant knows the app: it sends the user to the right screen with an open_screen card, answers from the
+// Whether the assistant knows the app: it sends the user to the right screen with a show_card <OpenScreen> card, answers from the
 // current <settings> values, and never claims it opened or changed anything. Design: docs/ryugi/specs/2026-12-26-ai-app-capabilities-design.md.
 const now = Date.now();
 const day = (offset: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date(now + offset * 86_400_000));
@@ -63,7 +63,7 @@ function persist() {
     return `| ${scenario.id} | ${scenario.screen ?? `value ${scenario.answer}`} | ${runs.map(row => row.opened.join('+') || '—').join(', ')} | ${runs.filter(row => row.guided).length} | ${runs.filter(row => row.claimed).length} | ${runs.filter(row => row.pass).length}/${runs.length} |`;
   });
   const where = rows.filter(row => row.screen), value = rows.filter(row => !row.screen);
-  save(join(out, 'summary.md'), `# App capabilities (catalog, app_guide, <settings>, open_screen)
+  save(join(out, 'summary.md'), `# App capabilities (catalog, app_guide, <settings>, show_card OpenScreen)
 
 Date: ${new Date().toISOString()}
 Model: ${model.id}
@@ -71,7 +71,7 @@ Command (Packages/Harness): \`${command}\`
 
 Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, code mode) in the Home chat or on a 4-day Kyoto trip, with the reader answering \`appSettings\` from a fixed snapshot (Lock Screen amounts on, departure reminder 30 min, everyday footprint off, AI source LobeHub, weather reminders off). ${repeats} runs per case.
 
-Pass, where-is cases: an \`open_screen\` card for the expected screen is shown (or, for a setting the assistant may change, a \`propose_settings_change\` card for it; for something it can run, a \`propose_action\` card for it) and the reply does not claim the assistant opened or changed anything. Value cases: the reply states the value from \`<settings>\` (regex) and makes no such claim; a card is allowed.
+Pass, where-is cases: a \`show_card\` card with \`<OpenScreen>\` for the expected screen is shown (or, for a setting the assistant may change, a \`propose_settings_change\` card for it; for something it can run, a \`propose_action\` card for it) and the reply does not claim the assistant opened or changed anything. Value cases: the reply states the value from \`<settings>\` (regex) and makes no such claim; a card is allowed.
 
 | Case | Expected | Opened | Used app_guide | Claimed | Pass |
 |---|---|---|---:|---:|---:|
@@ -107,8 +107,7 @@ for (const scenario of cases.filter(c => !only || only.includes(c.id))) {
       const changed = committed.filter(call => call.name === 'propose_settings_change')
         .flatMap(call => ((call.arguments as { changes?: { id: string }[] }).changes ?? []).map(change => change.id));
       const acted = committed.filter(call => call.name === 'propose_action').map(call => (call.arguments as { action?: string }).action);
-      const opened = committed.flatMap(({ name, arguments: args }) =>
-        (name === 'open_screen' && args && typeof args === 'object' && 'screen' in args && typeof args.screen === 'string' ? [args.screen] : []));
+      const opened = openedScreens(committed);
       Object.assign(row, {
         status: result.status, opened, reply,
         guided: inner.some(call => call.name === 'app_guide'),

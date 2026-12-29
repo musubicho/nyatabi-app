@@ -68,6 +68,7 @@ final class ChatViewController: UIViewController {
     var choiceSelections: [EntityID: Int] = [:]
     var choicePeople: [EntityID: Set<String>] = [:]
     var answeringChoice: EntityID?
+    let uiCards = UICardRuns()
     let pendingTaps = ChatPendingTaps()
     var confirmHeldOnAppear: EntityID?
     var signInWasNeeded: Bool?
@@ -353,7 +354,7 @@ final class ChatViewController: UIViewController {
                                                        .booking: bookingConfigure(), .nearbyResult: nearbyConfigure(), .weatherNotice: weatherConfigure(),
                                                        .choice: choiceConfigure(), .openScreen: openScreenConfigure(), .settingsChange: settingsChangeConfigure(),
                                                        .importProposal: importProposalConfigure(), .feedback: feedbackConfigure(),
-                                                       .actionProposal: actionProposalConfigure()]
+                                                       .actionProposal: actionProposalConfigure(), .uiCard: uiCardConfigure()]
         // Drafts keep one registration so every streamed frame reconfigures the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, path, message in
             configures[message.kind]?(cell, path, message)

@@ -51,6 +51,9 @@ public enum MessageKind: String, Sendable, Codable, CaseIterable {
     case feedback
     // A propose_action card: one app action (export, a link, mark done, reopen) run by the app on the tap; the message records the answer.
     case actionProposal
+    // A show_card card: the assistant's TSX program, its data and last tree (UICardPayload). Pending while it can be used, accepted once
+    // submitted, dismissed when the chat moves on; only the device that made it runs it.
+    case uiCard
 }
 
 public enum ProposalState: String, Sendable, Codable {

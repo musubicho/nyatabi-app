@@ -56,6 +56,7 @@ final class ChatSession {
     // The cards the reply is writing, by their place among the cards its call creates.
     var drafts: [Int: Message] = [:]
     var holdsNearbyDraft = false
+    let cardDrafts = UICardDrafts()
 
     private var fake: FakeRunner? { runner as? FakeRunner }
     var fakeReply: String? { fake?.reply }

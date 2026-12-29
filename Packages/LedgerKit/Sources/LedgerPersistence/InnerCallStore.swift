@@ -7,8 +7,15 @@ extension LedgerStore {
     static func cardStatus(_ kind: MessageKind) -> String { kind == .openScreen || kind == .feedback ? "awaiting_tap" : "pending_confirmation" }
 
     // A pending card (an open card has no state), linked to the run of the assistant message that made it.
+    // A uiCard records the device that made it: only that device runs it (UICardPayload.device).
     static func insertProposal(_ db: Database, _ conversationId: EntityID, _ source: String, kind: MessageKind, targetLedgerId: EntityID?,
-                               payload: String, places: String? = nil, id: EntityID, at now: Date) throws -> EntityID {
+                               payload: String, places: String? = nil, id: EntityID, at now: Date, device: EntityID? = nil) throws -> EntityID {
+        var payload = payload
+        if kind == .uiCard {
+            guard var object = try? AgentJSON.object(payload), object["program"] is String else { throw AgentStoreError.invalidMessage(.outcomeKind) }
+            object["device"] = device?.description ?? NSNull()
+            payload = try AgentJSON.encode(object)
+        }
         if kind == .ledgerProposal {
             try db.execute(sql: "UPDATE message SET proposalState = 'dismissed', updatedAt = ? WHERE conversationId = ? AND kind = 'ledgerProposal' AND proposalState = 'pending'",
                            arguments: [now, conversationId.description])
@@ -36,10 +43,10 @@ extension LedgerStore {
                   try AgentJSON.calls(source.payload).contains(where: { $0.id == toolCallId && $0.name == "repl" }),
                   innerId.hasPrefix(toolCallId + ":"), Self.cardTools.contains(name) else { throw AgentStoreError.identityConflict }
             if let existing = try Self.execution(db, conversationId, source.id, innerId) { return existing }
-            guard case .accepted(let kind, let targetLedgerId, let places) = outcome else { throw AgentStoreError.invalidMessage(.outcomeKind) }
+            guard case .accepted(let kind, let targetLedgerId, let places, let stored) = outcome else { throw AgentStoreError.invalidMessage(.outcomeKind) }
             let now = Date()
-            let id = try Self.insertProposal(db, conversationId, source.id, kind: kind, targetLedgerId: targetLedgerId, payload: canonical, places: places,
-                                        id: EntityID(), at: now)
+            let id = try Self.insertProposal(db, conversationId, source.id, kind: kind, targetLedgerId: targetLedgerId, payload: stored ?? canonical, places: places,
+                                        id: EntityID(), at: now, device: actorId)
             let result = try AgentJSON.encode([
                 "role": "toolResult", "toolCallId": innerId, "toolName": name,
                 "content": [["type": "text", "text": try AgentJSON.encode(["proposalId": id.description, "status": Self.cardStatus(kind)])]],

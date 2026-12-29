@@ -631,6 +631,7 @@ schemes:
         - package: LedgerKit/LedgerDomainTests
         - package: LedgerKit/LedgerPersistenceTests
         - package: LedgerKit/LedgerSyncTests
+        - package: AgentSDK/AgentClientTests
     archive:
       preActions:
         - *agent-runtime

@@ -196,7 +196,7 @@ enum SettingsWriter {
         },
     ]
 
-    private static let bools: Set<String> = [
+    static let bools: Set<String> = [
         "footprint.pauseWhenStill", "footprint.autoFine", "footprint.readWorkouts", "footprint.suggestPlaces",
         "widget.showAmounts.home", "widget.showAmounts.lock", "liveActivity.showsDuringTrips", "liveActivity.showsSpend", "liveActivity.departureReminder",
         "liveActivity.liveDistance", "weatherReminders.enabled", "experiments.watchFootprints", "backup.automatic", "chat.shareLocation",

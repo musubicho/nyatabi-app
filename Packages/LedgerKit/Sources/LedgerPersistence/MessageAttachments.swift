@@ -47,7 +47,10 @@ public struct SharedSource: Codable, Hashable, Sendable {
 }
 
 public struct ChoiceAnswer: Codable, Hashable, Sendable {
-    public enum Scene: String, Codable, Sendable { case place, date, people }
+    // card: a show_card Submit; values holds one JSON object of the named inputs, label the bubble's summary.
+    public enum Scene: String, Codable, Sendable { case place, date, people, card }
+
+    public static let cardValuesLimit = 8000
 
     public let messageId: EntityID
     public let scene: Scene
@@ -61,8 +64,9 @@ public struct ChoiceAnswer: Codable, Hashable, Sendable {
 
     public init(messageId: EntityID, scene: Scene, values: [String], label: String, place: Candidate? = nil, stay: DateInterval? = nil, ref: Int? = nil) throws {
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (1...12).contains(values.count), values.allSatisfy({ !$0.isEmpty && $0.count <= 300 }), !label.isEmpty, label.count <= 300,
-              (scene == .place) == (place != nil) else { throw AgentStoreError.invalidMessage(.choiceAnswer) }
+        let valid = scene == .card ? values.count == 1 && (2...Self.cardValuesLimit).contains(values[0].count) && values[0].hasPrefix("{")
+            : (1...12).contains(values.count) && values.allSatisfy({ !$0.isEmpty && $0.count <= 300 })
+        guard valid, !label.isEmpty, label.count <= 300, (scene == .place) == (place != nil) else { throw AgentStoreError.invalidMessage(.choiceAnswer) }
         if let place { _ = try MessageAttachments(places: [place]) }
         self.messageId = messageId
         self.scene = scene
@@ -108,6 +112,7 @@ public struct ChoiceAnswer: Codable, Hashable, Sendable {
                 }
             case .date: "The user picked on your ask_date card: \(values.joined(separator: ", ")) (\(label))."
             case .people: "The user picked on your ask_people card: \(label)."
+            case .card: "The user submitted your show_card card (their bubble says: \(label)). Its named inputs:\n\(values[0])"
             }
         }
     }
@@ -138,7 +143,8 @@ public struct MessageAttachments: Codable, Hashable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(places: try container.decodeIfPresent([Candidate].self, forKey: .places) ?? [],
                       sources: try container.decodeIfPresent([SharedSource].self, forKey: .sources) ?? [],
-                      answer: try container.decodeIfPresent(ChoiceAnswer.self, forKey: .answer))
+                      // An answer a newer app wrote (a scene this one does not know) is left out, so the message itself still syncs.
+                      answer: try? container.decodeIfPresent(ChoiceAnswer.self, forKey: .answer))
     }
 
     public func encode(to encoder: Encoder) throws {

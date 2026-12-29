@@ -23,6 +23,8 @@ extension ChatViewController {
             case .place: cell.contentConfiguration = placeChoice(message, phase)
             case .date: cell.contentConfiguration = dateChoice(message, phase)
             case .people: cell.contentConfiguration = peopleChoice(message, phase)
+            // A pick card never carries the card scene: that answer belongs to a show_card card.
+            case .card: cell.contentConfiguration = nil
             }
         }
     }
@@ -119,6 +121,7 @@ extension ChatViewController {
         case .place: String(localized: "I'm here")
         case .date: answer.label
         case .people: String(localized: "Split with \(answer.label)")
+        case .card: answer.label
         }
         let text = custom ?? fallback
         // A second tap can land before the card folds; the first one already answered it.

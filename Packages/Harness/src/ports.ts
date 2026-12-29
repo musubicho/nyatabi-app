@@ -183,7 +183,7 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces' | 'openScreen' | 'settingsChange' | 'actionProposal' | 'importProposal' | 'feedback'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace> } | { text: string; card?: string; cardKind?: 'expenseBackfill'; choice?: boolean } | { error: string };
+export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces' | 'settingsChange' | 'actionProposal' | 'importProposal' | 'feedback' | 'uiCard'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace>; /** What the message stores instead of the call's arguments (a uiCard's compiled program and tree). */ payload?: string } | { text: string; card?: string; cardKind?: 'expenseBackfill'; choice?: boolean } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

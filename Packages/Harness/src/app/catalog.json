@@ -79,8 +79,8 @@
     { "id": "ledger.exportExcel", "summary": "Export the ledger as an Excel file to share or save to Files.", "via": "propose_action export_excel" },
     { "id": "ledger.inviteLink", "summary": "Share a link that lets someone join the ledger.", "via": "propose_action invite_link" },
     { "id": "footprint.share", "summary": "Share a footprint card, replay the trail, export GPX, CSV, GeoJSON or KML.", "via": "ledger menu, or Settings › Footprint" },
-    { "id": "footprint.import", "summary": "Import tracks from JSON, GPX or GeoJSON.", "via": "open_screen settings.footprint" },
+    { "id": "footprint.import", "summary": "Import tracks from JSON, GPX or GeoJSON.", "via": "OpenScreen settings.footprint" },
     { "id": "groupChat", "summary": "Each shared trip has a group chat: messages, polls, live location, and the assistant on @mention.", "via": "the trip's group chat" },
-    { "id": "backup.restore", "summary": "Restore from an iCloud backup point.", "via": "open_screen settings.backup" }
+    { "id": "backup.restore", "summary": "Restore from an iCloud backup point.", "via": "OpenScreen settings.backup" }
   ]
 }

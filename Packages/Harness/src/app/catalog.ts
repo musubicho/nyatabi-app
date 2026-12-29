@@ -1,6 +1,6 @@
 import data from './catalog.json' with { type: 'json' };
 
-// What the app can do and where: the one list the prompt index, app_guide, open_screen and the app's SettingsRegistry all follow.
+// What the app can do and where: the one list the prompt index, app_guide, show_card's <Setting> and <OpenScreen>, and the app's SettingsRegistry all follow.
 // The app's tests check that its registry has exactly these setting and screen ids.
 
 export type SettingValue = string | number | boolean;

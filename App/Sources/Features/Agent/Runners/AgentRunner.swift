@@ -42,6 +42,7 @@ enum AgentStatus: Equatable {
         case "propose_action": String(localized: "Preparing an action…")
         case "propose_import": String(localized: "Preparing the import…")
         case "propose_settings_change": String(localized: "Preparing the settings change…")
+        case "show_card": String(localized: "Preparing a card…")
         case "feedback": String(localized: "Writing the report…")
         case "read_file": String(localized: "Reading the file…")
         case "propose_ledger": String(localized: "Preparing the new trip…")

@@ -35,7 +35,7 @@ function normalized(setting: CatalogSetting, raw: string): string {
       if (!/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$|^UTC$/.test(value)) fail(`${setting.id} takes an IANA time zone such as Asia/Tokyo.`);
       return value;
     default:
-      return fail(`${setting.id} cannot be changed from chat; use open_screen.`);
+      return fail(`${setting.id} cannot be changed from chat; show_card with <OpenScreen screen="${setting.screen}" /> sends the user there.`);
   }
 }
 
@@ -58,7 +58,7 @@ export const proposeSettingsChangeTool: SceneTool = {
         },
       },
     },
-    instructions: 'To change settings; check app_guide for values. Not [N] (open_screen). Say what Apply will change: until the user taps it nothing has changed, so never say it did.',
+    instructions: 'To change settings; check app_guide for values. Not [N]: a show_card with only <OpenScreen> to its screen. Several related or dependent settings the user may want to adjust: show_card. Say what Apply will change: until the user taps it nothing has changed, so never say it did.',
   },
   async card(args, { reader, scope, ledgerId }) {
     const raw = object(args).changes;
@@ -70,7 +70,7 @@ export const proposeSettingsChangeTool: SceneTool = {
       const change = object(item);
       const id = string(change, 'id');
       const setting = findSetting(id) ?? fail(`Unknown setting "${id}". Use a setting id from <app_catalog>.`);
-      if (setting.risk === 'navigate') fail(`${id} is changed by the user on its screen; use open_screen instead.`);
+      if (setting.risk === 'navigate') fail(`${id} is changed by the user on its screen; show_card with <OpenScreen screen="${setting.screen}" /> instead.`);
       if (setting.scope === 'ledger' && scope !== 'ledger') fail(`${id} belongs to a ledger; change it from that ledger chat.`);
       if (seen.has(id)) fail(`Name each setting once; ${id} is repeated.`);
       seen.add(id);

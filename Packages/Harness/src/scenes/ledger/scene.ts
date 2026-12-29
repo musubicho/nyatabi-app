@@ -1,8 +1,8 @@
 import { chatPrompt, ledgerScope, tripScope } from '../../prompts/chatBase.ts';
 import { appGuideTool } from '../../tools/appGuide.ts';
-import { openScreenTool } from '../../tools/openScreen.ts';
 import { proposeActionTool } from '../../tools/proposeAction.ts';
 import { proposeSettingsChangeTool } from '../../tools/proposeSettingsChange.ts';
+import { showCardTool } from '../../tools/showCard.ts';
 import { askDateTool, askPeopleTool, askPlaceTool } from '../../tools/ask.ts';
 import { readChatHistoryTool, searchChatHistoryTool } from '../../tools/history.ts';
 import { getCurrentLocationTool } from '../../tools/location.ts';
@@ -27,7 +27,7 @@ const ledgerTools: readonly SceneTool[] = [
   proposeBackfillTool,
   proposeRepaymentTool,
   searchChatHistoryTool, readChatHistoryTool,
-  appGuideTool, openScreenTool, proposeSettingsChangeTool, proposeActionTool, proposeImportTool,
+  appGuideTool, proposeSettingsChangeTool, showCardTool, proposeActionTool, proposeImportTool,
 ];
 
 const tripTools: readonly SceneTool[] = [
@@ -42,7 +42,7 @@ const tripTools: readonly SceneTool[] = [
   proposePlansTool,
   proposePlanChangesTool,
   proposeBookingTool,
-  appGuideTool, openScreenTool, proposeSettingsChangeTool, proposeActionTool, proposeImportTool,
+  appGuideTool, proposeSettingsChangeTool, showCardTool, proposeActionTool, proposeImportTool,
 ];
 
 export const ledgerScene: ChatScene = {

@@ -2,7 +2,7 @@ import type { ToolOutcome } from '../../ports.ts';
 import { validateCard } from '../../tools/support/card.ts';
 import { type SceneTool, type ToolContext, ToolRejection } from '../../tools/support/sceneTool.ts';
 import { declarations } from './declarations.ts';
-import { scriptDrafts } from './scriptDraft.ts';
+import { drawsCard, scriptDrafts } from './scriptDraft.ts';
 
 export interface CodeLimits {
   /** Script time per repl call, not counting time spent waiting for host functions. */
@@ -95,8 +95,8 @@ function cut(text: string, limit: number): string {
 }
 
 // What a script's calls left for its result: the cards to show and whether a call ends the reply.
-// proposals numbers the propose_* calls in the order they run, as the drafts drawn while the script was written and the chat's
-// steps number them; other card tools (feedback, open_screen) draw no draft and take no place.
+// proposals numbers the propose_* and show_card calls in the order they run, as the drafts drawn while the script was written and the chat's
+// steps number them; other card tools (feedback) draw no draft and take no place.
 interface Found { cards: { card: string; cardKind?: 'expenseBackfill'; choice: boolean }[]; endsTurn: boolean; committed: string[]; proposals: number; failed?: boolean }
 
 // How many rows a read returned, for the step the chat shows: an array, a file page's rows, or the one list in an object.
@@ -151,7 +151,7 @@ async function perform(tool: SceneTool, args: unknown, inner: ToolContext, conte
   const { toolCallId } = inner;
   if (tool.card) {
     // The card the script was drawn with may hold only its literal fields; show it whole before it is created.
-    if (name.startsWith('propose_')) await context.draft?.(name, args, toolCallId, found.proposals++);
+    if (drawsCard(name)) await context.draft?.(name, args, toolCallId, found.proposals++);
     const outcome = await validateCard(tool, args, context);
     if ('error' in outcome) return JSON.stringify({ error: outcome.error });
     if (!context.commitInner) return JSON.stringify({ error: `${name} is not available.` });
@@ -253,7 +253,7 @@ export function replTool(inner: readonly SceneTool[]): SceneTool {
 ${declared.text}`,
       parameters: {
         type: 'object', additionalProperties: false, required: ['code'],
-        properties: { code: { type: 'string', minLength: 1, maxLength: 8000, description: 'JavaScript function body; return the result.' } },
+        properties: { code: { type: 'string', minLength: 1, maxLength: 14000, description: 'JavaScript function body; return the result.' } },
       },
       instructions: 'Every tool this prompt names is a function on tools inside repl, with its notes in the declaration. Use repl to read data, compute and create cards, chaining several calls in one script when a question needs them. Answer simple arithmetic directly without repl.',
     },

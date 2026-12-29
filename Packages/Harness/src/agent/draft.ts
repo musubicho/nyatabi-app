@@ -59,7 +59,7 @@ export interface Draft { name: string; arguments: unknown }
 export function sceneDraft(tools: readonly SceneTool[], name: string, partial: unknown): Draft | null {
   const tool = tools.find(candidate => candidate.definition.name === name);
   if (!tool?.drafts) return null;
-  const args = draftArguments(tool.definition.parameters as JsonSchema, partial);
+  const args = tool.draftArguments ? tool.draftArguments(partial) : draftArguments(tool.definition.parameters as JsonSchema, partial);
   return args === null ? null : { name, arguments: args };
 }
 

@@ -99,7 +99,7 @@ extension LedgerStore {
             try HarnessJSON.rows(db, """
                 SELECT m.id, m.kind, l.name AS targetLedgerName, m.proposalState AS state, m.payload FROM message m
                 LEFT JOIN ledger l ON l.id = m.targetLedgerId
-                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'expenseChanges', 'expenseBackfill', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking', 'settingsChange', 'importProposal', 'feedback', 'actionProposal')
+                WHERE m.conversationId = ? AND m.kind IN ('proposal', 'expenseChanges', 'expenseBackfill', 'repayment', 'ledgerProposal', 'planProposal', 'planChanges', 'booking', 'settingsChange', 'importProposal', 'feedback', 'actionProposal', 'uiCard')
                 ORDER BY m.createdAt
                 """, [conversationId])
         }
@@ -241,7 +241,8 @@ extension LedgerStore {
             return .nearby(text, card, choice: outcome["choice"] as? Bool == true)
         }
         guard let kind = (outcome["kind"] as? String).flatMap(MessageKind.init) else { throw AgentStoreError.invalidMessage(.outcomeKind) }
-        return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init), places: try resolvedPlaces(outcome["places"]))
+        return .accepted(kind, targetLedgerId: (outcome["targetLedgerId"] as? String).flatMap(EntityID.init), places: try resolvedPlaces(outcome["places"]),
+                         payload: outcome["payload"] as? String)
     }
 
     // At most one place per card field (the expense, a booking and its payment, up to 8 plans).
@@ -282,7 +283,7 @@ extension LedgerStore {
                   Self.cardTools.contains(call.name) || Self.readTools.contains(call.name) || Self.askTools.contains(call.name)
                     || Self.generatedCardTools[call.name] != nil || (recoveredRunId != nil && rejected),
                   call.arguments == canonical else { throw AgentStoreError.identityConflict }
-            let execution = try Self.commitProposal(db, conversationId, source.id, call, outcome, proposalId: proposalId)
+            let execution = try Self.commitProposal(db, conversationId, source.id, call, outcome, proposalId: proposalId, device: actorId)
             if let recoveredRunId {
                 let id = "recovered:\(source.id):\(call.id)"
                 if !entries.contains(where: { $0.id == id }) {

@@ -14,7 +14,7 @@ if ! cmp -s "$root/pnpm-lock.yaml" "$root/node_modules/.musubicho-lock" || [ "$r
 fi
 
 out="../Sources/AgentClient/Resources/agent.js"
-if [ "$reinstall" -eq 1 ] || [ ! -f "$out" ] || [ -n "$(find src build.mjs package.json tsconfig.json ../../Harness/src ../../Harness/package.json "$root/pnpm-lock.yaml" -type f -newer "$out" -print)" ]; then
+if [ "$reinstall" -eq 1 ] || [ ! -f "$out" ] || [ ! -f "../Sources/AgentClient/Resources/card-runtime.js" ] || [ -n "$(find src build.mjs package.json tsconfig.json ../../Harness/src ../../Harness/package.json "$root/pnpm-lock.yaml" -type f -newer "$out" -print)" ]; then
   corepack pnpm run build
 fi
 

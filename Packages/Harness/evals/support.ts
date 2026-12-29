@@ -76,6 +76,17 @@ export function innerCall(event: any): InnerCall | undefined {
   return { name: event.name, arguments: event.arguments, toolCallId: event.toolCallId };
 }
 
+/**
+ * The app screens a turn's cards send the user to: show_card's <OpenScreen screen="…"> (or an older run's open_screen card).
+ */
+export function openedScreens(calls: InnerCall[]): string[] {
+  return calls.flatMap(({ name, arguments: args }) => {
+    if (name === 'open_screen') return typeof args?.screen === 'string' ? [args.screen] : [];
+    if (name !== 'show_card' || typeof args?.source !== 'string') return [];
+    return [...args.source.matchAll(/<OpenScreen\b[^>]*\bscreen=["']([^"']+)["']/g)].map(match => match[1]);
+  });
+}
+
 /** Proposals this store committed, with their function name (a call inside a script or a top-level tool). Call before the turn. */
 export function committedCalls(store: Pick<HarnessStore, 'commitInnerCall' | 'commitToolExecution'>): InnerCall[] {
   const calls: InnerCall[] = [];

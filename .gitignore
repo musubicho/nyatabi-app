@@ -12,6 +12,7 @@ Secrets.xcconfig
 .superpowers/
 Packages/LedgerKit/Package.resolved
 Packages/AgentSDK/Sources/AgentClient/Resources/agent.js
+Packages/AgentSDK/Sources/AgentClient/Resources/card-runtime.js
 
 *.pyc
 node_modules/

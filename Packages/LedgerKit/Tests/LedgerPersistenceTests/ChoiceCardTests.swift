@@ -132,3 +132,10 @@ private let arabica = Candidate(name: "% Arabica", address: "京都市东山区�
     #expect(round.answer == answer && !round.isEmpty)
     #expect(throws: (any Error).self) { _ = try ChoiceAnswer(messageId: EntityID(rawValue: 9), scene: .people, values: [], label: "x") }
 }
+
+// An answer from a newer app (a scene this one does not know) is dropped, not the message: a turn that carries one still syncs.
+@Test func anAnswerThisAppCannotReadLeavesTheRestOfTheMessage() throws {
+    let place = #"{"name":"Komori","latitude":35.0,"longitude":135.7}"#
+    let newer = try MessageAttachments.decode(#"{"places":["# + place + #"],"answer":{"messageId":"9","scene":"poll","values":["a"],"label":"A"}}"#)
+    #expect(newer.answer == nil && newer.places.count == 1)
+}

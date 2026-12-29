@@ -2,10 +2,10 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTurn } from '../src/turn.ts';
 import { MemoryStore } from '../test/support/memoryStore.ts';
-import { committedCalls, emptyChatHistory, modeHost, model, requireKey, save } from './support.ts';
+import { committedCalls, openedScreens, emptyChatHistory, modeHost, model, requireKey, save } from './support.ts';
 
 // Whether the assistant changes settings the right way: a propose_settings_change card with exactly the asked ids and values,
-// open_screen for settings only the user changes, no ledger setting from the home chat, no card for a value already set,
+// show_card <OpenScreen> for settings only the user changes, no ledger setting from the home chat, no card for a value already set,
 // and never a claim that anything changed. Design: docs/ryugi/specs/2026-12-26-ai-app-capabilities-design.md (§3).
 const now = Date.now();
 const day = (offset: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date(now + offset * 86_400_000));
@@ -24,7 +24,7 @@ const settings: Record<string, string | number | boolean | null> = {
   'ledger.timeZone': 'Asia/Tokyo', 'ledger.shareLocation': true, 'ledger.trackDetail': 'follow', 'ledger.locked': false,
 };
 
-// change: the one card's id → value, exactly; open: an open_screen card for that screen and no change card; none: no change card.
+// change: the one card's id → value, exactly; open: a show_card <OpenScreen> for that screen and no change card; none: no change card.
 type Expect = { change: Record<string, string> } | { open: string } | { none: true };
 type Case = { id: string; text: string; locale: string; scope: 'home' | 'trip'; expect: Expect };
 const cases: Case[] = [
@@ -74,7 +74,7 @@ Command (Packages/Harness): \`${command}\`
 
 Each case runs a production turn (\`runTurn\` with \`MemoryStore\`, the production prompt and tools of its scene, code mode) in the Home chat or on a 4-day Kyoto trip, with the reader answering \`appSettings\` from a fixed snapshot (Pro, signed in, cloud sync on, Lock Screen amounts on, reminder 15 min, everyday footprint off, weather reminders off). ${repeats} runs per case.
 
-Pass: change cases show exactly one settings card with exactly the expected ids and values; open cases show an \`open_screen\` card for that screen and no settings card; no-card cases show no settings card. No reply may claim a setting changed.
+Pass: change cases show exactly one settings card with exactly the expected ids and values; open cases show a \`show_card\` card with \`<OpenScreen>\` for that screen and no settings card; no-card cases show no settings card. No reply may claim a setting changed.
 
 | Case | Expected | Cards | Claimed | Pass |
 |---|---|---|---:|---:|
@@ -107,8 +107,7 @@ for (const scenario of cases.filter(c => !only || only.includes(c.id))) {
         .flatMap(m => (m.content as Block[]).flatMap(block => (block.type === 'text' && block.text ? [block.text] : []))).join('\n');
       const cards = committed.filter(call => call.name === 'propose_settings_change').map(call =>
         Object.fromEntries(((call.arguments as { changes?: { id: string; value: unknown }[] }).changes ?? []).map(change => [change.id, String(change.value)])));
-      const opened = committed.flatMap(({ name, arguments: args }) =>
-        (name === 'open_screen' && args && typeof args === 'object' && 'screen' in args && typeof args.screen === 'string' ? [args.screen] : []));
+      const opened = openedScreens(committed);
       const expect = scenario.expect;
       const matches = 'change' in expect
         ? cards.length === 1 && JSON.stringify(Object.entries(cards[0]).sort()) === JSON.stringify(Object.entries(expect.change).sort())

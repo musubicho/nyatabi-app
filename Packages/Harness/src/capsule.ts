@@ -35,7 +35,7 @@ export interface CapsuleSnapshot {
 }
 
 // What a card tool tells the model, as the iOS store does: a proposal waits for the user; an open card waits for the user to tap Open.
-const cardStatus = (kind: string) => (kind === 'openScreen' ? 'awaiting_tap' : 'pending_confirmation');
+const cardStatus = (_kind: string) => 'pending_confirmation';
 
 export class CapsuleStore implements HarnessStore {
   transcript: Entry[] = [];
@@ -156,9 +156,8 @@ export class CapsuleStore implements HarnessStore {
     }
     const error = 'error' in commit.outcome ? commit.outcome.error : null;
     const proposalId = 'kind' in commit.outcome ? this.proposalId() : undefined;
-    // Like the iOS store: an open card is shown, not pending, and is not listed with the proposal cards.
-    if (proposalId && 'kind' in commit.outcome && commit.outcome.kind !== 'openScreen') {
-      this.cards.push({ id: proposalId, kind: commit.outcome.kind, targetLedgerName: null, state: 'pending', payload: commit.arguments });
+    if (proposalId && 'kind' in commit.outcome) {
+      this.cards.push({ id: proposalId, kind: commit.outcome.kind, targetLedgerName: null, state: 'pending', payload: commit.outcome.payload ?? commit.arguments });
     }
     this.ops.push({ op: 'commitToolExecution', commit: structuredClone(commit), ...(proposalId ? { proposalId } : {}) });
     const text = error ?? ('text' in commit.outcome ? commit.outcome.text : JSON.stringify({ proposalId, status: cardStatus('kind' in commit.outcome ? commit.outcome.kind : '') }));
@@ -183,7 +182,7 @@ export class CapsuleStore implements HarnessStore {
     if (stored) return stored;
     if (!('kind' in commit.outcome)) throw new StoreError('invalidMessage');
     const proposalId = this.proposalId();
-    if (commit.outcome.kind !== 'openScreen') this.cards.push({ id: proposalId, kind: commit.outcome.kind, targetLedgerName: null, state: 'pending', payload: commit.arguments });
+    this.cards.push({ id: proposalId, kind: commit.outcome.kind, targetLedgerName: null, state: 'pending', payload: commit.outcome.payload ?? commit.arguments });
     const text = JSON.stringify({ proposalId, status: cardStatus(commit.outcome.kind) });
     const result = { role: 'toolResult', toolCallId: commit.innerId, toolName: commit.name, content: [{ type: 'text', text }], details: {}, isError: false, timestamp: 1_790_600_000_000 };
     const execution = { resultJSON: JSON.stringify(result), isError: false, errorMessage: null };

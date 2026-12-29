@@ -23,6 +23,18 @@ const published = "../Sources/AgentClient/Resources/agent.js";
 await mkdir(dirname(published), { recursive: true });
 await copyFile("dist/agent.js", published);
 
+// The app runs show_card cards itself (AgentClient.CardSession) with the same runtime the harness rendered them with, after the
+// harness's tree check (src/cardCheck.ts), which the runtime takes at startup and runs on every frame.
+const { CARD_RUNTIME } = await import('../../Harness/src/cards/runtime.ts');
+const { output: [check] } = await build({
+  input: 'src/cardCheck.ts',
+  platform: 'browser',
+  transform: { target: 'es2022' },
+  output: { format: 'iife', minify: true, codeSplitting: false },
+  write: false,
+});
+await writeFile("../Sources/AgentClient/Resources/card-runtime.js", check.code + '\n' + CARD_RUNTIME);
+
 const packageDirs = new Set(output[0].moduleIds.map((id) => id.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1]).filter(Boolean));
 const licenses = new Map();
 for (const dir of packageDirs) {

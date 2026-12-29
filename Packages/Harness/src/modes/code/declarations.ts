@@ -8,8 +8,11 @@ import { money, participant, PROPOSAL_RETURNS, RETURNS } from './returns.ts';
 // Expense changes and the footprint reads stay whole: with one line each, the code-mode agent-missing-cases eval missed every
 // footprint recall and move (2026-12-26-agent-missing-cases-code).
 // read_file and propose_import matter only in a chat with a file, whose attachment text names them.
+// show_card is declared whole, but its component declarations (about 3.4k characters, over the trip budget) come with describe: with
+// show_card on one line the model answered "where is" questions in words and never composed a card (2026-12-29-ui-cards).
 export const LAZY = new Set(['propose_booking', 'propose_plan_changes', 'search_chat_history', 'read_chat_history', 'propose_backfill', 'propose_action', 'read_file',
   'propose_import', 'feedback']);
+const PRELUDE_ON_DESCRIBE = new Set(['show_card']);
 
 type Schema = {
   type?: string | string[]; enum?: unknown[]; items?: Schema; properties?: Record<string, Schema>; required?: string[]; description?: string;
@@ -125,13 +128,18 @@ export function declarations(tools: readonly SceneTool[]): Declarations {
   const full = tools.filter(tool => !LAZY.has(tool.definition.name));
   const lazy = tools.filter(tool => LAZY.has(tool.definition.name));
   const methods = full.map(tool => method(tool, names));
-  if (lazy.length) {
-    methods.push(`  /** A function's whole declaration and notes, as text. The functions after this one are listed without them: return tools.describe(name) from a script before the first call to one. */\n  describe(name: ${lazy.map(tool => `'${tool.definition.name}'`).join(' | ')}): string;`);
+  const later = full.filter(tool => PRELUDE_ON_DESCRIBE.has(tool.definition.name) && tool.prelude);
+  if (lazy.length || later.length) {
+    const what = [lazy.length ? 'The functions after this one are listed without them' : '',
+      ...later.map(tool => `${tool.definition.name}'s types come only with describe`)].filter(Boolean).join('; ');
+    methods.push(`  /** A function's whole declaration and notes, as text. ${what}: return tools.describe(name) from a script before the first call to one. */\n  describe(name: ${[...later, ...lazy].map(tool => `'${tool.definition.name}'`).join(' | ')}): string;`);
     methods.push(...lazy.map(tool => `  /** ${tool.definition.description} */\n  ${tool.definition.name}(args: Record<string, unknown>): unknown;`));
   }
-  const body = `declare const tools: {\n${methods.join('\n\n')}\n};`;
+  const preludes = full.filter(tool => !PRELUDE_ON_DESCRIBE.has(tool.definition.name)).map(tool => tool.prelude).filter(Boolean);
+  const body = [`declare const tools: {\n${methods.join('\n\n')}\n};`, ...preludes].join('\n\n');
   const described = Object.fromEntries(tools.map(tool => {
-    const text = method(tool, names);
+    const later = LAZY.has(tool.definition.name) || PRELUDE_ON_DESCRIBE.has(tool.definition.name);
+    const text = [method(tool, names), ...(later && tool.prelude ? [tool.prelude] : [])].join('\n\n');
     const types = typesFor(text, names);
     return [tool.definition.name, types ? `${types}\n\n${text.trimStart()}` : text.trimStart()];
   }));

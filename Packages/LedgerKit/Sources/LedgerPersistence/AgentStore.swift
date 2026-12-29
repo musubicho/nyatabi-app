@@ -384,7 +384,7 @@ extension LedgerStore {
     }
 
     public static let cardTools: Set<String> = ["propose_expense", "propose_expense_changes", "propose_repayment", "propose_ledger", "propose_plans", "propose_plan_changes", "propose_booking",
-                                                "open_screen", "propose_settings_change", "propose_action", "propose_import", "feedback"]
+                                                "open_screen", "propose_settings_change", "propose_action", "propose_import", "feedback", "show_card"]
     // Classic pick-card tools, called by the model directly; in code mode the same cards come from repl and say choice.
     public static let askTools: Set<String> = ["ask_place", "ask_date", "ask_people"]
     // repl and poll are code mode's two tools: their result is read text, or the card a script made.
@@ -392,8 +392,9 @@ extension LedgerStore {
                                                 "repl", "poll"]
 
     enum ProposalOutcome {
-        // places: JSON object of the places the card attached by ref, already checked.
-        case accepted(MessageKind, targetLedgerId: EntityID?, places: String? = nil)
+        // places: JSON object of the places the card attached by ref, already checked. payload: what the message stores instead of the
+        // call's arguments (a uiCard's compiled program and tree).
+        case accepted(MessageKind, targetLedgerId: EntityID?, places: String? = nil, payload: String? = nil)
         case read(String)
         case nearby(String, String, choice: Bool = false)
         // A card the tool built from device data (not the model's arguments): text for the model, the card payload, its kind.
@@ -402,7 +403,7 @@ extension LedgerStore {
     }
 
     static func commitProposal(_ db: Database, _ conversationId: EntityID, _ source: String, _ call: AgentJSON.Call, _ outcome: ProposalOutcome,
-                               proposalId requested: EntityID? = nil) throws -> AgentToolExecution {
+                               proposalId requested: EntityID? = nil, device: EntityID? = nil) throws -> AgentToolExecution {
         if let existing = try execution(db, conversationId, source, call.id) { return existing }
         guard let next = try pendingCalls(contextEntries(transcript(db, conversationId))).first,
               next.0.id == source, next.1.id == call.id else { throw AgentStoreError.invalidMessage(.commitNotPending) }
@@ -411,9 +412,9 @@ extension LedgerStore {
         var errorText: String?
         let text: String
         switch outcome {
-        case .accepted(let kind, let targetLedgerId, let places):
-            let id = try insertProposal(db, conversationId, source, kind: kind, targetLedgerId: targetLedgerId, payload: call.arguments, places: places,
-                                        id: requested ?? EntityID(), at: now)
+        case .accepted(let kind, let targetLedgerId, let places, let stored):
+            let id = try insertProposal(db, conversationId, source, kind: kind, targetLedgerId: targetLedgerId, payload: stored ?? call.arguments, places: places,
+                                        id: requested ?? EntityID(), at: now, device: device)
             proposalId = id
             text = try AgentJSON.encode(["proposalId": id.description, "status": Self.cardStatus(kind)])
         case .read(let content):

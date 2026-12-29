@@ -277,6 +277,28 @@
         }
       }
     },
+    "%@ changed to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ changed to %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@を%2$@に変更しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 已改为 %2$@"
+          }
+        }
+      }
+    },
     "%@ closes in 5 minutes. Tap to vote.": {
       "extractionState": "manual",
       "localizations": {
@@ -1578,6 +1600,28 @@
         }
       }
     },
+    "%@ › %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ › %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ › %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ › %2$@"
+          }
+        }
+      }
+    },
     "%@ → %@": {
       "localizations": {
         "en": {
@@ -1689,6 +1733,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@，比这里慢 %2$@ 小时"
+          }
+        }
+      }
+    },
+    "%@, %@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, %2$@ to %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、%2$@から%3$@へ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@ 改为 %3$@"
           }
         }
       }
@@ -3671,6 +3737,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "+%lld 天"
+          }
+        }
+      }
+    },
+    ", ": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "、"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "，"
           }
         }
       }
@@ -8527,6 +8609,22 @@
         }
       }
     },
+    "Card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片"
+          }
+        }
+      }
+    },
     "Card Network": {
       "localizations": {
         "ja": {
@@ -8939,6 +9037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已修改 %lld 笔"
+          }
+        }
+      }
+    },
+    "Changed %lld settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 項目を変更"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改了 %lld 项"
           }
         }
       }
@@ -11030,6 +11144,22 @@
         }
       }
     },
+    "Couldn't change the setting": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を変更できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更改设置"
+          }
+        }
+      }
+    },
     "Couldn't change the settings": {
       "localizations": {
         "ja": {
@@ -11892,6 +12022,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能发送"
+          }
+        }
+      }
+    },
+    "Couldn't send the card": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードを送信できませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发送卡片"
           }
         }
       }
@@ -25506,22 +25652,6 @@
         }
       }
     },
-    "Not available in this version": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このバージョンでは開けません"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此版本无法打开"
-          }
-        }
-      }
-    },
     "Not available with sample data.": {
       "localizations": {
         "ja": {
@@ -29498,6 +29628,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "预付 %@"
+          }
+        }
+      }
+    },
+    "Preparing a card…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カードを準備中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备卡片…"
           }
         }
       }
@@ -37805,6 +37951,38 @@
         }
       }
     },
+    "Submitted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已提交"
+          }
+        }
+      }
+    },
+    "Submitted · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信済み · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已提交 · %@"
+          }
+        }
+      }
+    },
     "Subscribe": {
       "localizations": {
         "ja": {
@@ -39602,6 +39780,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取这张卡片。"
+          }
+        }
+      }
+    },
+    "This card ran into a problem.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このカードでエラーが発生しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这张卡片出错了。"
           }
         }
       }
@@ -42708,6 +42902,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用当前已登录的邮箱账号"
+          }
+        }
+      }
+    },
+    "Use this card on the device that made it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このカードは作成したデバイスで操作してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在生成它的设备上操作。"
           }
         }
       }

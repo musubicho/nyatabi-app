@@ -29,13 +29,27 @@ extension ChatSession {
     func showDraft(tool: String, payload: String?, index: Int = 0) {
         draftTool = tool
         holdsNearbyDraft = false
-        if let payload, let kind = Self.cardKind(tool) {
+        if let payload, tool == "show_card" {
+            showCardDraft(payload, index: index)
+        } else if let payload, let kind = Self.cardKind(tool) {
             var message = Message.draft(conversationId: conversation.id, kind: kind, payload: payload, targetLedgerId: scope.ledger?.id ?? homeTarget(kind, payload))
             message.id = Self.draftId(at: index)
             // A half-written name or amount can't be drawn yet; keep the last frame that could.
             if message.payload != drafts[index]?.payload, renders(message) { drafts[index] = message }
         }
         onStreamingStateChange?()
+    }
+
+    // A show_card frame is the half-written card compiled; it is drawn once its program renders with placeholder data.
+    private func showCardDraft(_ payload: String, index: Int) {
+        guard let draft = try? JSONDecoder().decode(UICardDrafts.Draft.self, from: Data(payload.utf8)) else { return }
+        Task { [weak self] in
+            guard let self, let card = await cardDrafts.render(draft, index: index), draftTool == "show_card" else { return }
+            var message = Message.draft(conversationId: conversation.id, kind: .uiCard, payload: card, targetLedgerId: nil)
+            message.id = Self.draftId(at: index)
+            drafts[index] = message
+            onStreamingStateChange?()
+        }
     }
 
     // The stored card took over this draft; the next card, if any, now leads.
@@ -49,6 +63,7 @@ extension ChatSession {
     func clearDraft() {
         draftTool = nil
         drafts = [:]
+        cardDrafts.reset()
         holdsNearbyDraft = false
         onStreamingStateChange?()
     }

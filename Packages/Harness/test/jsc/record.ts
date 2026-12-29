@@ -1,3 +1,4 @@
+import './textEncoder.ts';
 import { recordContext, recordPrompts } from '../../scripts/record-context.ts';
 
 declare const read: (path: string) => string;

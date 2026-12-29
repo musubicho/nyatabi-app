@@ -104,6 +104,10 @@ export interface SceneTool {
   functions?: readonly SceneTool[];
   /** A card tool: its arguments stream to the client as a card draft while the model writes them. */
   drafts?: boolean;
+  /** What a card tool's draft carries, from its half-written arguments, instead of the arguments pruned to its schema; null draws nothing. */
+  draftArguments?: (partial: unknown) => unknown | null;
+  /** Declarations a code-mode script needs besides the function itself (the card components), written after the tools object. */
+  prelude?: string;
   /** For a tool that runs other tools: the card calls in its half-written arguments, in the order they create cards. */
   draft?: (partial: unknown) => { name: string; arguments: unknown }[];
 }

@@ -63,6 +63,7 @@ import UIKit
             case .place: (try choice.answer(messageId: card.id, place: choice.places[0]), String(localized: "I'm here"))
             case .date: (try choice.answer(messageId: card.id, date: choice.dates[1]), DayFormat.monthDay(choice.dates[1]) ?? "")
             case .people: (try choice.answer(messageId: card.id, people: Set(choice.preselected)), "Split with Me and Yuri")
+            case .card: throw ProposalError.malformed(.uiCard)
             }
             _ = try store.appendUserTurn(conversationId: conversation.id, text: text, answer: answer)
             try store.writer.write { db in

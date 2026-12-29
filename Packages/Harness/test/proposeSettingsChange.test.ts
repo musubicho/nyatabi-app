@@ -35,9 +35,9 @@ test('a change card carries several settings, values written as the app stores t
   assert.deepEqual(await propose([{ id: 'profile.displayName', value: 'Innei' }]), { kind: 'settingsChange', targetLedgerId: null });
 });
 
-test('settings the assistant may only open are refused toward open_screen', async () => {
-  assert.match(await error([{ id: 'account.cloudSync', value: 'false' }]), /open_screen/);
-  assert.match(await error([{ id: 'ledger.locked', value: 'true' }], 'ledger'), /open_screen/);
+test('settings the assistant may only open are refused toward a card that opens their screen', async () => {
+  assert.match(await error([{ id: 'account.cloudSync', value: 'false' }]), /<OpenScreen screen="settings\.privacy" \/>/);
+  assert.match(await error([{ id: 'ledger.locked', value: 'true' }], 'ledger'), /<OpenScreen screen="ledger\.settings" \/>/);
 });
 
 test('ledger settings change only from that ledger\'s chat', async () => {

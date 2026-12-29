@@ -141,6 +141,7 @@ public enum ProposalError: Error, Equatable, Sendable, LocalizedError, CustomNSE
         case feedbackCard
         case importJSON, importCard
         case actionJSON, actionCard
+        case uiCard
     }
 
     case malformed(Reason)

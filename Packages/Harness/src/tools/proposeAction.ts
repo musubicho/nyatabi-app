@@ -30,7 +30,7 @@ export const proposeActionTool: SceneTool = {
         ledger: { type: 'string', description: 'Home chat only: the ongoing ledger, by name from <home>.' },
       },
     },
-    instructions: 'When the user wants one of these done. Nothing runs until the tap: say what the button will do, never that it ran. Deleting a ledger is done by long-pressing it on the home screen; nearby invites and revoking links are on open_screen ledger.invite.',
+    instructions: 'When the user wants one of these done. Nothing runs until the tap: say what the button will do, never that it ran. Deleting a ledger is done by long-pressing it on the home screen; nearby invites and revoking links are on the ledger.invite screen (<OpenScreen>).',
   },
   async card(args, { reader, scope, ledgerId }) {
     const input = object(args);

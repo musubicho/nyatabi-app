@@ -67,3 +67,11 @@ test('a variable that is reassigned is not trusted as a literal', () => {
   assert.deepEqual(scriptDraft({ code: `let who = 'Alice'; who = pick(); tools.propose_expense({ payer: who, merchant: 'Taxi' })` })?.arguments,
     { merchant: 'Taxi' });
 });
+
+test('a show_card call is drawn too, with the source written so far', () => {
+  const code = 'const rows = tools.read_expenses({});\ntools.show_card({ title: "Trip battery", source: `export default function Body({ data }) {\n  return (<Section title="Footprint"><Setting id="footprint.trip';
+  const [draft] = scriptDrafts({ code });
+  assert.equal(draft.name, 'show_card');
+  assert.equal((draft.arguments as { title: string }).title, 'Trip battery');
+  assert.match((draft.arguments as { source: string }).source, /<Setting id="footprint\.trip$/);
+});

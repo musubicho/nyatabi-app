@@ -1,10 +1,10 @@
 import { chatPrompt } from '../../prompts/chatBase.ts';
 import { appGuideTool } from '../../tools/appGuide.ts';
-import { openScreenTool } from '../../tools/openScreen.ts';
 import { proposeActionTool } from '../../tools/proposeAction.ts';
 import { proposeExpenseDefinition, proposeExpenseTool } from '../../tools/proposeExpense.ts';
 import { proposeImportTool } from '../../tools/proposeImport.ts';
 import { proposeSettingsChangeTool } from '../../tools/proposeSettingsChange.ts';
+import { showCardTool } from '../../tools/showCard.ts';
 import { askDateTool, askPlaceTool } from '../../tools/ask.ts';
 import { readChatHistoryTool, searchChatHistoryTool } from '../../tools/history.ts';
 import { getCurrentLocationTool } from '../../tools/location.ts';
@@ -32,7 +32,7 @@ function homeExpenseDefinition(): ToolDefinition {
 
 const tools: readonly SceneTool[] = [getCurrentLocationTool, searchNearbyPlacesTool, askPlaceTool, askDateTool, proposeLedgerTool,
   { ...proposeExpenseTool, definition: homeExpenseDefinition() },
-  searchChatHistoryTool, readChatHistoryTool, appGuideTool, openScreenTool, proposeSettingsChangeTool, proposeActionTool, proposeImportTool];
+  searchChatHistoryTool, readChatHistoryTool, appGuideTool, proposeSettingsChangeTool, showCardTool, proposeActionTool, proposeImportTool];
 
 export const homeScene: ChatScene = {
   kind: 'home',

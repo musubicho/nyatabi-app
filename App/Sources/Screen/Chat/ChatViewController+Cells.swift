@@ -174,7 +174,7 @@ extension ChatViewController {
     private static let cardKinds: [MessageKind: Int] = [
         .proposal: 3, .repayment: 4, .ledgerProposal: 5, .planProposal: 6, .planChanges: 7, .compaction: 8, .memoryWritten: 9, .memoryUsed: 10,
         .booking: 11, .nearbyResult: 12, .weatherNotice: 13, .choice: 14, .expenseChanges: 15, .expenseBackfill: 16, .openScreen: 17, .settingsChange: 18,
-        .importProposal: 19, .feedback: 20, .actionProposal: 21,
+        .importProposal: 19, .feedback: 20, .actionProposal: 21, .uiCard: 22,
     ]
 
     func cellKind(_ message: Message) -> Int {

@@ -8,7 +8,8 @@ let package = Package(
     dependencies: [.package(path: "../QuickJS")],
     targets: [
         .target(name: "AppDiagnostics"),
-        .target(name: "AgentClient", dependencies: ["AppDiagnostics", .product(name: "CQuickJS", package: "QuickJS")], resources: [.copy("Resources/agent.js")]),
+        .target(name: "AgentClient", dependencies: ["AppDiagnostics", .product(name: "CQuickJS", package: "QuickJS")], resources: [.copy("Resources/agent.js"), .copy("Resources/card-runtime.js")]),
         .testTarget(name: "AppDiagnosticsTests", dependencies: ["AppDiagnostics"]),
+        .testTarget(name: "AgentClientTests", dependencies: ["AgentClient"]),
     ]
 )

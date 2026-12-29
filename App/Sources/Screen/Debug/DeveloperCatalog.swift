@@ -167,7 +167,7 @@ enum DeveloperCatalog {
         }
         if id == "open-card-drafts" { return try? DebugCardDraftChat.make() }
         if id == "open-weather-cards" { return try? DebugWeatherCards.make() }
-        if id.hasPrefix("open-choice:") { return try? DebugChoiceCards.make(String(id.dropFirst("open-choice:".count))) }
+        if let cards = cardsPushed(id) { return cards }
         if let detail = DebugExpenseChangesCards.detail(id) { return detail }
         if id.hasPrefix("open-expense-changes:") { return try? DebugExpenseChangesCards.make(String(id.dropFirst("open-expense-changes:".count))) }
         if let nearby = nearbyPushed(id) { return nearby }
@@ -182,6 +182,13 @@ enum DeveloperCatalog {
             return DebugFixtures.load(store: sampleStore).flatMap { try? DebugChatRegression.makeController(store: sampleStore, fixtures: $0) }
         }
         return DebugGallery(rawValue: id).map(galleryController)
+    }
+
+    // Pick cards and assistant cards on the real chat page, one state per id.
+    private static func cardsPushed(_ id: String) -> UIViewController? {
+        if id.hasPrefix("open-choice:") { return try? DebugChoiceCards.make(String(id.dropFirst("open-choice:".count))) }
+        if id.hasPrefix("open-ui-card:") { return try? DebugUICards.make(String(id.dropFirst("open-ui-card:".count))) }
+        return nil
     }
 
     private static func galleryController(_ gallery: DebugGallery) -> UIViewController {
@@ -309,6 +316,14 @@ struct DeveloperCatalogView: View {
                     }
                 } label: {
                     TileRow("Pick Cards", symbol: "mappin.and.ellipse", color: .accentColor) { Text("\(DebugChoiceCards.variants.count) states") }
+                }
+                .tint(.primary)
+                Menu {
+                    ForEach(DebugUICards.variants, id: \.self) { variant in
+                        Button(variant) { onOpen("open-ui-card:\(variant)") }
+                    }
+                } label: {
+                    TileRow("Assistant Cards", symbol: "sparkles", color: .accentColor) { Text("\(DebugUICards.variants.count) states") }
                 }
                 .tint(.primary)
                 Menu {
