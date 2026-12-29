@@ -4,6 +4,7 @@ import { proposeActionTool } from '../../tools/proposeAction.ts';
 import { proposeExpenseDefinition, proposeExpenseTool } from '../../tools/proposeExpense.ts';
 import { proposeImportTool } from '../../tools/proposeImport.ts';
 import { proposeSettingsChangeTool } from '../../tools/proposeSettingsChange.ts';
+import { runOperationTool } from '../../tools/runOperation.ts';
 import { showCardTool } from '../../tools/showCard.ts';
 import { askDateTool, askPlaceTool } from '../../tools/ask.ts';
 import { readChatHistoryTool, searchChatHistoryTool } from '../../tools/history.ts';
@@ -32,7 +33,7 @@ function homeExpenseDefinition(): ToolDefinition {
 
 const tools: readonly SceneTool[] = [getCurrentLocationTool, searchNearbyPlacesTool, askPlaceTool, askDateTool, proposeLedgerTool,
   { ...proposeExpenseTool, definition: homeExpenseDefinition() },
-  searchChatHistoryTool, readChatHistoryTool, appGuideTool, proposeSettingsChangeTool, showCardTool, proposeActionTool, proposeImportTool];
+  searchChatHistoryTool, readChatHistoryTool, appGuideTool, proposeSettingsChangeTool, showCardTool, proposeActionTool, proposeImportTool, runOperationTool];
 
 export const homeScene: ChatScene = {
   kind: 'home',

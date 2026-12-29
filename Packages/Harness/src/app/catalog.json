@@ -1,86 +1,997 @@
 {
   "screens": [
-    { "id": "settings", "path": "Settings", "summary": "The settings root, opened from the profile button on the home screen." },
-    { "id": "settings.profile", "path": "Settings › Profile", "summary": "Your display name and avatar." },
-    { "id": "settings.memory", "path": "Settings › Saved Memories", "summary": "Review, confirm or forget what the assistant remembers." },
-    { "id": "settings.usage", "path": "Settings › Usage", "summary": "AI usage and plan details." },
-    { "id": "settings.pro", "path": "Settings › Nyatabi Pro", "summary": "Subscribe, restore or manage Pro." },
-    { "id": "settings.footprint", "path": "Settings › Footprint", "summary": "Track recording during trips and every day, frequent places, footprint data, import and export." },
-    { "id": "settings.widgets", "path": "Settings › Widgets", "summary": "Whether widgets show amounts. Which ledger a widget shows is chosen in the iOS widget editor." },
-    { "id": "settings.liveActivities", "path": "Settings › Live Activities", "summary": "Lock Screen and Dynamic Island trip activity." },
-    { "id": "settings.weatherReminders", "path": "Settings › Weather Reminders", "summary": "Rain alerts for outdoor plans." },
-    { "id": "settings.siri", "path": "Settings › Siri", "summary": "Siri and Shortcuts phrases: log an expense, today's plans, next plan, spending, distance, companion location, meetup, message the group." },
-    { "id": "settings.language", "path": "Settings › Language", "summary": "Opens iOS Settings to change the app language." },
-    { "id": "settings.experiments", "path": "Settings › Experimental Features", "summary": "Features still being tested." },
-    { "id": "settings.privacy", "path": "Settings › Privacy", "summary": "AI consent, cloud sync for ledgers, location permission, saved memories." },
-    { "id": "settings.storage", "path": "Settings › Storage", "summary": "Clear caches and delete saved chat, group and receipt photos." },
-    { "id": "settings.backup", "path": "Settings › iCloud Backup", "summary": "Automatic backups, restore points, restore, browse spreadsheets." },
-    { "id": "settings.diagnostics", "path": "Settings › Diagnostics", "summary": "Export or clear diagnostics for support." },
-    { "id": "settings.account", "path": "Settings › Profile › Account", "summary": "Sign in with Apple, email or LobeHub; sign out; delete the account." },
-    { "id": "ledger.settings", "path": "Ledger › Settings", "summary": "Cover, currency, dates, time zone, members, exchange rates, location sharing, track detail, Face ID lock." },
-    { "id": "ledger.invite", "path": "Ledger › Invite", "summary": "Invite nearby iPhones, share or revoke the invite link, remove members, leave the ledger." },
-    { "id": "ledger.stats", "path": "Ledger › Stats", "summary": "Spending by category, member and day." },
-    { "id": "ledger.export", "path": "Ledger › Export", "summary": "Export the ledger as an Excel file to share or save to Files." }
+    {
+      "id": "settings",
+      "path": "Settings",
+      "summary": "The settings root, opened from the profile button on the home screen."
+    },
+    {
+      "id": "settings.profile",
+      "path": "Settings › Profile",
+      "summary": "Your display name and avatar."
+    },
+    {
+      "id": "settings.memory",
+      "path": "Settings › Saved Memories",
+      "summary": "Review, confirm or forget what the assistant remembers."
+    },
+    {
+      "id": "settings.usage",
+      "path": "Settings › Usage",
+      "summary": "AI usage and plan details."
+    },
+    {
+      "id": "settings.pro",
+      "path": "Settings › Nyatabi Pro",
+      "summary": "Subscribe, restore or manage Pro."
+    },
+    {
+      "id": "settings.footprint",
+      "path": "Settings › Footprint",
+      "summary": "Track recording during trips and every day, frequent places, footprint data, import and export."
+    },
+    {
+      "id": "settings.widgets",
+      "path": "Settings › Widgets",
+      "summary": "Whether widgets show amounts. Which ledger a widget shows is chosen in the iOS widget editor."
+    },
+    {
+      "id": "settings.liveActivities",
+      "path": "Settings › Live Activities",
+      "summary": "Lock Screen and Dynamic Island trip activity."
+    },
+    {
+      "id": "settings.weatherReminders",
+      "path": "Settings › Weather Reminders",
+      "summary": "Rain alerts for outdoor plans."
+    },
+    {
+      "id": "settings.siri",
+      "path": "Settings › Siri",
+      "summary": "Siri and Shortcuts phrases: log an expense, today's plans, next plan, spending, distance, companion location, meetup, message the group."
+    },
+    {
+      "id": "settings.language",
+      "path": "Settings › Language",
+      "summary": "Opens iOS Settings to change the app language."
+    },
+    {
+      "id": "settings.experiments",
+      "path": "Settings › Experimental Features",
+      "summary": "Features still being tested."
+    },
+    {
+      "id": "settings.privacy",
+      "path": "Settings › Privacy",
+      "summary": "AI consent, cloud sync for ledgers, location permission, saved memories."
+    },
+    {
+      "id": "settings.storage",
+      "path": "Settings › Storage",
+      "summary": "Clear caches and delete saved chat, group and receipt photos."
+    },
+    {
+      "id": "settings.backup",
+      "path": "Settings › iCloud Backup",
+      "summary": "Automatic backups, restore points, restore, browse spreadsheets."
+    },
+    {
+      "id": "settings.diagnostics",
+      "path": "Settings › Diagnostics",
+      "summary": "Export or clear diagnostics for support."
+    },
+    {
+      "id": "settings.account",
+      "path": "Settings › Profile › Account",
+      "summary": "Sign in with Apple, email or LobeHub; sign out; delete the account."
+    },
+    {
+      "id": "ledger.settings",
+      "path": "Ledger › Settings",
+      "summary": "Cover, currency, dates, time zone, members, exchange rates, location sharing, track detail, Face ID lock."
+    },
+    {
+      "id": "ledger.invite",
+      "path": "Ledger › Invite",
+      "summary": "Invite nearby iPhones, share or revoke the invite link, remove members, leave the ledger."
+    },
+    {
+      "id": "ledger.stats",
+      "path": "Ledger › Stats",
+      "summary": "Spending by category, member and day."
+    },
+    {
+      "id": "ledger.export",
+      "path": "Ledger › Export",
+      "summary": "Export the ledger as an Excel file to share or save to Files."
+    }
   ],
   "settings": [
-    { "id": "profile.displayName", "scope": "global", "screen": "settings.profile", "type": "text", "default": "", "risk": "change", "summary": "How the app and the assistant address you." },
-
-    { "id": "ai.enabled", "scope": "global", "screen": "settings", "type": "bool", "default": true, "risk": "navigate", "summary": "AI features on or off. Turning it off ends this chat, so the user changes it themselves." },
-    { "id": "ai.source", "scope": "global", "screen": "settings", "type": "enum", "values": ["cloud", "lobehub", "local"], "default": "cloud", "risk": "navigate", "summary": "Which AI service runs the assistant: Nyatabi Cloud, the user's LobeHub account, or local (the user's own API key, for development)." },
-    { "id": "lobehub.model", "scope": "global", "screen": "settings", "type": "enum", "values": ["deepseek-flash", "gemini-3.8-flash", "claude-sonnet-5-5"], "requires": "ai.source is lobehub", "risk": "change", "summary": "The model used through LobeHub." },
-    { "id": "tripView.default", "scope": "global", "screen": "settings", "type": "enum", "values": ["automatic", "travel", "ledger", "overview"], "default": "automatic", "risk": "change", "summary": "Which page a trip opens on." },
-
-    { "id": "footprint.tripDefault", "scope": "global", "screen": "settings.footprint", "type": "enum", "values": ["saver", "fine"], "default": "saver", "proValues": ["fine"], "risk": "change", "summary": "Track detail during trips. fine records a denser track and uses more battery." },
-    { "id": "footprint.everyday", "scope": "global", "screen": "settings.footprint", "type": "enum", "values": ["off", "saver", "fine"], "default": "off", "proValues": ["saver", "fine"], "risk": "change", "summary": "Record a footprint outside trips too." },
-    { "id": "footprint.pauseWhenStill", "scope": "global", "screen": "settings.footprint", "type": "bool", "default": true, "risk": "change", "summary": "Pause location while staying in one place for about ten minutes, to save battery." },
-    { "id": "footprint.autoFine", "scope": "global", "screen": "settings.footprint", "type": "bool", "default": false, "pro": true, "risk": "change", "summary": "Switch to fine detail automatically when moving fast or exploring." },
-    { "id": "footprint.readWorkouts", "scope": "global", "screen": "settings.footprint", "type": "bool", "default": false, "pro": true, "risk": "change", "summary": "Add Apple Watch workout routes to the footprint." },
-    { "id": "footprint.suggestPlaces", "scope": "global", "screen": "settings.footprint", "type": "bool", "default": true, "risk": "change", "summary": "Suggest frequent places (home, work) learned from the footprint." },
-    { "id": "footprint.simplifyAfter", "scope": "global", "screen": "settings.footprint", "type": "enum", "values": ["never", "quarter", "year"], "default": "never", "risk": "change", "summary": "Simplify old tracks after this long to save space." },
-
-    { "id": "widget.showAmounts.home", "scope": "global", "screen": "settings.widgets", "type": "bool", "default": true, "risk": "change", "summary": "Show amounts on Home Screen widgets." },
-    { "id": "widget.showAmounts.lock", "scope": "global", "screen": "settings.widgets", "type": "bool", "default": false, "risk": "change", "summary": "Show amounts on Lock Screen widgets." },
-
-    { "id": "liveActivity.showsDuringTrips", "scope": "global", "screen": "settings.liveActivities", "type": "bool", "default": true, "risk": "change", "summary": "Show a Live Activity during trips." },
-    { "id": "liveActivity.showsSpend", "scope": "global", "screen": "settings.liveActivities", "type": "bool", "default": true, "risk": "change", "summary": "Show today's spend in the Live Activity." },
-    { "id": "liveActivity.departureReminder", "scope": "global", "screen": "settings.liveActivities", "type": "bool", "default": true, "risk": "change", "summary": "Remind before the next plan's departure." },
-    { "id": "liveActivity.reminderMinutes", "scope": "global", "screen": "settings.liveActivities", "type": "enum", "values": [10, 15, 30], "default": 15, "requires": "liveActivity.departureReminder is on", "risk": "change", "summary": "Minutes before departure for the reminder." },
-    { "id": "liveActivity.liveDistance", "scope": "global", "screen": "settings.liveActivities", "type": "bool", "default": false, "risk": "change", "summary": "Show live distance to the arrival place." },
-
-    { "id": "weatherReminders.enabled", "scope": "global", "screen": "settings.weatherReminders", "type": "bool", "default": true, "pro": true, "risk": "change", "summary": "Alert when rain is expected at an outdoor plan, with a backup plan to switch to." },
-    { "id": "experiments.watchFootprints", "scope": "global", "screen": "settings.experiments", "type": "bool", "default": false, "risk": "change", "summary": "Experimental: let Apple Watch record the footprint in the background." },
-    { "id": "backup.automatic", "scope": "global", "screen": "settings.backup", "type": "bool", "default": false, "pro": true, "risk": "change", "summary": "Back up to iCloud Drive automatically." },
-    { "id": "chat.shareLocation", "scope": "global", "screen": "settings.privacy", "type": "bool", "default": false, "risk": "change", "summary": "Share the current location with the assistant when sending a message." },
-    { "id": "account.cloudSync", "scope": "global", "screen": "settings.privacy", "type": "bool", "risk": "navigate", "summary": "Sync ledgers to the user's account. Turning it off deletes private ledgers from the server." },
-    { "id": "account.signedIn", "scope": "global", "screen": "settings.account", "type": "bool", "risk": "navigate", "summary": "Whether the user is signed in. Sign-in, sign-out and account deletion happen only on that screen." },
-    { "id": "pro.active", "scope": "global", "screen": "settings.pro", "type": "bool", "risk": "navigate", "summary": "Whether Nyatabi Pro is active. Purchases happen only on that screen." },
-
-    { "id": "ledger.name", "scope": "ledger", "screen": "ledger.settings", "type": "text", "risk": "change", "summary": "The ledger's name." },
-    { "id": "ledger.cover", "scope": "ledger", "screen": "ledger.settings", "type": "enum", "values": ["fuji","torii","sakura","onsen","city","island","snow","camping","themepark","car","train","suitcase","hotpot","ramen","cafe","cake","beer","concert","wedding","couple","family","baby","pet","apartment","study","football","hongbao","cart","notebook"], "risk": "change", "summary": "The cover icon." },
-    { "id": "ledger.settlementCurrency", "scope": "ledger", "screen": "ledger.settings", "type": "currency", "risk": "change", "requires": "owner", "summary": "Currency balances are settled in. Changing it clears the exchange rates." },
-    { "id": "ledger.dates", "scope": "ledger", "screen": "ledger.settings", "type": "dateRange", "risk": "change", "summary": "Departure and return dates. With dates the ledger is a trip; clearing them turns it into a plain ledger." },
-    { "id": "ledger.timeZone", "scope": "ledger", "screen": "ledger.settings", "type": "timeZone", "risk": "change", "summary": "IANA time zone plans and days are shown in." },
-    { "id": "ledger.shareLocation", "scope": "ledger", "screen": "ledger.settings", "type": "bool", "default": true, "requires": "trip", "risk": "change", "summary": "Share my location with companions on this trip." },
-    { "id": "ledger.trackDetail", "scope": "ledger", "screen": "ledger.settings", "type": "enum", "values": ["follow", "saver", "fine"], "default": "follow", "pro": true, "requires": "trip", "risk": "change", "summary": "Track detail for this trip; follow uses the footprint setting." },
-    { "id": "ledger.locked", "scope": "ledger", "screen": "ledger.settings", "type": "bool", "default": false, "risk": "navigate", "summary": "Require Face ID or passcode to open this ledger." }
+    {
+      "id": "profile.displayName",
+      "scope": "global",
+      "screen": "settings.profile",
+      "type": "text",
+      "default": "",
+      "risk": "change",
+      "summary": "How the app and the assistant address you."
+    },
+    {
+      "id": "ai.enabled",
+      "scope": "global",
+      "screen": "settings",
+      "type": "bool",
+      "default": true,
+      "risk": "navigate",
+      "summary": "AI features on or off. Turning it off ends this chat, so the user changes it themselves."
+    },
+    {
+      "id": "ai.source",
+      "scope": "global",
+      "screen": "settings",
+      "type": "enum",
+      "values": [
+        "cloud",
+        "lobehub",
+        "local"
+      ],
+      "default": "cloud",
+      "risk": "navigate",
+      "summary": "Which AI service runs the assistant: Nyatabi Cloud, the user's LobeHub account, or local (the user's own API key, for development)."
+    },
+    {
+      "id": "lobehub.model",
+      "scope": "global",
+      "screen": "settings",
+      "type": "enum",
+      "values": [
+        "deepseek-flash",
+        "gemini-3.8-flash",
+        "claude-sonnet-5-5"
+      ],
+      "requires": "ai.source is lobehub",
+      "risk": "change",
+      "summary": "The model used through LobeHub."
+    },
+    {
+      "id": "tripView.default",
+      "scope": "global",
+      "screen": "settings",
+      "type": "enum",
+      "values": [
+        "automatic",
+        "travel",
+        "ledger",
+        "overview"
+      ],
+      "default": "automatic",
+      "risk": "change",
+      "summary": "Which page a trip opens on."
+    },
+    {
+      "id": "footprint.tripDefault",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "type": "enum",
+      "values": [
+        "saver",
+        "fine"
+      ],
+      "default": "saver",
+      "proValues": [
+        "fine"
+      ],
+      "risk": "change",
+      "summary": "Track detail during trips. fine records a denser track and uses more battery."
+    },
+    {
+      "id": "footprint.everyday",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "type": "enum",
+      "values": [
+        "off",
+        "saver",
+        "fine"
+      ],
+      "default": "off",
+      "proValues": [
+        "saver",
+        "fine"
+      ],
+      "risk": "change",
+      "summary": "Record a footprint outside trips too."
+    },
+    {
+      "id": "footprint.pauseWhenStill",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "type": "bool",
+      "default": true,
+      "risk": "change",
+      "summary": "Pause location while staying in one place for about ten minutes, to save battery."
+    },
+    {
+      "id": "footprint.autoFine",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "type": "bool",
+      "default": false,
+      "pro": true,
+      "risk": "change",
+      "summary": "Switch to fine detail automatically when moving fast or exploring."
+    },
+    {
+      "id": "footprint.readWorkouts",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "type": "bool",
+      "default": false,
+      "pro": true,
+      "risk": "change",
+      "summary": "Add Apple Watch workout routes to the footprint."
+    },
+    {
+      "id": "footprint.suggestPlaces",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "type": "bool",
+      "default": true,
+      "risk": "change",
+      "summary": "Suggest frequent places (home, work) learned from the footprint."
+    },
+    {
+      "id": "footprint.simplifyAfter",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "type": "enum",
+      "values": [
+        "never",
+        "quarter",
+        "year"
+      ],
+      "default": "never",
+      "risk": "change",
+      "summary": "Simplify old tracks after this long to save space."
+    },
+    {
+      "id": "widget.showAmounts.home",
+      "scope": "global",
+      "screen": "settings.widgets",
+      "type": "bool",
+      "default": true,
+      "risk": "change",
+      "summary": "Show amounts on Home Screen widgets."
+    },
+    {
+      "id": "widget.showAmounts.lock",
+      "scope": "global",
+      "screen": "settings.widgets",
+      "type": "bool",
+      "default": false,
+      "risk": "change",
+      "summary": "Show amounts on Lock Screen widgets."
+    },
+    {
+      "id": "liveActivity.showsDuringTrips",
+      "scope": "global",
+      "screen": "settings.liveActivities",
+      "type": "bool",
+      "default": true,
+      "risk": "change",
+      "summary": "Show a Live Activity during trips."
+    },
+    {
+      "id": "liveActivity.showsSpend",
+      "scope": "global",
+      "screen": "settings.liveActivities",
+      "type": "bool",
+      "default": true,
+      "risk": "change",
+      "summary": "Show today's spend in the Live Activity."
+    },
+    {
+      "id": "liveActivity.departureReminder",
+      "scope": "global",
+      "screen": "settings.liveActivities",
+      "type": "bool",
+      "default": true,
+      "risk": "change",
+      "summary": "Remind before the next plan's departure."
+    },
+    {
+      "id": "liveActivity.reminderMinutes",
+      "scope": "global",
+      "screen": "settings.liveActivities",
+      "type": "enum",
+      "values": [
+        10,
+        15,
+        30
+      ],
+      "default": 15,
+      "requires": "liveActivity.departureReminder is on",
+      "risk": "change",
+      "summary": "Minutes before departure for the reminder."
+    },
+    {
+      "id": "liveActivity.liveDistance",
+      "scope": "global",
+      "screen": "settings.liveActivities",
+      "type": "bool",
+      "default": false,
+      "risk": "change",
+      "summary": "Show live distance to the arrival place."
+    },
+    {
+      "id": "weatherReminders.enabled",
+      "scope": "global",
+      "screen": "settings.weatherReminders",
+      "type": "bool",
+      "default": true,
+      "pro": true,
+      "risk": "change",
+      "summary": "Alert when rain is expected at an outdoor plan, with a backup plan to switch to."
+    },
+    {
+      "id": "experiments.watchFootprints",
+      "scope": "global",
+      "screen": "settings.experiments",
+      "type": "bool",
+      "default": false,
+      "risk": "change",
+      "summary": "Experimental: let Apple Watch record the footprint in the background."
+    },
+    {
+      "id": "backup.automatic",
+      "scope": "global",
+      "screen": "settings.backup",
+      "type": "bool",
+      "default": false,
+      "pro": true,
+      "risk": "change",
+      "summary": "Back up to iCloud Drive automatically."
+    },
+    {
+      "id": "chat.shareLocation",
+      "scope": "global",
+      "screen": "settings.privacy",
+      "type": "bool",
+      "default": false,
+      "risk": "change",
+      "summary": "Share the current location with the assistant when sending a message."
+    },
+    {
+      "id": "account.cloudSync",
+      "scope": "global",
+      "screen": "settings.privacy",
+      "type": "bool",
+      "risk": "navigate",
+      "summary": "Sync ledgers to the user's account. Turning it off deletes private ledgers from the server."
+    },
+    {
+      "id": "account.signedIn",
+      "scope": "global",
+      "screen": "settings.account",
+      "type": "bool",
+      "risk": "navigate",
+      "summary": "Whether the user is signed in. Sign-in, sign-out and account deletion happen only on that screen."
+    },
+    {
+      "id": "pro.active",
+      "scope": "global",
+      "screen": "settings.pro",
+      "type": "bool",
+      "risk": "navigate",
+      "summary": "Whether Nyatabi Pro is active. Purchases happen only on that screen."
+    },
+    {
+      "id": "ledger.name",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "text",
+      "risk": "change",
+      "summary": "The ledger's name."
+    },
+    {
+      "id": "ledger.cover",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "enum",
+      "values": [
+        "fuji",
+        "torii",
+        "sakura",
+        "onsen",
+        "city",
+        "island",
+        "snow",
+        "camping",
+        "themepark",
+        "car",
+        "train",
+        "suitcase",
+        "hotpot",
+        "ramen",
+        "cafe",
+        "cake",
+        "beer",
+        "concert",
+        "wedding",
+        "couple",
+        "family",
+        "baby",
+        "pet",
+        "apartment",
+        "study",
+        "football",
+        "hongbao",
+        "cart",
+        "notebook"
+      ],
+      "risk": "change",
+      "summary": "The cover icon."
+    },
+    {
+      "id": "ledger.settlementCurrency",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "currency",
+      "risk": "change",
+      "requires": "owner",
+      "summary": "Currency balances are settled in. Changing it clears the exchange rates."
+    },
+    {
+      "id": "ledger.dates",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "dateRange",
+      "risk": "change",
+      "summary": "Departure and return dates. With dates the ledger is a trip; clearing them turns it into a plain ledger."
+    },
+    {
+      "id": "ledger.timeZone",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "timeZone",
+      "risk": "change",
+      "summary": "IANA time zone plans and days are shown in."
+    },
+    {
+      "id": "ledger.shareLocation",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "bool",
+      "default": true,
+      "requires": "trip",
+      "risk": "change",
+      "summary": "Share my location with companions on this trip."
+    },
+    {
+      "id": "ledger.trackDetail",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "enum",
+      "values": [
+        "follow",
+        "saver",
+        "fine"
+      ],
+      "default": "follow",
+      "pro": true,
+      "requires": "trip",
+      "risk": "change",
+      "summary": "Track detail for this trip; follow uses the footprint setting."
+    },
+    {
+      "id": "ledger.locked",
+      "scope": "ledger",
+      "screen": "ledger.settings",
+      "type": "bool",
+      "default": false,
+      "risk": "navigate",
+      "summary": "Require Face ID or passcode to open this ledger."
+    }
   ],
-  "actions": [
-    { "id": "ledger.create", "summary": "Create a trip or a ledger.", "via": "propose_ledger in the home chat" },
-    { "id": "expense.record", "summary": "Record an expense with lines, payers, splits, tax and tip.", "via": "propose_expense in a ledger chat" },
-    { "id": "expense.change", "summary": "Edit, delete, move, refund, reimburse or add cashback to expenses; delete a repayment.", "via": "propose_expense_changes in a ledger chat" },
-    { "id": "expense.backfill", "summary": "Record missed expenses from footprint stays.", "via": "propose_backfill in a ledger chat" },
-    { "id": "repayment.record", "summary": "Record a repayment between members.", "via": "propose_repayment in a ledger chat" },
-    { "id": "plan.create", "summary": "Add flights, trains, lodging, meals, sights and other plans.", "via": "propose_plans in a trip chat" },
-    { "id": "plan.change", "summary": "Reschedule, cancel, restore, relocate, add or swap backup plans.", "via": "propose_plan_changes in a trip chat" },
-    { "id": "booking.record", "summary": "Record a booking as a plan with its expense.", "via": "propose_booking in a trip chat" },
-    { "id": "receipt.scan", "summary": "Scan or import receipt photos and PDFs to fill an expense.", "via": "camera button in the composer, or share to Nyatabi" },
-    { "id": "ledger.archive", "summary": "Mark a ledger as done, reopen it, or delete it.", "via": "propose_action mark_done or reopen; delete by long-pressing the ledger on the home screen" },
-    { "id": "journey.share", "summary": "Share the itinerary or a day's route as a web link; stop all share links.", "via": "propose_action share_itinerary or stop_itinerary_shares" },
-    { "id": "ledger.exportExcel", "summary": "Export the ledger as an Excel file to share or save to Files.", "via": "propose_action export_excel" },
-    { "id": "ledger.inviteLink", "summary": "Share a link that lets someone join the ledger.", "via": "propose_action invite_link" },
-    { "id": "footprint.share", "summary": "Share a footprint card, replay the trail, export GPX, CSV, GeoJSON or KML.", "via": "ledger menu, or Settings › Footprint" },
-    { "id": "footprint.import", "summary": "Import tracks from JSON, GPX or GeoJSON.", "via": "OpenScreen settings.footprint" },
-    { "id": "groupChat", "summary": "Each shared trip has a group chat: messages, polls, live location, and the assistant on @mention.", "via": "the trip's group chat" },
-    { "id": "backup.restore", "summary": "Restore from an iCloud backup point.", "via": "OpenScreen settings.backup" }
+  "operations": [
+    {
+      "id": "ledger.create",
+      "summary": "Create a trip or a ledger.",
+      "risk": "confirm",
+      "scope": "global",
+      "via": "propose_ledger",
+      "card": "ledgerProposal"
+    },
+    {
+      "id": "ledger.markDone",
+      "summary": "Mark the ledger done: it becomes read-only until reopened.",
+      "risk": "direct",
+      "scope": "ledger",
+      "layer": "data",
+      "args": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "ledger.reopen",
+      "whenDone": true,
+      "summary": "Reopen a done ledger so it takes new expenses and plans again.",
+      "risk": "direct",
+      "scope": "ledger",
+      "layer": "data",
+      "args": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "ledger.setRate",
+      "summary": "Set a manual exchange rate: 1 unit of a currency in the ledger's settlement currency.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "data",
+      "card": "generic",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "currency",
+          "rate"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "rate": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$",
+            "maxLength": 24,
+            "description": "A positive decimal."
+          }
+        }
+      }
+    },
+    {
+      "id": "ledger.delete",
+      "summary": "Delete the ledger with its expenses and plans.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "data",
+      "card": "generic",
+      "args": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "whenDone": true
+    },
+    {
+      "id": "ledger.exportExcel",
+      "summary": "Export the ledger as an Excel file to share or save to Files.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_action",
+      "fixed": {
+        "action": "export_excel"
+      },
+      "card": "actionProposal"
+    },
+    {
+      "id": "member.add",
+      "summary": "Add a person to the ledger by name (no device; they can join later).",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "data",
+      "args": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The person as the ledger names them."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "card": "generic"
+    },
+    {
+      "id": "member.makeCompanion",
+      "summary": "Turn a guest into a companion who shares costs.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "data",
+      "card": "generic",
+      "args": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The person as the ledger names them."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "member.remove",
+      "summary": "Remove a companion's device from a shared ledger (owner only).",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "app",
+      "card": "generic",
+      "args": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The person as the ledger names them."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "member.leave",
+      "summary": "Leave a shared ledger: this phone stops syncing it.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "app",
+      "card": "generic",
+      "args": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "whenDone": true
+    },
+    {
+      "id": "member.revokeInviteLinks",
+      "summary": "Stop every invite link sent so far (owner only).",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "app",
+      "card": "generic",
+      "args": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "member.inviteLink",
+      "summary": "Share a link that lets someone join the ledger.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_action",
+      "fixed": {
+        "action": "invite_link"
+      },
+      "card": "actionProposal"
+    },
+    {
+      "id": "expense.record",
+      "summary": "Record an expense with lines, payers, splits, tax and tip.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_expense",
+      "card": "proposal"
+    },
+    {
+      "id": "expense.change",
+      "summary": "Edit, delete, move, refund, reimburse or add cashback to expenses; delete a repayment.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_expense_changes",
+      "card": "expenseChanges"
+    },
+    {
+      "id": "expense.backfill",
+      "summary": "Record missed expenses from footprint stays.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_backfill",
+      "card": "expenseBackfill"
+    },
+    {
+      "id": "repayment.record",
+      "summary": "Record a repayment between members.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_repayment",
+      "card": "repayment"
+    },
+    {
+      "id": "plan.create",
+      "summary": "Add flights, trains, lodging, meals, sights and other plans.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_plans",
+      "card": "planProposal"
+    },
+    {
+      "id": "plan.change",
+      "summary": "Reschedule, cancel, restore, relocate, add or swap backup plans.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_plan_changes",
+      "card": "planChanges"
+    },
+    {
+      "id": "plan.cancel",
+      "summary": "Mark a plan canceled (it stays in the itinerary, struck through).",
+      "risk": "direct",
+      "scope": "ledger",
+      "layer": "data",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The plan id."
+          }
+        }
+      }
+    },
+    {
+      "id": "plan.restore",
+      "summary": "Undo canceling a plan.",
+      "risk": "direct",
+      "scope": "ledger",
+      "layer": "data",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The plan id."
+          }
+        }
+      }
+    },
+    {
+      "id": "plan.delete",
+      "summary": "Delete a plan from the itinerary.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "layer": "data",
+      "card": "generic",
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The plan id."
+          }
+        }
+      }
+    },
+    {
+      "id": "booking.record",
+      "summary": "Record a booking as a plan with its expense.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_booking",
+      "card": "booking"
+    },
+    {
+      "id": "journey.share",
+      "summary": "Share the itinerary or a day's route as a web link; stop all share links.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_action",
+      "fixed": {
+        "action": "share_itinerary"
+      },
+      "card": "actionProposal"
+    },
+    {
+      "id": "journey.stopShares",
+      "summary": "Stop every itinerary link shared for this trip.",
+      "risk": "confirm",
+      "scope": "ledger",
+      "via": "propose_action",
+      "fixed": {
+        "action": "stop_itinerary_shares"
+      },
+      "card": "actionProposal"
+    },
+    {
+      "id": "receipt.scan",
+      "summary": "Scan or import receipt photos and PDFs to fill an expense.",
+      "risk": "open-only",
+      "scope": "global",
+      "howTo": "The camera button in the composer, or share a photo to Nyatabi."
+    },
+    {
+      "id": "footprint.share",
+      "summary": "Share a footprint card, replay the trail, export GPX, CSV, GeoJSON or KML.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.footprint",
+      "howTo": "The ledger menu, or Settings › Footprint."
+    },
+    {
+      "id": "footprint.import",
+      "summary": "Import tracks from JSON, GPX or GeoJSON.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.footprint"
+    },
+    {
+      "id": "group.chat",
+      "summary": "Each shared trip has a group chat: messages, polls, live location, and the assistant on @mention.",
+      "risk": "open-only",
+      "scope": "ledger",
+      "howTo": "The trip's group chat."
+    },
+    {
+      "id": "backup.restore",
+      "summary": "Restore from an iCloud backup point.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.backup"
+    },
+    {
+      "id": "settings.change",
+      "summary": "Change app or ledger settings: ids and values from <app_catalog> settings without [N] (ledger ones in a ledger chat; [P] values need Pro).",
+      "risk": "direct",
+      "scope": "global",
+      "layer": "data",
+      "whenDone": true,
+      "args": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "value"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "As <settings> writes it: true/false, a listed value, YYYY-MM-DD..YYYY-MM-DD for dates."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "memory.manage",
+      "summary": "See, correct or forget what the assistant remembers.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.memory"
+    },
+    {
+      "id": "backup.now",
+      "summary": "Start an iCloud backup now (it runs in the background; the iCloud Backup screen shows progress).",
+      "risk": "direct",
+      "scope": "global",
+      "layer": "app",
+      "args": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "whenDone": true
+    },
+    {
+      "id": "account.signIn",
+      "summary": "Sign in (Apple, email or LobeHub).",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.account"
+    },
+    {
+      "id": "account.signOut",
+      "summary": "Sign out of this phone.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.account"
+    },
+    {
+      "id": "account.delete",
+      "summary": "Delete the account and its cloud data.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.account"
+    },
+    {
+      "id": "pro.purchase",
+      "summary": "Buy Nyatabi Pro or AI points.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.pro"
+    },
+    {
+      "id": "pro.restore",
+      "summary": "Restore purchases.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.pro"
+    },
+    {
+      "id": "ai.consent",
+      "summary": "Allow or withdraw AI data sharing.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.privacy"
+    },
+    {
+      "id": "footprint.export",
+      "summary": "Export footprint data as a file.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.footprint"
+    },
+    {
+      "id": "diagnostics.export",
+      "summary": "Export diagnostics to send to the developer.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.diagnostics"
+    },
+    {
+      "id": "storage.clear",
+      "summary": "Clear caches or delete downloaded photos.",
+      "risk": "open-only",
+      "scope": "global",
+      "screen": "settings.storage"
+    }
   ]
 }

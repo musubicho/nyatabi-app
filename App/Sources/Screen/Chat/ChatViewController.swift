@@ -139,6 +139,7 @@ final class ChatViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        OperationPresenters.register(self, conversationId: session.conversation.id)
         AIPrivacy.shared.warmUp()
         checkConsentOnArrival()
         if session.cloud != nil { Task { await PushNotifications.shared.refresh(requestPermission: true) } }
@@ -354,7 +355,8 @@ final class ChatViewController: UIViewController {
                                                        .booking: bookingConfigure(), .nearbyResult: nearbyConfigure(), .weatherNotice: weatherConfigure(),
                                                        .choice: choiceConfigure(), .openScreen: openScreenConfigure(), .settingsChange: settingsChangeConfigure(),
                                                        .importProposal: importProposalConfigure(), .feedback: feedbackConfigure(),
-                                                       .actionProposal: actionProposalConfigure(), .uiCard: uiCardConfigure()]
+                                                       .actionProposal: actionProposalConfigure(), .uiCard: uiCardConfigure(),
+                                                       .operationDone: operationDoneConfigure(), .operationProposal: operationProposalConfigure()]
         // Drafts keep one registration so every streamed frame reconfigures the same cell and its height animates.
         let draft = UICollectionView.CellRegistration<UICollectionViewListCell, Message> { [unowned self] cell, path, message in
             configures[message.kind]?(cell, path, message)

@@ -90,8 +90,15 @@ function doc(tool: SceneTool): string {
 
 function method(tool: SceneTool, names: Names): string {
   const args = tool.definition.parameters as Schema;
+  const returns = tsType(returnsOf(tool), '  ', names);
+  if (tool.positional) {
+    // Parameters one by one: run(id: string, args?: …).
+    const required = new Set(args.required ?? []);
+    const params = tool.positional.map(key => `${key}${required.has(key) ? '' : '?'}: ${tsType(args.properties?.[key] ?? {}, '  ', names)}`);
+    return `${doc(tool)}\n  ${tool.definition.name}(${params.join(', ')}): ${returns};`;
+  }
   const type = tsType(args, '  ', names);
-  return `${doc(tool)}\n  ${tool.definition.name}(args${(args.required ?? []).length ? '' : '?'}: ${type}): ${tsType(returnsOf(tool), '  ', names)};`;
+  return `${doc(tool)}\n  ${tool.definition.name}(args${(args.required ?? []).length ? '' : '?'}: ${type}): ${returns};`;
 }
 
 // The named types a text uses, also through other named types, written out ahead of it.
@@ -132,7 +139,7 @@ export function declarations(tools: readonly SceneTool[]): Declarations {
   if (lazy.length || later.length) {
     const what = [lazy.length ? 'The functions after this one are listed without them' : '',
       ...later.map(tool => `${tool.definition.name}'s types come only with describe`)].filter(Boolean).join('; ');
-    methods.push(`  /** A function's whole declaration and notes, as text. ${what}: return tools.describe(name) from a script before the first call to one. */\n  describe(name: ${[...later, ...lazy].map(tool => `'${tool.definition.name}'`).join(' | ')}): string;`);
+    methods.push(`  /** A function's whole declaration and notes, as text. ${what}: return tools.describe(name) from a script before the first call to one. */\n  describe(name: ${[...later, ...lazy].map(tool => `'${tool.definition.name}'`).join(' | ')}${tools.some(tool => tool.describes) ? ' | `${string}.${string}` /* an operation id */' : ''}): string;`);
     methods.push(...lazy.map(tool => `  /** ${tool.definition.description} */\n  ${tool.definition.name}(args: Record<string, unknown>): unknown;`));
   }
   const preludes = full.filter(tool => !PRELUDE_ON_DESCRIBE.has(tool.definition.name)).map(tool => tool.prelude).filter(Boolean);
@@ -143,6 +150,18 @@ export function declarations(tools: readonly SceneTool[]): Declarations {
     const types = typesFor(text, names);
     return [tool.definition.name, types ? `${types}\n\n${text.trimStart()}` : text.trimStart()];
   }));
+  // What else describe answers: an operation's arguments, or the card function that takes them (only when it is in this chat).
+  for (const tool of tools) {
+    for (const entry of tool.describes?.() ?? []) {
+      if (entry.via) {
+        if (!described[entry.via]) continue;
+        const fixed = entry.fixed ? ` (${Object.entries(entry.fixed).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', ')} is set for you)` : '';
+        described[entry.name] = `// ${entry.description}\n// tools.run('${entry.name}', args) takes the arguments of ${entry.via}${fixed}:\n\n${described[entry.via]}`;
+      } else {
+        described[entry.name] = `/** ${entry.description} */\ntools.run('${entry.name}', ${entry.parameters ? `args: ${tsType(entry.parameters as Schema, '', names)}` : ''})`;
+      }
+    }
+  }
   const types = typesFor(body, names);
   return { text: types ? `${types}\n\n${body}` : body, described };
 }

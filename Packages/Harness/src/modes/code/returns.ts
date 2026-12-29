@@ -85,6 +85,7 @@ const expense = object({
 }, ['version', 'note']);
 
 export const RETURNS: Record<string, ReturnSchema> = {
+  run: object({ proposalId: string, status: string, result: record }, ['result']),
   read_expenses: object({ time_zone: string, expenses: array(object({ ...(expense.properties as Record<string, ReturnSchema>), local_date: string }, ['version', 'note'])) }),
   search_chat_history: object({ matches: array(historyMessage({})), has_more: boolean, coverage: record, next_cursor: nullable(string) }),
   read_chat_history: object({ messages: array(historyMessage({ offset: number })), coverage: record, previous_cursor: nullable(string), next_cursor: nullable(string) }),
@@ -96,5 +97,5 @@ export const RETURNS: Record<string, ReturnSchema> = {
   ask_place: shown,
   ask_date: shown,
   ask_people: shown,
-  app_guide: object({ screens: array(record), settings: array(record), actions: array(record) }),
+  app_guide: object({ screens: array(record), settings: array(record), operations: array(record) }),
 };

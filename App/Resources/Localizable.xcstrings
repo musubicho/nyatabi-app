@@ -223,6 +223,22 @@
         }
       }
     },
+    "%@ already shares costs.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ はすでに費用を分担しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已经在分摊费用了。"
+          }
+        }
+      }
+    },
     "%@ are sharing location": {
       "localizations": {
         "ja": {
@@ -494,6 +510,22 @@
         }
       }
     },
+    "%@ hasn't joined on a device.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ はまだ端末で参加していません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 还没有用设备加入。"
+          }
+        }
+      }
+    },
     "%@ hit": {
       "localizations": {
         "ja": {
@@ -612,6 +644,28 @@
         }
       }
     },
+    "%@ is already in “%@”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ is already in “%2$@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ はすでに「%2$@」にいます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 已经在“%2$@”里了。"
+          }
+        }
+      }
+    },
     "%@ is locked. Open Nyatabi to see it.": {
       "localizations": {
         "ja": {
@@ -624,6 +678,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已上锁，打开喵旅查看。"
+          }
+        }
+      }
+    },
+    "%@ is now a companion": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を同行者にしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 现在是同行者了"
+          }
+        }
+      }
+    },
+    "%@ is only changed on its screen.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は専用の画面でのみ変更できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 只能在它的页面里修改。"
           }
         }
       }
@@ -726,6 +812,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还差 %@"
+          }
+        }
+      }
+    },
+    "%@ needs Nyatabi Pro.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ には Nyatabi Pro が必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 需要 Nyatabi Pro。"
           }
         }
       }
@@ -1057,6 +1159,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还剩 %@"
+          }
+        }
+      }
+    },
+    "%@ shares costs from now on.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ はこれから費用を分担します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 从现在起分摊费用。"
           }
         }
       }
@@ -3809,6 +3927,28 @@
     "0": {
       "shouldTranslate": false
     },
+    "1 %@ = %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "1 %1$@ = %2$@ %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 %1$@ = %2$@ %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 %1$@ = %2$@ %3$@"
+          }
+        }
+      }
+    },
     "1 card": {
       "localizations": {
         "ja": {
@@ -4021,6 +4161,22 @@
         }
       }
     },
+    "A backup is already running.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップはすでに実行中です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有一个备份在进行。"
+          }
+        }
+      }
+    },
     "A device just signed in to your account. Your chats go to it through Nyatabi's server and are deleted there once it has them.": {
       "localizations": {
         "ja": {
@@ -4101,6 +4257,22 @@
         }
       }
     },
+    "A person in this ledger, without a device; they can join later. People can't be removed afterwards.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この台帳の一人として追加します（端末なし、あとで参加できます）。追加後は削除できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本里的一个人，暂不绑定设备，之后可以再加入。添加后无法移除。"
+          }
+        }
+      }
+    },
     "A point is kept only after you move a long way. For the streets you walk, choose Fine in Settings › Footprint.": {
       "localizations": {
         "ja": {
@@ -4129,6 +4301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移动较远才记一个点。Pro 可以选「精细」，记下走过的街道。"
+          }
+        }
+      }
+    },
+    "A setting needs an id and a value.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定には ID と値が必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个设置都需要 id 和值。"
           }
         }
       }
@@ -4807,6 +4995,22 @@
         }
       }
     },
+    "Add %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 %@"
+          }
+        }
+      }
+    },
     "Add %lld": {
       "localizations": {
         "ja": {
@@ -5464,6 +5668,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "已添加"
+          }
+        }
+      }
+    },
+    "Added %@ to “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Added %1$@ to “%2$@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ を「%2$@」に追加しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已把 %1$@ 加入“%2$@”"
           }
         }
       }
@@ -8561,6 +8787,22 @@
         }
       }
     },
+    "Canceled “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」をキャンセルしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消“%@”"
+          }
+        }
+      }
+    },
     "Capture Receipt Page": {
       "localizations": {
         "ja": {
@@ -9021,6 +9263,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已修改"
+          }
+        }
+      }
+    },
+    "Changed %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を変更しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已更改%@"
           }
         }
       }
@@ -12154,6 +12412,22 @@
         }
       }
     },
+    "Couldn't undo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元に戻せませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能撤销"
+          }
+        }
+      }
+    },
     "Couldn't undo the changes": {
       "localizations": {
         "ja": {
@@ -12166,6 +12440,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能撤销修改"
+          }
+        }
+      }
+    },
+    "Couldn't undo: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元に戻せませんでした：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能撤销：%@"
           }
         }
       }
@@ -13504,6 +13794,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除「%@」？"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除"
           }
         }
       }
@@ -15369,6 +15675,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出 Excel 需要 Pro"
+          }
+        }
+      }
+    },
+    "Exchange Rate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為替レート"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汇率"
           }
         }
       }
@@ -19313,6 +19635,22 @@
         }
       }
     },
+    "It has changed since, so it can't be undone here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その後に変更されたため、ここでは元に戻せません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它之后又改过了，这里没法撤销。"
+          }
+        }
+      }
+    },
     "It left the 1,000-entry buffer or was cleared.": {
       "localizations": {
         "ja": {
@@ -20526,6 +20864,22 @@
         }
       }
     },
+    "Leave": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出"
+          }
+        }
+      }
+    },
     "Leave %@ out": {
       "localizations": {
         "ja": {
@@ -20538,6 +20892,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不算%@"
+          }
+        }
+      }
+    },
+    "Leave Ledger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台帳から退出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出账本"
           }
         }
       }
@@ -20570,6 +20940,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出这趟旅行"
+          }
+        }
+      }
+    },
+    "Leave Trip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行から退出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出旅行"
           }
         }
       }
@@ -20928,6 +21314,22 @@
         }
       }
     },
+    "Left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已退出"
+          }
+        }
+      }
+    },
     "Left as it was": {
       "localizations": {
         "ja": {
@@ -20956,6 +21358,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不算"
+          }
+        }
+      }
+    },
+    "Left “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」から退出しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已退出“%@”"
           }
         }
       }
@@ -21196,6 +21614,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "关联到这项%@"
+          }
+        }
+      }
+    },
+    "Links sent so far stop working. People who already joined stay.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これまでに送ったリンクは使えなくなります。参加済みの人はそのままです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前发出的链接都会失效，已加入的人不受影响。"
+          }
+        }
+      }
+    },
+    "Links stopped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを停止しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接已停用"
           }
         }
       }
@@ -22581,6 +23031,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已标记为完成"
+          }
+        }
+      }
+    },
+    "Marked “%@” as done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を完了にしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将“%@”标为已完成"
           }
         }
       }
@@ -25060,6 +25526,22 @@
         }
       }
     },
+    "No one called %@ is in this ledger.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この台帳に %@ という人はいません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个账本里没有叫 %@ 的人。"
+          }
+        }
+      }
+    },
     "No photos were taken at the stops in this video.": {
       "localizations": {
         "ja": {
@@ -25376,6 +25858,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有保存的记忆"
+          }
+        }
+      }
+    },
+    "No settings to change.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更する設定がありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有要改的设置。"
           }
         }
       }
@@ -26593,6 +27091,22 @@
         }
       }
     },
+    "Old invite links stopped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前の招待リンクを停止しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧的邀请链接已停用"
+          }
+        }
+      }
+    },
     "Old links revoked": {
       "localizations": {
         "ja": {
@@ -27589,6 +28103,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要打开 App 继续处理"
+          }
+        }
+      }
+    },
+    "Open the chat to do this.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットを開いてから行ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请打开聊天再做这一步。"
           }
         }
       }
@@ -30513,6 +31043,22 @@
         }
       }
     },
+    "Rate set": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レートを設定しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汇率已设置"
+          }
+        }
+      }
+    },
     "Rated %@ or higher": {
       "localizations": {
         "ja": {
@@ -31887,6 +32433,22 @@
         }
       }
     },
+    "Remove %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
+        }
+      }
+    },
     "Remove %@’s Vote": {
       "localizations": {
         "ja": {
@@ -32111,6 +32673,44 @@
         }
       }
     },
+    "Removed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除"
+          }
+        }
+      }
+    },
+    "Removed %@ from “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Removed %1$@ from “%2$@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ を「%2$@」から削除しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已把 %1$@ 移出“%2$@”"
+          }
+        }
+      }
+    },
     "Removed Trip": {
       "localizations": {
         "ja": {
@@ -32203,6 +32803,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已重新打开"
+          }
+        }
+      }
+    },
+    "Reopened “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を再開しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重新打开“%@”"
           }
         }
       }
@@ -32940,6 +33556,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已为 %lld 个已有定位点补回轨迹分段信息。"
+          }
+        }
+      }
+    },
+    "Restored “%@”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を元に戻しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复“%@”"
           }
         }
       }
@@ -37679,6 +38311,22 @@
         }
       }
     },
+    "Stop Invite Links": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待リンクを停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停用邀请链接"
+          }
+        }
+      }
+    },
     "Stop Itinerary Shares": {
       "localizations": {
         "ja": {
@@ -37691,6 +38339,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止行程分享"
+          }
+        }
+      }
+    },
+    "Stop Links": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停用链接"
           }
         }
       }
@@ -38964,6 +39628,38 @@
         }
       }
     },
+    "That plan isn't in this trip.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その予定はこの旅行にありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个计划不在这次旅行里。"
+          }
+        }
+      }
+    },
+    "That's you; leave the ledger instead.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "それはあなたです。台帳から退出してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是你自己；请改为退出账本。"
+          }
+        }
+      }
+    },
     "The AI service changed. Review its data sharing details and try again.": {
       "localizations": {
         "ja": {
@@ -39190,6 +39886,22 @@
         }
       }
     },
+    "The ledger and its expenses will be removed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台帳とその支出が削除されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本和其中的消费会被删除。"
+          }
+        }
+      }
+    },
     "The ledger becomes read-only. You can reopen it later.": {
       "localizations": {
         "ja": {
@@ -39382,6 +40094,22 @@
         }
       }
     },
+    "The rate needs a currency and a positive number.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レートには通貨と正の数が必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汇率需要币种和一个正数。"
+          }
+        }
+      }
+    },
     "The reply and its cards will be removed.": {
       "localizations": {
         "ja": {
@@ -39410,6 +40138,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这条回复和它的卡片会被移除。已经记下的支出会保留在账本里。"
+          }
+        }
+      }
+    },
+    "The request can't be read.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエストを読み取れません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取这个请求。"
           }
         }
       }
@@ -39480,6 +40224,22 @@
         }
       }
     },
+    "The trip and its expenses will be removed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行とその支出が削除されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行和其中的消费会被删除。"
+          }
+        }
+      }
+    },
     "The trip becomes read-only. You can reopen it later.": {
       "localizations": {
         "ja": {
@@ -39524,6 +40284,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行可以重新记账、添加行程。"
+          }
+        }
+      }
+    },
+    "Their device stops syncing this ledger.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手の端末はこの台帳を同期しなくなります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方的设备将不再同步这个账本。"
           }
         }
       }
@@ -39976,6 +40752,22 @@
         }
       }
     },
+    "This ledger is no longer here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この台帳はもうありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个账本已经不在了。"
+          }
+        }
+      }
+    },
     "This live location hasn't started on this device yet. Try again in a moment.": {
       "localizations": {
         "ja": {
@@ -40036,6 +40828,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "本月 · %@"
+          }
+        }
+      }
+    },
+    "This phone stops syncing it. Someone has to invite you again to come back.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この端末は同期しなくなります。戻るには再び招待してもらう必要があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台手机将不再同步它。想回来需要别人重新邀请你。"
           }
         }
       }
@@ -40310,6 +41118,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "此版本已无法使用喵旅的在线功能。更新后即可恢复同步和共享。本地账本及未同步的修改都会保留。"
+          }
+        }
+      }
+    },
+    "This version of the app can't do “%@”. Update the app.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンのアプリでは「%@」ができません。アプリを更新してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本的 App 还不能做“%@”，请更新 App。"
           }
         }
       }
@@ -41906,6 +42730,22 @@
         }
       }
     },
+    "Turning on %@ may ask for a permission. Open the chat and ask again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をオンにすると許可を求められることがあります。チャットを開いてもう一度お願いしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 %@ 可能需要授权。请打开聊天再说一次。"
+          }
+        }
+      }
+    },
     "Turning this off hides recording with AI, receipt reading and chat. Manual entry isn't affected.": {
       "localizations": {
         "ja": {
@@ -41934,6 +42774,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 1–%lld 轮"
+          }
+        }
+      }
+    },
+    "Two people are called %@ here; change it in Ledger Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここには %@ という人が二人います。台帳の設定で変更してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里有两个人都叫 %@，请在账本设置里改一下名字。"
           }
         }
       }
@@ -42854,6 +43710,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用这个地点"
+          }
+        }
+      }
+    },
+    "Use This Rate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このレートを使う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用这个汇率"
           }
         }
       }
@@ -46928,6 +47800,22 @@
         }
       }
     },
+    "iCloud backup started": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud バックアップを開始しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开始 iCloud 备份"
+          }
+        }
+      }
+    },
     "iOS asks twice: choose Allow While Using App, then Change to Always Allow.": {
       "localizations": {
         "ja": {
@@ -47691,6 +48579,54 @@
         }
       }
     },
+    "“%@” is already canceled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はすでにキャンセルされています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已经取消了。"
+          }
+        }
+      }
+    },
+    "“%@” is already done.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はすでに完了しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已经是已完成状态。"
+          }
+        }
+      }
+    },
+    "“%@” is already open.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はすでに進行中です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”本来就是打开的。"
+          }
+        }
+      }
+    },
     "“%@” is done": {
       "localizations": {
         "ja": {
@@ -47703,6 +48639,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」已完成"
+          }
+        }
+      }
+    },
+    "“%@” isn't canceled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はキャンセルされていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”没有被取消。"
           }
         }
       }

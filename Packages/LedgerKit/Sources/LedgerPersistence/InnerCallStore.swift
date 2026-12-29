@@ -4,15 +4,27 @@ import LedgerDomain
 
 extension LedgerStore {
     // What a card tool tells the model: a proposal waits for the user; an open card waits for a tap on Open, a feedback card on Send.
-    static func cardStatus(_ kind: MessageKind) -> String { kind == .openScreen || kind == .feedback ? "awaiting_tap" : "pending_confirmation" }
+    // A direct operation has already run: done, with the value the app returned for the script.
+    static func cardStatus(_ kind: MessageKind) -> String {
+        switch kind {
+        case .openScreen, .feedback: "awaiting_tap"
+        case .operationDone: "done"
+        default: "pending_confirmation"
+        }
+    }
 
     // A pending card (an open card has no state), linked to the run of the assistant message that made it.
-    // A uiCard records the device that made it: only that device runs it (UICardPayload.device).
+    // A uiCard and an operationDone record the device that made them: only that device runs or undoes them.
     static func insertProposal(_ db: Database, _ conversationId: EntityID, _ source: String, kind: MessageKind, targetLedgerId: EntityID?,
                                payload: String, places: String? = nil, id: EntityID, at now: Date, device: EntityID? = nil) throws -> EntityID {
         var payload = payload
         if kind == .uiCard {
             guard var object = try? AgentJSON.object(payload), object["program"] is String else { throw AgentStoreError.invalidMessage(.outcomeKind) }
+            object["device"] = device?.description ?? NSNull()
+            payload = try AgentJSON.encode(object)
+        }
+        // A direct operation ran on this device; only this device can undo it (device-local settings, its own record of the call).
+        if kind == .operationDone, var object = try? AgentJSON.object(payload) {
             object["device"] = device?.description ?? NSNull()
             payload = try AgentJSON.encode(object)
         }
@@ -47,9 +59,11 @@ extension LedgerStore {
             let now = Date()
             let id = try Self.insertProposal(db, conversationId, source.id, kind: kind, targetLedgerId: targetLedgerId, payload: stored ?? canonical, places: places,
                                         id: EntityID(), at: now, device: actorId)
+            var value: [String: Any] = ["proposalId": id.description, "status": Self.cardStatus(kind)]
+            if kind == .operationDone, let ran = try? AgentJSON.object(stored ?? ""), let returned = ran["result"] { value["result"] = returned }
             let result = try AgentJSON.encode([
                 "role": "toolResult", "toolCallId": innerId, "toolName": name,
-                "content": [["type": "text", "text": try AgentJSON.encode(["proposalId": id.description, "status": Self.cardStatus(kind)])]],
+                "content": [["type": "text", "text": try AgentJSON.encode(value)]],
                 "details": [:] as [String: String], "isError": false, "timestamp": now.timeIntervalSince1970 * 1000,
             ])
             try Self.saveExecution(db, conversationId, source.id, AgentJSON.Call(id: innerId, name: name, arguments: canonical), result: result, proposalId: id)

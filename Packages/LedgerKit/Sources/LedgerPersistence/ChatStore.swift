@@ -54,6 +54,11 @@ public enum MessageKind: String, Sendable, Codable, CaseIterable {
     // A show_card card: the assistant's TSX program, its data and last tree (UICardPayload). Pending while it can be used, accepted once
     // submitted, dismissed when the chat moves on; only the device that made it runs it.
     case uiCard
+    // tools.run with a direct operation the app already ran (OperationDonePayload): pending while the user can undo it, accepted once the next
+    // user message settles it, dismissed when undone.
+    case operationDone
+    // tools.run with a confirm operation that has no card of its own: a generic card the app runs on the tap; pending until confirmed or dismissed.
+    case operationProposal
 }
 
 public enum ProposalState: String, Sendable, Codable {

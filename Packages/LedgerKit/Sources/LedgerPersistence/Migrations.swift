@@ -20,6 +20,7 @@ enum Migrations {
         registerLineRefund(&migrator)
         registerResolvedPlaces(&migrator)
         registerLocalMemory(&migrator)
+        registerOperationRuns(&migrator)
         return migrator
     }
 

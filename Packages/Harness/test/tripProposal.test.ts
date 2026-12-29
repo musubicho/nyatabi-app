@@ -44,7 +44,7 @@ test('stays need trip dates, an area, a checkout after check-in, the trip range 
 });
 
 test('the home chat records an expense into the ledger it names, without plan links', async () => {
-  assert.deepEqual(chatFunctions('home').map(t => t.definition.name), ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'propose_expense', 'search_chat_history', 'read_chat_history', 'app_guide', 'propose_settings_change', 'show_card', 'propose_action', 'propose_import', 'read_file', 'feedback']);
+  assert.deepEqual(chatFunctions('home').map(t => t.definition.name), ['get_current_location', 'search_nearby_places', 'ask_place', 'ask_date', 'propose_ledger', 'propose_expense', 'search_chat_history', 'read_chat_history', 'app_guide', 'propose_settings_change', 'show_card', 'propose_action', 'propose_import', 'run', 'read_file', 'feedback']);
   const expense = chatFunctions('home').find(t => t.definition.name === 'propose_expense')!.definition;
   const parameters = expense.parameters as { required: string[]; properties: Record<string, unknown> };
   assert.ok(parameters.required.includes('ledger') && 'ledger' in parameters.properties);

@@ -19,5 +19,7 @@ test('the trip chat stays within its fixed-text budget', () => {
   const chars = fixedChars();
   // propose_action's line adds 0.2k on top of feedback's. show_card declared whole (its components behind describe) adds about 1.3k
   // (2026-12-29, a choice: in a line the model never composed a card and answered where-is questions in words; evals/results/2026-12-29-ui-cards*).
-  assert.ok(chars <= 31_300, `trip chat sends ${chars} characters of prompt and tools`);
+  // The operations line (tools.run, 2026-12-29 app-operations) replaces the actions line; it grows with each area of operations.
+  // tools.run (2026-12-29 app-operations): its declaration about 0.7k and the operations line in the catalog index about 1k.
+  assert.ok(chars <= 33_000, `trip chat sends ${chars} characters of prompt and tools`);
 });

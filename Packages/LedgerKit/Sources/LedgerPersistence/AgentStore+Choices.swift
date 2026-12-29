@@ -4,7 +4,7 @@ import LedgerDomain
 
 extension LedgerStore {
     // The next user message settles every open pick card and show_card card: the one it answers is accepted with the answer, the rest
-    // lapse. A card stays open only until the chat moves on.
+    // lapse. A card stays open only until the chat moves on; so does a direct operation's undo.
     static func settleChoices(_ db: Database, _ conversationId: EntityID, answer: ChoiceAnswer?) throws {
         let pending = try Message.filter(Column("conversationId") == conversationId.description
             && [MessageKind.choice.rawValue, MessageKind.uiCard.rawValue].contains(Column("kind"))
@@ -34,5 +34,8 @@ extension LedgerStore {
             card.updatedAt = now
             try card.update(db)
         }
+        // A direct operation can be undone only until the chat moves on: then it stays done.
+        try db.execute(sql: "UPDATE message SET proposalState = 'accepted', updatedAt = ? WHERE conversationId = ? AND kind = ? AND proposalState = 'pending'",
+                       arguments: [now, conversationId.description, MessageKind.operationDone.rawValue])
     }
 }

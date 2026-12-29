@@ -15,7 +15,7 @@ export const appGuideTool: SceneTool = {
     description: 'Details of Nyatabi screens, settings and features from <app_catalog>: summary, values, default, Pro, requirements and where it is in the app.',
     parameters: {
       type: 'object', additionalProperties: false, required: ['topic'],
-      properties: { topic: { type: 'string', minLength: 1, maxLength: 80, description: 'A screen, setting or action id, or a group such as "footprint".' } },
+      properties: { topic: { type: 'string', minLength: 1, maxLength: 80, description: 'A screen, setting or operation id, or a group such as "footprint".' } },
     },
     instructions: 'Use before explaining how to use or set up Nyatabi, where something is, or what a setting does; <app_catalog> holds only ids. Current values are in <settings>. Name screens by their path in the user\'s language; never invent a screen, setting or value that app_guide does not list.',
   },

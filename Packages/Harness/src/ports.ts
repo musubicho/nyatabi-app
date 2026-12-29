@@ -183,7 +183,12 @@ export type MemoryOp =
   | { op: 'reinforce'; id: string; evidence: string }
   | { op: 'delete'; id: string; evidence: string };
 
-export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces' | 'settingsChange' | 'actionProposal' | 'importProposal' | 'feedback' | 'uiCard'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace>; /** What the message stores instead of the call's arguments (a uiCard's compiled program and tree). */ payload?: string } | { text: string; card?: string; cardKind?: 'expenseBackfill'; choice?: boolean } | { error: string };
+/** An operation from the app catalog for the app to run now (a direct one): its arguments are already checked against the catalog. */
+export interface OperationRequest { id: string; args: Record<string, unknown>; ledgerId: string | null; call: string }
+/** What the app ran: a line for the chat, the value the script gets, and what undoing it takes (the app's own, kept on the message). */
+export type OperationReply = { summary: string; result?: unknown; undo?: unknown } | { error: string };
+
+export type ToolOutcome = { kind: 'proposal' | 'expenseChanges' | 'repayment' | 'ledgerProposal' | 'planProposal' | 'planChanges' | 'booking' | 'poll' | 'pollPlaces' | 'settingsChange' | 'actionProposal' | 'importProposal' | 'feedback' | 'uiCard' | 'operationDone' | 'operationProposal'; targetLedgerId: string | null; places?: Record<string, ResolvedPlace>; /** What the message stores instead of the call's arguments (a uiCard's compiled program and tree). */ payload?: string } | { text: string; card?: string; cardKind?: 'expenseBackfill'; choice?: boolean } | { error: string };
 
 export interface ToolCommit {
   conversationId: string;

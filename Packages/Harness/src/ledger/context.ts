@@ -178,7 +178,7 @@ function ledgerSummary(facts: LedgerFacts, env: Env): string {
   return line;
 }
 
-export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings', actionProposal: 'action', importProposal: 'import', feedback: 'feedback report', uiCard: 'card' };
+export const CARD_KIND: Record<string, string> = { proposal: 'expense', expenseChanges: 'expense changes', repayment: 'repayment', planProposal: 'plans', planChanges: 'plan changes', ledgerProposal: 'new ledger', booking: 'booking', expenseBackfill: 'backfill', settingsChange: 'settings', actionProposal: 'action', importProposal: 'import', feedback: 'feedback report', uiCard: 'card', operationDone: 'done', operationProposal: 'operation' };
 
 export function cardSummary(kind: string, payload: string | null): string | null {
   let value: Record<string, unknown>;
@@ -204,6 +204,11 @@ export function cardSummary(kind: string, payload: string | null): string | null
       ? value.changes.map(change => `${(change as { id?: unknown }).id}=${(change as { value?: unknown }).value}`).join(', ') : null;
     case 'actionProposal': return [text('action'), text('date'), text('ledger') && `→ ${text('ledger')}`].filter(Boolean).join(' ') || null;
     case 'uiCard': return uiCardSummary(value);
+    case 'operationDone': return [`${text('id')}: ${text('summary')}`, text('undoFailed') && `undo failed: ${text('undoFailed')}`].filter(Boolean).join('; ');
+    case 'operationProposal': {
+      const done = value.done as { summary?: unknown } | undefined;
+      return [`${text('id')} ${JSON.stringify(value.args ?? {})}`, typeof done?.summary === 'string' ? `ran: ${done.summary}` : ''].filter(Boolean).join('; ');
+    }
     case 'importProposal': {
       const count = (key: string) => (Array.isArray(value[key]) ? (value[key] as unknown[]).length : 0);
       const into = value.new_ledger && typeof value.new_ledger === 'object' ? `new ledger ${(value.new_ledger as { name?: unknown }).name}` : text('ledger') || 'this ledger';
@@ -254,7 +259,10 @@ export async function proposalCardsText(reader: LedgerReader, conversationId: st
   if (!cards.length) return null;
   return element('cards', cards.map(card => {
     // A feedback card is accepted by sending it.
-    const state = card.kind === 'feedback' && card.state === 'accepted' ? 'sent' : card.state ?? 'pending';
+    // A direct operation has run: pending means the user can still undo it, dismissed that they did.
+    const state = card.kind === 'feedback' && card.state === 'accepted' ? 'sent'
+      : card.kind === 'operationDone' ? { pending: 'undo available', accepted: 'done', dismissed: 'undone by the user' }[card.state ?? 'pending'] ?? card.state
+      : card.state ?? 'pending';
     const label = [CARD_KIND[card.kind] ?? card.kind, state].join(', ')
       + (card.requestedBy ? `; asked by ${card.requestedBy}` : '')
       + (card.targetLedgerName != null ? `; ledger: ${card.targetLedgerName}` : '');

@@ -188,6 +188,7 @@ enum DeveloperCatalog {
     private static func cardsPushed(_ id: String) -> UIViewController? {
         if id.hasPrefix("open-choice:") { return try? DebugChoiceCards.make(String(id.dropFirst("open-choice:".count))) }
         if id.hasPrefix("open-ui-card:") { return try? DebugUICards.make(String(id.dropFirst("open-ui-card:".count))) }
+        if id.hasPrefix("open-operation:") { return try? DebugOperationCards.make(String(id.dropFirst("open-operation:".count))) }
         return nil
     }
 
@@ -324,6 +325,14 @@ struct DeveloperCatalogView: View {
                     }
                 } label: {
                     TileRow("Assistant Cards", symbol: "sparkles", color: .accentColor) { Text("\(DebugUICards.variants.count) states") }
+                }
+                .tint(.primary)
+                Menu {
+                    ForEach(DebugOperationCards.variants, id: \.self) { variant in
+                        Button(variant) { onOpen("open-operation:\(variant)") }
+                    }
+                } label: {
+                    TileRow("Operations", symbol: "checkmark.circle", color: .accentColor) { Text("\(DebugOperationCards.variants.count) states") }
                 }
                 .tint(.primary)
                 Menu {

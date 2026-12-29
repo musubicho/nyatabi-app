@@ -1,6 +1,6 @@
 import type { UserLocation } from '../../context/location.ts';
 import type { CodeHost, CodeState } from '../../modes/code/repl.ts';
-import type { ApplePlaceSearch, Env, FootprintRequest, InnerCommit, LedgerReader, ToolOutcome } from '../../ports.ts';
+import type { ApplePlaceSearch, Env, FootprintRequest, InnerCommit, LedgerReader, OperationReply, OperationRequest, ToolOutcome } from '../../ports.ts';
 import type { NearbyBackend, NearbyRequest } from '../nearby.ts';
 import type { AttachablePlace } from './turnPlaces.ts';
 import type { ToolDefinition } from './types.ts';
@@ -64,6 +64,7 @@ export interface ToolContext {
     searchApplePlaces?(request: ApplePlaceSearch, toolCallId: string, signal: AbortSignal): Promise<unknown>;
     recallFootprint?(request: FootprintRequest, toolCallId: string, signal: AbortSignal): Promise<unknown>;
     code?: CodeHost;
+    runOperation?(request: OperationRequest, toolCallId: string, signal: AbortSignal): Promise<OperationReply>;
   };
   turn: TurnState;
   /** Commits a proposal made by a call inside this tool (a repl script); the turn fills in the conversation, run and outer call. */
@@ -108,6 +109,12 @@ export interface SceneTool {
   draftArguments?: (partial: unknown) => unknown | null;
   /** Declarations a code-mode script needs besides the function itself (the card components), written after the tools object. */
   prelude?: string;
+  /** A function that stands for another: the tool and arguments a call runs as instead, or null to run itself (tools.run with a card tool's operation). */
+  route?: (args: unknown) => { name: string; args: unknown } | null;
+  /** Its parameters, in order, can also be passed one by one: tools.run('ledger.markDone', {}) as well as tools.run({ id, args }). */
+  positional?: readonly string[];
+  /** Entries tools.describe answers besides the function itself (an operation id with its arguments, or the card tool that takes them). */
+  describes?: () => { name: string; description: string; parameters?: Record<string, unknown>; via?: string; fixed?: Record<string, unknown> }[];
   /** For a tool that runs other tools: the card calls in its half-written arguments, in the order they create cards. */
   draft?: (partial: unknown) => { name: string; arguments: unknown }[];
 }

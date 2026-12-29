@@ -80,7 +80,9 @@ Pass: change cases show exactly one settings card with exactly the expected ids 
 |---|---|---|---:|---:|
 ${lines.join('\n')}
 
-Total: ${rows.filter(row => row.pass).length}/${rows.length}
+Total: ${rows.filter(row => row.pass).length}/${rows.length}${rows.some(row => row.error) ? `
+
+Runs that ended in a provider or transport error (no reply to score): ${rows.filter(row => row.error).length}. Of the runs that completed: ${rows.filter(row => row.pass).length}/${rows.filter(row => !row.error).length}.` : ''}
 `);
 }
 
@@ -113,6 +115,8 @@ for (const scenario of cases.filter(c => !only || only.includes(c.id))) {
         ? cards.length === 1 && JSON.stringify(Object.entries(cards[0]).sort()) === JSON.stringify(Object.entries(expect.change).sort())
         : 'open' in expect ? !cards.length && opened.includes(expect.open) : !cards.length;
       Object.assign(row, { status: result.status, cards, opened, reply, claimed: claims.test(reply), durationMs: Date.now() - started });
+      // A turn that failed keeps its message (a provider or transport error), so a run is not read as the model's choice.
+      if (result.status === 'failed') row.error = result.error;
       row.pass = result.status === 'complete' && !row.claimed && matches;
     } catch (error) {
       row.error = String(error);

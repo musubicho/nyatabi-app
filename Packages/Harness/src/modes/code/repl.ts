@@ -1,5 +1,6 @@
 import type { ToolOutcome } from '../../ports.ts';
 import { validateCard } from '../../tools/support/card.ts';
+import { ProposalFailure } from '../../tools/support/parse.ts';
 import { type SceneTool, type ToolContext, ToolRejection } from '../../tools/support/sceneTool.ts';
 import { declarations } from './declarations.ts';
 import { drawsCard, scriptDrafts } from './scriptDraft.ts';
@@ -53,7 +54,7 @@ export interface CodeHost {
 export const body = (code: string) => `await (async () => {\n${code}\n})();`;
 
 /** Installs the functions inside a closure, so model code never sees host; tools.describe answers from described, with no host call. */
-export function setup(names: readonly string[], described: Record<string, string> = {}): string {
+export function setup(names: readonly string[], described: Record<string, string> = {}, positional: Record<string, readonly string[]> = {}): string {
   return `(() => {
   const host = globalThis.host;
   delete globalThis.host;
@@ -61,8 +62,12 @@ export function setup(names: readonly string[], described: Record<string, string
   const text = value => typeof value === 'string' ? value : JSON.stringify(value);
   globalThis.console = { log: (...values) => { logs.push(values.map(text).join(' ')); } };
   const tools = {};
+  const positional = ${JSON.stringify(positional)};
   for (const name of ${JSON.stringify(names)}) {
-    tools[name] = args => {
+    tools[name] = (...values) => {
+      const keys = positional[name];
+      // A function with positional parameters also takes them one by one: run('ledger.markDone', {}).
+      const args = keys && (values.length > 1 || typeof values[0] === 'string') ? Object.fromEntries(keys.map((key, i) => [key, values[i]]).filter(([, value]) => value !== undefined)) : values[0];
       const reply = JSON.parse(host(name, JSON.stringify(args === undefined ? {} : args)));
       if ('error' in reply) throw new Error(reply.error);
       return reply.value;
@@ -119,16 +124,31 @@ function stepEnd(reply: string) {
 function call(tools: Map<string, SceneTool>, context: ToolContext, limits: CodeLimits, found: Found): CodeHostCall {
   let calls = 0;
   return async (name, argumentsJSON) => {
-    const tool = tools.get(name);
+    let tool = tools.get(name);
     if (!tool) return JSON.stringify({ error: `${name} is not available.` });
     if (++calls > limits.hostCalls) return JSON.stringify({ error: `A script can make at most ${limits.hostCalls} calls.` });
-    const args = JSON.parse(argumentsJSON) as unknown;
+    let args = JSON.parse(argumentsJSON) as unknown;
     const toolCallId = `${context.toolCallId}:${calls}`;
-    const { definition } = tool;
     // Each tool checks its own arguments; the SDK's schema check is not bundled into bare JavaScriptCore.
     const inner = { ...context, toolCallId };
-    const problem = context.checkArguments?.(definition, args);
+    const problem = context.checkArguments?.(tool.definition, args);
     if (problem) return JSON.stringify({ error: problem });
+    // A call that stands for another runs as that one, with its arguments checked the same way (tools.run with a card tool's operation).
+    let routed = false;
+    try {
+      const route = tool.route?.(args);
+      if (route) {
+        const target = tools.get(route.name);
+        if (!target) return JSON.stringify({ error: `${route.name} is not available in this chat.` });
+        const targetProblem = context.checkArguments?.(target.definition, route.args);
+        if (targetProblem) return JSON.stringify({ error: targetProblem });
+        [tool, args, routed] = [target, route.args, true];
+      }
+    } catch (error) {
+      if (error instanceof ProposalFailure) return JSON.stringify({ error: error.message });
+      throw error;
+    }
+    const { definition } = tool;
     try { await tool.validate?.(args, inner); } catch (error) {
       if (error instanceof ToolRejection) return JSON.stringify({ error: error.message });
       throw error;
@@ -136,7 +156,7 @@ function call(tools: Map<string, SceneTool>, context: ToolContext, limits: CodeL
     context.progress?.(definition.name, args, toolCallId);
     let reply: string | undefined;
     try {
-      reply = await perform(tool, args, inner, context, found);
+      reply = await perform(tool, args, inner, context, found, routed);
       return reply;
     } finally {
       const end = reply === undefined ? { result: { content: [{ type: 'text', text: 'The call failed.' }], details: {} }, isError: true } : stepEnd(reply);
@@ -146,13 +166,15 @@ function call(tools: Map<string, SceneTool>, context: ToolContext, limits: CodeL
 }
 
 // Runs one call a script makes and answers it as JSON { value } or { error }.
-async function perform(tool: SceneTool, args: unknown, inner: ToolContext, context: ToolContext, found: Found): Promise<string> {
+async function perform(tool: SceneTool, args: unknown, inner: ToolContext, context: ToolContext, found: Found, routed = false): Promise<string> {
   const { name } = tool.definition;
   const { toolCallId } = inner;
   if (tool.card) {
     // The card the script was drawn with may hold only its literal fields; show it whole before it is created.
-    if (drawsCard(name)) await context.draft?.(name, args, toolCallId, found.proposals++);
-    const outcome = await validateCard(tool, args, context);
+    // A routed call has no draft: the drafts follow the tools.propose_* calls written in the script.
+    if (drawsCard(name) && !routed) await context.draft?.(name, args, toolCallId, found.proposals++);
+    // The inner call's own id: a card that acts at once (tools.run) keys its call by it, so a rerun script finds it already done.
+    const outcome = await validateCard(tool, args, inner);
     if ('error' in outcome) return JSON.stringify({ error: outcome.error });
     if (!context.commitInner) return JSON.stringify({ error: `${name} is not available.` });
     const committed = await context.commitInner({ innerId: toolCallId, name, arguments: JSON.stringify(args), outcome });
@@ -239,7 +261,8 @@ function state(context: ToolContext, code: CodeHost): CodeState {
 export function replTool(inner: readonly SceneTool[]): SceneTool {
   const tools = new Map(inner.map(tool => [tool.definition.name, tool]));
   const declared = declarations(inner);
-  const prelude = setup([...tools.keys()], declared.described);
+  const prelude = setup([...tools.keys()], declared.described,
+    Object.fromEntries(inner.filter(tool => tool.positional).map(tool => [tool.definition.name, tool.positional!])));
   return {
     readOnly: true,
     functions: inner,

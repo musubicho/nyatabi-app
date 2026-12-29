@@ -14,8 +14,8 @@ test('every setting opens on a screen the catalog lists', () => {
   assert.deepEqual(catalog.settings.filter(setting => !screens.has(setting.screen)).map(setting => setting.id), []);
 });
 
-test('ids are unique across screens, settings and actions', () => {
-  const ids = [...catalog.screens, ...catalog.settings, ...catalog.actions].map(entry => entry.id);
+test('ids are unique across screens, settings and operations', () => {
+  const ids = [...catalog.screens, ...catalog.settings, ...catalog.operations].map(entry => entry.id);
   const seen = new Set<string>();
   assert.deepEqual(ids.filter(id => seen.has(id) || !seen.add(id)), []);
 });
@@ -32,10 +32,10 @@ function indexedSettings(): Map<string, string> {
   return ids;
 }
 
-test('the index names every setting once, and every screen and action', () => {
+test('the index names every setting once, and every screen', () => {
   assert.deepEqual([...indexedSettings().keys()].sort(), catalog.settings.map(setting => setting.id).sort());
   const index = catalogIndex();
-  for (const { id } of [...catalog.screens, ...catalog.actions]) assert.match(index, new RegExp(`[ :]${id.replace('.', '\\.')}(,|\\n)`), id);
+  for (const { id } of catalog.screens) assert.match(index, new RegExp(`[ :]${id.replace('.', '\\.')}(,|\\n)`), id);
 });
 
 test('the index marks ledger, Pro and open-only settings', () => {
@@ -102,4 +102,51 @@ test('a completed ledger still offers cards, so it can send the user to a screen
   for (const kind of ['ledger', 'trip'] as const) {
     assert.ok(chatFunctions(kind, true, true).some(tool => tool.definition.name === 'show_card'), `${kind} read-only chats offer show_card`);
   }
+});
+
+// The operations line writes ids as group.{key[mark], ...} like settings: D runs at once, C shows a confirm card, N only opens a screen.
+function indexedOperations(): Map<string, string> {
+  const line = catalogIndex().split('\n').find(row => row.startsWith('operations'))!;
+  const ids = new Map<string, string>();
+  for (const match of line.matchAll(/(\w+)\.\{([^}]*)\}/g)) {
+    for (const key of match[2].split(', ')) {
+      const [, name, mark] = /^([\w.]+)\[(\w)\]$/.exec(key)!;
+      ids.set(`${match[1]}.${name}`, mark);
+    }
+  }
+  return ids;
+}
+
+test('the index names every operation once with its risk mark', () => {
+  const marks = indexedOperations();
+  assert.deepEqual([...marks.keys()].sort(), catalog.operations.map(op => op.id).sort());
+  for (const op of catalog.operations) assert.equal(marks.get(op.id), { direct: 'D', confirm: 'C', 'open-only': 'N' }[op.risk], op.id);
+});
+
+test('every operation is well formed for its risk', () => {
+  const screens = new Set(catalog.screens.map(screen => screen.id));
+  const tools = new Set((['home', 'ledger', 'trip'] as const).flatMap(kind => chatFunctions(kind).map(tool => tool.definition.name)));
+  const problems: string[] = [];
+  for (const op of catalog.operations) {
+    if (!/^[a-z]+(\.[a-zA-Z]+)+$/.test(op.id)) problems.push(`${op.id}: id`);
+    if (!['global', 'ledger'].includes(op.scope)) problems.push(`${op.id}: scope`);
+    if (!op.summary?.trim()) problems.push(`${op.id}: summary`);
+    if (op.screen && !screens.has(op.screen)) problems.push(`${op.id}: screen ${op.screen}`);
+    if (op.via && !tools.has(op.via)) problems.push(`${op.id}: via ${op.via}`);
+    if (op.args && (op.args.type !== 'object' || typeof op.args.properties !== 'object' || op.args.additionalProperties !== false)) problems.push(`${op.id}: args`);
+    if (op.risk === 'direct' && (!op.args || !op.layer || op.via)) problems.push(`${op.id}: direct needs args and a layer, no card tool`);
+    if (op.risk === 'confirm' && !(op.via ? !op.args : op.card === 'generic' && op.args && op.layer)) problems.push(`${op.id}: confirm needs a card tool, or the generic card with args and a layer`);
+    if (op.risk === 'open-only' && (!(op.screen || op.howTo) || op.args)) problems.push(`${op.id}: open-only needs a screen or howTo, no args`);
+  }
+  assert.deepEqual(problems, []);
+});
+
+test('app_guide by operation id or group gives the operation with its risk and where it is', () => {
+  const guide = appGuide('ledger.markDone');
+  assert.ok(!('error' in guide));
+  assert.deepEqual(guide.operations.map(op => [op.id, op.risk]), [['ledger.markDone', 'direct']]);
+  const group = appGuide('expense');
+  assert.ok(!('error' in group) && group.operations.some(op => op.id === 'expense.record' && op.risk === 'confirm'));
+  const restore = appGuide('backup.restore');
+  assert.ok(!('error' in restore) && restore.operations[0].path === 'Settings › iCloud Backup');
 });

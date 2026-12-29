@@ -217,6 +217,10 @@ final class DeviceRunner: AgentRunner {
                     let ledgerId = (try JSONSerialization.jsonObject(with: arguments) as? [Any])?.first as? String
                     return try await MainActor.run { try SettingsRegistry.snapshot(ledgerId: ledgerId.flatMap { excludedLedgerIds.contains($0) ? nil : $0 }, store: store) }
                 }
+                if target == "operations", method == "run" {
+                    return await OperationRegistry.port(arguments, store: store, excludedLedgerIds: excludedLedgerIds,
+                                                        presenter: OperationPresenters.presenter(for: conversation.id))
+                }
                 if let cloud, let answer = try await cloud.port(target: target, method: method, arguments: arguments, runId: runId) {
                     return answer
                 }

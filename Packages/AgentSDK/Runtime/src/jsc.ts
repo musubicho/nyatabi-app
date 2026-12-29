@@ -72,6 +72,8 @@ function runHarness(runId: string, input: { entry: string; request: Record<strin
     requestLocation: (_toolCallId, signal) => call('port', { target: 'location', method: 'request', args: [] }, signal),
     searchNearby: (request, toolCallId, signal) => call('port', { target: 'nearby', method: 'search', args: [request, toolCallId] }, signal),
     recallFootprint: (request, toolCallId, signal) => call('port', { target: 'footprint', method: 'recall', args: [request, toolCallId] }, signal),
+    // Direct operations from the app catalog (tools.run) run in the app, which records nothing until the harness commits the card.
+    runOperation: (request, toolCallId, signal) => call('port', { target: 'operations', method: 'run', args: [request, toolCallId] }, signal),
     // Group backups search Apple Maps on the phone (MapKit), not through the relay.
     searchApplePlaces: (request, toolCallId, signal) => call('port', { target: 'places', method: 'searchApple', args: [request, toolCallId] }, signal),
     // Home, ledger and trip chats run their tools as repl scripts in the app's QuickJS sandbox.

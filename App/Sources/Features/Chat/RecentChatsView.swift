@@ -147,6 +147,8 @@ extension RecentConversation {
         case .feedback: String(localized: "Report a Problem")
         case .actionProposal: String(localized: "Action")
         case .uiCard: UICardPayload.decode(lastMessage.payload)?.head.title ?? String(localized: "Card")
+        case .operationDone: OperationRecord(lastMessage.payload).line
+        case .operationProposal: OperationLabels.card(OperationRecord(lastMessage.payload).id, args: OperationRecord(lastMessage.payload).args, isTrip: true).title
         default: String(localized: "Photo")
         }
     }

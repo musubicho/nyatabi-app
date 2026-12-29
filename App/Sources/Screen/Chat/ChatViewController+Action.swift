@@ -6,10 +6,10 @@ import UIKit
 
 extension ChatViewController {
     // A read-only ledger's pending cards are history and take no taps, except an action card (export and reopen still run there,
-    // and the card itself says when its action can't) and a show_card card, whose screen buttons only navigate; it shows its
-    // settings as text there.
+    // and the card itself says when its action can't), a show_card card, whose screen buttons only navigate (it shows its settings as
+    // text there), and tools.run's messages: undoing "mark done" is what reopens the ledger, and each operation refuses for itself.
     static func takesTaps(_ kind: MessageKind?, pending: Bool, readOnly: Bool) -> Bool {
-        !(pending && readOnly) || kind == .actionProposal || kind == .uiCard
+        !(pending && readOnly) || [.actionProposal, .uiCard, .operationDone, .operationProposal].contains(kind)
     }
 
     func actionProposalConfigure() -> CardConfigure {

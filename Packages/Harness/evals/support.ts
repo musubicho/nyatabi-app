@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
+import { findOperation } from '../src/app/catalog.ts';
 import type { ModelConfig } from '../src/configuration.ts';
 import type { HarnessStore } from '../src/ports.ts';
 import { type ChatKind, chatFunctions } from '../src/scenes/index.ts';
@@ -77,11 +78,16 @@ export function innerCall(event: any): InnerCall | undefined {
 }
 
 /**
- * The app screens a turn's cards send the user to: show_card's <OpenScreen screen="…"> (or an older run's open_screen card).
+ * The app screens a turn's cards send the user to: show_card's <OpenScreen screen="…">, tools.run with an open-only operation (a card
+ * to its screen), or an older run's open_screen card.
  */
 export function openedScreens(calls: InnerCall[]): string[] {
   return calls.flatMap(({ name, arguments: args }) => {
     if (name === 'open_screen') return typeof args?.screen === 'string' ? [args.screen] : [];
+    if (name === 'run') {
+      const operation = typeof args?.id === 'string' ? findOperation(args.id) : undefined;
+      return operation?.risk === 'open-only' && operation.screen ? [operation.screen] : [];
+    }
     if (name !== 'show_card' || typeof args?.source !== 'string') return [];
     return [...args.source.matchAll(/<OpenScreen\b[^>]*\bscreen=["']([^"']+)["']/g)].map(match => match[1]);
   });

@@ -1,7 +1,7 @@
 import { type CatalogSetting, findSetting } from '../app/catalog.ts';
 import { graphemeCount, trimSwift } from '../foundation.ts';
 import { code, fail, object, string } from './support/parse.ts';
-import type { SceneTool } from './support/sceneTool.ts';
+import type { CardContext, SceneTool } from './support/sceneTool.ts';
 
 const MAX_CHANGES = 10;
 const MAX_TEXT = 60;
@@ -39,6 +39,29 @@ function normalized(setting: CatalogSetting, raw: string): string {
   }
 }
 
+/** Checks a list of setting changes one by one (the settings card and tools.run's settings.change) and returns them normalized. */
+export async function checkSettingChanges(raw: unknown, { reader, scope, ledgerId }: Pick<CardContext, 'reader' | 'scope' | 'ledgerId'>) {
+  if (!Array.isArray(raw) || !raw.length) fail('Give at least one change.');
+  if ((raw as unknown[]).length > MAX_CHANGES) fail(`Give at most ${MAX_CHANGES} changes.`);
+  const current = await reader.appSettings?.(ledgerId) ?? {};
+  const seen = new Set<string>();
+  const changes: { id: string; value: string }[] = [];
+  for (const item of raw as unknown[]) {
+    const change = object(item);
+    const id = string(change, 'id');
+    const setting = findSetting(id) ?? fail(`Unknown setting "${id}". Use a setting id from <app_catalog>.`);
+    if (setting.risk === 'navigate') fail(`${id} is changed by the user on its screen; show_card with <OpenScreen screen="${setting.screen}" /> instead.`);
+    if (setting.scope === 'ledger' && scope !== 'ledger') fail(`${id} belongs to a ledger; change it from that ledger chat.`);
+    if (seen.has(id)) fail(`Name each setting once; ${id} is repeated.`);
+    seen.add(id);
+    const value = normalized(setting, String(change.value ?? ''));
+    const now = current[id];
+    if (now !== null && now !== undefined && String(now) === value) fail(`${id} is already ${value}; nothing to change.`);
+    changes.push({ id, value });
+  }
+  return changes;
+}
+
 export const proposeSettingsChangeTool: SceneTool = {
   readOnly: false,
   definition: {
@@ -60,24 +83,8 @@ export const proposeSettingsChangeTool: SceneTool = {
     },
     instructions: 'To change settings; check app_guide for values. Not [N]: a show_card with only <OpenScreen> to its screen. Several related or dependent settings the user may want to adjust: show_card. Say what Apply will change: until the user taps it nothing has changed, so never say it did.',
   },
-  async card(args, { reader, scope, ledgerId }) {
-    const raw = object(args).changes;
-    if (!Array.isArray(raw) || !raw.length) fail('Give at least one change.');
-    if ((raw as unknown[]).length > MAX_CHANGES) fail(`Give at most ${MAX_CHANGES} changes.`);
-    const current = await reader.appSettings?.(ledgerId) ?? {};
-    const seen = new Set<string>();
-    for (const item of raw as unknown[]) {
-      const change = object(item);
-      const id = string(change, 'id');
-      const setting = findSetting(id) ?? fail(`Unknown setting "${id}". Use a setting id from <app_catalog>.`);
-      if (setting.risk === 'navigate') fail(`${id} is changed by the user on its screen; show_card with <OpenScreen screen="${setting.screen}" /> instead.`);
-      if (setting.scope === 'ledger' && scope !== 'ledger') fail(`${id} belongs to a ledger; change it from that ledger chat.`);
-      if (seen.has(id)) fail(`Name each setting once; ${id} is repeated.`);
-      seen.add(id);
-      const value = normalized(setting, String(change.value ?? ''));
-      const now = current[id];
-      if (now !== null && now !== undefined && String(now) === value) fail(`${id} is already ${value}; nothing to change.`);
-    }
+  async card(args, context) {
+    await checkSettingChanges(object(args).changes, context);
     return { kind: 'settingsChange', targetLedgerId: null };
   },
 };
