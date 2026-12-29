@@ -371,6 +371,7 @@ final class CardHeaderView: UIStackView {
     let dotsView = TypingDotsView()
     private var title: String?
     private var symbol: String?
+    private lazy var iconWidth = icon.widthAnchor.constraint(equalToConstant: 0)
     // While the card is a draft its header says what is being prepared, after the dots that carried over from the status bubble.
     var running: String? {
         didSet { render() }
@@ -379,11 +380,11 @@ final class CardHeaderView: UIStackView {
     init() {
         super.init(frame: .zero)
         icon.tintColor = .secondaryLabel
-        // Ink-fitted and centered on the row tiles' center line; the label starts where the row titles do.
+        // Ink-fitted and as wide as what it shows (the glyph, or the dots while drafting), so the words follow it at a caption's gap.
         icon.contentMode = .center
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
+        iconWidth.isActive = true
         dotsView.translatesAutoresizingMaskIntoConstraints = false
         icon.addSubview(dotsView)
         NSLayoutConstraint.activate([
@@ -392,8 +393,7 @@ final class CardHeaderView: UIStackView {
         ])
         addArrangedSubview(icon)
         addArrangedSubview(label)
-        spacing = Spacing.m
-        setCustomSpacing(Spacing.m + IconTileView.columnWidth - IconTileView.columnCenter * 2, after: icon)
+        spacing = Spacing.xs + 2
         alignment = .center
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in self.render() }
     }
@@ -414,6 +414,7 @@ final class CardHeaderView: UIStackView {
                 / RasterTextView.font(TypingBubbleView.titleStyle, for: traitCollection).pointSize
             label.show(running, style: Self.runningStyle, scale: scale)
             dotsView.transform = CGAffineTransform(scaleX: scale, y: scale)
+            iconWidth.constant = (dotsView.intrinsicContentSize.width * scale).rounded(.up)
         } else {
             label.show(title, style: Self.titleStyle)
         }
@@ -421,6 +422,7 @@ final class CardHeaderView: UIStackView {
         // is then the words', whether the icon or the dots lead it.
         let side = (RasterTextView.font(Self.titleStyle, for: traitCollection).pointSize - 2).rounded()
         icon.image = running == nil ? symbol.flatMap { Self.image(for: $0, side: side) } : nil
+        if running == nil { iconWidth.constant = icon.image?.size.width ?? 0 }
         dotsView.isHidden = running == nil
     }
 
@@ -480,13 +482,12 @@ enum ChatCardParts {
     }
 
     static func done(_ text: String, trailing: UIView? = nil) -> UIView {
-        // The check centers on the row tiles' center line and the text starts where the row titles do.
+        // The check starts on the card's leading edge, with the text right after it.
         let check = UIImageView(image: UIImage(systemName: "checkmark.circle.fill"))
         check.tintColor = .matcha
         check.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         check.contentMode = .center
-        check.translatesAutoresizingMaskIntoConstraints = false
-        check.widthAnchor.constraint(equalToConstant: IconTileView.columnCenter * 2).isActive = true
+        check.setContentHuggingPriority(.required, for: .horizontal)
         check.isAccessibilityElement = false
         let label = UILabel()
         label.text = text
@@ -498,7 +499,6 @@ enum ChatCardParts {
         let row = UIStackView(arrangedSubviews: [check, label, spacer] + (trailing.map { [$0] } ?? []))
         row.alignment = .center
         row.spacing = Spacing.s
-        row.setCustomSpacing(Spacing.m + IconTileView.columnWidth - IconTileView.columnCenter * 2, after: check)
         return row
     }
 

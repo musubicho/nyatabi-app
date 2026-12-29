@@ -68,8 +68,8 @@ final class TypingDotsView: UIView {
 // A card that opens from it grows out of this bubble (morph).
 final class TypingBubbleView: UIView {
     static let height: CGFloat = 33
-    // The words a drafting card's header shows are drawn exactly like this, smaller, so the morph can hand them over without a switch.
-    static let titleStyle = RasterTextView.Style(textStyle: .subheadline, color: .label)
+    // The words a drafting card's header shows are drawn exactly like this, so the morph can hand them over without a switch.
+    static let titleStyle = RasterTextView.Style(textStyle: .footnote, color: .secondaryLabel)
     let dots = TypingDotsView()
     let title = RasterTextView()
     private let meta = UILabel()
@@ -83,6 +83,10 @@ final class TypingBubbleView: UIView {
     private var onToggle: (() -> Void)?
     // Without text the column is empty and the bubble is the dots alone.
     private lazy var columnLead = column.leadingAnchor.constraint(equalTo: dots.trailingAnchor)
+    // The first line centers on the dots: its inset is half of what the line leaves of a lone bubble's height.
+    private lazy var columnTop = column.topAnchor.constraint(equalTo: topAnchor)
+    private lazy var columnBottom = column.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor)
+    private lazy var hug = bottomAnchor.constraint(equalTo: column.bottomAnchor)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -121,7 +125,6 @@ final class TypingBubbleView: UIView {
         let collapsed = column.widthAnchor.constraint(equalToConstant: 0)
         collapsed.priority = .defaultLow
         // The bubble hugs its text, never shorter than the lone dots.
-        let hug = bottomAnchor.constraint(equalTo: column.bottomAnchor, constant: 6.5)
         hug.priority = .defaultHigh
         NSLayoutConstraint.activate([
             heightAnchor.constraint(greaterThanOrEqualToConstant: Self.height),
@@ -129,13 +132,15 @@ final class TypingBubbleView: UIView {
             dots.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.height / 2),
             columnLead,
             column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-            column.topAnchor.constraint(equalTo: topAnchor, constant: 6.5),
-            column.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -6.5),
+            columnTop,
+            columnBottom,
             collapsed,
             hug,
         ])
         updateBorder()
+        updateInsets()
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.updateBorder() }
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in self.updateInsets() }
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toggle)))
         isAccessibilityElement = true
         show(title: nil)
@@ -149,6 +154,13 @@ final class TypingBubbleView: UIView {
         updateTicker()
     }
 
+    private func updateInsets() {
+        let inset = max(Spacing.xs, ((Self.height - ceil(RasterTextView.font(Self.titleStyle, for: traitCollection).lineHeight)) / 2).rounded())
+        columnTop.constant = inset
+        columnBottom.constant = -inset
+        hug.constant = inset
+    }
+
     private func updateBorder() {
         layer.borderColor = ChatCardView.borderColor(traitCollection)
     }
@@ -159,9 +171,9 @@ final class TypingBubbleView: UIView {
             show(title: nil)
         case .compacting:
             // Summarizing a long chat is housekeeping; to the user it only reads as a slow reply, so they see the agent thinking.
-            show(title: DeveloperMode.isEnabled ? String(localized: "Tidying up earlier messages…") : nil)
+            show(title: DeveloperMode.isEnabled ? String(localized: "Tidying up earlier messages") : nil)
         case .reconnecting:
-            show(title: String(localized: "Can't reach the server. Retrying…"), warning: true)
+            show(title: String(localized: "Can't reach the server. Retrying"), warning: true)
         case .working(let text, let progress):
             // The label says what is being done; a script's steps, counts and timer are for developers.
             show(title: text, progress: DeveloperMode.isEnabled ? progress : nil, expanded: expanded, onToggle: onToggle)
@@ -176,7 +188,7 @@ final class TypingBubbleView: UIView {
         dots.color = warning ? .kin : .secondaryLabel
         title.isHidden = text == nil
         column.isHidden = text == nil
-        columnLead.constant = text == nil ? 0 : Spacing.m
+        columnLead.constant = text == nil ? 0 : Spacing.s
         detail.text = note
         detail.isHidden = note == nil
         chevron.image = UIImage(systemName: expanded ? "chevron.up" : "chevron.down")
@@ -210,7 +222,7 @@ final class TypingBubbleView: UIView {
             let (index, total) = progress.position
             meta.text = total.map { String(localized: "Step \(index) of \($0) · \(seconds)s") } ?? String(localized: "Step \(index) · \(seconds)s")
             // A script that runs long between calls says it is still at it, so the wait doesn't read as stuck.
-            if seconds >= 10, !progress.steps.contains(where: { $0.state == .running }) { text = String(localized: "Still working…") }
+            if seconds >= 10, !progress.steps.contains(where: { $0.state == .running }) { text = String(localized: "Still working") }
         }
         title.show(text, style: Self.titleStyle)
         accessibilityLabel = [text ?? String(localized: "Typing"), progress == nil ? nil : meta.text, detail.text].compactMap { $0 }.joined(separator: ", ")

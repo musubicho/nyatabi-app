@@ -111,7 +111,7 @@ struct DebugGalleryView: View {
                 TypingBubble(status: .reconnecting)
                 TypingBubble(status: .tool("propose_expense"))
                 TypingBubble(status: .tool("search_chat_history", arguments: .object(["queries": .array([.string("ramen"), .string("Shinjuku")])])))
-                TypingBubble(status: .working(String(localized: "Calculating…"), progress: AgentProgress(steps: [
+                TypingBubble(status: .working(String(localized: "Calculating"), progress: AgentProgress(steps: [
                     AgentStep(name: "read_expenses", state: .done, count: 128),
                     AgentStep(name: "calculate", state: .running),
                 ], planned: 3, startedAt: Date().addingTimeInterval(-12))))

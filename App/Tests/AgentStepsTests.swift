@@ -15,7 +15,7 @@ final class AgentStepsTests: XCTestCase {
         var steps = AgentSteps()
         steps.started(id: "c1", name: "repl", arguments: script, at: start)
         steps.started(id: "c1:1", name: "read_expenses", arguments: nil, at: start)
-        XCTAssertEqual(steps.status, .working(String(localized: "Reading expenses…"),
+        XCTAssertEqual(steps.status, .working(String(localized: "Reading expenses"),
                                               progress: AgentProgress(steps: [AgentStep(name: "read_expenses", state: .running, count: nil)], planned: 3, startedAt: start)))
         steps.ended(id: "c1:1", isError: false, count: 128)
         steps.started(id: "c1:2", name: "calculate", arguments: nil, at: start)
@@ -25,7 +25,7 @@ final class AgentStepsTests: XCTestCase {
             AgentStep(name: "calculate", state: .failed, count: nil),
         ])
         // Between calls the script is still running: it is the step shown, not thinking.
-        XCTAssertEqual(steps.status?.title, String(localized: "Running code…"))
+        XCTAssertEqual(steps.status?.title, String(localized: "Running code"))
     }
 
     func testPollKeepsTheScriptsStepsAndANewToolStartsOver() {
@@ -39,7 +39,7 @@ final class AgentStepsTests: XCTestCase {
         XCTAssertEqual(steps.status?.progress?.steps.count, 2)
         XCTAssertEqual(steps.status?.progress?.startedAt, start)
         steps.started(id: "c3", name: "query_expenses", arguments: nil, at: start.addingTimeInterval(40))
-        XCTAssertEqual(steps.status, .working(String(localized: "Searching expenses…")))
+        XCTAssertEqual(steps.status, .working(String(localized: "Searching expenses")))
     }
 
     func testOnlyTheEndOfTheScriptOrOfACardCallEndsTheDraftCard() {
@@ -65,14 +65,14 @@ final class AgentStepsTests: XCTestCase {
 
     func testACardTheScriptCreatedReadsAsCreated() {
         XCTAssertEqual(AgentStep(name: "propose_repayment", state: .done).title, String(localized: "Card created"))
-        XCTAssertEqual(AgentStep(name: "propose_repayment", state: .running).title, String(localized: "Preparing the repayment…"))
+        XCTAssertEqual(AgentStep(name: "propose_repayment", state: .running).title, String(localized: "Preparing the repayment"))
     }
 
     func testToolsWithoutTheirOwnWordingSayWorkingNotExpense() {
-        XCTAssertEqual(AgentStatus.tool("propose_action").title, String(localized: "Preparing an action…"))
-        XCTAssertEqual(AgentStatus.tool("read_file").title, String(localized: "Reading the file…"))
-        XCTAssertEqual(AgentStatus.tool("something_new").title, String(localized: "Working…"))
-        XCTAssertEqual(AgentStatus.tool("propose_expense").title, String(localized: "Preparing the expense…"))
-        XCTAssertEqual(AgentStatus.writing("repl").title, String(localized: "Writing a script…"))
+        XCTAssertEqual(AgentStatus.tool("propose_action").title, String(localized: "Preparing an action"))
+        XCTAssertEqual(AgentStatus.tool("read_file").title, String(localized: "Reading the file"))
+        XCTAssertEqual(AgentStatus.tool("something_new").title, String(localized: "Working"))
+        XCTAssertEqual(AgentStatus.tool("propose_expense").title, String(localized: "Preparing the expense"))
+        XCTAssertEqual(AgentStatus.writing("repl").title, String(localized: "Writing a script"))
     }
 }

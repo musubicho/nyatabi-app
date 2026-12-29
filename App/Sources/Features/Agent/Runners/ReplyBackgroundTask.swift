@@ -25,8 +25,8 @@ final class ReplyBackgroundTask: @unchecked Sendable {
     static func subtitle(for status: AgentStatus, hidesDetails: Bool = false) -> String {
         if hidesDetails { return String(localized: "Replying…") }
         return switch status {
-        case .compacting: DeveloperMode.isEnabled ? String(localized: "Tidying up earlier messages…") : String(localized: "Replying…")
-        case .reconnecting: String(localized: "Can't reach the server. Retrying…")
+        case .compacting: DeveloperMode.isEnabled ? String(localized: "Tidying up earlier messages") : String(localized: "Replying…")
+        case .reconnecting: String(localized: "Can't reach the server. Retrying")
         case .working(let text, _): text
         case .thinking, .drafting: String(localized: "Replying…")
         }
