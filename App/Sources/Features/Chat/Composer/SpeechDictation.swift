@@ -3,29 +3,6 @@ import AVFoundation
 import Speech
 import UIKit
 
-enum DictationError: LocalizedError, CustomNSError {
-    case microphoneDenied, unsupportedLanguage, noAudioFormat, noInput
-
-    static var errorDomain: String { "Nyatabi.DictationError" }
-
-    var errorCode: Int {
-        switch self {
-        case .microphoneDenied: 1
-        case .unsupportedLanguage: 2
-        case .noAudioFormat: 3
-        case .noInput: 4
-        }
-    }
-
-    var errorDescription: String? {
-        switch self {
-        case .microphoneDenied: String(localized: "Allow microphone access in Settings to dictate.")
-        case .unsupportedLanguage: String(localized: "Dictation isn't available in this keyboard language yet.")
-        case .noAudioFormat, .noInput: String(localized: "Dictation couldn't start. Try again.")
-        }
-    }
-}
-
 @MainActor
 final class SpeechDictation: ComposerDictating {
     static let shared: SpeechDictation? = SpeechTranscriber.isAvailable ? SpeechDictation() : nil
@@ -95,13 +72,19 @@ final class SpeechDictation: ComposerDictating {
         try Task.checkCancellation()
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         let (inputs, continuation) = AsyncStream<AnalyzerInput>.makeStream()
-        capture = try DictationCapture(format: format, continuation: continuation)
+        capture = try DictationCapture(format: format, sink: AnalyzerSink(continuation))
         self.analyzer = analyzer
         try await analyzer.start(inputSequence: inputs)
         onEvent(.listening)
         for try await result in transcriber.results {
             onEvent(.text(String(result.text.characters), isFinal: result.isFinal))
         }
+    }
+
+    // Whether system dictation can take this language on this device.
+    static func supports(_ language: String) async -> Bool {
+        guard SpeechTranscriber.isAvailable else { return false }
+        return await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: language)) != nil
     }
 
     private static func installAssets(for transcriber: SpeechTranscriber, locale: Locale) async throws {
@@ -119,69 +102,12 @@ final class SpeechDictation: ComposerDictating {
     }
 }
 
-private final class DictationCapture: @unchecked Sendable {
-    private let engine = AVAudioEngine()
+private final class AnalyzerSink: DictationSink, @unchecked Sendable {
     private let continuation: AsyncStream<AnalyzerInput>.Continuation
 
-    init(format: AVAudioFormat, continuation: AsyncStream<AnalyzerInput>.Continuation) throws {
-        self.continuation = continuation
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
-            let source = engine.inputNode.outputFormat(forBus: 0)
-            guard source.sampleRate > 0, let converter = DictationConverter(from: source, to: format) else { throw DictationError.noInput }
-            engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: source, block: Self.tap(converter, continuation))
-            engine.prepare()
-            try engine.start()
-        } catch {
-            stop()
-            throw error
-        }
-    }
+    init(_ continuation: AsyncStream<AnalyzerInput>.Continuation) { self.continuation = continuation }
 
-    // Built outside any actor: the audio thread calls this block, and a closure formed in main-actor code traps there.
-    private static func tap(_ converter: DictationConverter, _ continuation: AsyncStream<AnalyzerInput>.Continuation) -> AVAudioNodeTapBlock {
-        { buffer, _ in
-            guard let converted = converter.convert(buffer) else { return }
-            continuation.yield(AnalyzerInput(buffer: converted))
-        }
-    }
+    func receive(_ buffer: AVAudioPCMBuffer) { continuation.yield(AnalyzerInput(buffer: buffer)) }
 
-    func stop() {
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        continuation.finish()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-}
-
-private final class DictationConverter: @unchecked Sendable {
-    private let converter: AVAudioConverter
-    private let format: AVAudioFormat
-
-    init?(from source: AVAudioFormat, to format: AVAudioFormat) {
-        guard let converter = AVAudioConverter(from: source, to: format) else { return nil }
-        // Priming pads the first buffer, which shifts every later result's audio time.
-        converter.primeMethod = .none
-        self.converter = converter
-        self.format = format
-    }
-
-    func convert(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
-        let capacity = AVAudioFrameCount((Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate).rounded(.up))
-        guard capacity > 0, let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
-        nonisolated(unsafe) var consumed = false
-        var failure: NSError?
-        let status = converter.convert(to: output, error: &failure) { _, inputStatus in
-            if consumed {
-                inputStatus.pointee = .noDataNow
-                return nil
-            }
-            consumed = true
-            inputStatus.pointee = .haveData
-            return buffer
-        }
-        return status == .error || output.frameLength == 0 ? nil : output
-    }
+    func finish() { continuation.finish() }
 }

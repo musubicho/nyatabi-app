@@ -2,6 +2,8 @@ import UIKit
 
 enum DictationEvent {
     case listening
+    // A model download before listening, 0…1.
+    case downloading(Double)
     case text(String, isFinal: Bool)
     case ended(Error?)
 }
@@ -61,12 +63,13 @@ final class ComposerDictator {
         #if DEBUG
         if let fake = DebugDictation.launched { return fake }
         #endif
-        return SpeechDictation.shared
+        return RoutedDictation.shared
     }
 
     weak var composer: ChatComposerView?
     var engine: ComposerDictating? = ComposerDictator.defaultEngine
     private(set) var state = State.idle
+    private(set) var download: Double?
     private var draft: DictationText?
     private var session = 0
     private let feedback = UIImpactFeedbackGenerator(style: .light)
@@ -121,6 +124,7 @@ final class ComposerDictator {
         session += 1
         state = .idle
         draft = nil
+        download = nil
         engine?.stop()
         composer?.update()
     }
@@ -130,6 +134,11 @@ final class ComposerDictator {
         switch event {
         case .listening:
             if state == .preparing { state = .listening }
+            download = nil
+            composer.update()
+        case .downloading(let fraction):
+            guard state == .preparing else { return }
+            download = fraction
             composer.update()
         case .text(let text, let isFinal):
             guard var draft else { return }
@@ -144,6 +153,7 @@ final class ComposerDictator {
         case .ended(let error):
             state = .idle
             draft = nil
+            download = nil
             composer.update()
             guard let error else { return }
             Toast.show((error as? DictationError)?.errorDescription ?? String(localized: "Dictation couldn't start. Try again."), style: .failure)
@@ -189,6 +199,6 @@ extension ChatComposerView {
         }
         send.isEnabled = enabled
         if enabled && mode == .send { sendFeedback.prepare() }
-        sendVisual.render(mode, dimmed: !enabled)
+        sendVisual.render(mode, dimmed: !enabled, progress: dictator.download)
     }
 }

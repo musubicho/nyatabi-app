@@ -6,6 +6,8 @@ options:
   xcodeVersion: "27.0"
   createIntermediateGroups: true
   developmentLanguage: en
+  # Packages/TinyASR's xcframework is built from source, not committed: see the script.
+  preGenCommand: scripts/build-tinyasr.sh
 packages:
   AgentSDK:
     path: Packages/AgentSDK
@@ -16,6 +18,8 @@ packages:
     exactVersion: 0.3.0
   QuickJS:
     path: Packages/QuickJS
+  TinyASR:
+    path: Packages/TinyASR
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -68,6 +72,8 @@ targetTemplates:
         product: AgentClient
       - package: AgentSDK
         product: AppDiagnostics
+      - package: TinyASR
+        product: TinyASR
       - package: Lexical
         product: Lexical
       - package: Lexical

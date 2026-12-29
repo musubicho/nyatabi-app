@@ -7351,6 +7351,22 @@
         }
       }
     },
+    "Available Languages": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードできる言語"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可下载的语言"
+          }
+        }
+      }
+    },
     "Aya": {
       "localizations": {
         "ja": {
@@ -8703,6 +8719,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
+          }
+        }
+      }
+    },
+    "Cancel Download": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードをキャンセル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消下载"
           }
         }
       }
@@ -14214,6 +14246,60 @@
         }
       }
     },
+    "Dictate with a speech model that runs on this iPhone and covers more languages. It's a one-time download of %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone 上で動く音声モデルで音声入力します。対応言語も多く、ダウンロードは一度だけ（%@）です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用在这台 iPhone 上运行的语音模型进行语音输入，支持更多语言。只需下载一次，大小 %@。"
+          }
+        }
+      }
+    },
+    "Dictating in %@ needs a one-time download of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Dictating in %1$@ needs a one-time download of %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で音声入力するには、一度だけ %@ のダウンロードが必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用%@语音输入需要下载一次语音模型，大小 %@。"
+          }
+        }
+      }
+    },
+    "Dictation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声入力"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音输入"
+          }
+        }
+      }
+    },
     "Dictation couldn't start. Try again.": {
       "localizations": {
         "ja": {
@@ -14622,6 +14708,38 @@
         }
       }
     },
+    "Download Speech Model?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声モデルをダウンロードしますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载语音模型？"
+          }
+        }
+      }
+    },
+    "Download a language ahead of time, for example before a trip without signal.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電波の届かない旅行の前などに、あらかじめダウンロードしておけます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以提前下载，比如去没有信号的地方之前。"
+          }
+        }
+      }
+    },
     "Download to see details": {
       "localizations": {
         "ja": {
@@ -14650,6 +14768,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下载后查看详情"
+          }
+        }
+      }
+    },
+    "Downloaded Models": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロード済みのモデル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已下载的模型"
           }
         }
       }
@@ -25510,6 +25644,22 @@
         }
       }
     },
+    "No models downloaded": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードしたモデルはありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有下载模型"
+          }
+        }
+      }
+    },
     "No name chosen yet": {
       "localizations": {
         "ja": {
@@ -27343,6 +27493,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "返到你的卡上"
+          }
+        }
+      }
+    },
+    "On-Device Model": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンデバイスモデル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端侧模型"
+          }
+        }
+      }
+    },
+    "On-Device Speech Model": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンデバイス音声モデル"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端侧语音模型"
           }
         }
       }
@@ -38972,6 +39154,22 @@
         }
       }
     },
+    "Swipe left on a model to delete it. It downloads again the next time you need it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルを左にスワイプすると削除できます。次に必要になったときに再びダウンロードします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在模型上向左轻扫即可删除。下次需要时会重新下载。"
+          }
+        }
+      }
+    },
     "Switch": {
       "localizations": {
         "ja": {
@@ -39212,6 +39410,22 @@
         }
       }
     },
+    "System": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统"
+          }
+        }
+      }
+    },
     "System Cache": {
       "localizations": {
         "ja": {
@@ -39224,6 +39438,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统缓存"
+          }
+        }
+      }
+    },
+    "System Dictation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの音声入力"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统语音输入"
+          }
+        }
+      }
+    },
+    "System dictation doesn't support %@. Download a speech model (%@) to dictate in it?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "System dictation doesn't support %1$@. Download a speech model (%2$@) to dictate in it?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの音声入力は%@に対応していません。音声モデル（%@）をダウンロードして音声入力しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统语音输入不支持%@。要下载语音模型（%@）来语音输入吗？"
+          }
+        }
+      }
+    },
+    "System dictation isn't available on this device. Download a speech model (%@) to dictate?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスではシステムの音声入力を使えません。音声モデル（%@）をダウンロードして音声入力しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备不支持系统语音输入。要下载语音模型（%@）来语音输入吗？"
           }
         }
       }
@@ -40046,6 +40314,22 @@
         }
       }
     },
+    "The on-device model covers more languages. Each language is a one-time download of about 30–38 MB, asked for the first time you dictate in it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンデバイスモデルは多くの言語に対応しています。言語ごとに一度だけ約 30〜38 MB のダウンロードが必要で、その言語で初めて音声入力するときに確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端侧模型支持更多语言。每种语言只需下载一次，约 30–38 MB，第一次用该语言语音输入时会询问。"
+          }
+        }
+      }
+    },
     "The path inside your privacy zones is left out.": {
       "localizations": {
         "ja": {
@@ -40234,6 +40518,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "结算币种改了，请重新确认这一笔。"
+          }
+        }
+      }
+    },
+    "The speech model couldn't be downloaded.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声モデルをダウンロードできませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音模型下载失败。"
           }
         }
       }
@@ -43758,6 +44058,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "请使用面容 ID 或设备密码重试。"
+          }
+        }
+      }
+    },
+    "Use System Dictation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの音声入力を使う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用系统语音输入"
           }
         }
       }

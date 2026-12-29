@@ -5,5 +5,12 @@
     "license": "MIT",
     "url": "https://github.com/activemerchant/payment_icons",
     "file": "App/Resources/ThirdPartyNotices/payment_icons-LICENSE.txt"
+  },
+  {
+    "name": "tinyasr",
+    "version": "c2e03f2",
+    "license": "Apache-2.0",
+    "url": "https://github.com/dkaraush/tinyasr",
+    "file": "App/Resources/ThirdPartyNotices/tinyasr-LICENSE.txt"
   }
 ]

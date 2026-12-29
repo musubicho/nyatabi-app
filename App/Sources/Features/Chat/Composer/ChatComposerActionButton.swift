@@ -31,6 +31,14 @@ enum ChatComposerActionMode {
 
 private final class ChatComposerProgressView: UIView {
     private let arc = CAShapeLayer()
+    // nil spins a fixed arc; a value draws that share of the ring, still.
+    var fraction: Double? {
+        didSet {
+            guard fraction != oldValue else { return }
+            if fraction != nil { stopAnimating() }
+            setNeedsLayout()
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -52,12 +60,16 @@ private final class ChatComposerProgressView: UIView {
         arc.path = UIBezierPath(
             arcCenter: CGPoint(x: bounds.midX, y: bounds.midY),
             radius: max(0, min(bounds.width, bounds.height) / 2 - inset),
-            startAngle: -.pi / 2, endAngle: .pi, clockwise: true
+            startAngle: -.pi / 2, endAngle: fraction == nil ? .pi : .pi * 1.5, clockwise: true
         ).cgPath
+        CATransaction.begin()
+        CATransaction.setDisableActions(fraction == nil)
+        arc.strokeEnd = fraction.map { CGFloat(max(0.02, min(1, $0))) } ?? 1
+        CATransaction.commit()
     }
 
     func startAnimating() {
-        guard layer.animation(forKey: "rotation") == nil else { return }
+        guard fraction == nil, layer.animation(forKey: "rotation") == nil else { return }
         let rotation = CABasicAnimation(keyPath: "transform.rotation.z")
         rotation.fromValue = 0
         rotation.toValue = CGFloat.pi * 2
@@ -111,7 +123,12 @@ final class ChatComposerActionVisual: UIView {
         plate.layer.cornerRadius = bounds.width / 2
     }
 
-    func render(_ nextMode: ChatComposerActionMode, dimmed nextDimmed: Bool = false) {
+    func render(_ nextMode: ChatComposerActionMode, dimmed nextDimmed: Bool = false, progress fraction: Double? = nil) {
+        let nextFraction = nextMode == .loading ? fraction : nil
+        if progress.fraction != nextFraction {
+            progress.fraction = nextFraction
+            if nextMode == .loading, nextFraction == nil { progress.startAnimating() }
+        }
         guard mode != nextMode || dimmed != nextDimmed else { return }
         let previous = mode
         mode = nextMode

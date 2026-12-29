@@ -1,0 +1,4 @@
+# Built by scripts/build-tinyasr.sh (run by xcodegen); never committed.
+/CTinyASR.xcframework/
+/.xcframework-commit
+/.build/

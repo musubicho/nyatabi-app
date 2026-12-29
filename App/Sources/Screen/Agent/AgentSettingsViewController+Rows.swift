@@ -39,6 +39,10 @@ extension AgentSettingsViewController {
         return WeatherReminders.shared.enabled ? String(localized: "On") : String(localized: "Off")
     }
 
+    private var dictationValue: String {
+        DictationEnginePreference.load() == .onDevice ? String(localized: "On-Device Model") : String(localized: "System")
+    }
+
     private var dataUpdatesRow: [(Item, Row)] {
         guard let value = DataUpdateText.summary(AppMigrationCoordinator.shared.states) else { return [] }
         return [(.dataUpdates, Row(title: String(localized: "Data Updates"), symbol: "arrow.triangle.2.circlepath", value: value, identifier: "settings-data-updates"))]
@@ -81,6 +85,7 @@ extension AgentSettingsViewController {
             (.liveActivities, Row(title: String(localized: "Live Activities"), symbol: "platter.filled.top.iphone", identifier: "settings-live-activities")),
             (.weatherReminders, Row(title: String(localized: "Weather Reminders"), symbol: "cloud.rain", value: weatherRemindersValue, identifier: "settings-weather-reminders")),
             (.siri, Row(title: String(localized: "Siri"), symbol: "siri", identifier: "settings-siri")),
+            (.dictation, Row(title: String(localized: "Dictation"), symbol: "mic", value: dictationValue, identifier: "settings-dictation")),
             (.language, Row(title: String(localized: "Language"), symbol: "globe", value: Locale(identifier: identifier).localizedString(forIdentifier: identifier) ?? identifier,
                            identifier: "settings-language")),
             (.experiments, Row(title: String(localized: "Experimental Features"), symbol: "testtube.2", identifier: "settings-experiments")),
@@ -100,6 +105,7 @@ extension AgentSettingsViewController {
         case .liveActivities: controller = LiveActivitySettingsViewController()
         case .weatherReminders: controller = WeatherReminderSettingsViewController()
         case .siri: controller = SiriSettingsViewController()
+        case .dictation: controller = DictationSettingsViewController()
         case .experiments: controller = ExperimentalFeaturesViewController()
         case .privacy: controller = AIPrivacyViewController()
         case .storage: controller = StorageViewController()
