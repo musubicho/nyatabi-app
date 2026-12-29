@@ -28,6 +28,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         ClipHandover.adoptIfPresent()
         PushNotifications.shared.start()
+        FootprintTerminationNotice.clear()
         Task {
             await DeveloperMode.prepare()
             CompanionLocations.shared.start()
@@ -41,6 +42,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             BillingModel.shared.start()
         }
         return true
+    }
+
+    func applicationWillTerminate(_ application: UIApplication) {
+        FootprintTerminationNotice.post()
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

@@ -17007,6 +17007,22 @@
         }
       }
     },
+    "Footprint recording stopped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足あとの記録が止まりました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足迹记录已停止"
+          }
+        }
+      }
+    },
     "Footprint · %@": {
       "localizations": {
         "ja": {
@@ -26975,6 +26991,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "喵旅会记录你平日去过的地方，并把它们加进一生足迹地图。"
+          }
+        }
+      }
+    },
+    "Nyatabi was closed, so it can't record where you go. Open it to keep recording.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "にゃ旅が終了したため、行った場所を記録できません。にゃ旅を開くと記録を再開します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "喵旅被关闭了，无法记录你去过的地方。打开喵旅即可继续记录。"
           }
         }
       }

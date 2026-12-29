@@ -134,6 +134,9 @@ final class FootprintRecorder: NSObject, @preconcurrency CLLocationManagerDelega
         }
     }
 
+    // Something is being recorded, which ends with the process until the app is opened again.
+    var isRecording: Bool { applied != nil }
+
     func requestPermission() {
         switch manager.authorizationStatus {
         case .notDetermined:
