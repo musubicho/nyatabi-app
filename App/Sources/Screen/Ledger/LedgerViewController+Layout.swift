@@ -122,6 +122,7 @@ extension LedgerViewController {
         recentChats.composerEmpty = bottomBar.text.isEmpty && bottomBar.attachments.isEmpty
         bottomBar.onFocusChange = { [weak self] in self?.recentChats.composerFocused = $0 }
         bottomBar.onTextChange = { [weak self] _ in self?.updateRecentChatsDraft() }
+        bottomBar.dictationLedgerId = { [weak self] in self?.ledger.id }
         bottomBar.onAttachmentsChange = { [weak self] in self?.updateRecentChatsDraft() }
         bottomBar.attachScrollEdge(to: collectionView)
         bottomBar.placeholder = ChatScope.ledger(ledger).placeholder

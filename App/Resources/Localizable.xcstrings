@@ -14262,6 +14262,22 @@
         }
       }
     },
+    "Dictate with a speech model that runs on this iPhone. It hears amounts in Chinese more reliably than system dictation. It's a one-time download of %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone 上で動く音声モデルで音声入力します。中国語の金額はシステムの音声入力より正確に聞き取れます。ダウンロードは一度だけ（%@）です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用在这台 iPhone 上运行的语音模型进行语音输入，说中文时比系统听写更不容易听错金额。只需下载一次，大小 %@。"
+          }
+        }
+      }
+    },
     "Dictating in %@ needs a one-time download of %@.": {
       "localizations": {
         "en": {

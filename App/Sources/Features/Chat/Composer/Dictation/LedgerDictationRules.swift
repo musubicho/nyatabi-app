@@ -1,7 +1,8 @@
 import Foundation
 import NaturalLanguage
 
-// On-device, model-free fixes for bookkeeping dictation, aligned to the open ledger. Three rules, in order:
+// Dictated Chinese aligned to the open ledger, on the device and without a model (the dictation bench's DomainRules:
+// Packages/Harness/evals/dictation, which compiles this file). Three rules, in order:
 // 1. member: a span in a "who" slot (X 付的, X 请客, X 先垫, 记在 X 名下, 和 X 分) that sounds like a ledger member becomes
 //    that member (李祖母 → razumi, 奶口 → nuka);
 // 2. slot: the bookkeeping words recognizers mishear after a person (负的 → 付的, 粉 → 分, 评分 → 平分, 先定 → 先垫);
@@ -13,7 +14,7 @@ struct RuleEdit: Codable {
     var to: String
 }
 
-struct DomainRules {
+struct LedgerDictationRules {
     let members: [String]
     let names: PhoneticMatcher
 
@@ -26,14 +27,14 @@ struct DomainRules {
     }
 
     func apply(_ text: String) -> (text: String, edits: [RuleEdit]) {
+        // The rules read Chinese: a sentence without a Han character stays as it is.
+        guard text.contains(where: PhoneticMatcher.isHan) else { return (text, []) }
         var edits: [RuleEdit] = []
         var result = fixMembers(text, &edits)
         result = fixSlotWords(result, &edits)
         result = fixNames(result, &edits)
         return (result, edits)
     }
-
-    // MARK: members
 
     // Words that open or close a "who" slot right after the person.
     static let slotHeads = ["请客", "请大家", "先垫", "垫", "买", "刷", "自己", "没吃", "欠", "名下", "订", "现在", "和", "那份", "的那份"]
@@ -113,8 +114,6 @@ struct DomainRules {
         return out
     }
 
-    // MARK: slot words
-
     func fixSlotWords(_ text: String, _ edits: inout [RuleEdit]) -> String {
         var chars = Array(text)
         let closers: Set<Character> = ["的", "了", "，", "。", "？", "！", ",", ".", " ", "钱"]
@@ -145,8 +144,6 @@ struct DomainRules {
         let before = String(chars[..<index]).trimmingCharacters(in: .whitespaces).lowercased()
         return members.contains { before.hasSuffix($0.lowercased()) } || Self.pronouns.contains { before.hasSuffix($0) }
     }
-
-    // MARK: names
 
     func fixNames(_ text: String, _ edits: inout [RuleEdit]) -> String {
         let candidates = names.candidates(in: text, limit: 1)
@@ -179,48 +176,4 @@ struct DomainRules {
         }
         return String(chars)
     }
-}
-
-// DictationProbe rules <manifest> <hyps.jsonl> <out.jsonl> [<ledgers.json> <ledger>]: DomainRules on each transcript, with
-// the clip's members and terms, or every clip against one ledger of ledgers.json (to count edits on unrelated speech).
-struct RuleRow: Encodable {
-    let id: String
-    let engine: String
-    let text: String
-    let error: String?
-    let decodeMs: Double
-    let edits: [RuleEdit]
-}
-
-struct LedgerNames: Decodable {
-    let members: [String]
-    let merchants: [String]
-    let places: [String]
-}
-
-func rules(manifest: String, hyps: String, out: String, ledgers: String?, ledger: String?) throws {
-    let clips = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: URL(fileURLWithPath: manifest))).clips
-    let rows = try String(contentsOfFile: hyps, encoding: .utf8).split(separator: "\n").map { try JSONDecoder().decode(HypRow.self, from: Data($0.utf8)) }
-    let texts = Dictionary(rows.map { ($0.id, $0.text ?? "") }, uniquingKeysWith: { _, last in last })
-    var fixed: DomainRules?
-    if let ledgers, let ledger {
-        let all = try JSONDecoder().decode([String: LedgerNames].self, from: Data(contentsOf: URL(fileURLWithPath: ledgers)))
-        guard let names = all[ledger] else { throw ProbeError("no ledger \(ledger)") }
-        let parts = (names.merchants + names.places).flatMap { $0.split(separator: " ").map(String.init) }.filter { $0.first.map { !$0.isNumber && $0 != "×" } ?? false }
-        fixed = DomainRules(members: names.members, names: parts)
-    }
-    let engine = URL(fileURLWithPath: out).deletingPathExtension().lastPathComponent
-    var lines: [String] = []
-    var changed = 0
-    for clip in clips {
-        guard let text = texts[clip.id], !text.isEmpty else { continue }
-        let started = Date()
-        let domain = fixed ?? DomainRules(members: clip.members ?? [], names: clip.terms ?? [])
-        let result = domain.apply(text)
-        if !result.edits.isEmpty { changed += 1 }
-        let row = RuleRow(id: clip.id, engine: engine, text: result.text, error: nil, decodeMs: Date().timeIntervalSince(started) * 1000, edits: result.edits)
-        lines.append(String(decoding: try JSONEncoder().encode(row), as: UTF8.self))
-    }
-    try (lines.joined(separator: "\n") + "\n").write(toFile: out, atomically: true, encoding: .utf8)
-    print("\(engine): \(changed)/\(lines.count) changed")
 }

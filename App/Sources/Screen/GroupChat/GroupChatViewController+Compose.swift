@@ -20,6 +20,7 @@ extension GroupChatViewController {
         composer.allowsFullScreen = true
         composer.showsLocation = false
         composer.onTextChange = { [weak self] text in self?.updateMentions(text) }
+        composer.dictationLedgerId = { [weak self] in self?.ledger.id }
         composer.onHeightChange = { [weak self] in self?.view.setNeedsLayout() }
         composer.onNoticeTap = { [weak self] in
             guard let self else { return }

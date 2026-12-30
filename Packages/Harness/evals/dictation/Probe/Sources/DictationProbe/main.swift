@@ -46,6 +46,7 @@ struct DictationProbe {
         if args.count >= 5, args[1] == "rules" {
             return try rules(manifest: args[2], hyps: args[3], out: args[4], ledgers: args.count >= 7 ? args[5] : nil, ledger: args.count >= 7 ? args[6] : nil)
         }
+        if args.count >= 4, args[1] == "alts" { return try await alternatives(manifest: args[2], out: args[3], kind: args.count >= 5 ? args[4] : "apple") }
         guard args.count >= 4 else { throw ProbeError("usage: DictationProbe <engine> <manifest> <out.jsonl> [model vad]") }
         let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: URL(fileURLWithPath: args[2])))
         let limit = ProcessInfo.processInfo.environment["PROBE_LIMIT"].flatMap(Int.init) ?? manifest.clips.count

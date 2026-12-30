@@ -26,9 +26,14 @@ final class BiasedEngine: Engine {
             throw ProbeError("tinyasr_session_new failed")
         }
         defer { tinyasr_session_free(session) }
-        let title = (clip.terms ?? []).joined(separator: ", ")
-        let description = (clip.context ?? []).joined(separator: "\n")
-        tinyasr_session_set_context(session, title, description, nil, 0)
+        // BIAS_CLEAN=1: the ledger's members alone as the title and only the earlier lines as the description (the ledger
+        // summary's labels, "members: … places: …", get recognized as words once the weight goes up).
+        let clean = ProcessInfo.processInfo.environment["BIAS_CLEAN"] == "1"
+        let title = (clean ? (clip.members ?? []) : (clip.terms ?? [])).joined(separator: ", ")
+        let description = (clean ? Array((clip.context ?? []).dropFirst()) : (clip.context ?? [])).joined(separator: "\n")
+        // BIAS_SCORE: the biasing weight (default 0 = the library's 1.5).
+        let score = ProcessInfo.processInfo.environment["BIAS_SCORE"].flatMap(Float.init) ?? 0
+        tinyasr_session_set_context(session, title, description, nil, score)
         var transcript = TinyASRTranscript()
         let events = { (json: UnsafePointer<CChar>?) -> [TinyASREvent] in json.map { TinyASREvent.parse(String(cString: $0)) } ?? [] }
         audio.withUnsafeBufferPointer { buffer in

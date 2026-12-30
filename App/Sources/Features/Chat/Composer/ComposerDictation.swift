@@ -44,6 +44,12 @@ struct DictationText {
 
     var text: String { prefix + inserted + suffix }
     var caret: Int { (prefix + inserted).utf16.count }
+
+    // Once dictation has ended: the dictated part through `fix`; what was typed around it stays.
+    mutating func finish(_ fix: (String) -> String) {
+        finalized = fix(finalized + volatile)
+        volatile = ""
+    }
 }
 
 enum ComposerDictationLanguage {
@@ -71,6 +77,7 @@ final class ComposerDictator {
     private(set) var state = State.idle
     private(set) var download: Double?
     private var draft: DictationText?
+    private var rules: LedgerDictationRules?
     private var session = 0
     private let feedback = UIImpactFeedbackGenerator(style: .light)
 
@@ -100,6 +107,7 @@ final class ComposerDictator {
         let text = input.text as NSString
         let selection = input.selectedRange
         draft = DictationText(prefix: text.substring(to: selection.location), suffix: text.substring(from: NSMaxRange(selection)))
+        rules = composer.dictationRules?() ?? (composer.dictationLedgerId ?? composer.placeLedgerId)?().flatMap(LedgerDictationVocabulary.rules)
         session += 1
         let current = session
         state = .preparing
@@ -124,9 +132,20 @@ final class ComposerDictator {
         session += 1
         state = .idle
         draft = nil
+        rules = nil
         download = nil
         engine?.stop()
         composer?.update()
+    }
+
+    private func show(_ draft: DictationText, in composer: ChatComposerView) {
+        self.draft = draft
+        composer.input.text = draft.text
+        let caret = NSRange(location: draft.caret, length: 0)
+        composer.input.selectedRange = caret
+        composer.update()
+        composer.input.scrollRangeToVisible(caret)
+        composer.onTextChange?(composer.input.text)
     }
 
     private func handle(_ event: DictationEvent) {
@@ -143,16 +162,16 @@ final class ComposerDictator {
         case .text(let text, let isFinal):
             guard var draft else { return }
             draft.apply(text, isFinal: isFinal)
-            self.draft = draft
-            composer.input.text = draft.text
-            let caret = NSRange(location: draft.caret, length: 0)
-            composer.input.selectedRange = caret
-            composer.update()
-            composer.input.scrollRangeToVisible(caret)
-            composer.onTextChange?(composer.input.text)
+            show(draft, in: composer)
         case .ended(let error):
+            if var draft, let rules {
+                let heard = draft.text
+                draft.finish { rules.apply($0).text }
+                if draft.text != heard { show(draft, in: composer) }
+            }
             state = .idle
             draft = nil
+            rules = nil
             download = nil
             composer.update()
             guard let error else { return }

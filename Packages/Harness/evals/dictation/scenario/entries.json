@@ -1,0 +1,388 @@
+{
+ "s01": {
+  "amount": 2700,
+  "payer": "nuka",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "金龙",
+   "金龍"
+  ]
+ },
+ "s02": {
+  "amount": 2400,
+  "payer": "innei",
+  "consumers": "any",
+  "merchant": [
+   "章鱼烧",
+   "たこ焼き"
+  ]
+ },
+ "s03": {
+  "amount": 6480,
+  "payer": "razumi",
+  "consumers": [
+   "razumi"
+  ],
+  "merchant": [
+   "唐吉诃德",
+   "ドン・キホーテ",
+   "堂吉诃德"
+  ]
+ },
+ "s04": {
+  "amount": 3000,
+  "payer": "innei",
+  "consumers": "any",
+  "merchant": [
+   "交通卡",
+   "ICOCA"
+  ]
+ },
+ "s05": {
+  "amount": 7800,
+  "payer": "any",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "海鲜",
+   "海鮮"
+  ]
+ },
+ "s07": {
+  "amount": 3600,
+  "payer": "razumi",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "天守",
+   "大阪城"
+  ]
+ },
+ "s08": {
+  "amount": 1950,
+  "payer": "nuka",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "treat": "nuka",
+  "merchant": [
+   "星巴克",
+   "スタバ",
+   "Starbucks"
+  ]
+ },
+ "s09": {
+  "amount": 12800,
+  "payer": "innei",
+  "consumers": [
+   "innei"
+  ],
+  "merchant": [
+   "优衣库",
+   "UNIQLO",
+   "ユニクロ"
+  ]
+ },
+ "s10": {
+  "amount": 1800,
+  "payer": "nuka",
+  "consumers": "any",
+  "merchant": [
+   "551",
+   "蓬莱",
+   "五五一"
+  ]
+ },
+ "s11": {
+  "amount": 4500,
+  "payer": "razumi",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "游船",
+   "クルーズ"
+  ]
+ },
+ "s12": {
+  "amount": 700,
+  "payer": "any",
+  "consumers": [
+   "razumi"
+  ],
+  "merchant": [
+   "储物柜",
+   "ロッカー",
+   "寄存"
+  ]
+ },
+ "s13": {
+  "amount": 9600,
+  "payer": "nuka",
+  "consumers": [
+   "innei",
+   "nuka"
+  ],
+  "merchant": [
+   "达摩",
+   "だるま",
+   "串"
+  ]
+ },
+ "s14": {
+  "amount": 1240,
+  "payer": "any",
+  "consumers": "any",
+  "merchant": [
+   "全家",
+   "FamilyMart",
+   "ファミマ"
+  ]
+ },
+ "s15": {
+  "amount": 8100,
+  "payer": "innei",
+  "consumers": "any",
+  "merchant": [
+   "海游馆",
+   "海遊館"
+  ]
+ },
+ "s16": {
+  "amount": 2200,
+  "payer": "nuka",
+  "consumers": [
+   "nuka"
+  ],
+  "merchant": [
+   "海游馆",
+   "海遊館",
+   "纪念品"
+  ]
+ },
+ "s17": {
+  "amount": 15600,
+  "payer": "innei",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "鹤桥",
+   "鶴橋",
+   "烤肉"
+  ]
+ },
+ "s18": {
+  "amount": [
+   1500,
+   4500
+  ],
+  "payer": "any",
+  "consumers": "any",
+  "merchant": [
+   "空中庭园",
+   "空中庭園",
+   "蓝天大厦",
+   "スカイビル"
+  ]
+ },
+ "s20": {
+  "amount": 200,
+  "payer": "innei",
+  "consumers": [
+   "innei"
+  ],
+  "merchant": [
+   "鹿仙贝",
+   "仙贝",
+   "鹿せんべい"
+  ]
+ },
+ "s21": {
+  "amount": 1800,
+  "payer": "nuka",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "东大寺",
+   "東大寺"
+  ]
+ },
+ "s22": {
+  "amount": 5400,
+  "payer": "razumi",
+  "consumers": "any",
+  "treat": "razumi",
+  "merchant": [
+   "釜饭",
+   "釜飯",
+   "午饭",
+   "奈良"
+  ]
+ },
+ "s25": {
+  "amount": 4350,
+  "payer": "any",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "南海",
+   "特急",
+   "ラピート"
+  ]
+ },
+ "s26": {
+  "amount": 1200,
+  "payer": "nuka",
+  "consumers": "any",
+  "merchant": [
+   "住宿税",
+   "宿泊税"
+  ]
+ },
+ "s27": {
+  "amount": 128000,
+  "payer": "nuka",
+  "consumers": "any",
+  "merchant": [
+   "酒店",
+   "Hotel",
+   "难波",
+   "難波"
+  ]
+ },
+ "s28": {
+  "amount": 3000,
+  "payer": "innei",
+  "consumers": [
+   "innei"
+  ],
+  "merchant": [
+   "SIM"
+  ]
+ },
+ "s31": {
+  "amount": 9600,
+  "payer": "nuka",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "merchant": [
+   "周游卡",
+   "周遊"
+  ]
+ },
+ "s32": {
+  "amount": 2300,
+  "payer": "razumi",
+  "consumers": "any",
+  "merchant": [
+   "打车",
+   "出租",
+   "Uber",
+   "タクシー"
+  ]
+ },
+ "s33": {
+  "amount": 3200,
+  "payer": "innei",
+  "consumers": [
+   "innei",
+   "nuka",
+   "razumi"
+  ],
+  "treat": "innei",
+  "merchant": [
+   "黑门",
+   "黒門",
+   "早饭",
+   "早餐"
+  ]
+ },
+ "s35": {
+  "amount": 2460,
+  "payer": "innei",
+  "consumers": "any",
+  "merchant": [
+   "一日券",
+   "1日券",
+   "地铁",
+   "Metro"
+  ]
+ },
+ "s36": {
+  "amount": 688,
+  "payer": "娜娜",
+  "consumers": [
+   "innei",
+   "娜娜",
+   "老王",
+   "佳佳"
+  ],
+  "merchant": [
+   "楼外楼"
+  ]
+ },
+ "s37": {
+  "amount": 42,
+  "payer": "老王",
+  "consumers": "any",
+  "merchant": [
+   "滴滴",
+   "打车"
+  ]
+ },
+ "s38": {
+  "amount": 300,
+  "payer": "佳佳",
+  "consumers": "any",
+  "merchant": [
+   "灵隐寺",
+   "飞来峰"
+  ]
+ },
+ "s39": {
+  "amount": 35,
+  "payer": "innei",
+  "consumers": [
+   "innei"
+  ],
+  "merchant": [
+   "定胜糕",
+   "河坊街"
+  ]
+ },
+ "s40": {
+  "amount": 326,
+  "payer": "老王",
+  "consumers": "any",
+  "treat": "老王",
+  "merchant": [
+   "外婆家"
+  ]
+ }
+}

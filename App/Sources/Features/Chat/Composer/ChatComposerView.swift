@@ -82,6 +82,10 @@ final class ChatComposerView: UIView, UITextViewDelegate {
     } }
     var placeRegion: (() async -> MKCoordinateRegion?)?
     var placeLedgerId: (() -> EntityID?)?
+    // The ledger dictation is aligned to when it ends (its members and recorded names): placeLedgerId unless set.
+    var dictationLedgerId: (() -> EntityID?)?
+    // Replaces the ledger lookup (tests).
+    var dictationRules: (() -> LedgerDictationRules?)?
     var agentImages: [AgentImage] { attachments.compactMap {
         guard case .photo(_, let jpeg, _) = $0.content else { return nil }
         return AgentImage(mimeType: "image/jpeg", data: jpeg)

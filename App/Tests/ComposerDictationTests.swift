@@ -72,6 +72,19 @@ final class ComposerDictationTests: XCTestCase {
         XCTAssertEqual(changes.last, "Lunch with Nana. Paid")
     }
 
+    func testFinishedDictationIsAlignedToTheLedgerAndTypedTextStays() {
+        let (composer, dictation) = makeComposer()
+        composer.dictationRules = { LedgerDictationRules(members: ["innei", "nuka", "razumi"], names: []) }
+        composer.text = "李祖母："
+        composer.input.selectedRange = NSRange(location: 4, length: 0)
+        composer.startDictation()
+        dictation.emit?(.text("门票3600李祖母先垫了", isFinal: true))
+        XCTAssertEqual(composer.text, "李祖母：门票3600李祖母先垫了")
+        dictation.emit?(.ended(nil))
+        XCTAssertEqual(composer.text, "李祖母：门票3600razumi先垫了")
+        XCTAssertEqual(composer.input.selectedRange, NSRange(location: 19, length: 0))
+    }
+
     func testDictationLandsAtTheCaretAndKeepsTheTextAroundIt() {
         let (composer, dictation) = makeComposer()
         composer.text = "今天午饭"

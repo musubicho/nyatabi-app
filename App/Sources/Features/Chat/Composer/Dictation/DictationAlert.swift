@@ -6,12 +6,16 @@ struct DictationAlert: DictationPrompting {
     func choose(_ model: DictationAsset, language: String, systemWorks: Bool) async -> DictationPromptAnswer {
         let size = Self.size(model)
         if systemWorks {
+            // Chinese: the model gets amounts right where system dictation drops or adds a digit (dictation bench, 2026-12-30).
+            let chinese = Locale.Language(identifier: language).languageCode == .chinese
             return await ask(
                 title: String(localized: "On-Device Speech Model"),
-                message: String(localized: "Dictate with a speech model that runs on this iPhone and covers more languages. It's a one-time download of \(size)."),
+                message: chinese
+                    ? String(localized: "Dictate with a speech model that runs on this iPhone. It hears amounts in Chinese more reliably than system dictation. It's a one-time download of \(size).")
+                    : String(localized: "Dictate with a speech model that runs on this iPhone and covers more languages. It's a one-time download of \(size)."),
                 download: String(localized: "Download"),
                 other: (String(localized: "Use System Dictation"), .system),
-                preferDownload: false
+                preferDownload: chinese
             )
         }
         return await ask(
