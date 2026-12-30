@@ -42,3 +42,4 @@ metadata/**/*.jpg
 metadata/**/*.jpeg
 metadata/**/*.mp4
 .ryugi/config.json
+.artideck/config.json
