@@ -79,6 +79,8 @@ final class LedgerViewController: UIViewController {
     let monthSwipe = MonthSwipe()
     var statsObservation: AnyDatabaseCancellable?
     var total = Money(minor: 0, currency: "CNY")
+    var statPeople: [LedgerStats.Person] = []
+    var myShare: Money? { statPeople.first { $0.participantId == myParticipantId }?.total }
     var missingRates: [String] = []
     var settlementHost: UIHostingController<AnyView>?
     var rows: [EntityID: LedgerRow] = [:]
@@ -201,11 +203,13 @@ final class LedgerViewController: UIViewController {
 
     private func makeHeaderCard(withSections: Bool) -> LedgerHeaderCard {
         LedgerHeaderCard(
-            ledger: ledger, plans: Array(plans.values), participants: participants, total: total, missingRates: missingRates,
+            ledger: ledger, plans: Array(plans.values), participants: participants, total: total, myShare: myShare, missingRates: missingRates,
             expenseCount: allRows.count(where: { $0.kind == .expense }), settlement: settlement, myParticipantId: myParticipantId,
             isReadOnly: isReadOnly, daily: withSections ? dailyHero : nil, trip: withSections ? tripHero : nil,
             onSettlement: { [weak self] in self?.showSettlement() },
             onStats: { [weak self] in self?.openStats() },
+            onYearStats: { [weak self] in self?.openYearStats() },
+            onAllStats: { [weak self] in self?.openAllStats() },
             onMap: { [weak self] in self?.openMap() },
             onCompanions: { [weak self] in self?.openJourneyMap(companions: true) },
             trail: withSections ? trail : nil,

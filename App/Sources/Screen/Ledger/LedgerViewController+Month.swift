@@ -18,6 +18,7 @@ extension LedgerViewController {
         let store = AppServices.store
         statsObservation = store.observeStats(ledgerId: ledger.id, range: monthRange).start(in: store.writer, scheduling: .immediate, onError: { _ in }) { [weak self] stats in
             self?.total = Money(minor: stats.categories.reduce(0) { $0 + $1.total.minor }, currency: stats.currency)
+            self?.statPeople = stats.people
             self?.missingRates = stats.missingRates
             self?.rates = stats.rates
             self?.reloadBalance()
@@ -61,10 +62,18 @@ extension LedgerViewController {
         let average = elapsed > 0 ? (total.decimal / Decimal(elapsed)).formatted(.currency(code: total.currency).precision(.fractionLength(0))) : nil
         let previous = month.adding(-1)
         let next = month.adding(1)
+        let expenses = allRows.filter { $0.kind == .expense }
+        let calendarYear = month.year == LedgerMonth(now, in: monthZone).year
+        let yearRows = expenses.filter { calendar.component(.year, from: $0.occurredAt) == month.year }
         return DailyHero(
             title: label(month, .dateTime.month(.abbreviated)),
             year: label(month, .dateTime.year()),
-            total: total, count: count, average: average, bars: bars,
+            totalTitle: isCurrent ? String(localized: "Spent this month") : String(localized: "Spent in \(label(month, .dateTime.month(.abbreviated)))"),
+            total: total,
+            rangeTitle: calendarYear ? String(localized: "This year") : label(month, .dateTime.year()),
+            rangeTotal: ExpenseFilter.summary(yearRows, rates: rates, target: total.currency).total,
+            allTotal: ExpenseFilter.summary(expenses, rates: rates, target: total.currency).total,
+            count: count, average: average, bars: bars,
             previous: month > span.lowerBound ? DailyHero.Peek(label: label(previous, .dateTime.month(.abbreviated)), minors: Array(dayMinors(previous).suffix(4))) : nil,
             next: month < span.upperBound ? DailyHero.Peek(label: label(next, .dateTime.month(.abbreviated)), minors: Array(dayMinors(next).prefix(4))) : nil,
             selected: selected.flatMap { day in bars.first { $0.day == day } },
@@ -172,6 +181,31 @@ extension LedgerViewController {
         let offset = top - collectionView.adjustedContentInset.top - ExpenseFilterBar.height
         let maxOffset = max(-collectionView.adjustedContentInset.top, collectionView.contentSize.height - collectionView.bounds.height + collectionView.adjustedContentInset.bottom)
         collectionView.setContentOffset(CGPoint(x: 0, y: min(maxOffset, max(-collectionView.adjustedContentInset.top, offset))), animated: true)
+    }
+
+    func openYearStats() {
+        guard let year = monthCalendar.dateInterval(of: .year, for: selectedMonth.range(in: monthZone).lowerBound) else { return }
+        let title = String(localized: "Stats · \(label(selectedMonth, .dateTime.year()))")
+        navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id, range: year.start..<year.end, title: title), animated: true)
+    }
+
+    func openAllStats() {
+        let title = String(localized: "Stats · \(String(localized: "All time"))")
+        navigationController?.pushViewController(LedgerStatsViewController(ledgerId: ledger.id, range: nil, title: title), animated: true)
+    }
+
+    var nearestSpentMonth: (month: LedgerMonth, name: String, total: Money)? {
+        guard !ledger.isTrip, let month = LedgerMonth.nearestSpent(allRows, from: selectedMonth, in: monthZone) else { return nil }
+        let range = month.range(in: monthZone)
+        let total = ExpenseFilter.summary(allRows.filter { range.contains($0.occurredAt) }, rates: rates, target: total.currency).total
+        var style = Date.FormatStyle.dateTime.month(.abbreviated)
+        if month.year != selectedMonth.year { style = style.year() }
+        return (month, label(month, style), total)
+    }
+
+    func showMonth(_ month: LedgerMonth) {
+        let delta = (month.year - selectedMonth.year) * 12 + month.month - selectedMonth.month
+        if delta != 0 { moveMonth(by: delta) }
     }
 
     func openStats() {

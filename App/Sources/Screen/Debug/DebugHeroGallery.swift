@@ -75,6 +75,7 @@ final class DebugHeroGalleryViewController: UIViewController {
 
     private static let samples: [Sample] = [
         daily("hero-daily-empty", "日常 · 空账本，按钮靠右", month: 0),
+        daily("hero-daily-year", "日常 · 本月没花，第二格是今年", month: 0, year: 3450),
         daily("hero-daily-shares", "日常 · 分类条、今日明细、别人欠我", month: 900, net: 128, shares: true, today: true),
         daily("hero-daily-owe", "日常 · 我欠，没有今日明细", month: 420, net: -86, shares: true),
         daily("hero-daily-readonly", "日常 · 只读，没有按钮", month: 0, readOnly: true),
@@ -107,15 +108,16 @@ final class DebugHeroGalleryViewController: UIViewController {
         back("hero-back-readonly", "回来了 · 只读", net: 0, readOnly: true, receipts: 3),
     ]
 
-    private static func daily(_ id: String, _ title: String, month: Int, net: Int? = nil, shares: Bool = false, today: Bool = false, readOnly: Bool = false, name: String = "Singapore business trip") -> Sample {
+    private static func daily(_ id: String, _ title: String, month: Int, year: Int = 0, net: Int? = nil, shares: Bool = false, today: Bool = false, readOnly: Bool = false, name: String = "Singapore business trip") -> Sample {
         let ledger = book(name: name, cover: "suitcase")
         let amount = cny(month)
         let balance = (net ?? 0) == 0 ? nil : Money(minor: Int64(net ?? 0) * 100, currency: "CNY")
-        let row = HomeRow(
+        var row = HomeRow(
             ledger: ledger, members: 1, total: amount, status: "", tone: (net ?? 0) > 0 ? .receive : (net ?? 0) < 0 ? .owe : .neutral,
             net: balance, today: today ? cny(41) : cny(0),
             todayCount: today ? 2 : 0, expenseCount: month > 0 ? 6 : 0, isReadOnly: readOnly,
             month: amount, monthShares: shares ? shareBar(month) : [], todayItems: today ? spends : [])
+        row.year = cny(year)
         return Sample(id: id, title: title, configuration: hero(row))
     }
 
@@ -147,10 +149,13 @@ final class DebugHeroGalleryViewController: UIViewController {
     private static func back(_ id: String, _ title: String, net: Int = 0, tone: HomeRow.Tone = .neutral, status: String = "", readOnly: Bool = false, receipts: Int = 0) -> Sample {
         let ledger = book(name: "冲绳 2026.08", cover: "island", start: "2026-08-10", end: "2026-08-13")
         let resolved: HomeRow.Tone = tone != .neutral ? tone : net > 0 ? .receive : net < 0 ? .owe : .neutral
-        let row = HomeRow(
-            ledger: ledger, members: 3, total: cny(811), status: status, tone: resolved,
+        let balance = cny(abs(net)).formatted
+        let said = !status.isEmpty ? String(localized: String.LocalizationValue(status)) : net > 0 ? String(localized: "You're owed \(balance)") : net < 0 ? String(localized: "You owe \(balance)") : String(localized: "Settled up")
+        var row = HomeRow(
+            ledger: ledger, members: 3, total: cny(811), status: said, tone: resolved,
             net: Money(minor: Int64(net) * 100, currency: "CNY"), today: cny(0), expenseCount: 9,
             isReadOnly: readOnly, openItems: receipts, month: cny(0))
+        row.myShare = cny(270)
         return Sample(id: id, title: title, configuration: hero(row, stage: .finished, returned: true))
     }
 

@@ -39,6 +39,11 @@ public struct LedgerMonth: Hashable, Comparable, Sendable {
         return LedgerMonth(rows.map(\.occurredAt).max() ?? archivedAt, in: zone)
     }
 
+    public static func nearestSpent(_ rows: [LedgerRow], from month: LedgerMonth, in zone: TimeZone) -> LedgerMonth? {
+        let months = Set(rows.filter { $0.kind == .expense }.map { LedgerMonth($0.occurredAt, in: zone) }).subtracting([month])
+        return months.filter { $0 < month }.max() ?? months.filter { $0 > month }.min()
+    }
+
     public static func span(_ rows: [LedgerRow], archivedAt: Date? = nil, now: Date, in zone: TimeZone) -> ClosedRange<LedgerMonth> {
         let current = LedgerMonth(now, in: zone)
         let months = rows.map { LedgerMonth($0.occurredAt, in: zone) }

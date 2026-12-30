@@ -78,17 +78,30 @@ extension LedgerViewController {
                 }
             }
         } else {
+            let nearest = allRows.isEmpty ? nil : nearestSpentMonth
             cell.contentConfiguration = UIHostingConfiguration {
                 VStack(spacing: Spacing.s) {
-                    Image(.mascot).resizable().scaledToFit().frame(width: 112, height: 112).accessibilityHidden(true)
-                    Text(allRows.isEmpty ? "No expenses yet" : "No expenses this month").font(.system(.title3, design: .rounded, weight: .bold))
-                    Text(AISource.isEnabled ? "Say an expense below or snap a receipt, and I'll record it." : "Tap Add Expense to record one.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    VStack(spacing: Spacing.s) {
+                        Image(.mascot).resizable().scaledToFit().frame(width: 112, height: 112).accessibilityHidden(true)
+                        Text(allRows.isEmpty ? "No expenses yet" : "No expenses this month").font(.system(.title3, design: .rounded, weight: .bold))
+                        if let nearest {
+                            Text("Last spending was in \(nearest.name): \(nearest.total.formatted)").font(.subheadline).foregroundStyle(.secondary)
+                        } else {
+                            Text(AISource.isEnabled ? "Say an expense below or snap a receipt, and I'll record it." : "Tap Add Expense to record one.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    if let nearest {
+                        Button(String(localized: "View \(nearest.name)")) { [weak self] in self?.showMonth(nearest.month) }
+                            .buttonStyle(.capsule(.primary)).controlSize(.small)
+                            .accessibilityIdentifier("ledger-nearest-month")
+                            .padding(.top, Spacing.xs)
+                    }
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.top, Spacing.xl)
-                .accessibilityElement(children: .combine)
             }
         }
         cell.backgroundConfiguration = .clear()

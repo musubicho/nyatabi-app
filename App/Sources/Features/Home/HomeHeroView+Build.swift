@@ -123,8 +123,32 @@ extension HomeHeroView {
         balanceBlock.addArrangedSubview(balanceCaption)
         balanceBlock.addArrangedSubview(balanceValue)
         balanceBlock.isAccessibilityElement = true
-        balanceBlock.accessibilityIdentifier = "hero-balance"
-        column.addArrangedSubview(balanceBlock)
+        balanceBlock.accessibilityIdentifier = "hero-trip-total"
+        balanceValue.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        mineCaption.textColor = .secondaryLabel
+        mineValue.adjustsFontSizeToFitWidth = true
+        mineValue.minimumScaleFactor = 0.7
+        mineBlock.axis = .vertical
+        mineBlock.alignment = .leading
+        mineBlock.spacing = 2
+        mineBlock.addArrangedSubview(mineCaption)
+        mineBlock.addArrangedSubview(mineValue)
+        mineBlock.isAccessibilityElement = true
+        mineBlock.accessibilityIdentifier = "hero-my-share"
+        mineBlock.setContentHuggingPriority(.required, for: .horizontal)
+        mineBlock.setContentCompressionResistancePriority(.required, for: .horizontal)
+        backStatus.numberOfLines = 0
+        backStatus.isAccessibilityElement = true
+        backStatus.accessibilityIdentifier = "hero-balance"
+        let figures = UIStackView(arrangedSubviews: [balanceBlock, mineBlock])
+        figures.alignment = .bottom
+        figures.spacing = Spacing.l
+        backRow.axis = .vertical
+        backRow.alignment = .leading
+        backRow.spacing = Spacing.s
+        backRow.addArrangedSubview(figures)
+        backRow.addArrangedSubview(backStatus)
+        column.addArrangedSubview(backRow)
         openItems.textColor = .secondaryLabel
         openItems.numberOfLines = 0
         column.addArrangedSubview(openItems)

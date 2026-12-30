@@ -74,7 +74,7 @@ struct MonthPickerView: View {
                 Text(month.label).font(.subheadline.weight(.semibold))
                 Text(month.minor > 0 ? compact(month.minor) : "–")
                     .font(.system(.caption2, design: .rounded)).monospacedDigit().foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Color.accentColor.opacity(heat), in: RoundedRectangle(cornerRadius: Spacing.m, style: .continuous))
@@ -95,6 +95,6 @@ struct MonthPickerView: View {
 
     private func compact(_ minor: Int64) -> String {
         Money(minor: minor, currency: currency).decimal
-            .formatted(.currency(code: currency).notation(.compactName).precision(.significantDigits(1...2)))
+            .formatted(.currency(code: currency).precision(.fractionLength(0)))
     }
 }

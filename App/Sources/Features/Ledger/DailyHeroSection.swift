@@ -20,6 +20,8 @@ struct DailyHeroPager: View {
     var swipe: MonthSwipe
     var onPickMonth: () -> Void
     var onStats: () -> Void
+    var onYearStats: () -> Void = {}
+    var onAllStats: () -> Void = {}
     var onMonth: (Int) -> Void
     var onDay: (Int) -> Void
 
@@ -29,7 +31,7 @@ struct DailyHeroPager: View {
         let progress = min(1, abs(swipe.offset) / swipe.page)
         ZStack(alignment: .top) {
             if let previous = swipe.previous { neighbor(previous).offset(x: swipe.offset - swipe.page).opacity(progress) }
-            DailyHeroSection(hero: hero, onPickMonth: onPickMonth, onStats: onStats, onMonth: onMonth, onDay: onDay)
+            DailyHeroSection(hero: hero, onPickMonth: onPickMonth, onStats: onStats, onYearStats: onYearStats, onAllStats: onAllStats, onMonth: onMonth, onDay: onDay)
                 .offset(x: swipe.offset).opacity(1 - progress)
             if let next = swipe.next { neighbor(next).offset(x: swipe.offset + swipe.page).opacity(progress) }
         }
@@ -50,6 +52,8 @@ struct DailyHeroSection: View {
     var hero: DailyHero
     var onPickMonth: () -> Void
     var onStats: () -> Void
+    var onYearStats: () -> Void = {}
+    var onAllStats: () -> Void = {}
     var onMonth: (Int) -> Void
     var onDay: (Int) -> Void
 
@@ -70,7 +74,7 @@ struct DailyHeroSection: View {
             Button(action: onStats) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 3) {
-                        Text("Total spent")
+                        Text(verbatim: hero.totalTitle)
                         Text(verbatim: "·")
                         Text("Stats")
                         Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
@@ -86,8 +90,35 @@ struct DailyHeroSection: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("ledger-month-total")
+            if hero.allTotal.minor > 0 { ranges }
             calendar
         }
+    }
+
+    // The year and everything ever spent stay in view, so an empty month never reads as nothing spent.
+    private var ranges: some View {
+        HStack(spacing: Spacing.l) {
+            range(hero.rangeTitle, hero.rangeTotal, id: "ledger-year-total", action: onYearStats)
+            range(String(localized: "All time"), hero.allTotal, id: "ledger-all-total", action: onAllStats)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Spacing.m).padding(.vertical, 10)
+        .background(Color.pageBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func range(_ title: String, _ value: Money, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(verbatim: title).foregroundStyle(Color(uiColor: .secondaryLabel))
+                Text(value.formatted).font(.system(.footnote, design: .rounded, weight: .semibold)).monospacedDigit()
+                Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
+            }
+            .font(.footnote).lineLimit(1).minimumScaleFactor(0.8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
     }
 
     private var meta: String {

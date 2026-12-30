@@ -20,7 +20,11 @@ struct DailyHero {
 
     var title: String
     var year: String
+    var totalTitle: String
     var total: Money
+    var rangeTitle = ""
+    var rangeTotal = Money(minor: 0, currency: "")
+    var allTotal = Money(minor: 0, currency: "")
     var count: Int
     var average: String?
     var bars: [Bar]

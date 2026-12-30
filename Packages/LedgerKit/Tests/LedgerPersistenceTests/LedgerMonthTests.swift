@@ -73,3 +73,18 @@ private func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)!
     }
     #expect(LedgerMonth.initial([], archivedAt: nil, now: now, in: tokyo) == LedgerMonth(year: 2027, month: 1))
 }
+
+@Test func anEmptyMonthPointsBackToTheLatestEarlierMonthWithAnExpense() throws {
+    let store = try LedgerStore.inMemory()
+    let (ledger, me) = try store.createLedger(name: "日常", type: "notebook", currency: "CNY", myName: "innei")
+    func rows() throws -> [LedgerRow] { try store.writer.read { try LedgerStore.fetchLedgerRows($0, ledgerId: ledger.id) } }
+    let december = LedgerMonth(year: 2026, month: 12)
+    #expect(try LedgerMonth.nearestSpent(rows(), from: december, in: tokyo) == nil)
+    for date in ["2026-07-20T03:00:00Z", "2026-09-26T03:00:00Z", "2027-02-01T03:00:00Z"] {
+        try store.createExpense(ExpenseDraft(ledgerId: ledger.id, merchant: "x", occurredAt: at(date), timeZone: "Asia/Tokyo", currency: "CNY",
+                                             lines: [LineDraft(name: "x", amountMinor: 100, consumers: [ConsumerDraft(me.id)])],
+                                             payments: [PaymentDraft(me.id, amountMinor: 100)]))
+    }
+    #expect(try LedgerMonth.nearestSpent(rows(), from: december, in: tokyo) == LedgerMonth(year: 2026, month: 9))
+    #expect(try LedgerMonth.nearestSpent(rows(), from: LedgerMonth(year: 2026, month: 5), in: tokyo) == LedgerMonth(year: 2026, month: 7))
+}

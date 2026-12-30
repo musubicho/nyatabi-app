@@ -54,6 +54,11 @@ final class HomeHeroView: UIView, UIContentView {
     let balanceCaption = UILabel()
     let balanceValue = UILabel()
     let balanceBlock = UIStackView()
+    let mineCaption = UILabel()
+    let mineValue = UILabel()
+    let mineBlock = UIStackView()
+    let backRow = UIStackView()
+    let backStatus = UILabel()
     let openItems = UILabel()
 
     let faces = UIStackView()
@@ -115,7 +120,7 @@ final class HomeHeroView: UIView, UIContentView {
         daysLeft.isHidden = dayLine.isHidden
         upNext.isHidden = mode != .live || model.day == nil || model.next == nil
         stats.isHidden = mode != .live
-        balanceBlock.isHidden = mode != .back
+        backRow.isHidden = mode != .back
         openItems.isHidden = mode != .back || row.openItems == 0
 
         if mode == .ledger { renderLedger(row) }
@@ -128,13 +133,7 @@ final class HomeHeroView: UIView, UIContentView {
         }
         if let next = model.next { upNext.set(next) }
         if mode == .live { stats.set(today: row.today.formatted, count: row.todayCount, balance: Self.balanceLabel(row.tone), amount: Self.balanceAmount(row), tint: row.tone.uiColor) }
-        if mode == .back {
-            balanceCaption.text = Self.balanceLabel(row.tone)
-            balanceValue.text = row.tone == .neutral ? String(localized: "Settled up") : Self.balanceAmount(row)
-            balanceValue.textColor = row.tone.uiColor
-            balanceBlock.accessibilityLabel = "\(balanceCaption.text ?? "") \(balanceValue.text ?? "")"
-            openItems.text = String(localized: "\(row.openItems) receipts still to process")
-        }
+        if mode == .back { renderBack(row) }
 
         let writes = !row.isReadOnly
         let primaryTitle: String?
@@ -173,6 +172,22 @@ final class HomeHeroView: UIView, UIContentView {
         Self.style(primary, title: primaryTitle ?? "", kind: .prominent)
     }
 
+    // Back from a trip: what the trip cost leads, your share sits beside it, the balance follows on its own line.
+    private func renderBack(_ row: HomeRow) {
+        balanceCaption.text = String(localized: "This trip")
+        balanceValue.text = row.total.formatted
+        balanceBlock.accessibilityLabel = "\(balanceCaption.text ?? "") \(balanceValue.text ?? "")"
+        let mine = row.members > 1 ? row.myShare : nil
+        mineBlock.isHidden = mine == nil
+        mineCaption.text = String(localized: "Your share")
+        mineValue.text = mine?.formatted
+        mineBlock.accessibilityLabel = "\(mineCaption.text ?? "") \(mineValue.text ?? "")"
+        backStatus.text = row.tone == .neutral ? String(localized: "You're settled up") : row.status
+        backStatus.textColor = row.tone.uiColor
+        backStatus.isHidden = row.tone == .neutral && row.members < 2
+        openItems.text = String(localized: "\(row.openItems) receipts still to process")
+    }
+
     private func renderLedger(_ row: HomeRow) {
         monthTitle.text = String(localized: "Spent this month")
         monthAmount.text = row.month.formatted
@@ -181,6 +196,11 @@ final class HomeHeroView: UIView, UIContentView {
             oweTitle.text = net.minor > 0 ? String(localized: "You're owed") : String(localized: "You owe")
             oweAmount.text = Money(minor: abs(net.minor), currency: net.currency).formatted
             oweAmount.textColor = row.tone.uiColor
+            oweBlock.isHidden = false
+        } else if row.month.minor == 0, row.year.minor > 0 {
+            oweTitle.text = String(localized: "This year")
+            oweAmount.text = row.year.formatted
+            oweAmount.textColor = .label
             oweBlock.isHidden = false
         } else {
             oweBlock.isHidden = true
@@ -245,6 +265,9 @@ final class HomeHeroView: UIView, UIContentView {
         todayTitle.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
         balanceCaption.font = .appPreferredFont(forTextStyle: .caption1)
         balanceValue.font = Self.rounded(.largeTitle, .semibold, digits: true)
+        mineCaption.font = .appPreferredFont(forTextStyle: .caption1)
+        mineValue.font = Self.rounded(.title3, .semibold, digits: true)
+        backStatus.font = .systemFont(ofSize: UIFont.appPreferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
         openItems.font = .appPreferredFont(forTextStyle: .footnote)
         meta.textColor = .secondaryLabel
     }
@@ -267,8 +290,8 @@ final class HomeHeroView: UIView, UIContentView {
         var parts = [String(localized: "\(row.members) people")]
         guard let start = row.ledger.startsOn, let end = row.ledger.endsOn else { return parts[0] }
         if returned {
+            parts.append(DayFormat.range(start, end) ?? "")
             parts.append(String(localized: "\((LocalClock.days(from: start, to: end) ?? 0) + 1) days"))
-            parts.append(String(localized: "Total \(row.total.formatted)"))
         } else {
             parts.append(DayFormat.range(start, end) ?? "")
             parts.append(String(localized: "Settle in \(row.ledger.settlementCurrency)"))

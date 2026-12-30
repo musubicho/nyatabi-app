@@ -20912,6 +20912,28 @@
         }
       }
     },
+    "Last spending was in %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Last spending was in %1$@: %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回の支出は%1$@：%2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次消费在%1$@：%2$@"
+          }
+        }
+      }
+    },
     "Last updated %@": {
       "localizations": {
         "ja": {
@@ -37797,6 +37819,22 @@
         }
       }
     },
+    "Spent in %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の支出"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@消费"
+          }
+        }
+      }
+    },
     "Spent in total": {
       "localizations": {
         "ja": {
@@ -41164,6 +41202,22 @@
         }
       }
     },
+    "This month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今月"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月"
+          }
+        }
+      }
+    },
     "This month %@": {
       "localizations": {
         "ja": {
@@ -44434,6 +44488,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看"
+          }
+        }
+      }
+    },
+    "View %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を見る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看%@"
           }
         }
       }

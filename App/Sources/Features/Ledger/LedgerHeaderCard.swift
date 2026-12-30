@@ -7,6 +7,7 @@ struct LedgerHeaderCard: View {
     var plans: [Plan]
     var participants: [Participant]
     var total: Money
+    var myShare: Money?
     var missingRates: [String]
     var expenseCount: Int
     var settlement: Settlement
@@ -16,6 +17,8 @@ struct LedgerHeaderCard: View {
     var trip: TripHero?
     var onSettlement: () -> Void
     var onStats: () -> Void
+    var onYearStats: () -> Void = {}
+    var onAllStats: () -> Void = {}
     var onMap: () -> Void
     var onCompanions: () -> Void = {}
     var trail: TrailTrip?
@@ -33,7 +36,7 @@ struct LedgerHeaderCard: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             if showsName { nameBlock }
             if let daily {
-                DailyHeroPager(hero: daily, swipe: monthSwipe, onPickMonth: onPickMonth, onStats: onStats, onMonth: onMonth, onDay: onDay)
+                DailyHeroPager(hero: daily, swipe: monthSwipe, onPickMonth: onPickMonth, onStats: onStats, onYearStats: onYearStats, onAllStats: onAllStats, onMonth: onMonth, onDay: onDay)
                 if participants.count > 1 { balancePill }
             } else if let trip, let stage {
                 if let view { viewSection(view, trip: trip, stage: stage) } else { tripSection(trip, stage: stage) }

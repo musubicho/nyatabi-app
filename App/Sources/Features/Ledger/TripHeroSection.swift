@@ -19,13 +19,13 @@ extension LedgerHeaderCard {
             CompanionStrip(ledgerId: ledger.id, onOpen: onCompanions)
             footer(leading: (String(localized: "Whole trip"), total.formatted))
         case .finished:
-            focus(trip, title: String(localized: "This trip"), stamped: participants.count > 1 && isSettled)
+            focus(trip, title: String(localized: "This trip"), stamped: participants.count > 1 && isSettled, mine: participants.count > 1 ? myShare : nil)
             if !trip.shares.isEmpty { ShareStrip(shares: trip.shares) }
             if participants.count > 1 { settleFooter }
         }
     }
 
-    private func focus(_ trip: TripHero, title: String, stamped: Bool = false, day: TripDay? = nil) -> some View {
+    private func focus(_ trip: TripHero, title: String, stamped: Bool = false, day: TripDay? = nil, mine: Money? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             if let caption, let day {
                 TripDayLine(caption: caption, day: day).padding(.bottom, Spacing.xs)
@@ -40,8 +40,18 @@ extension LedgerHeaderCard {
                         Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
                     }
                     .font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
-                    Text(trip.focus.formatted).font(.system(size: 38, weight: .semibold, design: .rounded)).monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                    HStack(alignment: .lastTextBaseline, spacing: Spacing.l) {
+                        Text(trip.focus.formatted).font(.system(size: 38, weight: .semibold, design: .rounded)).monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        if let mine {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Your share").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                                Text(mine.formatted).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .fixedSize()
+                        }
+                    }
                     Text(verbatim: [String(localized: "\(trip.count) expenses"), trip.detail].compactMap { $0 }.joined(separator: " · "))
                         .font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
                 }

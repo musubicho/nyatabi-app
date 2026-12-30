@@ -30,9 +30,12 @@ struct HomeRow: Identifiable {
     var open = false
     var openItems = 0
     var month = Money(minor: 0, currency: "")
+    var year = Money(minor: 0, currency: "")
+    var myShare: Money?
     var monthShares: [Share] = []
     var todayItems: [Spend] = []
     var id: EntityID { ledger.id }
+    var spend: SpendFigure? { SpendFigure.headline(isTrip: ledger.isTrip, total: total, month: month, year: year) }
 
     // ledgerId: only that ledger's row, so one card does not total every ledger.
     static func fetchAll(_ db: Database, actorId: EntityID, now: Date = Date(), ledgerId: EntityID? = nil) throws -> [HomeRow] {
@@ -74,6 +77,7 @@ struct HomeRow: Identifiable {
                 isMembershipReadOnly: try LedgerStore.isLedgerMembershipReadOnly(db, ledgerId: ledger.id),
                 isOwner: try LedgerStore.isOwner(db, ledgerId: ledger.id)
             )
+            row.myShare = stats.people.first { $0.participantId == me }?.total
             guard ledger.archivedAt == nil else { return row }
             let todayStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: today)
             row.today.minor = todayStats.categories.reduce(0) { $0 + $1.total.minor }
@@ -88,6 +92,10 @@ struct HomeRow: Identifiable {
                 let monthStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: LedgerMonth(now, in: zone).range(in: zone))
                 row.month = Money(minor: monthStats.categories.reduce(0) { $0 + $1.total.minor }, currency: monthStats.currency)
                 row.monthShares = shares(monthStats.categories.map { ($0.name, $0.total) })
+                if row.month.minor == 0, let year = calendar.dateInterval(of: .year, for: now) {
+                    let yearStats = try LedgerStore.fetchStats(db, ledgerId: ledger.id, in: year.start..<year.end)
+                    row.year = Money(minor: yearStats.categories.reduce(0) { $0 + $1.total.minor }, currency: yearStats.currency)
+                }
                 row.todayItems = try Row.fetchAll(db, sql: """
                         SELECT e.merchant, e.currency, SUM(l.amountMinor) AS minor FROM expense e JOIN expenseLine l ON l.expenseId = e.id
                         WHERE e.ledgerId = ? AND e.deletedAt IS NULL AND e.occurredAt >= ? AND e.occurredAt < ?
@@ -134,6 +142,9 @@ struct HomeRowView: View {
                             Image(systemName: "lock.fill").imageScale(.small)
                             Text("Locked")
                         }
+                    } else if let balance {
+                        // People and balance first, so a long date range truncates instead of the balance.
+                        Text(verbatim: people + " · ") + Text(verbatim: balance).foregroundStyle(statusColor) + Text(verbatim: dates.map { " · " + $0 } ?? "")
                     } else {
                         Text(meta)
                     }
@@ -149,11 +160,10 @@ struct HomeRowView: View {
                 SettledStamp(size: 30)
             } else {
                 VStack(alignment: .trailing, spacing: 2) {
-                    if let net = row.net, row.tone == .owe || row.tone == .receive {
-                        Text(Money(minor: abs(net.minor), currency: net.currency).formatted)
+                    if let spend = row.spend {
+                        Text(spend.amount.formatted)
                             .font(.system(.subheadline, design: .rounded, weight: .semibold)).monospacedDigit()
-                            .foregroundStyle(statusColor)
-                        Text(row.tone == .owe ? "You owe" : "You're owed").font(.caption).foregroundStyle(.secondary)
+                        Text(spend.period.label).font(.caption).foregroundStyle(.secondary)
                     } else {
                         Text(row.status).font(.subheadline).foregroundStyle(statusColor)
                     }
@@ -168,13 +178,24 @@ struct HomeRowView: View {
 
     private var isArchived: Bool { row.ledger.archivedAt != nil }
 
+    private var people: String { String(localized: "\(row.members) people") }
+
+    private var dates: String? {
+        guard let first = row.firstAt, let last = row.lastAt else { return nil }
+        return Calendar.current.isDate(first, inSameDayAs: last) ? ExpenseDates.day(first) : ExpenseDates.range(first, last)
+    }
+
     private var meta: String {
-        var parts = [String(localized: "\(row.members) people")]
-        if let first = row.firstAt, let last = row.lastAt {
-            parts.append(Calendar.current.isDate(first, inSameDayAs: last) ? ExpenseDates.day(first) : ExpenseDates.range(first, last))
-        }
+        var parts = [people] + [dates].compactMap { $0 }
         if row.expenseCount > 0 { parts.append(String(localized: "\(row.expenseCount) expenses")) }
         return parts.joined(separator: " · ")
+    }
+
+    // The balance rides in the subtitle once the right side shows spending; a one-person ledger has nothing to settle.
+    private var balance: String? {
+        guard !isArchived, row.spend != nil else { return nil }
+        if row.tone == .warning { return row.status }
+        return row.members > 1 ? row.status : nil
     }
 
     private var statusColor: Color { row.tone.tint }
