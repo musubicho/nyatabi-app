@@ -2,9 +2,15 @@ import XCTest
 @testable import Nyatabi
 
 final class LedgerDictationRulesTests: XCTestCase {
-    private let osaka = LedgerDictationRules(members: ["innei", "nuka", "razumi"],
-                                             names: ["海遊館", "鶴橋", "機場", "夜宵", "早餐", "大阪周游卡", "黒門市場", "灵隐寺"])
-    private let hangzhou = LedgerDictationRules(members: ["innei", "娜娜", "老王", "佳佳"], names: ["楼外楼", "灵隐寺", "河坊街"])
+    // Built when a test runs, not as stored properties: XCTest makes every test case when the bundle loads, and loading the
+    // transliterators then stalls the app's launch on the main thread.
+    private var osaka: LedgerDictationRules {
+        LedgerDictationRules(members: ["innei", "nuka", "razumi"], names: ["海遊館", "鶴橋", "機場", "夜宵", "早餐", "大阪周游卡", "黒門市場", "灵隐寺"])
+    }
+
+    private var hangzhou: LedgerDictationRules {
+        LedgerDictationRules(members: ["innei", "娜娜", "老王", "佳佳"], names: ["楼外楼", "灵隐寺", "河坊街"])
+    }
 
     func testAMemberHeardAsChineseSyllablesInThePayerSlotBecomesTheMember() {
         XCTAssertEqual(osaka.apply("大阪城门票三张，一共3600李祖母先垫了").text, "大阪城门票三张，一共3600razumi先垫了")
