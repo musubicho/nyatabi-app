@@ -13,7 +13,7 @@
 
 Nyatabi (にゃ旅 / 喵旅) started after a trip to Japan, where keeping track of who paid for what, which booking was on which day, and how much everyone owed took more time than it should have. It is built by using it on the road: every trip turns up problems that never show at a desk, and they get fixed there.
 
-The app is [on the App Store](https://apps.apple.com/app/id6816475346). This repository is the whole of it: the iOS app, the on-device agent, and the relay server it syncs through.
+The app is [on the App Store](https://apps.apple.com/app/id6816475346). This repository holds the iOS app and the on-device agent; the relay server it syncs through is developed privately.
 
 <p align="center"><img src="docs/assets/readme-screenshots.jpg" alt="Nyatabi on iPhone: home with the trip in progress, a trip ledger with its route, an expense split, and a footprint share card" width="800"></p>
 
@@ -73,8 +73,8 @@ The relay and cloud server (`Server/`) and the admin console (`Admin/`) are deve
 ### The app
 
 ```bash
-git clone https://github.com/musubicho/Nyatabi.git
-cd Nyatabi
+git clone https://github.com/musubicho/nyatabi-app.git
+cd nyatabi-app
 git config core.hooksPath .githooks
 xcodegen generate
 open Nyatabi.xcodeproj
