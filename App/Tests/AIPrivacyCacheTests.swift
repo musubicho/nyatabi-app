@@ -5,6 +5,9 @@ import XCTest
 @MainActor
 final class AIPrivacyCacheTests: XCTestCase {
     func testACloudGrantIsCheckedWithTheServerOnceAndKeptAcrossLaunches() async throws {
+        // On a fresh install the app's launch-time compatibility check may still be in flight, sent before
+        // ConsentCountingProtocol was registered; a request now would join it and fail with its real network error.
+        _ = try? await AppServices.relay.checkCompatibility()
         let previousSession = Keychain.read(account: AccountModel.sessionKey)
         let previousUser = Keychain.read(account: AccountModel.userIdKey)
         let previousSource = UserDefaults.standard.object(forKey: AISource.debugKey)
