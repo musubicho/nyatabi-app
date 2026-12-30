@@ -54,7 +54,7 @@ public actor NetworkDiagnostics {
             route = request?.url?.pathComponents.filter { $0 != "/" }.map { Self.components.contains($0) ? $0 : ":id" }.joined(separator: "/")
         }
 
-        private static let components: Set<String> = ["api", "auth", "sign-in", "sign-out", "apple", "email", "account", "devices", "bind", "unbind", "push", "ledgers", "actions", "restore", "members", "invites", "redeem", "billing", "status", "transactions", "storage", "images", "agent", "model", "config", "runs", "cancel", "handoff", "turns", "finish", "conversations", "messages", "sync", "events", "chat", "privacy", "ai", "consent", "memories", "memory", "context", "route", "usage", "summary", "geocode", "locations", "companions", "locate", "places", "city", "cursor", "oidc", "token", "userinfo", "device", "revocation", ".well-known", "openid-configuration", "webapi", "lobehub-model-config", "v1", "completions", "latest"]
+        private static let components: Set<String> = ["api", "auth", "sign-in", "sign-out", "apple", "email", "account", "devices", "bind", "unbind", "push", "ledgers", "actions", "restore", "members", "invites", "redeem", "billing", "status", "transactions", "storage", "images", "agent", "model", "config", "runs", "cancel", "handoff", "turns", "finish", "conversations", "messages", "sync", "events", "chat", "privacy", "ai", "consent", "memories", "memory", "context", "route", "usage", "summary", "geocode", "locations", "companions", "locate", "places", "city", "cursor", "oidc", "token", "userinfo", "device", "revocation", ".well-known", "openid-configuration", "v1", "completions", "latest"]
     }
 
     private struct Entry: Codable {

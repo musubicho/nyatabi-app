@@ -132,26 +132,11 @@
       "type": "enum",
       "values": [
         "cloud",
-        "lobehub",
         "local"
       ],
       "default": "cloud",
       "risk": "navigate",
-      "summary": "Which AI service runs the assistant: Nyatabi Cloud, the user's LobeHub account, or local (the user's own API key, for development)."
-    },
-    {
-      "id": "lobehub.model",
-      "scope": "global",
-      "screen": "settings",
-      "type": "enum",
-      "values": [
-        "deepseek-flash",
-        "gemini-3.8-flash",
-        "claude-sonnet-5-5"
-      ],
-      "requires": "ai.source is lobehub",
-      "risk": "change",
-      "summary": "The model used through LobeHub."
+      "summary": "Which AI service runs the assistant: Nyatabi Cloud, or local (the user's own API key, for development)."
     },
     {
       "id": "tripView.default",

@@ -36,12 +36,6 @@ enum ShareReceiptPreparation {
             let settings = AgentSettings.load()
             credentials.model = try? settings.configuration(conversationId: EntityID(), systemPrompt: "").model
             credentials.token = settings.apiKey
-        case .lobehub:
-            guard AIPrivacy.shared.isAuthorized, let chosen = LobeHub.storedModel else { return }
-            var model = AgentModel(id: chosen.id, api: .lobehub, baseURL: LobeHub.client.baseURL, contextWindow: chosen.contextWindow, maxTokens: chosen.maxOutput)
-            model.name = chosen.name
-            credentials.model = model
-            credentials.clientId = LobeHub.clientId
         }
         try? credentials.save()
     }

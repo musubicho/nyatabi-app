@@ -23,7 +23,6 @@ enum UICardSettingControl: Equatable {
         case "footprint.simplifyAfter": .choice(TrackHistory.allCases.map(\.rawValue))
         case "tripView.default": .choice(["automatic"] + TripView.allCases.map(\.rawValue))
         case "liveActivity.reminderMinutes": .choice(TripActivitySettings.reminderChoices.map(String.init))
-        case "lobehub.model": .choice(LobeHubAccount.shared.models.map(\.id))
         case "ledger.cover": .choice(LedgerCovers.all)
         case "ledger.dates": .dates
         default: .text

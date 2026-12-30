@@ -110,12 +110,6 @@ enum SettingsWriter {
 
     private static let global: [String: Write] = [
         "profile.displayName": { value, context in try context.store.setProfileName(value) },
-        "lobehub.model": { value, _ in
-            guard AISource.current == .lobehub, let model = LobeHubAccount.shared.models.first(where: { $0.id == value }) else {
-                throw SettingsChangeError.invalid("lobehub.model")
-            }
-            LobeHubAccount.shared.select(model)
-        },
         "tripView.default": { value, _ in
             guard value == "automatic" || TripView(rawValue: value) != nil else { throw SettingsChangeError.invalid("tripView.default") }
             if value == "automatic" { UserDefaults.standard.removeObject(forKey: TripView.defaultKey) } else { UserDefaults.standard.set(value, forKey: TripView.defaultKey) }
@@ -206,8 +200,6 @@ enum SettingsWriter {
     static func check(_ id: String, _ value: String, _ context: Context) throws {
         if bools.contains(id) { _ = try bool(value, id); return }
         switch id {
-        case "lobehub.model":
-            guard AISource.current == .lobehub, LobeHubAccount.shared.models.contains(where: { $0.id == value }) else { throw SettingsChangeError.invalid(id) }
         case "tripView.default":
             guard value == "automatic" || TripView(rawValue: value) != nil else { throw SettingsChangeError.invalid(id) }
         case "footprint.tripDefault": _ = try precision(value, id)

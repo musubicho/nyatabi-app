@@ -45,8 +45,7 @@ flowchart LR
 
 | AI source | Account and quota |
 |---|---|
-| Nyatabi Cloud (default) | Sign in with Apple; free and Pro tiers; group members can share points |
-| [LobeHub](https://lobehub.com) | Your LobeHub quota |
+| Nyatabi Cloud (default) | Sign in with Apple, email or [LobeHub](https://lobehub.com); free and Pro tiers; group members can share points |
 | Local (your own API key) | Debug builds only |
 
 ## Repository layout

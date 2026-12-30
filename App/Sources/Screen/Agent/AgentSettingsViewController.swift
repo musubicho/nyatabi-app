@@ -1,12 +1,11 @@
 import GRDB
 import LedgerPersistence
-import SafariServices
 import UIKit
 
-final class AgentSettingsViewController: UIViewController, UICollectionViewDelegate, @preconcurrency SFSafariViewControllerDelegate {
+final class AgentSettingsViewController: UIViewController, UICollectionViewDelegate {
     enum Section: Hashable { case profile, serverUpgrade, ai, general, privacy, help, about, developer }
     enum Item: Hashable {
-        case profile, login, ai, source, model, reconnect, pro, usage, heroCloud, retry, memory
+        case profile, login, ai, pro, usage, heroCloud, retry, memory
         case footprint, tripView, widgets, liveActivities, weatherReminders, siri, dictation, language, experiments, privacy, storage, backup, dataUpdates, diagnostics, version, licenses, developer, serverUpgrade
     }
 
@@ -25,7 +24,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
 
     let account = AccountModel.shared
     let billing = BillingModel.shared
-    let lobehub = LobeHubAccount.shared
     var profile: Profile?
     var ledgerCount = 0
     var storageBytes: Int64?
@@ -40,9 +38,7 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
     private var profileTask: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
     private var storageTask: Task<Void, Never>?
-    private var lobeHubTask: Task<Void, Never>?
     private var defaultsObserver: NSObjectProtocol?
-    private weak var verification: SFSafariViewController?
 
     init() {
         super.init(nibName: nil, bundle: nil)
@@ -56,7 +52,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
         profileTask?.cancel()
         refreshTask?.cancel()
         storageTask?.cancel()
-        lobeHubTask?.cancel()
         if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
     }
 
@@ -87,7 +82,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
         observeProfile()
         refreshTask?.cancel()
         storageTask?.cancel()
-        lobeHubTask?.cancel()
         storageTask = Task { [weak self] in
             let bytes = await StorageSnapshot.load().total
             guard !Task.isCancelled else { return }
@@ -99,7 +93,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
                 billing.start()
                 await billing.refresh()
             }
-            if account.provider == .lobehub { lobeHubTask = Task { [lobehub] in await lobehub.refresh() } }
         }
         setNeedsUpdateProperties()
     }
@@ -112,8 +105,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
         refreshTask = nil
         storageTask?.cancel()
         storageTask = nil
-        lobeHubTask?.cancel()
-        lobeHubTask = nil
     }
 
     override func updateProperties() {
@@ -130,7 +121,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
             self?.refreshCaptions()
             if captionsChanged { self?.collectionView.collectionViewLayout.invalidateLayout() }
         }
-        updateVerification()
     }
 
     private func observeProfile() {
@@ -247,8 +237,6 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
             push(LocalAISettingsViewController(), for: .profile)
         } else if !account.isSignedIn && !DeveloperMode.isSandbox {
             presentSignIn(style: .full)
-        } else if AISource.current == .lobehub, let indexPath = dataSource.indexPath(for: .model) {
-            collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: true)
         } else {
             open(.usage)
         }
@@ -267,25 +255,5 @@ final class AgentSettingsViewController: UIViewController, UICollectionViewDeleg
             guard context.isCancelled else { return }
             for indexPath in selected { self?.collectionView.selectItem(at: indexPath, animated: false, scrollPosition: []) }
         }
-    }
-
-    private func updateVerification() {
-        if let url = lobehub.verificationURL, verification == nil, presentedViewController == nil, view.window != nil {
-            let controller = SFSafariViewController(url: url)
-            controller.delegate = self
-            controller.presentationController?.delegate = self
-            verification = controller
-            present(controller, animated: true)
-        } else if lobehub.verificationURL == nil, let verification, presentedViewController === verification {
-            verification.dismiss(animated: true)
-        }
-    }
-
-    func safariViewControllerDidFinish(_ controller: SFSafariViewController) { lobehub.cancelSignIn() }
-}
-
-extension AgentSettingsViewController: UIAdaptivePresentationControllerDelegate {
-    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        if presentationController.presentedViewController === verification { lobehub.cancelSignIn() }
     }
 }

@@ -139,7 +139,6 @@ final class FormAssistant<Draft: Decodable & Sendable> {
     }
 
     private func settleFailed(_ message: String) {
-        LocalAgent.recover(from: message)
         proposal = nil
         reply = String(localized: "The form wasn't changed: \(AgentFailure.text(message))")
     }

@@ -13,7 +13,7 @@ import Testing
             for value in ["true", "false"] where !id.hasPrefix("ledger.") {
                 #expect(throws: Never.self, "\(id) is a switch, but its writer refuses \(value)") { try SettingsWriter.check(id, value, context) }
             }
-        case .choice(let values) where !id.hasPrefix("ledger.") && id != "lobehub.model":
+        case .choice(let values) where !id.hasPrefix("ledger."):
             for value in values { #expect(throws: Never.self, "\(id) offers \(value), which its writer refuses") { try SettingsWriter.check(id, value, context) } }
         case .choice: break
         case .text: #expect(text.contains(id), "\(id) falls back to a text field; give it a control")

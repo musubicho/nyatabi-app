@@ -9,15 +9,17 @@ struct ShareCredentials: Codable, Sendable {
     var relayURL: URL
     var model: AgentModel?
     var token: String
-    var clientId: String?
     var generation = UUID()
 
     static let account = "receipt.configuration"
+    // The LobeHub sign-in refresh token, kept in the shared keychain group.
     static let refreshAccount = "lobehub.refresh"
 
     static func load() throws -> Self {
-        guard let value = secret(account), let data = value.data(using: .utf8) else { throw ShareReceiptError.setup }
-        return try JSONDecoder().decode(Self.self, from: data)
+        // Credentials an older version wrote for a source this one no longer runs (LobeHub AI) don't decode: set up again.
+        guard let value = secret(account), let data = value.data(using: .utf8),
+              let credentials = try? JSONDecoder().decode(Self.self, from: data) else { throw ShareReceiptError.setup }
+        return credentials
     }
 
     func save() throws {

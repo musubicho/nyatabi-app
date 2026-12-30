@@ -20,7 +20,3 @@ test('an explicit price is kept', () => {
   const cost = { ...zero, input: 1 };
   assert.deepEqual(withCatalogPrice(model('anthropic', 'claude-sonnet-4-5', 'anthropic-messages', cost)).cost, cost);
 });
-
-test('lobehub models are never priced from the catalog', () => {
-  assert.deepEqual(withCatalogPrice(model('anthropic', 'claude-sonnet-4-5', 'lobehub-webapi')).cost, zero);
-});

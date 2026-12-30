@@ -13,8 +13,6 @@ struct UsageView: View {
         Form {
             Section {
                 LabeledContent("Active ledgers you created", value: model.isPro ? String(localized: "\(ledgerCount) · unlimited") : String(localized: "\(ledgerCount) of 2"))
-            } footer: {
-                if !showsCloudUsage { Text("LobeHub photos and chats use your LobeHub quota; ledgers and export use your Nyatabi plan.") }
             }
             .listRowBackground(Color.cardBackground)
             if showsCloudUsage, let status = model.status { points(status) }

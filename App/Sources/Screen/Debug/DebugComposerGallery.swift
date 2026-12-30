@@ -25,7 +25,6 @@ final class DebugComposerGalleryController: UIViewController {
         Sample(id: "composer-chat-photo-quota", title: "独立胶囊 · AI 聊天 · 图片识别额度用完，带附件行",
                notice: "Not enough AI points to read this photo · Buy points or subscribe", chip: true),
         Sample(id: "composer-chat-local-setup", title: "独立胶囊 · AI 聊天 · 本地 AI 未配置", notice: "Local AI isn't set up. Tap to set it up.", action: "Settings", enabled: false),
-        Sample(id: "composer-chat-lobehub", title: "独立胶囊 · AI 聊天 · LobeHub 未登录", notice: "Sign in to LobeHub to use the AI assistant", action: "Settings", enabled: false),
         Sample(id: "composer-group-ended", title: "独立胶囊 · 群聊 · 旅行已结束", notice: "This trip has ended", symbol: "checkmark.seal", enabled: false),
         Sample(id: "composer-group-left", title: "独立胶囊 · 群聊 · 已不在这趟旅行", notice: "You're no longer on this trip", symbol: "person.crop.circle.badge.xmark", enabled: false),
     ]

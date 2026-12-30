@@ -148,7 +148,8 @@ final class PaywallPageViewController: UIViewController {
             if !ledgers.isEmpty { snapshot.appendItems([.ledgers]) }
             if ledgerError != nil { snapshot.appendItems([.ledgerError]) }
         }
-        if page.crossSell(lobeHub: AISource.current == .lobehub) != nil { snapshot.appendSections([.crossSell]); snapshot.appendItems([.crossSell]) }
+        snapshot.appendSections([.crossSell])
+        snapshot.appendItems([.crossSell])
         if traitCollection.preferredContentSizeCategory.isAccessibilityCategory, !bar.isHidden {
             snapshot.appendSections([.footer])
             snapshot.appendItems([.footer])
@@ -184,7 +185,7 @@ final class PaywallPageViewController: UIViewController {
         case .ledgerError:
             cell.show(PaywallViews.label(ledgerError, style: .footnote, color: .systemRed))
         case .crossSell:
-            if let target = page.crossSell(lobeHub: AISource.current == .lobehub) { cell.show(PaywallCards.crossSell(target) { [weak self] in self?.onCrossSell() }) }
+            cell.show(PaywallCards.crossSell(page.crossSell) { [weak self] in self?.onCrossSell() })
         case .footer:
             cell.show(bar.details)
         }

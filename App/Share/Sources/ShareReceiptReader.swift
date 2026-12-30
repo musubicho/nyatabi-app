@@ -65,14 +65,10 @@ enum ShareReceiptReader {
                                      conversationId: conversationId.description, turnId: turnId.description, timeZone: TimeZone.current.identifier,
                                      headers: [RelayClient.appVersionHeader: RelayClient.appVersion])
         } else {
-            guard let chosen = credentials.model else { throw ShareReceiptError.setup }
+            // Only local runs on the device; any other source an older version saved needs the app opened again.
+            guard credentials.source == "local", let chosen = credentials.model else { throw ShareReceiptError.setup }
             model = chosen
-            if credentials.source == "lobehub", let clientId = credentials.clientId {
-                let client = LobeHubClient(baseURL: chosen.baseURL, clientId: clientId,
-                                           loadRefreshToken: { ShareCredentials.secret(ShareCredentials.refreshAccount) },
-                                           saveRefreshToken: { try? ShareCredentials.setSecret($0, account: ShareCredentials.refreshAccount) })
-                token = try await client.accessToken()
-            } else { token = credentials.token }
+            token = credentials.token
         }
         try requireCurrent(credentials, ledgerId: context.ledger.id.description)
         return try HarnessSession(model: model, apiKey: token, relay: transport,

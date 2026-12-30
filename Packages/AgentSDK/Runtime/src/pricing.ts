@@ -10,7 +10,7 @@ const catalogs: Record<string, Record<string, { cost: Cost }> | undefined> = {
 };
 
 export function withCatalogPrice<T extends Priced>(model: T): T {
-  if (model.api === 'lobehub-webapi' || Object.values(model.cost).some(price => price > 0)) return model;
+  if (Object.values(model.cost).some(price => price > 0)) return model;
   const entry = catalogs[model.provider]?.[model.id];
   return entry ? { ...model, cost: entry.cost } : model;
 }

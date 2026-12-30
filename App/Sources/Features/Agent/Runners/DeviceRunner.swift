@@ -278,7 +278,6 @@ final class DeviceRunner: AgentRunner {
             errorText = stopReason
         }
         if let cloud, let text = errorText { errorText = cloud.failure(text) }
-        LocalAgent.recover(from: errorText)
         do {
             try store.finishAgentRun(conversationId: conversation.id, runId: runId, status: status, error: errorText)
         } catch {

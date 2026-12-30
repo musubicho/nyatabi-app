@@ -17,22 +17,6 @@
         }
       }
     },
-    "LobeHub has no available models": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LobeHub で利用できるモデルがありません"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LobeHub 没有可用的模型"
-          }
-        }
-      }
-    },
     "LobeHub is unavailable. Please try again later.": {
       "localizations": {
         "ja": {

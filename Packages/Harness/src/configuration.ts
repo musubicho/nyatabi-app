@@ -5,7 +5,7 @@ export interface ModelConfig {
   id: string;
   name: string;
   provider: string;
-  api: 'anthropic-messages' | 'openai-completions' | 'lobehub-webapi';
+  api: 'anthropic-messages' | 'openai-completions';
   baseUrl: string;
   reasoning: boolean;
   input: ('text' | 'image')[];

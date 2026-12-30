@@ -263,10 +263,4 @@ final class PaywallTests: XCTestCase {
         XCTAssertTrue(status.hasPro)
         XCTAssertFalse(status.hasSubscription)
     }
-
-    func testLobeHubModeHidesThePointsCrossSell() {
-        XCTAssertNil(PaywallPage.pro.crossSell(lobeHub: true))
-        XCTAssertEqual(PaywallPage.pro.crossSell(lobeHub: false), .points)
-        XCTAssertEqual(PaywallPage.points.crossSell(lobeHub: true), .pro)
-    }
 }

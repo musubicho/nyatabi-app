@@ -48,7 +48,7 @@ enum FeedbackReportBuilder {
                               cards: Array(named), env: env, diagnostics: diagnostics.map { trim($0) })
     }
 
-    // What the report says about where it came from. The model is known on the device only for local and LobeHub runs.
+    // What the report says about where it came from. The model is known on the device only for local runs.
     @MainActor static func environment(scope: ChatScope) -> [String: String?] {
         let info = Bundle.main.infoDictionary ?? [:]
         var machine = utsname()
@@ -58,7 +58,6 @@ enum FeedbackReportBuilder {
         let source = AISource.current
         let model: String? = switch source {
         case .local: AgentSettings.load().model
-        case .lobehub: LobeHub.storedModel?.id
         case .cloud: nil
         }
         let scene = switch scope {

@@ -50,22 +50,13 @@ enum AppServices {
     static let store = LedgerStore()
 RELAY
 }
-@MainActor final class AccountModel {
-    enum Provider { case apple, lobehub }
-    static let shared = AccountModel()
-    var provider: Provider? = .lobehub
-}
-@MainActor final class LobeHubAccount {
-    static let shared = LobeHubAccount()
-    var isSignedIn = true
-}
 '''.replace('RELAY', relay)
 probe = '''
 @main struct ReleaseSafetyProof {
     @MainActor static func main() async {
         await DeveloperMode.prepare()
         let defaults = UserDefaults.standard
-        let keys = [DeveloperMode.enabledKey, DeveloperMode.sandboxKey, DeveloperMode.loginBackdropKey, "developer.syncResetPending", AppServices.relayURLKey, AISource.debugKey, AISource.choiceKey]
+        let keys = [DeveloperMode.enabledKey, DeveloperMode.sandboxKey, DeveloperMode.loginBackdropKey, "developer.syncResetPending", AppServices.relayURLKey, AISource.debugKey, "ai.source"]
         defer { for key in keys { defaults.removeObject(forKey: key) } }
         for key in keys { defaults.removeObject(forKey: key) }
         let regionalBackdrop = LoginBackdrop.current
@@ -91,7 +82,6 @@ probe = '''
                 DeveloperMode.sandboxRequested = true
                 precondition(DeveloperMode.isSandbox && DeveloperMode.sandboxRequested)
                 precondition(!AISource.selectable.contains(.cloud))
-                LobeHubAccount.shared.isSignedIn = false
                 precondition(AISource.current == .local)
                 DeveloperMode.setServer("https://override.example.invalid")
                 precondition(DeveloperMode.serverOverride == nil && !DeveloperMode.syncResetPending)
@@ -133,7 +123,7 @@ probe = '''
         defaults.set(true, forKey: "developer.syncResetPending")
         defaults.set("https://stale.example.invalid", forKey: AppServices.relayURLKey)
         defaults.set("local", forKey: AISource.debugKey)
-        defaults.set("cloud", forKey: AISource.choiceKey)
+        defaults.set("cloud", forKey: "ai.source")
         DeveloperMode.enable()
         DeveloperMode.sandboxRequested = true
         DeveloperMode.setServer("http://localhost:9")
@@ -141,12 +131,14 @@ probe = '''
         precondition(DeveloperMode.serverOverride == nil && !DeveloperMode.syncResetPending && !DeveloperMode.restartPending)
         precondition(AppServices.relayBaseURL.scheme == "https" && AppServices.relayBaseURL.host == JoinLink.apiHost)
         precondition(AISource.current == .cloud && !AISource.selectable.contains(.local))
-        defaults.set("lobehub", forKey: AISource.choiceKey)
-        precondition(AISource.current == .lobehub)
+        // Older versions stored a LobeHub AI choice; it now runs on cloud.
+        defaults.set("lobehub", forKey: "ai.source")
+        defaults.set("lobehub", forKey: AISource.debugKey)
+        precondition(AISource.current == .cloud)
         let store = LedgerStore()
         DeveloperMode.resetSyncIfPending(store)
         precondition(!store.detached)
-        print("Release safety ok: stale developer, sandbox, server and AI-source preferences are ignored; explicit LobeHub choice still works")
+        print("Release safety ok: stale developer, sandbox, server and AI-source preferences are ignored; an old LobeHub choice falls back to cloud")
     }
 }
 '''

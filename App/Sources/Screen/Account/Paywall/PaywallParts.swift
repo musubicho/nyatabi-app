@@ -5,9 +5,9 @@ enum PaywallPage: Hashable, Identifiable {
 
     var id: Self { self }
 
-    func crossSell(lobeHub: Bool) -> PaywallPage? {
+    var crossSell: PaywallPage {
         switch self {
-        case .pro: lobeHub ? nil : .points
+        case .pro: .points
         case .points: .pro
         }
     }

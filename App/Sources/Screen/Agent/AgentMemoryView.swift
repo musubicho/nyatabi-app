@@ -13,7 +13,7 @@ struct AgentMemoryView: View {
     @State private var selected: AgentMemory?
     @State private var error: String?
     @State private var account = AccountModel.shared
-    @AppStorage(AISource.choiceKey) private var choice = AISource.cloud.rawValue
+    @AppStorage(AISource.debugKey) private var choice = AISource.cloud.rawValue
 
     private var mine: [AgentMemory] { sorted(memories.filter { $0.subjectParticipantId == nil }) }
     private var pending: [AgentMemory] { mine.filter { $0.source == "inferred" } }

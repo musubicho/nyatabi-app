@@ -6,10 +6,10 @@ import LedgerSync
 import Observation
 
 enum AISource: String, CaseIterable, Identifiable {
-    case cloud, local, lobehub
+    // Older versions stored "lobehub" under "ai.source" (no longer read) or debugKey; it no longer decodes, so those devices use cloud.
+    case cloud, local
 
     static let debugKey = "debug.aiSource"
-    static let choiceKey = "ai.source"
 
     var id: String { rawValue }
 
@@ -17,23 +17,21 @@ enum AISource: String, CaseIterable, Identifiable {
         switch self {
         case .cloud: String(localized: "Cloud")
         case .local: String(localized: "Local")
-        case .lobehub: "LobeHub"
         }
     }
 
     @MainActor static var current: AISource {
         if DeveloperMode.isAvailable {
             let forced = AISource(rawValue: UserDefaults.standard.string(forKey: debugKey) ?? "")
-            if DeveloperMode.isSandbox, forced ?? .cloud == .cloud { return LobeHubAccount.shared.isSignedIn ? .lobehub : .local }
+            if DeveloperMode.isSandbox { return .local }
             if let forced { return forced }
         }
-        guard AccountModel.shared.provider == .lobehub, LobeHubAccount.shared.isSignedIn else { return .cloud }
-        return UserDefaults.standard.string(forKey: choiceKey) == AISource.lobehub.rawValue ? .lobehub : .cloud
+        return .cloud
     }
 
     static var selectable: [AISource] {
-        guard DeveloperMode.isAvailable else { return [.cloud, .lobehub] }
-        return DeveloperMode.isSandbox ? [.local, .lobehub] : allCases
+        guard DeveloperMode.isAvailable else { return [.cloud] }
+        return DeveloperMode.isSandbox ? [.local] : allCases
     }
 
     @MainActor static var isCloud: Bool { current == .cloud }
@@ -60,13 +58,20 @@ enum AISource: String, CaseIterable, Identifiable {
         return switch current {
         case .cloud: AppServices.relay.compatibility.requiresUpgrade ? String(localized: "Update Nyatabi to use this online feature.") : AccountModel.shared.hasLiveSession ? nil : signInNotice
         case .local: AgentSettings.load().isConfigured ? nil : String(localized: "Local AI isn't set up. Tap to set it up.")
-        case .lobehub: LobeHubAccount.shared.isSignedIn ? nil : String(localized: "Sign in to LobeHub to use the AI assistant")
         }
     }
 
     @MainActor static func settingsController() -> UIViewController {
         if current == .local { return LocalAISettingsViewController() }
         return AgentSettingsViewController()
+    }
+}
+
+enum LocalAgent {
+    static func credentials(conversationId: EntityID) async throws -> (model: AgentModel, apiKey: String) {
+        try await AIPrivacy.shared.require()
+        let settings = AgentSettings.load()
+        return (try settings.configuration(conversationId: conversationId, systemPrompt: "").model, settings.apiKey)
     }
 }
 

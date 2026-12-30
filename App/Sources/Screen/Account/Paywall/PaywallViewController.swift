@@ -60,7 +60,7 @@ final class PaywallViewController: UINavigationController {
     }
 
     private func crossSell(from page: PaywallPage) {
-        guard let target = page.crossSell(lobeHub: AISource.current == .lobehub) else { return }
+        let target = page.crossSell
         if target == context.page, viewControllers.count > 1 {
             popViewController(animated: true)
         } else {

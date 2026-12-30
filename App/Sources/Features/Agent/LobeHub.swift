@@ -1,7 +1,5 @@
 import LedgerPersistence
-import AgentClient
 import Foundation
-import LedgerDomain
 import LedgerSync
 import Observation
 
@@ -14,10 +12,7 @@ enum LobeHub {
         return "lca_H8uzS6VCzE95NasjGTKpOJQ0"
     }()
 
-    static let modelIds = ["deepseek-flash", "gemini-3.8-flash", "claude-sonnet-5-5"]
-
     static let refreshAccount = "lobehub.refresh"
-    private static let modelKey = "lobehub.model"
 
     static let client: LobeHubClient = {
         var injected: String?
@@ -47,47 +42,6 @@ enum LobeHub {
         } catch { return legacy }
         return legacy
     }
-
-    static var storedModel: LobeHubModel? {
-        UserDefaults.standard.data(forKey: modelKey).flatMap { try? JSONDecoder().decode(LobeHubModel.self, from: $0) }
-    }
-
-    static func store(_ model: LobeHubModel) {
-        UserDefaults.standard.set(try? JSONEncoder().encode(model), forKey: modelKey)
-    }
-
-    static func availableModels() async throws -> [LobeHubModel] {
-        let served = try await client.models()
-        return modelIds.compactMap { id in served.first { $0.id == id } }
-    }
-
-    static func selectedModel() async throws -> LobeHubModel {
-        if let storedModel { return storedModel }
-        guard let first = try await availableModels().first else { throw LobeHubError.noModels }
-        store(first)
-        return first
-    }
-}
-
-enum LocalAgent {
-    static func credentials(conversationId: EntityID) async throws -> (model: AgentModel, apiKey: String) {
-        try await AIPrivacy.shared.require()
-        if await AISource.current == .lobehub {
-            let chosen = try await LobeHub.selectedModel()
-            var model = AgentModel(id: chosen.id, api: .lobehub, baseURL: LobeHub.client.baseURL,
-                                   contextWindow: chosen.contextWindow, maxTokens: chosen.maxOutput)
-            model.name = chosen.name
-            return (model, try await LobeHub.client.accessToken())
-        }
-        let settings = AgentSettings.load()
-        return (try settings.configuration(conversationId: conversationId, systemPrompt: "").model, settings.apiKey)
-    }
-
-    // A token LobeHub rejected before its local expiry would otherwise be reused until it lapses.
-    static func recover(from failure: String?) {
-        guard failure == "lobehubAuth" else { return }
-        Task { _ = try? await LobeHub.client.accessToken(forceRefresh: true) }
-    }
 }
 
 @MainActor @Observable
@@ -95,9 +49,6 @@ final class LobeHubAccount {
     static let shared = LobeHubAccount()
 
     private(set) var isSignedIn = LobeHub.client.isSignedIn
-    private(set) var info: LobeHubAccountInfo?
-    private(set) var models: [LobeHubModel] = []
-    private(set) var selectedId = LobeHub.storedModel?.id
     var verificationURL: URL?
     var message: String?
     private var polling: Task<Void, Never>?
@@ -144,25 +95,9 @@ final class LobeHubAccount {
         verificationURL = nil
     }
 
-    func refresh() async {
-        isSignedIn = LobeHub.client.isSignedIn
-        guard isSignedIn else { return }
-        info = try? await LobeHub.client.account()
-        if let served = try? await LobeHub.availableModels() { models = served }
-        if selectedId == nil, let first = models.first { select(first) }
-        isSignedIn = LobeHub.client.isSignedIn
-    }
-
-    func select(_ model: LobeHubModel) {
-        LobeHub.store(model)
-        selectedId = model.id
-    }
-
     func signOut() async {
         AIPrivacy.shared.stopAll()
-        Keychain.write("", account: "lobehub.subject")
         await LobeHub.client.signOut()
         isSignedIn = false
-        info = nil
     }
 }

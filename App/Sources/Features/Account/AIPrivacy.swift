@@ -71,15 +71,6 @@ final class AIPrivacy {
         let name: String
         switch source {
         case .cloud: throw AIPrivacyError.required
-        case .lobehub:
-            guard LobeHubAccount.shared.isSignedIn,
-                  let subject = Keychain.read(account: "lobehub.subject"), !subject.isEmpty,
-                  let chosen = LobeHub.storedModel else { throw AIPrivacyError.required }
-            account = subject
-            endpoint = LobeHub.client.baseURL.absoluteString
-            // The selected provider is shown alongside LobeHub, which routes the request.
-            let provider = chosen.id.hasPrefix("deepseek") ? "DeepSeek" : chosen.id.hasPrefix("gemini") ? "Google" : chosen.id.hasPrefix("claude") ? "Anthropic" : chosen.name
-            name = "LobeHub · \(provider) · \(chosen.name)"
         case .local:
             let settings = AgentSettings.load()
             account = AppServices.store.actorId.description
@@ -111,12 +102,6 @@ final class AIPrivacy {
             let result = Disclosure(source: .cloud, account: status.userId, version: status.version, processors: status.processors, granted: status.granted && !blockedCloudAccounts.contains(status.userId))
             cloudDisclosure = result
             return result
-        }
-        if AISource.current == .lobehub {
-            let info = try await LobeHub.client.account()
-            guard let subject = info.id, !subject.isEmpty else { throw LobeHubError.signedOut }
-            Keychain.write(subject, account: "lobehub.subject")
-            _ = try await LobeHub.selectedModel()
         }
         return try localDisclosure()
     }

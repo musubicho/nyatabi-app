@@ -121,7 +121,6 @@ extension AgentSettingsViewController {
         case .serverUpgrade: ServerUpgradeNotice.openStore()
         case .login: presentSignIn(style: .full)
         case .heroCloud: openHeroCloud()
-        case .reconnect: account.signInWithLobeHub()
         case .pro: openPro()
         case .retry: Task { await billing.refresh() }
         case .language:

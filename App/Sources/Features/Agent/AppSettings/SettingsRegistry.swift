@@ -36,7 +36,6 @@ enum SettingsRegistry {
     static let global: [String: () -> Value] = [
         "ai.enabled": { AIPreference.shared.isEnabled },
         "ai.source": { AISource.current.rawValue },
-        "lobehub.model": { LobeHub.storedModel?.id },
         "tripView.default": { UserDefaults.standard.string(forKey: TripView.defaultKey).flatMap(TripView.init(rawValue:))?.rawValue ?? "automatic" },
         "footprint.tripDefault": { FootprintRecorder.shared.settings.tripDefault.rawValue },
         "footprint.everyday": { FootprintRecorder.shared.settings.everyday?.rawValue ?? "off" },

@@ -170,7 +170,6 @@ final class AccountModel {
         Keychain.write("", account: sessionKey)
         Keychain.write("", account: providerKey)
         Keychain.write("", account: userIdKey)
-        UserDefaults.standard.removeObject(forKey: AISource.choiceKey)
         shared.provider = nil
         shared.sessionRefused = false
         shared.cloudSync = false

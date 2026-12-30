@@ -47,6 +47,7 @@ public enum AgentFailure {
         case "chatBusy": return String(localized: "This chat is replying on another device. Try again when it finishes.", bundle: .module)
         case "localDataUnavailable": return String(localized: "Couldn't read the data on this device. Please reopen the app and try again.", bundle: .module)
         case "ledgerReadOnly": return SyncWriteError.ledgerReadOnly.errorDescription
+        // LobeHub codes: no longer produced, but chats from versions that ran AI through LobeHub still hold them.
         case "lobehubAuth": return String(localized: "Your LobeHub sign-in expired. Please sign in again.", bundle: .module)
         case "lobehubQuota": return String(localized: "Your LobeHub quota is used up", bundle: .module)
         case "lobehubModel": return String(localized: "This LobeHub model isn't available", bundle: .module)

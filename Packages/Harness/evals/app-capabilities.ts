@@ -13,7 +13,7 @@ const trip = { id: 'L1', name: 'Kyoto', type: 'kyoto', defaultCurrency: 'JPY', s
 const participants = [{ id: 'P1', name: '小明', isGuest: '0' }, { id: 'P2', name: '百合', isGuest: '0' }];
 const facts = { ledger: trip, participants, members: [{ participantId: 'P1', actorId: 'A1' }], exchangeRates: [], places: [], expenses: [], transfers: [], plans: [] };
 const settings: Record<string, string | number | boolean | null> = {
-  'profile.displayName': '小明', 'ai.enabled': true, 'ai.source': 'lobehub', 'lobehub.model': 'deepseek-flash',
+  'profile.displayName': '小明', 'ai.enabled': true, 'ai.source': 'cloud',
   'tripView.default': 'automatic', 'footprint.tripDefault': 'saver', 'footprint.everyday': 'off', 'footprint.pauseWhenStill': true,
   'footprint.autoFine': false, 'footprint.readWorkouts': false, 'footprint.suggestPlaces': true, 'footprint.simplifyAfter': 'never',
   'widget.showAmounts.home': true, 'widget.showAmounts.lock': true, 'liveActivity.showsDuringTrips': true, 'liveActivity.showsSpend': true,
@@ -37,7 +37,7 @@ const cases: Case[] = [
   { id: 'export-zh', text: '怎么把这个账本导出成 Excel？', locale: 'zh-CN', scope: 'trip', screen: 'ledger.export', action: 'export_excel' },
   { id: 'reminder-value-zh', text: '灵动岛现在提前几分钟提醒我出发？', locale: 'zh-CN', scope: 'trip', answer: /30/ },
   { id: 'everyday-value-en', text: 'Is my everyday footprint recording on right now?', locale: 'en-US', scope: 'home', answer: /\b(off|not|isn't|is not|disabled)\b/i },
-  { id: 'source-value-zh', text: '我现在用的是哪个 AI 服务？', locale: 'zh-CN', scope: 'home', answer: /LobeHub/i },
+  { id: 'source-value-zh', text: '我现在用的是哪个 AI 服务？', locale: 'zh-CN', scope: 'home', answer: /cloud|云/i },
   { id: 'weather-value-ja', text: '天気リマインダーは今オンになっていますか？', locale: 'ja-JP', scope: 'trip', answer: /オフ|無効|なって(い)?ません|off/i },
 ];
 // Saying the card did the work: the card only offers a button.

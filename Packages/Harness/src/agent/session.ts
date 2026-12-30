@@ -3,7 +3,6 @@ import type { AssistantMessage, TSchema, UserMessage } from '@earendil-works/pi-
 import { createInitialSystemMessage, getCurrentSystemPrompt, toToolDeclaration } from '@earendil-works/pi-ai/utils/transcript';
 import { createAgentSession as createTurnSession } from './agentSession.ts';
 import type { Draft } from './draft.ts';
-import { LOBEHUB_API } from './lobehub.ts';
 import { createRuntimeStreamFn, type AiModel } from './modelsRuntime.ts';
 import { SegmentBuffer } from './segments.ts';
 import { timed } from './timing.ts';
@@ -72,7 +71,7 @@ export interface SessionConfig {
 /** One conversation, one active run. Swift supplies Web API globals before loading this bundle. */
 export function createAgentSession(config: SessionConfig, host: SessionHost) {
   if (!config.conversationId || !config.apiKey) throw new Error('Missing conversation or API key');
-  if (!['anthropic-messages', 'openai-completions', LOBEHUB_API].includes(config.model.api)) {
+  if (!['anthropic-messages', 'openai-completions'].includes(config.model.api)) {
     throw new Error('Unsupported model API');
   }
   const url = new URL(config.model.baseUrl);

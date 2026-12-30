@@ -83,7 +83,6 @@ enum ReceiptReader {
             case .complete: status = "complete"
             case .failed(let message):
                 status = "failed"
-                LocalAgent.recover(from: message)
                 throw ReceiptReadFailure(code: cloud?.failure(message) ?? message)
             case .aborted: throw CancellationError()
             }

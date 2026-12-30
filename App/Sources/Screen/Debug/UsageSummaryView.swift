@@ -32,7 +32,7 @@ struct UsageSummaryView: View {
                 case .loaded(let summary):
                     loaded(summary)
                 }
-                Text("Cloud calls only. Local AI and LobeHub run on this iPhone and are listed per conversation.")
+                Text("Cloud calls only. Local AI runs on this iPhone and is listed per conversation.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

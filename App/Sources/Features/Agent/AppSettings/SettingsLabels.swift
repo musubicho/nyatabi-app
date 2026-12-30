@@ -6,7 +6,6 @@ enum SettingsLabels {
     static func title(_ id: String) -> String {
         switch id {
         case "profile.displayName": String(localized: "Name")
-        case "lobehub.model": String(localized: "Model")
         case "tripView.default": String(localized: "Trip Home")
         case "footprint.tripDefault": String(localized: "Footprint · During Trips")
         case "footprint.everyday": String(localized: "Footprint · Everyday")

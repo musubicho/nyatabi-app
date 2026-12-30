@@ -2,7 +2,6 @@ import type { StreamFn } from '@earendil-works/pi-agent-core';
 import type { Model, ModelThinkingLevel } from '@earendil-works/pi-ai';
 import { streamSimple as anthropic } from '@earendil-works/pi-ai/api/anthropic-messages';
 import { streamSimple as completions } from '@earendil-works/pi-ai/api/openai-completions';
-import { LOBEHUB_API, streamLobeHub } from './lobehub.ts';
 import { type ServerTools, streamWithServerTools } from './serverTools.ts';
 
 /** The relay offers web_search and web_fetch on models it reaches through Vercel AI Gateway; the prompt lists them for those. */
@@ -10,7 +9,7 @@ export function hasWebSearch(model: { api: string; baseUrl: string }): boolean {
   return model.api === 'anthropic-messages' && /^https?:\/\/([^/:?#]+)/i.exec(model.baseUrl)?.[1].toLowerCase() === 'ai-gateway.vercel.sh';
 }
 
-export type AiModel = (Model<'anthropic-messages'> | Model<'openai-completions'> | Model<typeof LOBEHUB_API>) & {
+export type AiModel = (Model<'anthropic-messages'> | Model<'openai-completions'>) & {
   thinkingLevel?: ModelThinkingLevel;
 };
 
@@ -23,7 +22,6 @@ export function createRuntimeStreamFn(apiKey: string, fetch: typeof globalThis.f
       if (serverTools) return streamWithServerTools(model as Model<'anthropic-messages'>, context, request, serverTools);
       return anthropic(model as Model<'anthropic-messages'>, context, request);
     }
-    if (model.api === LOBEHUB_API) return streamLobeHub(model, context, request);
     if (model.api !== 'openai-completions') throw new Error('Unsupported model API');
     let requestModel = model as Model<'openai-completions'>;
     if (options?.sessionId && new URL(model.baseUrl).hostname.toLowerCase() === 'openrouter.ai') {

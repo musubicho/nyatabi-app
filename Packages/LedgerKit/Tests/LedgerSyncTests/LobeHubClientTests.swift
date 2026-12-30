@@ -12,7 +12,7 @@ final class FakeLobeHub: @unchecked Sendable {
     var expiresIn = 3600
     var refreshError: String?
     var tokenDelay: TimeInterval = 0
-    var requests: [(path: String, form: [String: String], headers: [String: String])] = []
+    var requests: [(path: String, form: [String: String])] = []
 
     private static let registry = NSLock()
     nonisolated(unsafe) private static var servers: [String: FakeLobeHub] = [:]
@@ -37,10 +37,10 @@ final class FakeLobeHub: @unchecked Sendable {
                 let parts = pair.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? String($0) }
                 return parts.count == 2 ? (parts[0], parts[1]) : nil
             })
-            requests.append((request.url!.path, form, request.allHTTPHeaderFields ?? [:]))
+            requests.append((request.url!.path, form))
             switch request.url!.path {
             case "/oidc/.well-known/openid-configuration":
-                return (200, ["userinfo_endpoint": "\(baseURL)/oidc/me", "revocation_endpoint": "\(baseURL)/token/revocation"])
+                return (200, ["revocation_endpoint": "\(baseURL)/token/revocation"])
             case "/oidc/device/auth":
                 return (200, ["device_code": "device-1", "user_code": "ABCD-1234", "verification_uri": "\(baseURL)/oidc/device",
                               "verification_uri_complete": "\(baseURL)/oidc/device?user_code=ABCD-1234", "interval": 1, "expires_in": 600])
@@ -49,18 +49,8 @@ final class FakeLobeHub: @unchecked Sendable {
                 if form["grant_type"] == "urn:ietf:params:oauth:grant-type:device_code", !polls.isEmpty { return (400, ["error": polls.removeFirst()]) }
                 let access = accessTokens.removeFirst()
                 return (200, ["access_token": access, "refresh_token": "refresh-\(access)", "expires_in": expiresIn, "token_type": "Bearer"])
-            case "/oidc/me":
-                return (200, ["name": "innei", "email": "user@example.com"])
             case "/token/revocation":
                 return (200, [:] as [String: String])
-            case "/webapi/lobehub-model-config":
-                return (200, ["models": [
-                    ["id": "deepseek-v4-flash", "displayName": "DeepSeek V4 Flash", "type": "chat", "enabled": true,
-                     "abilities": ["vision": true, "functionCall": true], "contextWindowTokens": 128_000, "maxOutput": 8192],
-                    ["id": "text-only", "displayName": "Text Only", "type": "chat", "enabled": true, "abilities": ["functionCall": true]],
-                    ["id": "gpt-image", "type": "image", "enabled": true],
-                    ["id": "nano-banana", "type": "chat", "enabled": true, "abilities": ["vision": true, "functionCall": false]],
-                ]])
             default:
                 return (404, ["error": "not_found"])
             }
@@ -144,17 +134,11 @@ private func makeClient(_ server: FakeLobeHub, store: MemoryTokenStore = MemoryT
     #expect(!client.isSignedIn)
 }
 
-@Test func accountAndModelsComeFromUserinfoAndTheModelConfig() async throws {
+@Test func signingOutRevokesTheRefreshToken() async throws {
     let server = FakeLobeHub()
     server.withState { $0.polls = [] }
     let client = makeClient(server)
     #expect(try await client.poll(try await client.startDeviceLogin()) == .connected)
-    let account = try await client.account()
-    #expect(account.name == "innei" && account.email == "user@example.com")
-    let models = try await client.models()
-    #expect(models.map(\.id) == ["deepseek-v4-flash"])
-    #expect(models[0].name == "DeepSeek V4 Flash" && models[0].contextWindow == 128_000 && models[0].maxOutput == 8192)
-    #expect(server.withState { $0.requests.last?.headers["Oidc-Auth"] } == "access-1")
     await client.signOut()
     #expect(!client.isSignedIn)
     #expect(server.withState { $0.requests.last?.path } == "/token/revocation")

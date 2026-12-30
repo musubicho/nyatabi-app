@@ -180,7 +180,7 @@ struct ConversationUsageView: View {
 
 final class ConversationUsageViewController: UIHostingController<ConversationUsageView> {
     init(session: ChatSession, messages: [Message]) {
-        let source = session.cloud != nil ? AISource.cloud.title : AISource.current == .lobehub ? AISource.lobehub.title : AISource.local.title
+        let source = session.cloud != nil ? AISource.cloud.title : AISource.local.title
         let prompts = Dictionary(
             messages.filter { $0.role == .user }.compactMap { message in message.agentRunId.map { ($0.description, message.text) } },
             uniquingKeysWith: { $1 }

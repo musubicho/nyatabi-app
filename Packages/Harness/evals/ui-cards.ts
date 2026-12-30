@@ -30,7 +30,7 @@ const expenses = [
 ];
 const facts = { ledger: trip, participants, members: [{ participantId: 'P1', actorId: 'A1' }], exchangeRates: [], places: [], plans: [], expenses, transfers: [] };
 const settings: Record<string, string | number | boolean | null> = {
-  'profile.displayName': '小明', 'ai.enabled': true, 'ai.source': 'cloud', 'lobehub.model': null,
+  'profile.displayName': '小明', 'ai.enabled': true, 'ai.source': 'cloud',
   'tripView.default': 'automatic', 'footprint.tripDefault': 'fine', 'footprint.everyday': 'off', 'footprint.pauseWhenStill': false,
   'footprint.autoFine': true, 'footprint.readWorkouts': false, 'footprint.suggestPlaces': true, 'footprint.simplifyAfter': 'never',
   'widget.showAmounts.home': true, 'widget.showAmounts.lock': true, 'liveActivity.showsDuringTrips': true, 'liveActivity.showsSpend': false,

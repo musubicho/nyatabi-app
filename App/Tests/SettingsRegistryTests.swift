@@ -43,7 +43,6 @@ final class SettingsRegistryTests: XCTestCase {
         let values = Dictionary(uniqueKeysWithValues: try catalog().settings.map { ($0.id, Set($0.values ?? [])) })
         let sent: [String: [String]] = [
             "ai.source": AISource.allCases.map(\.rawValue),
-            "lobehub.model": LobeHub.modelIds,
             "tripView.default": ["automatic"] + TripView.allCases.map(\.rawValue),
             "footprint.tripDefault": TrackPrecision.allCases.map(\.rawValue),
             "footprint.everyday": ["off"] + TrackPrecision.allCases.map(\.rawValue),

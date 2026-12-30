@@ -9524,22 +9524,6 @@
         }
       }
     },
-    "Chats are saved on this iPhone; usage counts toward your LobeHub quota.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会話はこの iPhone に保存され、使用量は LobeHub の枠に計上されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "对话保存在本机，用量计入你的 LobeHub 额度。"
-          }
-        }
-      }
-    },
     "Check": {
       "localizations": {
         "ja": {
@@ -10372,18 +10356,18 @@
         }
       }
     },
-    "Cloud calls only. Local AI and LobeHub run on this iPhone and are listed per conversation.": {
+    "Cloud calls only. Local AI runs on this iPhone and is listed per conversation.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "クラウド呼び出しのみ。ローカル AI と LobeHub はこの iPhone で動作し、会話ごとに表示されます。"
+            "value": "クラウド呼び出しのみ。ローカル AI はこの iPhone で動作し、会話ごとに表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅统计云端调用。本地 AI 和 LobeHub 在这台 iPhone 上运行，按对话分别列出。"
+            "value": "仅统计云端调用。本地 AI 在这台 iPhone 上运行，按对话分别列出。"
           }
         }
       }
@@ -22225,22 +22209,6 @@
         }
       }
     },
-    "LobeHub photos and chats use your LobeHub quota; ledgers and export use your Nyatabi plan.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LobeHub の写真と会話は LobeHub の枠を使い、帳簿と書き出しはにゃ旅のプランを使います。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LobeHub 图片与对话消耗 LobeHub 额度；账本与导出使用喵旅权益。"
-          }
-        }
-      }
-    },
     "LobeHub sign-in failed. Please try again.": {
       "localizations": {
         "ja": {
@@ -23609,22 +23577,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "模型"
-          }
-        }
-      }
-    },
-    "Model & Connection": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "モデルと接続"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "模型与连接"
           }
         }
       }
@@ -26382,38 +26334,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@还没订"
-          }
-        }
-      }
-    },
-    "Not connected": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未接続"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未连接"
-          }
-        }
-      }
-    },
-    "Not connected · AI uses Nyatabi Cloud for now": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未接続 · AI は当面にゃ旅 Cloud を使います"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未连接，AI 先用喵旅 Cloud"
           }
         }
       }
@@ -31871,22 +31791,6 @@
         }
       }
     },
-    "Reconnect": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再接続"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新连接"
-          }
-        }
-      }
-    },
     "Record": {
       "localizations": {
         "ja": {
@@ -36903,22 +36807,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录并使用 Nyatabi 云端后，就能看到饭团记住的同行人信息。"
-          }
-        }
-      }
-    },
-    "Sign in to LobeHub to use the AI assistant": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LobeHub にサインインして AI アシスタントを使う"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录 LobeHub 后使用 AI 助手"
           }
         }
       }

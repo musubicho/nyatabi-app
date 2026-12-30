@@ -14,19 +14,6 @@ public enum LobeHubPoll: Sendable, Equatable {
     case pending, slowDown, connected, denied, expired
 }
 
-public struct LobeHubAccountInfo: Sendable, Equatable {
-    public let id: String?
-    public let name: String?
-    public let email: String?
-}
-
-public struct LobeHubModel: Sendable, Equatable, Identifiable, Codable {
-    public let id: String
-    public let name: String
-    public let contextWindow: Int
-    public let maxOutput: Int
-}
-
 public enum LobeHubError: Error, Equatable, Sendable, LocalizedError, CustomNSError {
     // Codes reach exported diagnostics. Append new cases; never renumber.
     public enum OAuthCode: Int, Sendable {
@@ -44,7 +31,6 @@ public enum LobeHubError: Error, Equatable, Sendable, LocalizedError, CustomNSEr
     }
 
     case signedOut
-    case noModels
     case offline
     case incompleteLogin
     case missingAccessToken
@@ -57,7 +43,6 @@ public enum LobeHubError: Error, Equatable, Sendable, LocalizedError, CustomNSEr
     public var errorCode: Int {
         switch self {
         case .signedOut: 1
-        case .noModels: 2
         case .offline: 3
         case .incompleteLogin: 4
         case .missingAccessToken: 5
@@ -71,7 +56,6 @@ public enum LobeHubError: Error, Equatable, Sendable, LocalizedError, CustomNSEr
         switch self {
         case .signedOut: String(localized: "Your LobeHub sign-in expired. Please sign in again.", bundle: .module)
         case .incompleteLogin, .missingAccessToken, .pollRejected, .refreshRejected, .http: String(localized: "LobeHub is unavailable. Please try again later.", bundle: .module)
-        case .noModels: String(localized: "LobeHub has no available models", bundle: .module)
         case .offline: String(localized: "No network connection. Connect and try again.", bundle: .module)
         }
     }
@@ -138,32 +122,13 @@ public actor LobeHubClient {
         return try await task.value
     }
 
-    public func account() async throws -> LobeHubAccountInfo {
-        let discovery = try await get("/oidc/.well-known/openid-configuration", authorized: false)
-        guard let endpoint = (discovery["userinfo_endpoint"] as? String).flatMap(URL.init(string:)) else { return LobeHubAccountInfo(id: nil, name: nil, email: nil) }
-        let info = try await get(endpoint, authorized: true, bearer: true)
-        return LobeHubAccountInfo(id: info["sub"] as? String, name: info["name"] as? String, email: info["email"] as? String)
-    }
-
-    public func models() async throws -> [LobeHubModel] {
-        let body = try await get("/webapi/lobehub-model-config", authorized: true)
-        return (body["models"] as? [[String: Any]] ?? []).compactMap { item in
-            let abilities = item["abilities"] as? [String: Any] ?? [:]
-            guard item["type"] as? String == "chat", item["enabled"] as? Bool != false, abilities["vision"] as? Bool == true,
-                  abilities["functionCall"] as? Bool == true,
-                  let id = item["id"] as? String else { return nil }
-            return LobeHubModel(id: id, name: item["displayName"] as? String ?? id,
-                                contextWindow: item["contextWindowTokens"] as? Int ?? 128_000, maxOutput: item["maxOutput"] as? Int ?? 8192)
-        }
-    }
-
     public func signOut() async {
         signOuts += 1
         refreshing?.cancel()
         let refresh = loadRefreshToken()
         saveRefreshToken(nil)
         access = nil
-        guard let refresh, let discovery = try? await get("/oidc/.well-known/openid-configuration", authorized: false),
+        guard let refresh, let discovery = try? await get("/oidc/.well-known/openid-configuration"),
               let endpoint = (discovery["revocation_endpoint"] as? String).flatMap(URL.init(string:)) else { return }
         _ = try? await post(endpoint, ["client_id": clientId, "token": refresh, "token_type_hint": "refresh_token"])
     }
@@ -206,17 +171,8 @@ public actor LobeHubClient {
         return try await load(request, acceptErrors: true)
     }
 
-    private func get(_ path: String, authorized: Bool) async throws -> [String: Any] {
-        try await get(baseURL.appending(path: path), authorized: authorized)
-    }
-
-    private func get(_ url: URL, authorized: Bool, bearer: Bool = false) async throws -> [String: Any] {
-        var request = URLRequest(url: url)
-        if authorized {
-            let token = try await accessToken()
-            request.setValue(bearer ? "Bearer \(token)" : token, forHTTPHeaderField: bearer ? "Authorization" : "Oidc-Auth")
-        }
-        return try await load(request, acceptErrors: false)
+    private func get(_ path: String) async throws -> [String: Any] {
+        try await load(URLRequest(url: baseURL.appending(path: path)), acceptErrors: false)
     }
 
     private func load(_ request: URLRequest, acceptErrors: Bool) async throws -> [String: Any] {
