@@ -10388,18 +10388,18 @@
         }
       }
     },
-    "Cloud copies of chat photos expire 30 days after upload. Keep a backup of photos you need. Deleting a saved photo here affects only this iPhone.": {
+    "Cloud copies of chat photos are temporary: 30 days after upload, or for trip group chats until 30 days after the trip ends. Keep a backup of photos you need. Deleting a saved photo here affects only this iPhone.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チャット写真のクラウドコピーはアップロードから 30 日後に期限が切れます。必要な写真はバックアップしてください。ここで保存済み写真を削除しても、この iPhone にのみ影響します。"
+            "value": "チャット写真のクラウドコピーは一時的なものです。アップロードから 30 日後、旅行のグループチャットでは旅行の終了から 30 日後に期限が切れます。必要な写真はバックアップしてください。ここで保存済み写真を削除しても、この iPhone にのみ影響します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "聊天照片的云端副本会在上传 30 天后到期。请备份需要保留的照片。在此删除已保存的照片仅影响这台 iPhone。"
+            "value": "聊天照片的云端副本是临时的：上传 30 天后到期，行程群聊的照片保留到行程结束后 30 天。请备份需要保留的照片。在此删除已保存的照片仅影响这台 iPhone。"
           }
         }
       }
@@ -13906,6 +13906,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除仅移除这台 iPhone 已保存的副本。云端副本会在上传 30 天后到期，届时可能无法重新下载。"
+          }
+        }
+      }
+    },
+    "Deleting removes only this iPhone's saved copy. Cloud copies stay until 30 days after the trip ends, at most a year after upload, and may no longer be available after that.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone に保存したコピーだけを削除します。クラウドコピーは旅行の終了から 30 日後まで（最長でアップロードから 1 年）保存され、その後は再ダウンロードできない場合があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除仅移除这台 iPhone 已保存的副本。云端副本会保留到行程结束后 30 天，最长为上传后一年，之后可能无法重新下载。"
           }
         }
       }

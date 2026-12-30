@@ -90,7 +90,7 @@ final class StoragePhotosViewController: UIViewController, UICollectionViewDeleg
     private var note: String {
         switch kind {
         case .local: String(localized: "Deleting removes only this iPhone's saved copy. Cloud copies expire 30 days after upload and may no longer be available.")
-        case .group: String(localized: "Deleting removes only this iPhone's saved copy. Cloud copies expire 30 days after upload and may no longer be available.")
+        case .group: String(localized: "Deleting removes only this iPhone's saved copy. Cloud copies stay until 30 days after the trip ends, at most a year after upload, and may no longer be available after that.")
         case .receipts: String(localized: "Deleting removes only the original photo. The receipt, its record and the copy read by the AI stay.")
         }
     }

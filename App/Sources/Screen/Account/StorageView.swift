@@ -153,7 +153,7 @@ struct StorageView: View {
             } header: {
                 Text("Saved on This iPhone")
             } footer: {
-                Text("Cloud copies of chat photos expire 30 days after upload. Keep a backup of photos you need. Deleting a saved photo here affects only this iPhone.")
+                Text("Cloud copies of chat photos are temporary: 30 days after upload, or for trip group chats until 30 days after the trip ends. Keep a backup of photos you need. Deleting a saved photo here affects only this iPhone.")
             }
             .listRowBackground(Color.cardBackground)
         }
