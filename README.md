@@ -56,19 +56,20 @@ App/                 iOS app: Screen/<flow> (entry screens), Features/<domain> (
 Packages/LedgerKit/  Swift package: domain models, persistence (GRDB, stats, export, backup), sync
 Packages/AgentSDK/   Swift client for the on-device agent; Runtime/ is the JavaScriptCore host
 Packages/Harness/    TypeScript agent harness, scenes, tools, prompts and evals
-scripts/             Localization checks and end-to-end runners
+scripts/             TinyASR build, localization checks, asset and promo tools
 ```
 
-The relay and cloud server (`Server/`) and the admin console (`Admin/`) are developed in a private repository and are not part of the public one. This repository is a mirror published with every App Store submission, tagged `v<version>`, so the code here matches the version people install.
+The relay and cloud server (`Server/`) and the admin console (`Admin/`) are developed in a private repository and are not part of the public one. This repository is a mirror, updated and tagged `v<version>` with every App Store submission.
 
 ## Building from source
 
 ### Prerequisites
 
-- Xcode 27 with the iOS 26 SDK
+- Xcode 27 (the app targets iOS 26)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 - [SwiftLint](https://github.com/realm/SwiftLint): `brew install swiftlint`
 - Node.js 24 with Corepack (`corepack enable`); the workspace uses pnpm 12
+- [Rust](https://rustup.rs) via rustup: `xcodegen generate` first builds the on-device dictation engine (`scripts/build-tinyasr.sh`), then caches it
 
 ### The app
 
@@ -101,11 +102,13 @@ NyatabiDev is the one to start with. It has no extensions or push, uses its own 
 
 ```bash
 xcodebuild -project Nyatabi.xcodeproj -scheme Nyatabi \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test   # app and LedgerKit
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test   # app
+(cd Packages/LedgerKit && xcodebuild -scheme LedgerKit-Package \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test)  # domain, persistence, sync
 pnpm test && pnpm check                                          # harness and runtime
 ```
 
-AI evals live in `Packages/Harness/evals/`, and every run keeps its script and results in the repository. See the [evals README](Packages/Harness/evals/README.md).
+AI eval scripts live in `Packages/Harness/evals/`; see the [evals README](Packages/Harness/evals/README.md). Run results stay in the private repository, so its links to `results/` do not resolve here.
 
 ### Localization
 
