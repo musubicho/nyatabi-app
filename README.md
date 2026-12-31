@@ -135,12 +135,10 @@ Before sending code, read [AGENTS.md](AGENTS.md). It holds the rules this reposi
 > [!TIP]
 > Most design documents are written in Chinese.
 
-- [Roadmap](ROADMAP.md)
-- [Product spec](docs/product/product-spec-v0.2.md) and [technical spec](docs/technical/technical-spec-v0.1.md)
-- Architecture: [cloud](docs/superpowers/specs/2026-09-29-cloud-architecture.md), [collaboration](docs/superpowers/specs/2026-09-28-collaboration-architecture.md), [local schema](docs/superpowers/specs/2026-09-23-local-schema-design.md), [optional cloud sync](docs/superpowers/specs/2026-10-07-ledger-cloud-sync-design.md)
-- Travel: [journey](docs/superpowers/specs/2026-09-30-journey-plan-design.md), [map](docs/superpowers/specs/2026-10-04-journey-map-design.md), [footprint](docs/superpowers/specs/2026-10-07-footprint-design.md)
-- [Swift Agent SDK](docs/technical/swift-agent-sdk.md)
-- Every design spec: [docs/superpowers/specs](docs/superpowers/specs/)
+- App: [flow](docs/superpowers/specs/2026-10-01-app-flow-design.md), [local schema](docs/superpowers/specs/2026-09-23-local-schema-design.md), [receipt data model](docs/technical/receipt-data-model.md), [button styles](docs/technical/button-styles.md)
+- Agent: [chat](docs/superpowers/specs/2026-09-23-agent-chat-design.md), [runtime](docs/superpowers/specs/2026-09-23-pi-agent-runtime-design.md), [memory](docs/superpowers/specs/2026-09-28-agent-memory.md), [UI cards](docs/ryugi/specs/2026-12-29-agent-ui-cards-design.md)
+- Travel: [journey](docs/superpowers/specs/2026-09-30-journey-plan-design.md), [map](docs/superpowers/specs/2026-10-04-journey-map-design.md), [footprint classification](docs/superpowers/specs/2026-10-16-footprint-context-classification.md)
+- Every published design spec: [docs/superpowers/specs](docs/superpowers/specs/) and [docs/ryugi/specs](docs/ryugi/specs/)
 
 ## License
 
